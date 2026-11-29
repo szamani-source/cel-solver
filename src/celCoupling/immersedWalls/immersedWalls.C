@@ -19,6 +19,10 @@ void Foam::setImmersedWalls
         names[b] = bodies[b].name();
         friction[b] = bodies[b].friction();
     }
+    solid.setWallDirections
+    (
+        cells.wallDir1(), cells.wallDir2(), cells.wallSep()
+    );
     solid.setImmersedWalls
     (
         cells.alphaBody(),
@@ -63,6 +67,10 @@ void Foam::moveImmersedWalls
         return;
     }
     cells.update();
+    solid.setWallDirections
+    (
+        cells.wallDir1(), cells.wallDir2(), cells.wallSep()
+    );
     solid.moveImmersedWalls
     (
         cells.alphaBody(),

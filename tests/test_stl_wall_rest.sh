@@ -2,7 +2,8 @@
 # Decision 0142: STL walls on the axisymmetric wedge take the stress at the
 # wall, like mesh-patch walls. A flat-bottom cylindrical silo at rest with STL
 # walls (on a mesh line and a quarter cell off it) against the same silo with
-# mesh-patch walls. About 10 minutes on 4 cores.
+# mesh-patch walls. Decision 0143: one wall face per surface direction in a
+# corner cell (floor row stress ratio). About 15 minutes on 4 cores.
 #
 # Builds the test driver celVoidCheck and runs tests/stlrest/stl_rest_checks.py.
 set -eu

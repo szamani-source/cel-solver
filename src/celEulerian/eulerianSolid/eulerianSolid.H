@@ -411,6 +411,10 @@ class eulerianSolid
         //  second order; decision 0142)
         bool wallExtrap_;
 
+        //- One immersed wall face per surface direction in a cell that
+        //  holds a corner of the body surface (decision 0143)
+        bool wallCorners_;
+
         //- Mesh has angled cells: a face (other than empty and wedge
         //  sides) whose normal is not along x, y or z (WP G.1, decision 0103)
         bool angled_;
@@ -461,6 +465,17 @@ class eulerianSolid
         //- Wall face of a wall cell: area times unit normal into the body
         //  (minus the sum of open face areas times outward normals)
         vectorField wallA_;
+
+        //- Cells where the body surface has a corner (decision 0143): the
+        //  part of wallA_ on the second surface direction (zero elsewhere;
+        //  the first part is wallA_ - wallA2_), and the flux through it
+        vectorField wallA2_;
+        scalarField wallPhi2_;
+
+        //- Surface directions per cell from bodyCells (setWallDirections)
+        vectorField wallDir1_;
+        vectorField wallDir2_;
+        vectorField wallSep_;
 
         //- Body velocity at the cell centre
         vectorField wallU_;
@@ -759,6 +774,26 @@ public:
             const scalarList& frictionDeg,
             const bool report = true
         );
+
+        //- Unit directions of the body surface in each cell (bodyCells:
+        //  wallDir1, wallDir2; zero where none) and the vector from the
+        //  first part's centre to the second's, for the corner wall faces
+        //  of decision 0143. Call before setImmersedWalls() and before
+        //  each moveImmersedWalls().
+        void setWallDirections
+        (
+            const vectorField& d1,
+            const vectorField& d2,
+            const vectorField& sep
+        )
+        {
+            wallDir1_ = d1;
+            wallDir2_ = d2;
+            wallSep_ = sep;
+        }
+
+        //- Second wall face of corner cells (empty or zero where none)
+        const vectorField& wallArea2() const noexcept { return wallA2_; }
 
         //- Moving bodies (WP 4.3b, decision 0053, freeSurface only): mark
         //  the walls as moving, so remap() maps onto the open volume the

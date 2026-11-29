@@ -182,6 +182,10 @@ elastic shear impedance, so the flow resistance no longer depends on \(E\). Need
 filled rules instead of switching. Removes speed spikes in partly filled cells; recommended for silo and
 hopper discharge and with <code>capLambda</code>.</td></tr>
 <tr><td><code>fullBlendVoid</code></td><td><code>(1e-4 1e-2)</code></td><td>Range of the void fraction over which <code>fullBlend</code> blends.</td></tr>
+<tr><td><code>wallStressExtrapolation</code></td><td>yes</td><td>STL walls on an axisymmetric wedge mesh: the wall face takes the stress
+extrapolated from the cell centre to the wall, as mesh-patch walls do (decision 0142). Leave on; <code>no</code> gives the first-order wall of earlier versions.</td></tr>
+<tr><td><code>wallCornerFaces</code></td><td>yes</td><td>A cell that holds an inward corner of an STL surface (a wall meeting a floor) gets one wall
+face per surface direction (decision 0143). Leave on; <code>no</code> gives the single diagonal wall face of earlier versions.</td></tr>
 <tr><td><code>overfillStress</code></td><td>no</td><td><code>yes</code>: a cell the remap overfills (more material volume than the cell) takes the excess as an elastic volume strain, so its stress pushes the excess back out. <code>no</code>: the excess mass stays in the cell with no stress, so the packing can densify in a long fast flow. Used by the fluidised dam break (WP F.8c, decision 0133).</td></tr>
 <tr><td><code>princetonFr</code></td><td>0 (off)</td><td>Pa. Packing-dependent frictional pressure (Princeton law, as Breard et al. 2019; WP F.8f, decision 0133): the effective mean stress of a cell is kept at or below P<sub>c</sub> = Fr (&epsilon;<sub>s</sub> &minus; &epsilon;<sub>min</sub>)<sup>r</sup> / (&epsilon;<sub>max</sub> &minus; &epsilon;<sub>s</sub>)<sup>s</sup>, &epsilon;<sub>s</sub> = rho/(alpha rhoS) the solid fraction (0 below &epsilon;<sub>min</sub>). A loose packing carries little stress and compacts under load; a dilating flow loses its friction. Needs <code>rhoS</code>. Breard: 0.05</td></tr>
 <tr><td><code>princetonR</code>, <code>princetonS</code></td><td>2, 5</td><td>exponents r and s of the Princeton law</td></tr>

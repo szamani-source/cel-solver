@@ -4,13 +4,14 @@ walls, wherever the STL wall cuts the mesh.
 
 Silo R = 0.1 m, filled to 0.6 m, outlet closed, Couto material, wall friction
 0.2, 6.25 mm columns, 5 mm rows; gravity ramp 0.1 s, damping 100 1/s, 0.3 s.
-Four runs side by side (one core each):
+Five runs side by side (one core each):
 
   patch    mesh-patch wall and floor (the reference, decision 0061)
   line     STL wall on a mesh line (R = 0.1)
   quarter  STL wall a quarter cell into a column (R = 0.1015625): the wall
            cell is a small cell mixed with its neighbour
   off      as line with wallStressExtrapolation no (the old behaviour)
+  onewall  as quarter with wallCornerFaces no (the old behaviour)
 
 Checks, in the wall column of cells:
 1. At rest: mean downward speed between 0.2 and 0.5 m below 0.01 mm/s in
@@ -21,6 +22,11 @@ Checks, in the wall column of cells:
    corner cell is a group of several small cells that gets no slope
    (decision 0142) and reads 48 % high in that one cell.
 3. The off run still creeps (above 0.03 mm/s): the test sees the defect.
+4. Decision 0143 (corner cells take one wall face per wall direction): the
+   horizontal over vertical stress in the row of cells on the floor within
+   0.03 of the patch run for line and quarter (0.427; 0.428 and 0.429). The
+   onewall run (quarter with wallCornerFaces no, the old single diagonal wall
+   face) is more than 0.1 above it (0.60): the test sees that defect too.
 
     python3 stl_rest_checks.py WORKDIR
 """
@@ -40,6 +46,7 @@ RUNS = {
     "line": dict(FLAT_R="0.1"),
     "quarter": dict(FLAT_R="0.1015625"),
     "off": dict(FLAT_R="0.1", FLAT_RULES_EXTRA="wallStressExtrapolation no;\\n"),
+    "onewall": dict(FLAT_R="0.1015625", FLAT_RULES_EXTRA="wallCornerFaces no;\\n"),
 }
 
 
@@ -52,7 +59,13 @@ def wall_column(case, R):
     col = inside & (np.abs(r - rw) < 1e-4)
     mid = col & (y > 0.2) & (y < 0.5)
     low = col & (y > 0.005) & (y < 0.045)
-    return -a[mid, 5].mean()*1e3, -a[low, 6].mean()/1e3
+    # Row of cells on the floor (the row the STL floor cuts): horizontal over
+    # vertical stress, axis column left out
+    on = (a[:, 2] > 0.5) & (y > -0.004) & (r < R) & (r > 0.015)
+    if a.shape[1] > 10:
+        on &= a[:, 10] > 0.01
+    row = on & (np.abs(y - y[on].min()) < 1e-4)
+    return -a[mid, 5].mean()*1e3, -a[low, 6].mean()/1e3, (a[row, 6]/a[row, 7]).mean()
 
 
 def main(work):
@@ -72,9 +85,9 @@ def main(work):
         return 1
     res = {n: wall_column(f"{work}/{n}/flat_mc", float(RUNS[n]["FLAT_R"])) for n in RUNS}
     ref = res["patch"][1]
-    for n, (creep, sn) in res.items():
+    for n, (creep, sn, k) in res.items():
         print(f"{n:8s} creep {creep:7.4f} mm/s   wall stress at the floor {sn:6.3f} kPa"
-              f"   ({100*(sn/ref - 1):+5.1f} % of patch)")
+              f"   ({100*(sn/ref - 1):+5.1f} % of patch)   floor row stress ratio {k:.3f}")
     for n in ("patch", "line", "quarter"):
         if abs(res[n][0]) > 0.01:
             print(f"FAIL: {n} wall column creeps at {res[n][0]:.4f} mm/s (limit 0.01)")
@@ -83,6 +96,15 @@ def main(work):
         if abs(res[n][1]/ref - 1) > 0.06:
             print(f"FAIL: {n} wall stress at the floor {res[n][1]:.3f} kPa, patch {ref:.3f} (limit 6 %)")
             fail = True
+    kref = res["patch"][2]
+    for n in ("line", "quarter"):
+        if abs(res[n][2] - kref) > 0.03:
+            print(f"FAIL: {n} floor row stress ratio {res[n][2]:.3f}, patch {kref:.3f} (limit 0.03)")
+            fail = True
+    if res["onewall"][2] < kref + 0.1:
+        print(f"FAIL: the run with one wall face per corner cell reads {res['onewall'][2]:.3f}: "
+              "the test no longer sees the corner defect")
+        fail = True
     if res["off"][0] < 0.03:
         print(f"FAIL: the run without extrapolation is at rest ({res['off'][0]:.4f} mm/s): "
               "the test no longer sees the defect")

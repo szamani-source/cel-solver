@@ -61,6 +61,20 @@ class bodyCells
         volVectorField wallVelocity_;
         labelList mixNbr_;
 
+        //- Unit directions of the body surface inside each cell: the main
+        //  one and, where the surface has a corner in the cell, the second
+        //  (zero where none; decision 0143)
+        vectorField wallDir1_;
+        vectorField wallDir2_;
+
+        //- From the centre of the main part of the surface to the centre of
+        //  the second part (zero where there is one direction)
+        vectorField wallSep_;
+
+        //- Work: area vectors of the surface pieces per cell (world frame)
+        mutable Map<DynamicList<vector>> pieces_;
+        mutable Map<DynamicList<point>> pieceC_;
+
         //- Body covering most of each cell (-1: none)
         labelList cellBody_;
 
@@ -109,6 +123,9 @@ public:
             return wallVelocity_;
         }
         const labelList& mixNeighbour() const noexcept { return mixNbr_; }
+        const vectorField& wallDir1() const noexcept { return wallDir1_; }
+        const vectorField& wallDir2() const noexcept { return wallDir2_; }
+        const vectorField& wallSep() const noexcept { return wallSep_; }
         const labelList& cellBody() const noexcept { return cellBody_; }
 
         //- Cut cells without a more covered face neighbour (all processors)

@@ -333,6 +333,10 @@ Foam::eulerianSolid::eulerianSolid(const fvMesh& mesh)
     charged_(0),
     wedge_(false),
     wallExtrap_(false),
+    wallCorners_
+    (
+        materialProperties_.getOrDefault<Switch>("wallCornerFaces", true)
+    ),
     angled_(false),
     wedgeR_(-1),
     wedgeH_(-1),
