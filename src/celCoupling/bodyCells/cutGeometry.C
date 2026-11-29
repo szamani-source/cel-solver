@@ -315,6 +315,50 @@ scalar cellCovered
     return threeV/3;
 }
 
+
+void clippedAreas
+(
+    const UList<vector>& n,
+    const UList<point>& p,
+    const scalar eps,
+    const triSurface& s,
+    const labelUList& tris,
+    DynamicList<vector>& areas,
+    DynamicList<point>& centres
+)
+{
+    const pointField& P = s.points();
+    for (const label ti : tris)
+    {
+        const labelledTri& f = s[ti];
+        DynamicList<point> poly(8);
+        poly.append(P[f[0]]);
+        poly.append(P[f[1]]);
+        poly.append(P[f[2]]);
+        forAll(n, fi)
+        {
+            clipPoly(poly, n[fi], p[fi] + eps*n[fi]);
+            if (poly.size() < 3) break;
+        }
+        if (poly.size() < 3)
+        {
+            continue;
+        }
+        vector A(Zero);
+        for (label i = 1; i + 1 < poly.size(); ++i)
+        {
+            A += 0.5*((poly[i] - poly[0]) ^ (poly[i + 1] - poly[0]));
+        }
+        areas.append(A);
+        point c(Zero);
+        forAll(poly, i)
+        {
+            c += poly[i];
+        }
+        centres.append(c/poly.size());
+    }
+}
+
 } // End namespace cutGeometry
 } // End namespace Foam
 

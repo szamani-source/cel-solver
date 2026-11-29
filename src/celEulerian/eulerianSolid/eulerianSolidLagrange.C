@@ -2218,6 +2218,29 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
         Uwall = U_.primitiveField();
         Swall = sref.primitiveField();
     }
+    // Stress increment from the cell centre to the immersed wall face
+    // (decision 0142)
+    symmTensorField dSwall;
+    // In a corner cell (decision 0143) only the side face takes it: the
+    // face whose normal is mostly across gravity
+    const scalar magG = mag(g);
+    auto sideFace = [&](const vector& A)
+    {
+        return magG <= 0 || mag(A & g) < 0.707*mag(A)*magG;
+    };
+    if (imm && wallExtrap_)
+    {
+        dSwall.setSize(mesh.nCells(), Zero);
+        forAll(wallA_, celli)
+        {
+            if (wallBody_[celli] >= 0 && mag(wallA_[celli]) > 0)
+            {
+                dSwall[celli] =
+                    wallExtrapolation(sref.primitiveField(), celli);
+            }
+        }
+        Swall += dSwall;
+    }
 
     // Predicted cell state (Hancock half step; the cell state when first
     // order): what a wedge side carries (WP 3.8b, decision 0061), so the
@@ -2323,21 +2346,41 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
                 {
                     continue;
                 }
-                const vector& A = wallA_[celli];
-                const scalar mA = mag(A);
-                vector v(U_[celli]), t(Zero);
-                if (!fs || touches(alpha_[celli], lean_[celli], inLines(celli, A)))
+                // One wall face, or two in a corner cell (decision 0143)
+                const bool two = magSqr(wallA2_[celli]) > 0;
+                for (label piece = 0; piece < (two ? 2 : 1); ++piece)
                 {
-                    wallFace
+                    const vector A
                     (
-                        A/mA, U_[celli] - wallU_[celli], sref[celli],
-                        zp[celli], zs[celli], bodyMu_[wallBody_[celli]], v, t,
-                        -1, bodyAdhesion(wallBody_[celli])
+                        !two ? wallA_[celli]
+                      : piece ? wallA2_[celli]
+                      : vector(wallA_[celli] - wallA2_[celli])
                     );
-                    v += wallU_[celli];
+                    const scalar mA = mag(A);
+                    vector v(U_[celli]), t(Zero);
+                    if
+                    (
+                        !fs
+                     || touches
+                        (
+                            alpha_[celli], lean_[celli], inLines(celli, A)
+                        )
+                    )
+                    {
+                        wallFace
+                        (
+                            A/mA, U_[celli] - wallU_[celli],
+                            dSwall.size() && (!two || sideFace(A))
+                          ? symmTensor(sref[celli] + dSwall[celli])
+                          : sref[celli],
+                            zp[celli], zs[celli], bodyMu_[wallBody_[celli]],
+                            v, t, -1, bodyAdhesion(wallBody_[celli])
+                        );
+                        v += wallU_[celli];
+                    }
+                    divS[celli] += t*mA - (sref[celli] & A);
+                    gradU[celli] += A*(v - U_[celli]);
                 }
-                divS[celli] += t*mA - (sref[celli] & A);
-                gradU[celli] += A*(v - U_[celli]);
             }
         }
 
@@ -3056,22 +3099,37 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
                 continue;
             }
             const label b = wallBody_[celli];
-            const vector& A = wallA_[celli];
+            // One wall face, or two in a corner cell (decision 0143)
+            const bool two = magSqr(wallA2_[celli]) > 0;
+            wallPhi2_[celli] = 0;
+            for (label piece = 0; piece < (two ? 2 : 1); ++piece)
+            {
+            const vector A
+            (
+                !two ? wallA_[celli]
+              : piece ? wallA2_[celli]
+              : vector(wallA_[celli] - wallA2_[celli])
+            );
             const scalar mA = mag(A);
             if (fs && !touches(alpha_[celli], lean_[celli], inLines(celli, A)))
             {
                 // Material not at the wall (WP 4.3c): the wall face stays
                 // with the body, no force
+                const scalar phi = wallU_[celli] & A;
                 T[celli] += A*wallU_[celli];
-                wallPhi_[celli] = wallU_[celli] & A;
-                dV[celli] += wallPhi_[celli];
-                dVa[celli][faceAxis(inLines(celli, A))] += wallPhi_[celli];
+                wallPhi_[celli] += phi;
+                if (piece) wallPhi2_[celli] = phi;
+                dV[celli] += phi;
+                dVa[celli][faceAxis(inLines(celli, A))] += phi;
                 continue;
             }
             vector v, t;
             wallFace
             (
-                A/mA, Uwall[celli] - wallU_[celli], Swall[celli],
+                A/mA, Uwall[celli] - wallU_[celli],
+                two && dSwall.size() && !sideFace(A)
+              ? symmTensor(Swall[celli] - dSwall[celli])
+              : Swall[celli],
                 zp[celli], zs[celli], bodyMu_[b], v, t, -1, bodyAdhesion(b)
             );
             v += wallU_[celli];
@@ -3079,7 +3137,7 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
             T[celli] += A*v;
             dV[celli] += v & A;
             bodyForce_[b] += t*mA;
-            wallForce_[celli] = t*mA;
+            wallForce_[celli] += t*mA;
             if (fs)
             {
                 // With void (WP 4.3c, decision 0051) material that pulls
@@ -3087,8 +3145,10 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
                 // face's volume flux counts in the Lagrangian volume, along
                 // the axis of the face's largest component (as a staircase
                 // face), and no mass enters
-                wallPhi_[celli] = v & A;
-                dVa[celli][faceAxis(inLines(celli, A))] += wallPhi_[celli];
+                const scalar phi = v & A;
+                wallPhi_[celli] += phi;
+                if (piece) wallPhi2_[celli] = phi;
+                dVa[celli][faceAxis(inLines(celli, A))] += phi;
                 continue;
             }
             // Material that enters through the wall face (where it pulls
@@ -3098,6 +3158,7 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
             if (VL > 0)
             {
                 bodyMassIn_[b] -= dt*(v & A)*m[celli]/VL;
+            }
             }
         }
     }

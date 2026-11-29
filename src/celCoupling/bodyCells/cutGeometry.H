@@ -76,6 +76,21 @@ scalar cellCovered
     const labelUList& tris
 );
 
+//- Area vectors of the triangles clipped to a convex cell (planes as for
+//  cellCovered, moved outward by eps so that a surface lying on a cell face
+//  counts) and the mean of each piece's corners, appended to areas and
+//  centres
+void clippedAreas
+(
+    const UList<vector>& n,
+    const UList<point>& p,
+    const scalar eps,
+    const triSurface& s,
+    const labelUList& tris,
+    DynamicList<vector>& areas,
+    DynamicList<point>& centres
+);
+
 } // End namespace cutGeometry
 } // End namespace Foam
 

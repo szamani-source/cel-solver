@@ -236,6 +236,72 @@ void Foam::eulerianSolid::setImmersedWalls
         wallBody_[celli] = b;
     }
 
+    // Corner cells (decision 0143): the wall face in two parts, along the
+    // two directions of the body surface in the cell. Both parts must hold
+    // 5 % of the face and stand more than 30 deg apart
+    wallA2_.setSize(nCells);
+    wallA2_ = Zero;
+    wallPhi2_.setSize(nCells);
+    wallPhi2_ = 0;
+    label nCorner = 0;
+    if (wallCorners_ && wallDir2_.size() == nCells)
+    {
+        forAll(wallA_, celli)
+        {
+            const vector& A = wallA_[celli];
+            const scalar mA = mag(A);
+            if (wallBody_[celli] < 0 || mA <= 0)
+            {
+                continue;
+            }
+            vector n1(cmptMultiply(mask, wallDir1_[celli]));
+            vector n2(cmptMultiply(mask, wallDir2_[celli]));
+            if (mag(n1) < 0.5 || mag(n2) < 0.5)
+            {
+                continue;
+            }
+            n1.normalise();
+            n2.normalise();
+            const scalar c = n1 & n2;
+            if (mag(c) > 0.866)
+            {
+                continue;
+            }
+            // A = a1 n1 + a2 n2 in the plane of the two directions
+            const scalar b1 = A & n1, b2 = A & n2;
+            const scalar a1 = (b1 - c*b2)/(1 - c*c);
+            const scalar a2 = (b2 - c*b1)/(1 - c*c);
+            if (mag(a1) < 0.05*mA || mag(a2) < 0.05*mA)
+            {
+                continue;
+            }
+            const vector A2(a2*n2);
+            const vector A1(A - A2);
+            if ((A1 & A2) > 0.866*mag(A1)*mag(A2))
+            {
+                continue;
+            }
+            // Only where the two parts face each other (an inward
+            // corner, material held between them as in a corner cell of
+            // the mesh): each part's centre on the open side of the other.
+            // At an outward edge of a body (an outlet lip, a block's corner)
+            // the cell's one state cannot serve two faces that different
+            // material touches; the one mean face stays
+            const vector& sep = wallSep_[celli];
+            if ((sep & A1) >= 0 || (sep & A2) <= 0)
+            {
+                continue;
+            }
+            wallA2_[celli] = A2;
+            ++nCorner;
+        }
+    }
+    if (report && wallCorners_ && wallDir2_.size() == nCells)
+    {
+        Info<< "    corner wall cells (two wall faces, decision 0143): "
+            << returnReduce(nCorner, sumOp<label>()) << nl;
+    }
+
     if (freeSurface_)
     {
         // WP 4.3c (decision 0051): alpha is the material fraction of the
@@ -424,6 +490,132 @@ Foam::tmp<Foam::scalarField> Foam::eulerianSolid::openVolume() const
 }
 
 
+bool Foam::eulerianSolid::wallSlope
+(
+    const symmTensorField& s,
+    const label k,
+    const vector& dHat,
+    symmTensor& G,
+    scalar& xg,
+    symmTensor& sg
+) const
+{
+    const fvMesh& mesh = mesh_;
+    const labelUList& own = mesh.owner();
+    const labelUList& nei = mesh.neighbour();
+    const vectorField& C = mesh.C().primitiveField();
+    const scalarField& V = mesh.V().field();
+    const cellList& cells = mesh.cells();
+    const bool fs = freeSurface_;
+
+    if (fs && alpha_[k] < 0.5)
+    {
+        return false;
+    }
+
+    // The mixing group of k: its target and the small cells beside it
+    const label T = mixTo_[k] >= 0 ? mixTo_[k] : k;
+    DynamicList<label> grp(4);
+    grp.append(T);
+    for (const label facei : cells[T])
+    {
+        if (!mesh.isInternalFace(facei)) continue;
+        const label nb = own[facei] == T ? nei[facei] : own[facei];
+        if (mixTo_[nb] == T)
+        {
+            grp.append(nb);
+        }
+    }
+    scalar sumV = 0, sumX = 0;
+    symmTensor sumS(Zero);
+    label inner = T;
+    for (const label c : grp)
+    {
+        const scalar vo = cellOpen_[c]*V[c];
+        sumV += vo;
+        sumX += vo*(C[c] & dHat);
+        sumS += vo*s[c];
+        if ((C[c] & dHat) < (C[inner] & dHat))
+        {
+            inner = c;
+        }
+    }
+    if (sumV <= 0)
+    {
+        return false;
+    }
+    xg = sumX/sumV;
+    sg = sumS/sumV;
+
+    // First open cell inward of the group
+    label j = -1;
+    scalar best = 0;
+    for (const label facei : cells[inner])
+    {
+        if (!mesh.isInternalFace(facei)) continue;
+        const label nb = own[facei] == inner ? nei[facei] : own[facei];
+        if (cellOpen_[nb] <= coveredOpen || grp.found(nb)) continue;
+        const vector dd(C[nb] - C[inner]);
+        const scalar dn = dd & dHat;
+        if (dn < -0.9*mag(dd) && dn < best)
+        {
+            best = dn;
+            j = nb;
+        }
+    }
+    if (j < 0 || (fs && alpha_[j] < 0.5))
+    {
+        return false;
+    }
+    const scalar dx = xg - (C[j] & dHat);
+    if (dx <= 0)
+    {
+        return false;
+    }
+    G = (sg - s[j])/dx;
+    return true;
+}
+
+
+Foam::symmTensor Foam::eulerianSolid::wallExtrapolation
+(
+    const symmTensorField& s,
+    const label k
+) const
+{
+    const fvMesh& mesh = mesh_;
+    const vector g(gravityAt(mesh.time().value()));
+    const scalar mg = mag(g);
+    vector Ah(wallA_[k]);
+    if (mg > 0)
+    {
+        Ah -= ((Ah & g)/sqr(mg))*g;
+    }
+    const scalar mAh = mag(Ah);
+    if (mAh <= 0.1*mag(wallA_[k]))
+    {
+        return Zero;
+    }
+    const vector dHat(Ah/mAh);
+    symmTensor G, sg;
+    scalar xg;
+    if (!wallSlope(s, k, dHat, G, xg, sg))
+    {
+        return Zero;
+    }
+    // Wall position along dHat: inner edge of the cell plus the open width
+    const vector& Ck = mesh.C()[k];
+    scalar hw = 0;
+    for (const label facei : mesh.cells()[k])
+    {
+        hw = max(hw, (mesh.faceCentres()[facei] - Ck) & dHat);
+    }
+    const scalar xw =
+        (Ck & dHat) - hw + min(cellOpen_[k]*mesh.V()[k]/mAh, 2*hw);
+    return sg + G*(xw - xg) - s[k];
+}
+
+
 void Foam::eulerianSolid::fillCovered()
 {
     using namespace immersedDetail;
@@ -486,24 +678,29 @@ void Foam::eulerianSolid::fillCovered()
         const label N = nei[facei];
         const bool oP = cellOpen_[P] > 0, oN = cellOpen_[N] > 0;
         if (oP == oN) continue;
-        if (oP)
+        const label k = oP ? P : N;
+        const label c = oP ? N : P;
+        vector d(C[c] - C[k]);
+        symmTensor sk(sigma[k]);
+        if (wallExtrap_ && mag(d & g) < 1e-6*mag(d)*mag(g))
         {
-            add
-            (
-                N, rho[P], U[P], sigma[P], epsP[P], epsPEq[P], pcf[P],
-                C[N] - C[P],
-                fs ? alpha[P] : 1
-            );
+            // Ghost beside a wall cell, across the wall (decision 0142):
+            // the cell's stress extrapolated linearly, so the
+            // reconstruction in the wall cell keeps its slope
+            const vector dHat(d/mag(d));
+            symmTensor G, sg;
+            scalar xg;
+            if (wallSlope(sigma, k, dHat, G, xg, sg))
+            {
+                sk = sg + G*((C[c] & dHat) - xg);
+                d = Zero;
+            }
         }
-        else
-        {
-            add
-            (
-                P, rho[N], U[N], sigma[N], epsP[N], epsPEq[N], pcf[N],
-                C[P] - C[N],
-                fs ? alpha[N] : 1
-            );
-        }
+        add
+        (
+            c, rho[k], U[k], sk, epsP[k], epsPEq[k], pcf[k], d,
+            fs ? alpha[k] : 1
+        );
     }
 
     // Neighbours across processor (and cyclic) patches
@@ -516,6 +713,46 @@ void Foam::eulerianSolid::fillCovered()
         tmp<volScalarField> tq(work<scalar>(mesh, "q", epsPEq));
         tmp<volScalarField> tpc(work<scalar>(mesh, "pc", pcf));
         tmp<volScalarField> ta(work<scalar>(mesh, "a", alpha));
+        // Decision 0142 across a processor patch: the open side works out
+        // the ghost's extrapolated stress and sends it (flag fx: 1 valid)
+        symmTensorField sx(nCells, Zero);
+        scalarField fx(nCells, Zero);
+        if (wallExtrap_)
+        {
+            forAll(mesh.boundary(), patchi)
+            {
+                const fvPatch& p = mesh.boundary()[patchi];
+                if (!p.coupled()) continue;
+                const labelUList& fc = p.faceCells();
+                const vectorField d(p.delta());
+                const scalarField on
+                (
+                    to().boundaryField()[patchi].patchNeighbourField()
+                );
+                forAll(fc, i)
+                {
+                    const label k = fc[i];
+                    if
+                    (
+                        cellOpen_[k] <= 0 || on[i] > 0
+                     || mag(d[i] & g) >= 1e-6*mag(d[i])*mag(g)
+                    )
+                    {
+                        continue;
+                    }
+                    const vector dHat(d[i]/mag(d[i]));
+                    symmTensor G, sg;
+                    scalar xg;
+                    if (wallSlope(sigma, k, dHat, G, xg, sg))
+                    {
+                        sx[k] = sg + G*(((C[k] + d[i]) & dHat) - xg);
+                        fx[k] = 1;
+                    }
+                }
+            }
+        }
+        tmp<volSymmTensorField> tsx(work<symmTensor>(mesh, "sx", sx));
+        tmp<volScalarField> tfx(work<scalar>(mesh, "fx", fx));
         forAll(mesh.boundary(), patchi)
         {
             const fvPatch& p = mesh.boundary()[patchi];
@@ -533,13 +770,23 @@ void Foam::eulerianSolid::fillCovered()
                 tpc().boundaryField()[patchi].patchNeighbourField()
             );
             const scalarField an(ta().boundaryField()[patchi].patchNeighbourField());
+            const symmTensorField sxn
+            (
+                tsx().boundaryField()[patchi].patchNeighbourField()
+            );
+            const scalarField fxn
+            (
+                tfx().boundaryField()[patchi].patchNeighbourField()
+            );
             forAll(fc, i)
             {
                 if (cellOpen_[fc[i]] <= 0 && on[i] > 0)
                 {
+                    const bool ex = fxn[i] > 0.5;
                     add
                     (
-                        fc[i], rn[i], un[i], sn[i], en[i], qn[i], pn[i], -d[i],
+                        fc[i], rn[i], un[i], ex ? sxn[i] : sn[i], en[i],
+                        qn[i], pn[i], ex ? vector(Zero) : vector(-d[i]),
                         fs ? an[i] : 1
                     );
                 }
@@ -801,6 +1048,77 @@ void Foam::eulerianSolid::mixSmallCells()
         if (isTarget[t] && (fs || gm[t] > 0))
         {
             set(t, t);
+        }
+    }
+    if (wallExtrap_)
+    {
+        // Wall stress extrapolation (decision 0142): a target with one
+        // small cell beside it across the wall direction keeps the group's
+        // linear stress slope from the next cell inward (mean unchanged),
+        // so the wall cell is not flattened by the mixing
+        labelList nSmall(mesh.nCells(), 0);
+        forAll(mixTo_, celli)
+        {
+            if (mixTo_[celli] >= 0) ++nSmall[mixTo_[celli]];
+        }
+        forAll(mixTo_, celli)
+        {
+            const label t = mixTo_[celli];
+            if (t < 0 || nSmall[t] != 1 || mixTo_[t] >= 0) continue;
+            if (!(fs || gm[t] > 0)) continue;
+            const vector dd(C[celli] - C[t]);
+            if (mag(dd & g) > 1e-6*mag(dd)*mag(g)) continue;
+            const vector dHat(dd/mag(dd));
+            symmTensor G, sg;
+            scalar xg;
+            if (wallSlope(sigma, celli, dHat, G, xg, sg))
+            {
+                sigma[t] = sg + G*((C[t] & dHat) - xg);
+                sigma[celli] = sg + G*((C[celli] & dHat) - xg);
+            }
+        }
+        // Groups of several small cells (a corner: decision 0143): the
+        // same slope along the one horizontal direction in which small
+        // cells sit beside the target; every member takes the line's value
+        // at its own position (mean unchanged)
+        const labelUList& own = mesh.owner();
+        const labelUList& nei = mesh.neighbour();
+        forAll(mixTo_, t)
+        {
+            if (nSmall[t] < 2 || mixTo_[t] >= 0) continue;
+            if (!(fs || gm[t] > 0)) continue;
+            vector dHat(Zero);
+            bool ok = true;
+            DynamicList<label> members(4);
+            for (const label facei : mesh.cells()[t])
+            {
+                if (!mesh.isInternalFace(facei)) continue;
+                const label nb = own[facei] == t ? nei[facei] : own[facei];
+                if (mixTo_[nb] != t) continue;
+                members.append(nb);
+                const vector dd(C[nb] - C[t]);
+                if (mag(dd & g) > 1e-6*mag(dd)*mag(g)) continue;
+                const vector d(dd/mag(dd));
+                if (magSqr(dHat) > 0 && (d & dHat) < 0.99)
+                {
+                    ok = false;     // small cells on two sides
+                }
+                dHat = d;
+            }
+            if (!ok || magSqr(dHat) == 0 || members.size() != nSmall[t])
+            {
+                continue;
+            }
+            symmTensor G, sg;
+            scalar xg;
+            if (wallSlope(sigma, t, dHat, G, xg, sg))
+            {
+                sigma[t] = sg + G*((C[t] & dHat) - xg);
+                for (const label c : members)
+                {
+                    sigma[c] = sg + G*((C[c] & dHat) - xg);
+                }
+            }
         }
     }
     rho_.correctBoundaryConditions();

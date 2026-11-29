@@ -42,6 +42,9 @@ Foam::bodyCells::bodyCells(const fvMesh& mesh, const rigidBodies& bodies)
         mesh, dimensionedVector(dimVelocity, Zero)
     ),
     mixNbr_(mesh.nCells(), -1),
+    wallDir1_(mesh.nCells(), Zero),
+    wallDir2_(mesh.nCells(), Zero),
+    wallSep_(mesh.nCells(), Zero),
     cellBody_(mesh.nCells(), -1),
     nThin_(0),
     nSearched_(0),
@@ -269,6 +272,25 @@ void Foam::bodyCells::addBody
                 n, p, cA, toBody(Cc[celli]), surf, tris
             );
             cov = min(max(cov, scalar(0)), V[celli]);
+
+            // Surface pieces in (or on a face of) the cell, world frame
+            DynamicList<vector> areas;
+            DynamicList<point> centres;
+            cutGeometry::clippedAreas
+            (
+                n, p, 1e-4*cmptMin(cellBb_[celli].span()), surf, tris,
+                areas, centres
+            );
+            if (areas.size())
+            {
+                DynamicList<vector>& pc = pieces_(celli);
+                DynamicList<point>& cc = pieceC_(celli);
+                forAll(areas, i)
+                {
+                    pc.append(R & areas[i]);
+                    cc.append(body.transform(centres[i]));
+                }
+            }
         }
         cellV[celli] += cov;
         if (cov > bestCover[celli])
@@ -318,10 +340,77 @@ void Foam::bodyCells::update()
     scalarField bestCover(mesh_.nCells(), 0);
     labelList bestBody(mesh_.nCells(), -1);
 
+    pieces_.clear();
+    pieceC_.clear();
     forAll(bodies_, bodyi)
     {
         addBody(bodyi, cellV, faceA, bestCover, bestBody);
     }
+
+    // Directions of the surface in each cell (decision 0143): pieces within
+    // 30 deg of the largest one (either sense) form the main direction; the
+    // rest, when more than 5 % of the area, the second
+    wallDir1_ = Zero;
+    wallDir2_ = Zero;
+    wallSep_ = Zero;
+    forAllConstIters(pieces_, iter)
+    {
+        const DynamicList<vector>& pc = iter.val();
+        auto cluster = [&](const boolList& use, boolList& taken, scalar& area)
+        {
+            label big = -1;
+            forAll(pc, i)
+            {
+                if (use[i] && (big < 0 || magSqr(pc[i]) > magSqr(pc[big])))
+                {
+                    big = i;
+                }
+            }
+            vector d(Zero);
+            area = 0;
+            taken.setSize(pc.size());
+            taken = false;
+            if (big < 0 || mag(pc[big]) < VSMALL)
+            {
+                return d;
+            }
+            const vector d0(normalised(pc[big]));
+            forAll(pc, i)
+            {
+                const scalar c = pc[i] & d0;
+                if (use[i] && mag(c) >= 0.866*mag(pc[i]))
+                {
+                    d += sign(c)*pc[i];
+                    area += mag(pc[i]);
+                    taken[i] = true;
+                }
+            }
+            return mag(d) > VSMALL ? vector(normalised(d)) : d0;
+        };
+        boolList use(pc.size(), true), t1, t2;
+        scalar a1 = 0, a2 = 0;
+        const vector d1(cluster(use, t1, a1));
+        forAll(use, i)
+        {
+            use[i] = !t1[i];
+        }
+        const vector d2(cluster(use, t2, a2));
+        wallDir1_[iter.key()] = d1;
+        if (a2 > 0.05*(a1 + a2))
+        {
+            wallDir2_[iter.key()] = d2;
+            const DynamicList<point>& cc = pieceC_[iter.key()];
+            point c1(Zero), c2(Zero);
+            forAll(pc, i)
+            {
+                if (t1[i]) c1 += mag(pc[i])*cc[i];
+                if (t2[i]) c2 += mag(pc[i])*cc[i];
+            }
+            wallSep_[iter.key()] = c2/a2 - c1/a1;
+        }
+    }
+    pieces_.clear();
+    pieceC_.clear();
 
     const scalarField& V = mesh_.V();
     const scalarField magSf(mag(mesh_.faceAreas()));

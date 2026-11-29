@@ -332,6 +332,11 @@ Foam::eulerianSolid::eulerianSolid(const fvMesh& mesh)
     inletOfPatch_(mesh.boundary().size(), -1),
     charged_(0),
     wedge_(false),
+    wallExtrap_(false),
+    wallCorners_
+    (
+        materialProperties_.getOrDefault<Switch>("wallCornerFaces", true)
+    ),
     angled_(false),
     wedgeR_(-1),
     wedgeH_(-1),
@@ -431,6 +436,12 @@ Foam::eulerianSolid::eulerianSolid(const fvMesh& mesh)
         if (isA<wedgeFvPatch>(mesh.boundary()[patchi]))
         {
             wedge_ = true;
+            wallExtrap_ =
+                secondOrder_
+             && materialProperties_.getOrDefault<Switch>
+                (
+                    "wallStressExtrapolation", true
+                );
             const wedgePolyPatch& wp =
                 refCast<const wedgePolyPatch>(mesh.boundaryMesh()[patchi]);
             auto axisOf = [](const vector& v) -> label

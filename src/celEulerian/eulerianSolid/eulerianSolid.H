@@ -407,6 +407,14 @@ class eulerianSolid
         //- Axisymmetric wedge mesh: has wedge patches (WP 3.8a)
         bool wedge_;
 
+        //- Immersed wall stress extrapolated to the wall (wedge meshes,
+        //  second order; decision 0142)
+        bool wallExtrap_;
+
+        //- One immersed wall face per surface direction in a cell that
+        //  holds a corner of the body surface (decision 0143)
+        bool wallCorners_;
+
         //- Mesh has angled cells: a face (other than empty and wedge
         //  sides) whose normal is not along x, y or z (WP G.1, decision 0103)
         bool angled_;
@@ -457,6 +465,17 @@ class eulerianSolid
         //- Wall face of a wall cell: area times unit normal into the body
         //  (minus the sum of open face areas times outward normals)
         vectorField wallA_;
+
+        //- Cells where the body surface has a corner (decision 0143): the
+        //  part of wallA_ on the second surface direction (zero elsewhere;
+        //  the first part is wallA_ - wallA2_), and the flux through it
+        vectorField wallA2_;
+        scalarField wallPhi2_;
+
+        //- Surface directions per cell from bodyCells (setWallDirections)
+        vectorField wallDir1_;
+        vectorField wallDir2_;
+        vectorField wallSep_;
 
         //- Body velocity at the cell centre
         vectorField wallU_;
@@ -566,6 +585,29 @@ class eulerianSolid
         //  with the hydrostatic jump), so reconstructions and limiters
         //  next to a wall see a mirror-like state, as at a mesh wall
         void fillCovered();
+
+        //- Immersed walls on a wedge mesh (decision 0142): linear stress
+        //  model s(x) = sg + G (x - xg) of wall cell k and its mixing
+        //  group (sg, xg: open-volume mean stress and centre) along the horizontal unit vector dHat that points to the
+        //  wall, one-sided from the first open cell inward. False where
+        //  there is none (the cell value is then used).
+        bool wallSlope
+        (
+            const symmTensorField& s,
+            const label k,
+            const vector& dHat,
+            symmTensor& G,
+            scalar& xg,
+            symmTensor& sg
+        ) const;
+
+        //- Stress of wall cell k extrapolated to its wall face along the
+        //  horizontal part of the wall normal: the increment over s[k]
+        symmTensor wallExtrapolation
+        (
+            const symmTensorField& s,
+            const label k
+        ) const;
 
         //- Immersed walls: mix each small cut cell with its neighbour
         //  (decision 0042 item 2): mass, momentum, mass-weighted stress
@@ -732,6 +774,26 @@ public:
             const scalarList& frictionDeg,
             const bool report = true
         );
+
+        //- Unit directions of the body surface in each cell (bodyCells:
+        //  wallDir1, wallDir2; zero where none) and the vector from the
+        //  first part's centre to the second's, for the corner wall faces
+        //  of decision 0143. Call before setImmersedWalls() and before
+        //  each moveImmersedWalls().
+        void setWallDirections
+        (
+            const vectorField& d1,
+            const vectorField& d2,
+            const vectorField& sep
+        )
+        {
+            wallDir1_ = d1;
+            wallDir2_ = d2;
+            wallSep_ = sep;
+        }
+
+        //- Second wall face of corner cells (empty or zero where none)
+        const vectorField& wallArea2() const noexcept { return wallA2_; }
 
         //- Moving bodies (WP 4.3b, decision 0053, freeSurface only): mark
         //  the walls as moving, so remap() maps onto the open volume the

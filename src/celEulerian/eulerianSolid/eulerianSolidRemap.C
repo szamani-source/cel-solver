@@ -1062,8 +1062,25 @@ void Foam::eulerianSolid::remapFreeSurface(const scalar dt)
             if (wallPhi_[celli] != 0)
             {
                 VL[celli] += dt*wallPhi_[celli];
-                dVa[celli][axisOf(inLines(celli, wallA_[celli]))] +=
-                    dt*wallPhi_[celli];
+                if (magSqr(wallA2_[celli]) > 0)
+                {
+                    // corner cell (decision 0143): each wall face's flux
+                    // along its own axis
+                    dVa[celli]
+                    [
+                        axisOf
+                        (
+                            inLines(celli, wallA_[celli] - wallA2_[celli])
+                        )
+                    ] += dt*(wallPhi_[celli] - wallPhi2_[celli]);
+                    dVa[celli][axisOf(inLines(celli, wallA2_[celli]))] +=
+                        dt*wallPhi2_[celli];
+                }
+                else
+                {
+                    dVa[celli][axisOf(inLines(celli, wallA_[celli]))] +=
+                        dt*wallPhi_[celli];
+                }
             }
         }
     }
