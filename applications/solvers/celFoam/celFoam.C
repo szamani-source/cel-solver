@@ -198,6 +198,11 @@ int main(int argc, char *argv[])
 
         const scalar dt = runTime.deltaTValue();
 
+        if (thermal)
+        {
+            thermal->beforeLagrange();  // WP T.7: plastic strain before
+        }
+
         solid.lagrangeStep(dt);     // WP 2.3
 
         moveBodies(solid, bodies);  // WP 4.1, 4.3d: bodies to t
@@ -256,6 +261,10 @@ int main(int argc, char *argv[])
                 thermal->report();
             }
             solid.writeState();     // WP 6.2: restart state (decision 0081)
+            if (gas)
+            {
+                gas->writeState();  // WP F.9: restart state (decision 0141)
+            }
             bodies.write();
             forAll(solid.bodyNames(), b)
             {

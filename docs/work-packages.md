@@ -234,6 +234,18 @@ Sia (2026-11-20): needed before the Linux install, with cohesion and compaction.
 | K.7 | 4 mm Couto with the cap, MC and DP (dropped 2026-11-24, decision 0124) | At rest GA0-GA5 against Couto; discharge inside 110-131 kg/s |
 
 
+## Tutorials (TU series, decision 0140)
+
+Sia, 2026-11-26: tutorial cases from the validated cases, in three categories (solid
+only, solid-fluid, solid-fluid-temperature), then the manual rebuild. Brief:
+`docs/wp/WP-TU.1.md`.
+
+| WP | Title | Done when | ETA |
+| --- | --- | --- | --- |
+| TU.1 | Solid-only tutorials in `tutorials/solid/` | `tests/test_solid_tutorials.sh` passes (index, README sections, figures, short run of every case) | 3 h + runs |
+| TU.2 | Solid-fluid tutorials in `tutorials/solidFluid/` | the same checks for that folder | after F.8 |
+| TU.3 | Solid-fluid-temperature tutorials in `tutorials/solidFluidThermal/` | the same checks for that folder | Done 2026-11-28 (hotAirPackedBed, movingBedHeatedWall, heatedAirChannel, hotSiloDischarge) |
+
 ## User manual (M series, decision 0116)
 
 Sia (2026-11-22): a comprehensive user manual as HTML pages: setup, theory with
@@ -329,6 +341,7 @@ each. Briefs: `docs/wp/WP-F.x.md`. References: `docs/spec/gas-references.md`.
 | F.9a | Parallel runs with gas: why they part from serial (Sia, 2026-11-26; split from F.9) | Processor-boundary values of every gas and solid field consistent to 1e-12 (`parallelCheck`); serial and parallel before lift within 1e-10 (p); the parting after lift explained; `tests/test_gas_parallel.sh`; decision 0134 | 3 h |
 | F.9b | Range of validity of the gas coupling (Sia, 2026-11-26) | Lift check warns on the onset bed within 0.9-1.1 U_mf and not on the fine hopper; range table in the manual; `tests/test_gas_validity.sh`; decision 0135 | 2 h |
 | F.9 | Restart, MPI, tutorial, manual, v2.0.0 | Restart and 2/4 processors match serial to 1e-12 on F.5 and F.8; scaling: gas costs at most 1.5x per step, 4 processors at least 2.5x serial; `tutorials/gasHopper`; manual chapter; release | 4 h |
+| F.9c | Gas restart state, parallel outcomes, cost, tutorials (split from F.9, 2026-11-27) | Restart bit for bit on F.5 and F.8 (`tests/test_gas_restart_mpi.sh`); hopper 2/4 processors 1e-10; scaling measured (`tests/manual/test_gas_scaling.sh`); `tutorials/solidFluid/airImpededHopper`, `fluidisedDamBreak` (`tests/test_gas_tutorials.sh`); decision 0141. Manual chapter, validation pack and release stay in F.9 | 4 h |
 
 Validation pack (Sia, 2026-11-24: "Include all four in validation pack"). Each runs on 1,
 2 and 4 processors; results must match and run times are recorded. F.9 runs all four
@@ -358,5 +371,5 @@ processors against serial (1e-10). Brief: `docs/wp/WP-T.md`. References:
 | T.4 | Gas temperature and grain-gas exchange (Gunn); `equilibrium` option | Hot gas through a cold packed bed against Schumann within 1 % (planned 3 %, tightened: 20 % in h moves theta 3 %); equilibrium front speed within 1 %; uniform temperature under flow to 1e-12 | 5 h |
 | T.5 | Gas heat transport in the void | Flow between heated plates, Nu_Dh against 7.541 within 3 % | 3 h |
 | T.6 | Moving bed past a heated wall (validation) | Plug flow between heated plates against the slug-flow solution with the wall gap within 5 %; against Adapa et al. (2024) measured h within 20 %; mesh shown to Sia first | 2 h + 2 h runs |
-| T.7 | Gas density and viscosity with temperature; plastic heating (after the F.8 thread ends) | Sealed heated box keeps p/T to 1e-10; adiabatic shear rise beta W/(rho c) to 1e-10; T.4 and T.5 within 1 % | 4 h |
+| T.7 | Gas density and viscosity with temperature; plastic heating (after the F.8 thread ends) | Sealed heated box keeps p/T to 1e-10; adiabatic shear rise beta W/(rho c) to 1e-10; T.4 and T.5 within 1 % (as built: a sealed cell keeps p/T, a heated sealed box keeps its gas mass; the plastic rise is checked on a von Mises box returning to the yield surface, sigma_y d(epsPEq); T.4 and T.5 within their limits with variableGas; `tests/test_thermal_gas_state.sh`) | 4 h, done 2026-11-27 |
 | T.8 | Restart, MPI, tutorial `hotSiloDischarge` (planned as `hotBedCooling`), manual, thermal validation pack | Restart and 2/4 processors match serial to 1e-10 on T.4 and T.6; temperature costs at most 1.2x a gas-on step; `test_manual` passes | 3 h |
