@@ -2218,6 +2218,22 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
         Uwall = U_.primitiveField();
         Swall = sref.primitiveField();
     }
+    // Stress increment from the cell centre to the immersed wall face
+    // (decision 0142)
+    symmTensorField dSwall;
+    if (imm && wallExtrap_)
+    {
+        dSwall.setSize(mesh.nCells(), Zero);
+        forAll(wallA_, celli)
+        {
+            if (wallBody_[celli] >= 0 && mag(wallA_[celli]) > 0)
+            {
+                dSwall[celli] =
+                    wallExtrapolation(sref.primitiveField(), celli);
+            }
+        }
+        Swall += dSwall;
+    }
 
     // Predicted cell state (Hancock half step; the cell state when first
     // order): what a wedge side carries (WP 3.8b, decision 0061), so the
@@ -2330,7 +2346,10 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
                 {
                     wallFace
                     (
-                        A/mA, U_[celli] - wallU_[celli], sref[celli],
+                        A/mA, U_[celli] - wallU_[celli],
+                        dSwall.size()
+                      ? symmTensor(sref[celli] + dSwall[celli])
+                      : sref[celli],
                         zp[celli], zs[celli], bodyMu_[wallBody_[celli]], v, t,
                         -1, bodyAdhesion(wallBody_[celli])
                     );
