@@ -39,8 +39,9 @@ MATERIAL = [
     E("mu2", AUTO, "", "mu(I) friction coefficient at high inertial number, above tan(phi); "
       "auto: tan(phi) + 0.26 (Jop et al. 2005)"),
     E("I0", 0.279, "", "mu(I) reference inertial number (0.279 for glass beads, Jop et al. 2005)"),
-    E("nonlocalA", None, "", "nonlocal fluidity amplitude A (0.48 in the Couto runs): shear bands "
-      "a few grains wide whatever the mesh (decision 0111); empty for the local law"),
+    E("nonlocalA", None, "", "nonlocal fluidity amplitude A (0.48 for glass beads): shear bands a few grains wide "
+      "whatever the mesh (decision 0111); empty for the local law. Leave empty for silo "
+      "wall pressures (decision 0144)"),
     E("capLambda", None, "", "compaction cap: modified compression index lambda* from an "
       "oedometer test (decision 0113); empty for no cap", level="advanced"),
     E("capP0", 100.0, "Pa", "pressure at which the cap starts (with capLambda)", level="advanced"),

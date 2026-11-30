@@ -13,7 +13,7 @@ so any leak shows up (decisions 0100, 0107, 0115, 0117).
 | --- | --- |
 | Material | wheat: rho 856 kg/m3, E 10.7 MPa, nu 0.3, phi 30.17 deg, psi 1 deg, c 0 |
 | Models | Mohr-Coulomb (`mc`) or Drucker-Prager, plane-strain fit (`dp`) |
-| Flow rules | mu(I) (mu2 0.8412, I0 0.279, d 4 mm), T0 rule set, fullBlend, nonlocal fluidity A 0.48 |
+| Flow rules | constant friction angle, T0 rule set without the rate terms, fullBlend (default). Options: `rate` = mu(I) (mu2 0.8412, I0 0.279, d 4 mm) with flowImpedance; `nonlocal` = `rate` plus nonlocal fluidity A 0.48 (the celFoam 1.0 setup) |
 | Walls | STL shell `shell` with friction atan(0.20); outlet `openTime 0.5` |
 | Start | gravity on in a full silo (no filling history) |
 | Mesh (standard) | 7,584 cells: 25 mm rows in the upper cylinder, outlet cells 3 to 5 mm |
@@ -37,9 +37,14 @@ heights of Couto's sensors.
 - Axisymmetric wedge (one cell in the hoop direction, decision 0061) with angled hex
   cells that follow the hopper wall (decisions 0103-0107): the solver treats every
   cell as a general non-orthogonal hex.
-- Wheat friction law mu(I) (mu2 0.8412, I0 0.279, d 4 mm) with the T0 rule set
-  (`shearCap`, `spreadLayers`, `flowImpedance`, `normalCap`, decision 0050),
-  `fullBlend` for partly filled cells and the nonlocal fluidity A 0.48 (decision 0111).
+- Internal friction (decision 0144), third argument of `./Allrun`:
+  `constant` (default): the friction angle phi, rate independent, with `shearCap`,
+  `spreadLayers`, `normalCap` (decision 0050) and `fullBlend` for partly filled cells.
+  `rate`: adds the wheat mu(I) law (mu2 0.8412, I0 0.279, d 4 mm) and `flowImpedance`.
+  `nonlocal`: `rate` plus the nonlocal fluidity A 0.48 (decision 0111), the setup of
+  the celFoam 1.0 validation runs. The nonlocal term is off by default because it
+  leaves a notch in the wall stress just above the hopper as the outlet opens, which
+  neither the measurements nor Abaqus CEL show.
 - Drucker-Prager uses the plane-strain fit to Mohr-Coulomb; the compression fit gave
   45 kg/s (decision 0102).
 - Settling: gravity ramp and velocity damping until the outlet opens (decision 0020).
@@ -54,7 +59,9 @@ cd coutoHopper
 ./Allrun mc mesh             # build the standard mesh only and check it (seconds)
 ./Allrun mc mesh-fine        # the same for the fine mesh
 ./Allrun mc                  # standard mesh, about 2 h on 4 cores
-./Allrun dp fine             # the validated fine mesh, about 8 h on 4 cores
+./Allrun dp                  # Drucker-Prager: the closest to Couto's wall pressures
+./Allrun dp fine             # the fine mesh, about 8 h on 4 cores
+./Allrun mc standard rate    # mu(I) friction; "nonlocal" gives the celFoam 1.0 setup
 CEL_NPROCS=2 ./Allrun mc     # fewer cores (a 2-core laptop takes about 3.6 times longer)
 ./Allclean
 ```
@@ -68,7 +75,26 @@ again and it resumes from the latest checkpoint. Open the case in ParaView with
 
 ## Expected results
 
-Fine mesh (decision 0117, runs of 2026-11-23, PR #78):
+Standard mesh (decision 0144, runs of 2026-11-29, with the STL wall corrections of
+decisions 0142 and 0143; pressures in kPa):
+
+| Quantity | Couto | `dp` constant | `mc` constant | `mc rate` | `mc nonlocal` |
+| --- | --- | --- | --- | --- | --- |
+| Discharge rate, kg/s | Beverloo 110-131 | 113.0 | 111.8 | 123.2 | 119.3 |
+| Wall at 0.52 m, 0.05 s after opening | about 7 (Abaqus CEL, Ngo et al. 2027) | 5.95 | 5.0 | 4.75 | 3.6 |
+| GA0 at rest | 8.61-9.61 | 11.89 | 12.47 | 12.43 | 12.42 |
+| GA1 at rest | 4.00-4.49 | 5.05 | 4.53 | 4.51 | 4.66 |
+| GA0 discharge maximum | 18.65-24.77 | 24.33 | 25.88 | 25.20 | 30.21 |
+| GA1 discharge maximum | 7.14-8.23 | 7.59 | 6.72 | 6.10 | 5.25 |
+| GA2 discharge maximum | 5.81-6.45 | 5.94 | 4.97 | 5.06 | 5.18 |
+| Checks failed (of 11) | | 2 | 4 | 4 | 4 |
+
+Drucker-Prager with constant friction is the closest: it fails GA0 at rest (the known
+gravity-on gap) and the GA2 discharge mean. Mohr-Coulomb reads 1 to 2 kPa low at GA1 and
+GA2 in discharge with every friction option.
+
+Fine mesh, **`nonlocal` friction** (the celFoam 1.0 validation, decision 0117, runs of
+2026-11-23, PR #78; the figures below are from these runs):
 
 | Quantity | Reference | MC | DP |
 | --- | --- | --- | --- |

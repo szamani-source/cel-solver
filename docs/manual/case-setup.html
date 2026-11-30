@@ -143,6 +143,7 @@ solid fraction, \(\tan\psi = K_\text{dil}(\phi_s - \phi_\text{eq}(I))\) with \(\
 <a class="cite" href="references.html#ref-kamrin2012">Kamrin and Koval 2012</a>. With it, the plastic flow
 spreads over a length of a few grain diameters <code>d</code>, so shear bands no longer shrink with the cells.
 Needs the \(\mu(I)\) entries (<code>mu2</code>, <code>I0</code>, <code>d</code>, <code>rhoS</code>), and <code>flowImpedance yes</code>.
+Leave it off for silo wall pressures: in the Couto silo it left a notch in the wall stress above the hopper as the outlet opened (decision 0144).
 \(A = 0.48\) is the glass-bead value <a class="cite" href="references.html#ref-henann2013">Henann and Kamrin 2013</a>.
 Writes the fluidity field <code>g</code> (1/s).</td></tr>
 </tbody>
@@ -209,7 +210,7 @@ instead of compressing the material. Lets surface cells of a dilatant material d
 <tbody>
 <tr><td>Granular flow: silo discharge, column collapse, inclined layer ("T0 rule set")</td><td><code>freeSurface yes</code>, Mohr-Coulomb with
 \(\mu(I)\), <code>shearCap</code>, <code>spreadLayers</code>, <code>flowImpedance</code>, <code>normalCap</code></td><td>decision 0050</td></tr>
-<tr><td>Silos and hoppers on graded meshes</td><td>T0 rule set plus <code>fullBlend yes</code>; add <code>nonlocalA</code> for mesh-independent shear bands</td><td>decisions 0105, 0111</td></tr>
+<tr><td>Silos and hoppers on graded meshes</td><td><code>fullBlend yes</code> with <code>shearCap</code>, <code>spreadLayers</code>, <code>normalCap</code>; constant friction (no <code>mu2</code>) with Drucker-Prager gave the best wall pressures. Leave <code>nonlocalA</code> off: it leaves a notch in the wall stress above the hopper when the outlet opens</td><td>decisions 0105, 0144</td></tr>
 <tr><td>Clay (undrained, Tresca): footings, piles, projectiles</td><td><code>mohrCoulomb</code> with <code>phi 0</code>, <code>c</code> = undrained strength, <code>psi 0</code>; no granular rules</td><td>decisions 0055, 0056</td></tr>
 <tr><td>Metals (Taylor bar)</td><td><code>vonMises</code> with <code>sigma_y</code>, <code>H</code></td><td>decision 0063</td></tr>
 </tbody>
