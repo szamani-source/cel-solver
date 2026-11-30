@@ -2,7 +2,7 @@
 # Couto et al. (2013) wheat silo with a conical hopper, on the axisymmetric wedge:
 # the validation case of celFoam 1.0 (decisions 0100, 0107, 0115, 0117).
 #
-#   ./Allrun [mc|dp] [mesh|mesh-fine|standard|fine]
+#   ./Allrun [mc|dp] [mesh|mesh-fine|standard|fine] [constant|rate|nonlocal]
 #
 #   mesh       build the standard mesh and STL shell only, checkMesh, mesh.png (seconds)
 #   mesh-fine  the same for the fine mesh
@@ -10,6 +10,13 @@
 #   fine       the validated 4 mm mesh (20,398 cells, outlet 3.1 mm), about 8 h on 4 cores
 #
 # mc = Mohr-Coulomb (default), dp = Drucker-Prager (plane-strain fit).
+# Internal friction (decision 0144):
+#   constant   friction angle phi, rate independent (default; dp constant is the
+#              closest to Couto's wall pressures)
+#   rate       mu(I) with flowImpedance, no nonlocal term
+#   nonlocal   mu(I), flowImpedance and the nonlocal fluidity A 0.48: the celFoam 1.0
+#              validation setup (decision 0117). It leaves a notch in the wall stress
+#              just above the hopper as the outlet opens.
 # Environment: CEL_NPROCS (MPI ranks, default 4).
 # The case is built in ./run/couto_<model>_aligned_buffered and run with celVoidCheck.
 # The report (discharge rate, wall pressures against the experiment, leak check) goes
@@ -24,6 +31,7 @@ command -v celVoidCheck > /dev/null || { echo "celVoidCheck not found; load the 
 model="${1:-mc}"
 level="${2:-standard}"
 case "$model" in mc|dp) ;; *) echo "model must be mc or dp" >&2; exit 1 ;; esac
+friction="${3:-constant}"
 work="$PWD/run"
 mkdir -p "$work"
 
@@ -40,8 +48,17 @@ case "$level" in
 esac
 export CEL_DP_FIT=plane_strain
 export CEL_CHECKPOINT=0.05 CEL_RESUME=1
-# wheat mu(I) (decision 0102), T0 rules, fullBlend, nonlocal fluidity (decision 0111)
-export CEL_HOPPER_RULES="$(printf 'mu2 0.8412;\nI0 0.279;\nd 0.004;\nrhoS 1380;\nshearCap yes;\nspreadLayers yes;\nflowImpedance yes;\nnormalCap yes;\nfullBlend yes;\nnonlocalA 0.48;\n')"
+# T0 rules without the rate terms, fullBlend (decision 0144); wheat mu(I) of decision
+# 0102 and the nonlocal fluidity of decision 0111 on request
+t0='shearCap yes;\nspreadLayers yes;\nnormalCap yes;\nfullBlend yes;\n'
+muI='mu2 0.8412;\nI0 0.279;\nd 0.004;\nrhoS 1380;\nflowImpedance yes;\n'
+case "$friction" in
+    constant) rules="$t0" ;;
+    rate)     rules="$muI$t0" ;;
+    nonlocal) rules="$muI${t0}nonlocalA 0.48;\n" ;;
+    *) echo "friction must be constant, rate or nonlocal" >&2; exit 1 ;;
+esac
+export CEL_HOPPER_RULES="$(printf "$rules")"
 
 if [ "${level#mesh}" != "$level" ]; then
     python3 - "$hop" "$work" "$model" <<'PY'
@@ -75,5 +92,5 @@ PY
     exit $?
 fi
 
-echo "Couto silo, $model, $level mesh, $CEL_NPROCS ranks: report in run/$model.out"
+echo "Couto silo, $model, $friction friction, $level mesh, $CEL_NPROCS ranks: report in run/$model.out"
 python3 "$hop/hopper_pressure_checks.py" "$work" "$model" aligned_buffered 2>&1 | tee "$work/$model.out"
