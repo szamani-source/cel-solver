@@ -55,3 +55,21 @@ from older versions of the solver.
 - `tests/test_thermal_tutorials.sh` runs a short stretch of each new case (about 20 s)
   and checks the energy balance; the full checks stay in the done-when tests and the
   thermal validation pack.
+
+## TU.2: solid-fluid set (2026-11-30)
+
+- `tutorials/solidFluid/` gains the three gas validation pack cases as templates,
+  simplest first, beside `airImpededHopper` and `fluidisedDamBreak` (F.9c):
+  `ergunPackedBed` (pack test 1, Ergun; `./Allrun sweep` adds the other three speeds),
+  `consolidatingColumn` (pack test 3, Terzaghi) and `fluidisationOnset` (pack test 2,
+  Wen and Yu; `initFields.py` writes the bed and its at-rest stress).
+- They run at the default `pTolerance` (1e-4 Pa), as users will; the pack keeps its
+  tighter test tolerance. Ergun and Terzaghi give the pack's numbers to the digit;
+  the onset gives U_mf -3.6 % (pack -3.05 %): see the next point.
+- Found while checking: in `fluidisationOnset` a trace of grains (under 0.1 % fill)
+  thrown into the first void row takes the packed bed's gas resistance over that
+  cell, about one row's share of the drop (up to 5 % on 20 rows). Whether a trace
+  appears depends on round-off (here on the write times). Recorded as a known issue;
+  no solver change in a tutorial package.
+- `tests/test_gas_tutorials.sh` [3] runs a short stretch of each with its reference
+  check (`tests/gas/tutorial_checks.py`, about 1 minute more).

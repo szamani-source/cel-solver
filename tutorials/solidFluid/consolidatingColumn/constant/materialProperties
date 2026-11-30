@@ -1,0 +1,23 @@
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      materialProperties;
+}
+
+// Elastic powder skeleton, constrained modulus M = E (1 - nu)/((1 + nu)(1 - 2 nu))
+rho  1590.0;            // bulk density (1 - 0.4) x 2650 [kg/m^3]
+type linearElastic;
+E    1.0e6;             // [Pa]: M = 1.346 MPa
+nu   0.3;
+walls                   // smooth sealed sides and base
+{
+    left   { friction 0; }
+    right  { friction 0; }
+    bottom { friction 0; }
+}
+loads                   // 2 kPa on the drained top from t = 0
+{
+    top { pressure 2000.0; startTime 0; }
+}

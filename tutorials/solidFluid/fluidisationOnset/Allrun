@@ -1,0 +1,23 @@
+#!/bin/sh
+# Air blown up into a sand bed until it lifts (WP TU.2; gas pack test 2, Wen and Yu).
+#   ./Allrun            # serial
+#   ./Allrun 2          # on 2 processors
+# Then: python3 plot.py   (needs numpy and matplotlib)
+cd "${0%/*}" || exit
+. ${WM_PROJECT_DIR:?}/bin/tools/RunFunctions
+
+nProcs="${1:-1}"
+
+restore0Dir
+runApplication blockMesh
+python3 initFields.py > log.initFields
+if [ "$nProcs" -gt 1 ]
+then
+    foamDictionary -entry numberOfSubdomains -set "$nProcs" system/decomposeParDict > /dev/null
+    foamDictionary -entry coeffs.n -set "($nProcs 1 1)" system/decomposeParDict > /dev/null
+    runApplication decomposePar
+    runParallel celFoam
+    runApplication reconstructPar
+else
+    runApplication celFoam
+fi

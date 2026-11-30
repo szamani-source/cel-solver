@@ -1,0 +1,24 @@
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      controlDict;
+}
+
+application     celFoam;
+startFrom       startTime;
+startTime       0;
+stopAt          endTime;
+endTime         7.2;        // T = c t/H^2 = 1 (c = 0.1393 m^2/s, H = 1 m)
+deltaT          1e-5;
+writeControl    adjustableRunTime;
+writeInterval   0.18;
+purgeWrite      0;
+writeFormat     ascii;
+writePrecision  12;
+timeFormat      general;
+timePrecision   8;
+runTimeModifiable false;
+maxCo           0.4;
+damping         50.0;   // velocity damping [1/s]: settles the elastic waves of the sudden load
