@@ -415,6 +415,14 @@ def check_tutorials(pages):
             for sec in TUT_SECTIONS:
                 if sec not in p.ids:
                     err("%s: section id '%s' missing" % (page, sec))
+            src = open(os.path.join(MAN, page), encoding="utf-8").read()
+            m = re.search(r'<figure class="setup-sketch" id="setup-sketch">(.*?)</figure>',
+                          src, re.S)
+            if not m or "<svg" not in m.group(1) or "<figcaption>" not in m.group(1):
+                err("%s: needs a setup sketch (figure#setup-sketch with an svg and a caption)"
+                    % page)
+            elif src.find('id="setup-sketch"') > src.find('id="problem"'):
+                err("%s: the setup sketch must come before the Problem section" % page)
             if not any(l.startswith("figures/tutorials/") for l in p.links):
                 err("%s: no figure from figures/tutorials/" % page)
             text = " ".join(p.text)

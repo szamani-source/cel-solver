@@ -46,3 +46,15 @@ had moved on (decision 0144) and the manual still showed the celFoam 1.0 runs fi
   compare the copies.
 - Stale version 1 statements updated: gas "in progress", the fluidised dam break "not
   validated", the Couto known issue, the nonlocal law as the cure for mesh dependence.
+
+## Addendum (2026-11-30): case-setup sketch on every tutorial page
+
+Sia asked for a picture of the case at the top of each tutorial page, showing what is
+simulated and its boundary conditions. Every tutorial chapter now opens with an inline
+SVG sketch (domain, walls and their friction, material and starting state, outlets and
+when they open, inflows, loads, heat fluxes, gravity) drawn by `tools/manual_sketches.py`
+from the geometry in each case. Inline SVG rather than PNG so the sketch follows the light
+and dark themes and stays sharp; one script so that a changed case means one changed
+entry, not a redrawn picture. The checker requires the sketch (`figure#setup-sketch` with
+an svg and a caption) before the Problem section. Long thin domains are drawn with a
+stretched axis and the caption says so.
