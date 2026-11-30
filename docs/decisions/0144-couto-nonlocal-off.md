@@ -52,8 +52,12 @@ settled.
 ## Consequences
 
 - The fine-mesh numbers and figures of the tutorial and of the manual's Validation
-  page are the `nonlocal` runs of 2026-11-23 and are labelled so. A fine-mesh run with
-  Drucker-Prager and constant friction replaces them when it is done.
+  page are the `nonlocal` runs of 2026-11-23 and are labelled so.
+- Fine mesh, Drucker-Prager, constant friction (2026-11-30, 7.8 h on 4 cores):
+  119.8 kg/s; wall at 0.52 to 0.56 m at opening 6.3 to 6.8 kPa, no notch; discharge
+  maxima GA0 22.16, GA1 7.45, GA2 5.85 kPa, all inside Couto's ranges; GA0 at rest
+  12.52 (+30 %); 2 checks failed (GA0 at rest, GA2 discharge mean 4.93). The at-rest
+  dip above the transition remains on the fine mesh (4.4 kPa at 0.54 m, 5.1 at 0.70 m).
 - Still open with every option: GA0 at rest 24 to 30 % above the measured range
   (gravity-on start, decision 0117); the level at opening is 6 kPa against about 7 in
   Abaqus; Mohr-Coulomb is 1 to 2 kPa low at GA1 and GA2 in discharge; a shallow dip in

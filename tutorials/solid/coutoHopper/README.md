@@ -93,8 +93,31 @@ Drucker-Prager with constant friction is the closest: it fails GA0 at rest (the 
 gravity-on gap) and the GA2 discharge mean. Mohr-Coulomb reads 1 to 2 kPa low at GA1 and
 GA2 in discharge with every friction option.
 
+Fine mesh, `./Allrun dp fine` (Drucker-Prager, constant friction; run of 2026-11-30,
+7.8 h on 4 cores; pressures in kPa):
+
+| Quantity | Couto | `dp` constant, fine | `dp` constant, standard |
+| --- | --- | --- | --- |
+| Discharge rate, kg/s | Beverloo 110-131 | 119.8 | 113.0 |
+| Wall at 0.52 to 0.56 m, 0.05 s after opening | about 7 (Abaqus CEL, Ngo et al. 2027) | 6.3 to 6.8 | 5.95 to 6.2 |
+| GA0 at rest | 8.61-9.61 | 12.52 (+30 %) | 11.89 |
+| GA1 at rest | 4.00-4.49 | 4.55 | 5.05 |
+| GA2 at rest | 4.07-4.46 | 4.98 | 4.93 |
+| GA0 discharge maximum | 18.65-24.77 | 22.16 | 24.33 |
+| GA1 discharge maximum | 7.14-8.23 | 7.45 | 7.59 |
+| GA2 discharge maximum | 5.81-6.45 | 5.85 | 5.94 |
+| Checks failed (of 11) | | 2 | 2 |
+
+The three discharge maxima lie inside Couto's measured ranges on both meshes and there
+is no notch above the hopper at opening. The two failed checks are GA0 at rest (the
+known gravity-on gap) and the GA2 discharge mean (4.93 against 5.81 to 6.45). At rest
+the fine mesh still shows a dip just above the transition (4.4 kPa at 0.54 m against
+5.1 at 0.70 m); no load cell sits there.
+
+![Wall stress above the transition, fine and standard mesh](wall-pressure-fine-constant.png)
+
 Fine mesh, **`nonlocal` friction** (the celFoam 1.0 validation, decision 0117, runs of
-2026-11-23, PR #78; the figures below are from these runs):
+2026-11-23, PR #78; the remaining figures are from these runs):
 
 | Quantity | Reference | MC | DP |
 | --- | --- | --- | --- |
