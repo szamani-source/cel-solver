@@ -259,6 +259,7 @@ int main(int argc, char *argv[])
             if (thermal)
             {
                 thermal->report();
+                thermal->writeState();  // WP CS.1: restart state
             }
             solid.writeState();     // WP 6.2: restart state (decision 0081)
             if (gas)
