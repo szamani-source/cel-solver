@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>fluidisationOnset · celFoam manual</title>
+<link rel="stylesheet" href="assets/katex/katex.min.css">
+<link rel="stylesheet" href="assets/manual.css">
+<script defer src="assets/katex/katex.min.js"></script>
+<script defer src="assets/katex/contrib/auto-render.min.js"></script>
+<script defer src="assets/manual.js"></script>
+</head>
+<body>
+<main>
+
+<h1>fluidisationOnset: air lifting a sand bed</h1>
+<p class="lead">Air is blown up into a sand bed at a slowly rising speed. The pressure drop rises as Ergun's law says
+until it carries the bed's weight; there the bed starts to lift, and the onset speed is compared with Wen and Yu. The
+template for gas in the pores and in the void above a bed (<code>model gasFlow</code>), and a demonstration of the edge
+of the model's range.</p>
+
+<dl class="facts">
+<dt>Category</dt><dd><span class="tag">Solid and gas</span></dd>
+<dt>Folder</dt><dd><code>tutorials/solidFluid/fluidisationOnset</code></dd>
+<dt>Shows</dt><dd><code>model gasFlow</code>, inflow as a Function1 of time, the lift check at the edge of the valid range</dd>
+<dt>Run time</dt><dd>about 40 s on one core</dd>
+<dt>Checked by</dt><dd>Wen and Yu (1966) \(U_{mf}\): &minus;3.6 %; gas validation pack test 2</dd>
+</dl>
+
+<h2 id="problem">Problem</h2>
+<p>A 50 mm bed of 0.2 mm quartz sand packed at gas fraction 0.38 sits in a 20 mm wide column with void above. Air
+enters through the floor at a speed ramped from 0 to 1.4 times the minimum fluidisation speed \(U_{mf}\) of
+<a class="cite" href="references.html#ref-wenyu1966">Wen and Yu 1966</a> over 0.28 s. Below \(U_{mf}\) the floor
+pressure follows Ergun; at \(U_{mf}\) it reaches the bed's weight per area and stays there.</p>
+
+<h2 id="setup">Case setup</h2>
+<table>
+<thead><tr><th>Item</th><th>Value</th></tr></thead>
+<tbody>
+<tr><td>Column</td><td>20 mm wide, 100 mm tall, 8 &times; 40 cells of 2.5 mm (2D)</td></tr>
+<tr><td>Bed</td><td>quartz, \(d\) = 0.2 mm, 2650 kg/m&sup3;, gas fraction 0.38 (bulk 1643 kg/m&sup3;), 50 mm deep, void above; at-rest stress with \(K_0 = \nu/(1-\nu)\) (<code>initFields.py</code>)</td></tr>
+<tr><td>Material</td><td>Mohr-Coulomb \(\varphi = 30^\circ\), \(c\) = 0, \(\psi\) = 0, \(E\) = 10 MPa, \(\nu\) = 0.3; <code>freeSurface yes</code>; gravity</td></tr>
+<tr><td>Walls</td><td>smooth sides and floor</td></tr>
+<tr><td>Gas</td><td>air at 20 &deg;C, <code>model gasFlow</code>, drag <code>ergunWenYu</code>, <code>coupled yes</code>; floor inflow ramped 0 to 48.2 mm/s over 0.28 s; open top</td></tr>
+<tr><td>Run</td><td>0.28 s, written every 5 ms</td></tr>
+</tbody>
+</table>
+<pre><code>model   gasFlow;        // gas in the pores (Darcy) and in the void above (Navier-Stokes)
+rhoP    2650.0;
+d       0.0002;
+T       293.15;
+p0      101325.0;
+drag    ergunWenYu;
+coupled yes;            // the drag pushes the grains
+inflow
+{
+    bottom table ((0 0) (0.28 0.048249359136650245));   // Function1 of time [m/s]
+}</code></pre>
+
+<h2 id="modelling">Modelling approach</h2>
+<ul>
+<li>One gas pressure for the pores and the void: momentum (PISO) in the void, Darcy-Forchheimer with pore gas
+momentum in the bed (<a href="theory-gas.html#gas-flow">gas flow</a>); the drag pushes the grains.</li>
+<li>The model holds for packed beds that the gas does not expand. As the onset nears the bed starts to lift and the
+lift check warns (here from 0.168 s, first the loose surface layer); the run stops at 1.4 \(U_{mf}\), at the start of
+the lift (<a href="theory-gas.html#validity">range of validity</a>).</li>
+</ul>
+
+<h2 id="numerics">Numerics</h2>
+<ul>
+<li>Gas pressure solved implicitly each step; solid explicit at 1.1e-5 s, 25,368 steps, no damping.</li>
+<li>\(U_{mf}\) from the run: a fit \(p = aU + bU^2\) to the floor pressure below 0.85 of the weight, solved for \(p\) =
+weight.</li>
+</ul>
+
+<h2 id="run">Running the case</h2>
+<pre><code>source /usr/lib/openfoam/openfoam2512/etc/bashrc
+cd tutorials/solidFluid/fluidisationOnset
+./Allrun          # about 40 seconds on one core
+./Allrun 2        # on 2 processors (vertical cut)
+python3 plot.py   # pressure.png, bed.png, results.txt
+./Allclean</code></pre>
+
+<h2 id="results">Results</h2>
+<figure>
+<img src="figures/tutorials/solidFluid/fluidisationOnset/pressure.png" alt="Floor pressure against air speed with Ergun's line and the bed weight">
+<figcaption>Floor pressure against air speed: Ergun's line for the packed bed (dotted) up to the bed's weight per
+area, 805.9 Pa, then flat as the bed is carried.</figcaption>
+</figure>
+<figure>
+<img src="figures/tutorials/solidFluid/fluidisationOnset/bed.png" alt="The bed at the start, at Wen and Yu's minimum fluidisation speed and at the end">
+<figcaption>The bed at the start, at Wen and Yu's \(U_{mf}\) and at the end of the ramp: the centre of mass has risen
+0.5 mm; the lowest row has loosened and a thin surface layer has lifted.</figcaption>
+</figure>
+<table>
+<thead><tr><th>Quantity</th><th>Value</th></tr></thead>
+<tbody>
+<tr><td>\(U_{mf}\) from the run</td><td class="num">33.2 mm/s</td></tr>
+<tr><td>Wen and Yu</td><td class="num">34.5 mm/s (run &minus;3.6 %)</td></tr>
+<tr><td>Drag law's own \(U_{mf}\) at \(e\) = 0.38</td><td class="num">33.6 mm/s</td></tr>
+</tbody>
+</table>
+<p>Wen and Yu's constants stand for packings near 0.38, and \(U_{mf}\) moves about 9 % per 0.01 of gas fraction.
+Known limit: a trace of grains thrown into the first void row gets the packed bed's gas resistance over that cell,
+adding up to about 5 % to the floor pressure here; whether it appears depends on round-off (the pack test reads
+&minus;3.05 % for the same reason).</p>
+
+<h2 id="summary">Summary</h2>
+<ul>
+<li>The onset of fluidisation is within 4 % of Wen and Yu.</li>
+<li>Past the onset a real bed bubbles or expands: outside the model's range, which the lift check reports.</li>
+</ul>
+
+</main>
+</body>
+</html>

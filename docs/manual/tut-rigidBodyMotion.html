@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>rigidBodyMotion · celFoam manual</title>
+<link rel="stylesheet" href="assets/katex/katex.min.css">
+<link rel="stylesheet" href="assets/manual.css">
+<script defer src="assets/katex/katex.min.js"></script>
+<script defer src="assets/katex/contrib/auto-render.min.js"></script>
+<script defer src="assets/manual.js"></script>
+</head>
+<body>
+<main>
+
+<h1>rigidBodyMotion: prescribed rigid bodies from STL files</h1>
+<p class="lead">Three rigid STL bodies in an elastic block: a fixed 45&deg; wall, a cube pushed down and a cube
+that translates and spins. It shows the <code>constant/rigidBodies</code> dictionary and the body output.</p>
+
+<dl class="facts">
+<dt>Category</dt><dd><span class="tag">Solid only</span></dd>
+<dt>Folder</dt><dd><code>tutorials/solid/rigidBodyMotion</code></dd>
+<dt>Shows</dt><dd>Body definitions, prescribed velocity and rotation (Function1), body output in <code>postProcessing/rigidBodies</code></dd>
+<dt>Run time</dt><dd>seconds</dd>
+<dt>Checked by</dt><dd><code>tests/test_rigid_body.sh</code> (motions to round-off, serial and 2 processors)</dd>
+</dl>
+
+<h2 id="problem">Problem</h2>
+<p>A 1 m elastic cube (as <a href="tut-smokeBox.html">smokeBox</a>) holds three rigid bodies with prescribed
+motion. The task is kinematic: each body must follow its prescribed path exactly, whatever the material does.</p>
+
+<h2 id="setup">Case setup</h2>
+<table>
+<thead><tr><th>Body</th><th>Surface</th><th>Motion</th></tr></thead>
+<tbody>
+<tr><td><code>hopperWall</code></td><td><code>hopperWall.stl</code></td><td>fixed</td></tr>
+<tr><td><code>pusher</code></td><td><code>cube.stl</code></td><td>velocity ramps from 0 to (0, 0, &minus;1) m/s over 5 ms, then constant</td></tr>
+<tr><td><code>spinner</code></td><td><code>cube.stl</code></td><td>velocity (0.5, 0, 0) m/s and \(\boldsymbol\omega\) = (0, 0, 100) rad/s about (0.4, 0.4, 0.7)</td></tr>
+</tbody>
+</table>
+<p>Domain: 1 m cube, 10 &times; 10 &times; 10 cells of 0.1 m, elastic material as smokeBox, 0 to 0.01 s.
+<code>constant/rigidBodies</code> documents every keyword in its header: <code>surface</code>,
+<code>centre</code>, <code>velocity</code> and <code>omega</code> (any OpenFOAM Function1), <code>friction</code>,
+<code>adhesion</code>, free bodies (<code>mass</code>, <code>inertia</code>) and deformable hex8 bodies
+(<code>deformable</code>); see also <a href="case-setup.html#bodies">case setup, bodies</a>.</p>
+
+<h2 id="modelling">Modelling approach</h2>
+<p>Bodies are immersed rigid walls that cut the mesh (<a href="theory-bodies.html#rigid">rigid bodies</a>,
+decisions 0041, 0047). Positions are the exact integral of the prescribed velocity; the rotation is exact while
+the axis of \(\boldsymbol\omega\) stays fixed.</p>
+
+<h2 id="numerics">Numerics</h2>
+<p>The time step comes from the material's CFL limit; the body pose is updated once per step.</p>
+
+<h2 id="run">Running the case</h2>
+<pre><code>celfoam tutorials ~/celfoam-cases &amp;&amp; cd ~/celfoam-cases/solid/rigidBodyMotion
+celfoam ./Allrun          # seconds
+celfoam python3 plot.py   # bodies.png (needs numpy, matplotlib)
+./Allclean</code></pre>
+
+<h2 id="results">Results</h2>
+<figure>
+<img src="figures/tutorials/solid/rigidBodyMotion/bodies.png" alt="Front and top views of the three bodies at the first and last output">
+<figcaption>Front and top views at the first body output (2.9 ms, pale) and the last (8.7 ms, dark), run of
+2026-11-27.</figcaption>
+</figure>
+<p>Over those 5.8 ms the spinner has moved 2.9 mm along \(x\) and turned by 0.58 rad (33&deg;) about its
+vertical edge; the pusher has moved down 5.8 mm; the wall has not moved.
+<code>postProcessing/rigidBodies/&lt;name&gt;.dat</code> lists the centre, rotation and velocities at each write.</p>
+
+<h2 id="summary">Summary</h2>
+<ul>
+<li>Prescribed bodies follow their paths to round-off, serial and in parallel.</li>
+<li>The same dictionary defines free bodies (forces from the material) and deformable hex8 bodies;
+<a href="tut-stripFooting.html">stripFooting</a> shows the force on a body.</li>
+</ul>
+
+</main>
+</body>
+</html>

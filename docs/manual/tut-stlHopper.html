@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>stlHopper · celFoam manual</title>
+<link rel="stylesheet" href="assets/katex/katex.min.css">
+<link rel="stylesheet" href="assets/manual.css">
+<script defer src="assets/katex/katex.min.js"></script>
+<script defer src="assets/katex/contrib/auto-render.min.js"></script>
+<script defer src="assets/manual.js"></script>
+</head>
+<body>
+<main>
+
+<h1>stlHopper: a 60&deg; hopper from STL walls</h1>
+<p class="lead">The stlSilo tank with its flat floor replaced by two STL hopper walls at 60&deg; to the
+horizontal. The hopper walls cut the square cells at every angle, and the hopper runs empty in mass flow.</p>
+
+<dl class="facts">
+<dt>Category</dt><dd><span class="tag">Solid only</span></dd>
+<dt>Folder</dt><dd><code>tutorials/solid/stlHopper</code></dd>
+<dt>Shows</dt><dd>Inclined STL walls on a Cartesian mesh; mass flow to empty</dd>
+<dt>Run time</dt><dd>about 2 min (E = 0.1 MPa); 25 min with <code>./Allrun 10</code></dd>
+<dt>Checked by</dt><dd><code>tests/test_stl_silo.sh</code></dd>
+</dl>
+
+<h2 id="problem">Problem</h2>
+<p>Two STL hopper walls at 60&deg; to the horizontal (half angle 30&deg;) meet the side walls at
+\(y\) = 0.32 m and leave a 0.06 m gap over the mesh outlet patch. The material settles for 0.3 s with the
+outlet closed, then the hopper runs empty.</p>
+
+<h2 id="setup">Case setup</h2>
+<table>
+<thead><tr><th>Item</th><th>Value</th></tr></thead>
+<tbody>
+<tr><td>Walls</td><td>STL bodies <code>leftWall</code>, <code>rightWall</code>, <code>leftHopper</code>, <code>rightHopper</code>, friction 20&deg;</td></tr>
+<tr><td>Fill</td><td>to \(y\) = 0.61 m, void above</td></tr>
+<tr><td>Material</td><td>as siloDischarge (Mohr-Coulomb \(\varphi = 35^\circ\), \(c = 0\), \(\mu(I)\) placeholders); \(E\) = 0.1 MPa by default</td></tr>
+<tr><td>Mesh</td><td>46 &times; 65 cells of 10 mm, one cell deep</td></tr>
+</tbody>
+</table>
+
+<h2 id="modelling">Modelling approach</h2>
+<p>As <a href="tut-stlSilo.html#modelling">stlSilo</a>: immersed cut-cell walls with Coulomb friction,
+small cut cells merged with a neighbour (decisions 0047, 0051, 0052). A soft material (0.1 MPa) is the
+default because it allows a ten times longer time step; the rate depends only weakly on \(E\)
+(<a href="tut-siloDischarge.html#rate-vs-e">rate against stiffness</a>).</p>
+
+<h2 id="numerics">Numerics</h2>
+<p>As <a href="tut-siloDischarge.html#numerics">siloDischarge</a>, with cut cells at every angle along the
+hopper walls.</p>
+
+<h2 id="run">Running the case</h2>
+<pre><code>source /usr/lib/openfoam/openfoam2512/etc/bashrc
+cd tutorials/solid/stlHopper
+./Allrun          # E = 0.1 MPa, runs to empty, about 2 minutes
+./Allrun 10       # T0 stiffness, about 25 minutes
+python3 plot.py   # snapshots.png, mass.png, rate.txt
+./Allclean</code></pre>
+
+<h2 id="results">Results</h2>
+<figure>
+<img src="figures/tutorials/solid/stlHopper/snapshots.png" alt="Snapshots of the 60 degree STL hopper emptying">
+<figcaption>The whole fill moves (mass flow): there are no dead zones on the 60&deg; walls.</figcaption>
+</figure>
+<figure>
+<img src="figures/tutorials/solid/stlHopper/mass.png" alt="Mass in the hopper against time">
+<figcaption>Mass in the hopper. It empties completely 5 s after opening.</figcaption>
+</figure>
+<table>
+<thead><tr><th>Quantity</th><th>Value (run of 2026-11-27)</th></tr></thead>
+<tbody>
+<tr><td>Steady rate</td><td class="num">65.7 kg/s/m (C = 0.79)</td></tr>
+<tr><td>Flat STL tank, bands of three runs</td><td class="num">68.8 kg/s/m</td></tr>
+</tbody>
+</table>
+<p>The Rose-Tanaka correlation predicts about 1.2 times the flat-bottom rate for a 30&deg; half angle. The
+correlations are for 3D orifices and measured materials, so no pass band is set for this plane case.</p>
+
+<h2 id="summary">Summary</h2>
+<ul>
+<li>Inclined STL walls give mass flow and complete emptying, as expected for a steep, smooth-enough hopper.</li>
+<li>The plane hopper rate is close to the flat-bottom rate; no published band applies to this 2D geometry.</li>
+</ul>
+
+</main>
+</body>
+</html>

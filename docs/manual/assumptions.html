@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Assumptions and limits · celFoam manual</title>
+<link rel="stylesheet" href="assets/katex/katex.min.css">
+<link rel="stylesheet" href="assets/manual.css">
+<script defer src="assets/katex/katex.min.js"></script>
+<script defer src="assets/katex/contrib/auto-render.min.js"></script>
+<script defer src="assets/manual.js"></script>
+</head>
+<body>
+<main>
+
+<h1>Assumptions and limits</h1>
+<p class="lead">Every model in celFoam rests on assumptions. This chapter lists them in one place, with the range
+in which each model has been checked and the known gaps, so that you can judge how far a result can be
+trusted before you rely on it.</p>
+
+<div class="note"><p>Read this page with the <a href="faq.html#known-issues">known issues</a> of the FAQ, which
+list individual defects with the decision that records each one.</p></div>
+
+<h2 id="continuum">The material is a continuum</h2>
+<ul>
+<li>Granular material is treated as a continuum with a bulk density and a stress; individual grains are not
+resolved. The grain size enters only through \(\mu(I)\), the nonlocal law, the gas permeability and the heat
+exchange.</li>
+<li>Cells must be large against the grain (a continuum average) and small against the features of the flow. A shear
+band 10 to 20 grains wide needs several cells across it; the outlet of a silo needs cells of 3 to 5 mm for
+millimetre grains (<a href="meshing.html#cell-size">how fine</a>).</li>
+<li>Stress is positive in tension. SI units throughout.</li>
+</ul>
+
+<h2 id="kinematics">Eulerian material, Lagrangian bodies</h2>
+<ul>
+<li>The material moves through a fixed mesh (Lagrange step plus remap). The remap adds a small numerical diffusion
+of the transported fields, controlled by the limiters; history variables are carried with the material.</li>
+<li>A cell holds one material and void; there is no mixing of two materials in a cell (the solid inlet feeds the
+same material).</li>
+<li>Bodies are rigid or deformable hex8; they act on the material through the cells they cut, with Coulomb friction
+and optional adhesion. There is no penalty stiffness.</li>
+</ul>
+
+<h2 id="dimensions">Plane strain, wedge and 3D</h2>
+<ul>
+<li>A mesh one cell deep with <code>empty</code> front and back patches is <strong>plane strain</strong>: rates are per
+metre of depth, and a slot hopper is not a conical one.</li>
+<li>The axisymmetric <code>wedge</code> carries the full 3D stress state of an axisymmetric problem, including the hoop
+stress; the flow must stay axisymmetric (no swirl, no asymmetric collapse).</li>
+<li>Full 3D meshes work with every model; they cost the most.</li>
+</ul>
+
+<h2 id="material">Material models</h2>
+<ul>
+<li>Hypoelastic-plastic: linear isotropic elasticity with the Jaumann rate, perfectly plastic Mohr-Coulomb or
+Drucker-Prager surfaces, non-associated flow through the dilation angle \(\psi\) (keep it low, 0.5 to 1&deg;, for
+granular flow).</li>
+<li>Drucker-Prager is matched to Mohr-Coulomb by the plane-strain fit. The compression fit over-predicts strength in
+silo flow (45 kg/s instead of 118 in the Couto silo).</li>
+<li>Cohesion sets a tensile strength \(c\cot\varphi\) unless <code>sigmaT</code> gives another.</li>
+<li>\(\mu(I)\) parameters used in the tutorials are placeholders unless a source is named; the compaction cap was
+checked at a point and in a box but has not closed the at-rest gap in the Couto silo.</li>
+<li>The elastic modulus of a granular material is a fitting parameter: the discharge rate with the T0 rule set
+moves by about 20 % between \(E\) = 0.1 and 10 MPa (<a href="tut-siloDischarge.html#rate-vs-e">rate against stiffness</a>).</li>
+</ul>
+
+<h2 id="mesh-dependence">Mesh dependence</h2>
+<p>A rate-independent (local) plastic law has no length scale, so the width of a shear band is set by the cell size,
+and results that depend on shear bands change with the mesh: column-collapse run-out grows with refinement, and the
+Couto discharge rate is 113 kg/s on the standard mesh and 120 kg/s on the fine one. A nonlocal fluidity law with a
+length scale is available (<a href="theory-materials.html#nonlocal">nonlocal friction</a>), but in a box discharge
+test on 10, 5 and 2.5 mm cells it did not reduce the spread of the rate (12 % against 4 % without it), and it
+leaves a notch in the silo wall stress at opening. It is therefore off by default and is not a fix for mesh
+dependence. Report results on the mesh they were obtained on, and refine to see the trend.</p>
+
+<h2 id="initial-state">Initial state</h2>
+<ul>
+<li>Silo runs start with <strong>gravity on</strong> in a full silo, damped until the outlet opens. There is no filling
+history, so the stress at rest reflects the gravity-on state, not a filled silo: the Couto hopper load cell GA0
+reads 30 % high at rest. Filling from the top was tried; without a working compaction model it locks in too much
+lateral stress.</li>
+<li>The velocity damping used for settling (<code>damping</code>) is switched off when the outlet opens; results before
+that time are a settled state, not a dynamic history.</li>
+</ul>
+
+<h2 id="granular-rules">Numerical rules for granular flow</h2>
+<p>A plain Riemann solver puts a numerical viscosity of order \(\rho c h\) on a flowing granular material. celFoam's
+granular rule sets (<a href="theory-equations.html#flow-rules">flow rules</a>) remove most of it, but they are
+rules, chosen and checked case by case:</p>
+<ul>
+<li>The T0 rule set is checked on the silo, the inclined layer and the column collapse.</li>
+<li>Single runs on 10 mm cells scatter by up to about 15 % from round-off; compare bands of runs.</li>
+<li>Quasi-static loads on frictional material (sand footings) include a numerical rate effect and are upper
+estimates.</li>
+</ul>
+
+<h2 id="walls">Walls</h2>
+<ul>
+<li>Walls are Coulomb-frictional with an optional adhesion; the friction coefficient is constant.</li>
+<li>Mesh walls are exact. STL walls inside a Cartesian mesh are cut cells; use a wall-aligned mesh with the STL shell
+inside it for validation-quality wall pressure.</li>
+</ul>
+
+<h2 id="gas">Gas</h2>
+<ul>
+<li>Isothermal ideal gas (unless <code>variableGas</code>), low Mach number, no gas weight.</li>
+<li>The grains stay at their <strong>packed density</strong>: the model is valid for packed, non-expanding beds. A bed that
+the gas lifts or expands (above minimum fluidisation, bubbling, slugging, dilute suspensions, pneumatic conveying)
+is outside its range and needs a <strong>two-fluid</strong> model. <code>liftCheck</code> warns when a run leaves the
+range (<a href="theory-gas.html#validity">range of validity</a>).</li>
+<li>Gas-supported (fluidised) flows can be run with the published route-B closure (carried, diffusing pore pressure
+that only lowers friction), as in the <a href="tut-fluidisedDamBreak.html">fluidisedDamBreak</a> tutorial.</li>
+<li>Gas only; liquids in the pores are not covered.</li>
+<li>Drag laws are empirical correlations for spheres; all validation uses <code>ergunWenYu</code>.</li>
+</ul>
+
+<h2 id="thermal">Temperature</h2>
+<ul>
+<li>One-way: temperature does not change the stress, the friction, the cohesion or the stiffness. No thermal
+expansion.</li>
+<li>No radiation beyond the Zehner-Schl&uuml;nder conductivity, no moisture, drying, phase change or reactions.</li>
+<li>STL walls are adiabatic. Near-wall contact resistance is entered as a wall \(h\), not modelled.</li>
+<li>The gas heat capacity is at constant pressure; pressure work is neglected.</li>
+</ul>
+
+<h2 id="running">Running</h2>
+<ul>
+<li>Explicit time integration: the step is set by the elastic wave speed and the smallest cell. Stiff materials and
+small cells make many steps; long runs must checkpoint (every write is a restart point).</li>
+<li>Parallel runs match serial to round-off until a switch in a rule flips; after that they differ as much as a
+serial run with a 1e-12 perturbation would.</li>
+<li>Restarts are exact with binary output or 17 digits.</li>
+</ul>
+
+</main>
+</body>
+</html>

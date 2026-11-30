@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>smokeBox · celFoam manual</title>
+<link rel="stylesheet" href="assets/katex/katex.min.css">
+<link rel="stylesheet" href="assets/manual.css">
+<script defer src="assets/katex/katex.min.js"></script>
+<script defer src="assets/katex/contrib/auto-render.min.js"></script>
+<script defer src="assets/manual.js"></script>
+</head>
+<body>
+<main>
+
+<h1>smokeBox: install check on an elastic box</h1>
+<p class="lead">The smallest celFoam case: a 1 m elastic cube, half of it denser and moving at 1 m/s.
+It runs in about a second and is the check that an installation works.</p>
+
+<dl class="facts">
+<dt>Category</dt><dd><span class="tag">Solid only</span></dd>
+<dt>Folder</dt><dd><code>tutorials/solid/smokeBox</code></dd>
+<dt>Shows</dt><dd>The explicit cycle (Lagrange step plus remap) on an elastic material; the case layout every tutorial shares</dd>
+<dt>Run time</dt><dd>about 1 s on one core</dd>
+<dt>Checked by</dt><dd><code>tests/test_smokeBox.sh</code> (also run by <code>celfoam test</code>)</dd>
+</dl>
+
+<h2 id="problem">Problem</h2>
+<p>A 1 m cube of linear elastic material is closed on every side by walls. At the start the
+half with \(x &lt; 0.5\) m is denser (2000 against 1800 kg/m&sup3;) and moves at 1 m/s towards
+the other half, which is at rest. The velocity jump sends compression waves both ways; they
+reflect from the walls and slow the moving half down. There is no gravity and no free surface,
+so the run exercises only the core of the solver: the stress update, the Riemann solver at the
+faces and the remap.</p>
+
+<h2 id="setup">Case setup</h2>
+<table>
+<thead><tr><th>Item</th><th>Value</th></tr></thead>
+<tbody>
+<tr><td>Domain</td><td>1 m cube, 10 &times; 10 &times; 10 cells of 0.1 m (<code>blockMesh</code>), all faces walls</td></tr>
+<tr><td>Material</td><td>linear elastic, \(\rho = 1800\) kg/m&sup3;, \(E = 10\) MPa, \(\nu = 0.3\) (<code>constant/materialProperties</code>)</td></tr>
+<tr><td>Start</td><td><code>setFields</code>: \(x &lt; 0.5\) m has \(\rho = 2000\) kg/m&sup3; and \(\mathbf U = (1, 0, 0)\) m/s</td></tr>
+<tr><td>Time</td><td>0 to 0.01 s</td></tr>
+</tbody>
+</table>
+<p>The case has the standard OpenFOAM layout (<code>0.orig/</code>, <code>constant/</code>,
+<code>system/</code>) that the <a href="case-setup.html#layout">case setup reference</a> describes.</p>
+
+<h2 id="modelling">Modelling approach</h2>
+<p>The material is <a href="theory-materials.html#elastic">linear elastic</a> with the Jaumann stress rate.
+The density jump is carried by the remap like any other field, so the test also shows that the
+remap moves only what the material carries: the step in density stays sharp.</p>
+
+<h2 id="numerics">Numerics</h2>
+<p>The default explicit cycle (<a href="theory-equations.html#split">decision 0013</a>): the
+<a href="theory-equations.html#lagrange">Lagrange step</a> with MUSCL-Hancock face states and the
+acoustic <a href="theory-equations.html#riemann">Riemann solver</a>, then the
+<a href="theory-equations.html#remap">remap</a> onto the fixed mesh. The time step is set by the
+CFL limit with <code>maxCo 0.4</code> (<a href="theory-equations.html#time-step">time step</a>).</p>
+
+<h2 id="run">Running the case</h2>
+<pre><code>celfoam tutorials ~/celfoam-cases &amp;&amp; cd ~/celfoam-cases/solid/smokeBox
+celfoam ./Allrun          # about a second
+celfoam python3 plot.py   # profiles.png (needs numpy, matplotlib)
+./Allclean</code></pre>
+<p>In a source checkout, <code>source /usr/lib/openfoam/openfoam2512/etc/bashrc</code> and run
+<code>./Allrun</code> in <code>tutorials/solid/smokeBox</code>.</p>
+
+<h2 id="results">Results</h2>
+<figure>
+<img src="figures/tutorials/solid/smokeBox/profiles.png" alt="Velocity and density along x at the start and at 8.7 ms">
+<figcaption>Velocity and density along \(x\), averaged over \(y\) and \(z\), at the start and at the
+last write (8.7 ms, run of 2026-11-27).</figcaption>
+</figure>
+<p>The jump at \(x = 0.5\) m sends compression waves both ways at the P-wave speed (about 87 m/s).
+They reach the walls after about 6 ms and reflect, so by the last write the dense half has been
+brought to rest and pushed back (\(U_x\) about &minus;0.5 m/s in the middle) while the density
+step stays sharp. <code>log.celFoam</code> ends with <code>End</code>, and the total mass printed at
+each write does not change.</p>
+
+<h2 id="summary">Summary</h2>
+<div class="ok"><p>If this case runs and the mass stays constant, the build and the OpenFOAM
+environment are right. Continue with <a href="tut-siloDischarge.html">siloDischarge</a>, the
+first granular case.</p></div>
+
+</main>
+</body>
+</html>

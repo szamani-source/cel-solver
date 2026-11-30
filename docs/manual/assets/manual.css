@@ -346,3 +346,41 @@ ol.refs .key { font-family: var(--mono); font-size: 0.78rem; color: var(--fg-mut
     a { color: inherit; }
 }
 :not(pre) > code { overflow-wrap: anywhere; }   /* long paths wrap at phone width */
+
+/* ---- tutorial and validation pages (WP M.11, decision 0145) ---- */
+
+.facts {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 0.3rem 1.1rem;
+    margin: 0 0 1.6rem;
+    padding: 0.9rem 1.1rem;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--bg-side);
+    font-size: 0.93rem;
+}
+.facts dt { font-weight: 600; color: var(--fg-muted); }
+.facts dd { margin: 0; }
+@media (max-width: 40rem) {
+    .facts { grid-template-columns: 1fr; gap: 0.1rem; }
+    .facts dd { margin-bottom: 0.45rem; }
+}
+
+.tag {
+    display: inline-block;
+    padding: 0.05rem 0.55rem;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    vertical-align: 0.15em;
+    background: var(--accent-soft);
+    color: var(--accent);
+}
+
+td.pass { color: var(--ok-bar); font-weight: 600; }
+td.fail { color: var(--warn-bar); font-weight: 600; }
+
+.figrow { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 1rem; }
+.figrow figure { margin: 0.6rem 0; }

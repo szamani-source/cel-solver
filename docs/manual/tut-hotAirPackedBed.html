@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>hotAirPackedBed · celFoam manual</title>
+<link rel="stylesheet" href="assets/katex/katex.min.css">
+<link rel="stylesheet" href="assets/manual.css">
+<script defer src="assets/katex/katex.min.js"></script>
+<script defer src="assets/katex/contrib/auto-render.min.js"></script>
+<script defer src="assets/manual.js"></script>
+</head>
+<body>
+<main>
+
+<h1>hotAirPackedBed: hot air blown into a cold packed bed</h1>
+<p class="lead">Air 100 K hotter than a packed bed of 20 mm grains is blown through it. Gas and grains each
+have their own temperature and exchange heat at Gunn's coefficient; the thermal front matches Schumann's
+closed form. The template for regenerators, dryers and packed-bed heat storage.</p>
+
+<dl class="facts">
+<dt>Category</dt><dd><span class="tag">Solid, gas and temperature</span></dd>
+<dt>Folder</dt><dd><code>tutorials/solidFluidThermal/hotAirPackedBed</code></dd>
+<dt>Shows</dt><dd><code>model twoTemperature</code>, grain-gas heat exchange (Gunn), gas blown in (<code>inflow</code>), energy balance</dd>
+<dt>Run time</dt><dd>about 15 s on one core</dd>
+<dt>Checked by</dt><dd>Schumann (1929): within 0.5 %; <code>tests/test_gas_heat.sh</code>, thermal validation pack</dd>
+</dl>
+
+<h2 id="problem">Problem</h2>
+<p>A packed column 0.6 m long, at 20 &deg;C, receives air at 120 &deg;C through its left end at 1 m/s
+superficial. The gas heats the grains as it passes; a thermal front moves along the column, the gas ahead of
+the grains. With no conduction and a constant exchange coefficient the profiles have the closed form of
+<a class="cite" href="references.html#ref-schumann1929">Schumann 1929</a>.</p>
+
+<h2 id="setup">Case setup</h2>
+<table>
+<thead><tr><th>Item</th><th>Value</th></tr></thead>
+<tbody>
+<tr><td>Column</td><td>0.6 m long, 300 cells of 2 mm, one cell across (1D)</td></tr>
+<tr><td>Bed</td><td>rigid (no gravity, gas not coupled to the grains), gas fraction 0.4, grains 20 mm, \(\rho_p\) = 2650 kg/m&sup3;</td></tr>
+<tr><td>Gas</td><td>air, <code>model poreGas</code>, drag <code>ergunWenYu</code>; in through <code>left</code> at 1 m/s (<code>inflow</code>), out at <code>right</code> (\(p\) = 0)</td></tr>
+<tr><td>Temperature</td><td>grains <code>T</code> and gas <code>Tg</code> start at 20 &deg;C; the air enters at 120 &deg;C (<code>0.orig/Tg</code> fixedValue on <code>left</code>)</td></tr>
+<tr><td>Properties</td><td>grains \(c\) = 5 J/(kg K) (kept small so the front crosses in 2 s), no conduction; air \(c_g\) = 1006 J/(kg K), \(k_g\) = 0.02569 W/(m K)</td></tr>
+<tr><td>Run</td><td>2 s, written every 0.5 s</td></tr>
+</tbody>
+</table>
+<pre><code>model        twoTemperature;  // grains T and gas Tg
+c            5.0;             // grain specific heat [J/(kg K)]
+conductivity constant;
+k            0;               // grain conduction [W/(m K)]
+kGas         0.02569;         // air [W/(m K)]
+cGas         1006.0;          // air [J/(kg K)]
+// variableGas yes;           // gas density, viscosity, conductivity from Tg</code></pre>
+
+<h2 id="modelling">Modelling approach</h2>
+<ul>
+<li><strong>Two temperatures.</strong> Grains and gas each carry an energy equation
+(<a href="theory-thermal.html#equations">energy equations</a>); they exchange heat at \(h a_s (T - T_g)\).</li>
+<li><strong>Exchange coefficient.</strong> \(h\) from <a class="cite" href="references.html#ref-gunn1978">Gunn 1978</a>
+at each cell's Reynolds and Prandtl numbers, \(a_s = 6(1-e)/d\).</li>
+<li><strong>Gas.</strong> Pressure from the Darcy-Forchheimer mass balance in the pores; the bed does not move.</li>
+</ul>
+
+<h2 id="numerics">Numerics</h2>
+<ul>
+<li>The gas heat is carried with the gas mass fluxes (upwind), then the exchange is solved implicitly and
+exactly per cell, so the stiff exchange (time scale about 0.01 s here) does not limit the step.</li>
+<li>Time step from the solid's CFL limit, about 2.7e-4 s; 7,300 steps.</li>
+<li>The energy balance (thermal energy &minus; start &minus; heat in &minus; heat carried in) printed at each
+write is round-off: about 2e-14 J of 6 J.</li>
+</ul>
+
+<h2 id="run">Running the case</h2>
+<pre><code>source /usr/lib/openfoam/openfoam2512/etc/bashrc
+cd tutorials/solidFluidThermal/hotAirPackedBed
+./Allrun          # about 15 seconds on one core
+./Allrun 2        # on 2 processors
+python3 plot.py   # profiles.png, results.txt
+./Allclean</code></pre>
+
+<h2 id="results">Results</h2>
+<figure>
+<img src="figures/tutorials/solidFluidThermal/hotAirPackedBed/profiles.png" alt="Gas and grain temperature profiles against Schumann's solution at four times">
+<figcaption>Gas (orange) and grain (blue) temperature along the column every 0.5 s, against Schumann's closed
+form (circles, with Gunn's \(h\)).</figcaption>
+</figure>
+<p>With \(h\) = 116.6 W/(m&sup2; K) at a particle Reynolds number of 1328 the gas runs just ahead of the grains.
+Every profile lies on Schumann's solution: the largest difference is <strong>0.5 %</strong> of the inlet step
+for the gas and <strong>0.4 %</strong> for the grains. The front speed follows the heat capacities: doubling
+the grain \(c\) halves it.</p>
+
+<h2 id="summary">Summary</h2>
+<ul>
+<li>Two-temperature transport and Gunn exchange reproduce Schumann's front within 0.5 %.</li>
+<li>Energy is conserved to round-off; serial and parallel runs agree to 3e-13.</li>
+</ul>
+
+</main>
+</body>
+</html>

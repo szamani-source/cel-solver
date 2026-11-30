@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>siloCohesion · celFoam manual</title>
+<link rel="stylesheet" href="assets/katex/katex.min.css">
+<link rel="stylesheet" href="assets/manual.css">
+<script defer src="assets/katex/katex.min.js"></script>
+<script defer src="assets/katex/contrib/auto-render.min.js"></script>
+<script defer src="assets/manual.js"></script>
+</head>
+<body>
+<main>
+
+<h1>siloCohesion: arching over the outlet</h1>
+<p class="lead">The target tank with a cohesive material. Over a narrow outlet the material forms an
+arch and stops; over a wide one it flows. The critical width is compared with Jenike's theory.</p>
+
+<dl class="facts">
+<dt>Category</dt><dd><span class="tag">Solid only</span></dd>
+<dt>Folder</dt><dd><code>tutorials/solid/siloCohesion</code></dd>
+<dt>Shows</dt><dd>Cohesion and tensile strength in Mohr-Coulomb; tearing at contact faces; flow or no flow</dd>
+<dt>Run time</dt><dd>about 7 min on one core (two outlet widths)</dd>
+<dt>Checked by</dt><dd><code>tests/test_cohesion.sh</code>; Jenike's critical outlet width</dd>
+</dl>
+
+<h2 id="problem">Problem</h2>
+<p>The tank of <a href="tut-siloDischarge.html">siloDischarge</a> is filled with a material of cohesion
+\(c = 500\) Pa. It settles for 0.3 s, then the outlet opens. Allrun runs two outlet widths side by side,
+100 mm and 140 mm. Jenike's critical width for a slot outlet
+<a class="cite" href="references.html#ref-jenike1964">Jenike 1964</a> is</p>
+$$B_c = \frac{\sigma_c}{\rho g},\qquad \sigma_c = \frac{2c\cos\varphi}{1-\sin\varphi},$$
+<p class="eq-where">with \(\sigma_c\) the unconfined compressive strength: here \(\sigma_c = 1920\) Pa and
+\(B_c = 109\) mm. Below it a cohesive arch can carry the material above the outlet; above it, it cannot.</p>
+
+<h2 id="setup">Case setup</h2>
+<table>
+<thead><tr><th>Item</th><th>Value</th></tr></thead>
+<tbody>
+<tr><td>Tank</td><td>0.40 m wide, filled to 0.60 m; outlet centred in the floor, 100 mm and 140 mm</td></tr>
+<tr><td>Material</td><td>\(\rho = 1800\) kg/m&sup3;, \(E = 10\) MPa, \(\nu = 0.3\), Mohr-Coulomb \(\varphi = 35^\circ\), \(c = 500\) Pa (placeholder)</td></tr>
+<tr><td>Tensile strength</td><td>\(c\cot\varphi = 714\) Pa (default; <code>sigmaT</code> sets another value)</td></tr>
+<tr><td>Friction law, rules</td><td>\(\mu(I)\) placeholders and the T0 rule set, as siloDischarge</td></tr>
+<tr><td>Walls and floor</td><td>friction 20&deg;, no adhesion; outlet closed until 0.3 s</td></tr>
+<tr><td>Mesh</td><td>10 mm square cells, 40 &times; 62, one cell deep</td></tr>
+</tbody>
+</table>
+
+<h2 id="modelling">Modelling approach</h2>
+<p>Cohesion enters the yield surface of <a href="theory-materials.html#mohr-coulomb">Mohr-Coulomb</a> and,
+since decision 0054, also sets the tensile strength of the free-surface rules
+(<a href="theory-materials.html#cohesion">cohesion and tensile strength</a>). Contact faces between material
+cells carry tension up to <code>sigmaT</code> and tear beyond it, and a cell stretched beyond it opens void.
+With \(c = 0\) (or <code>sigmaT 0</code>) the material separates as soon as it pulls, as in siloDischarge.</p>
+
+<h2 id="numerics">Numerics</h2>
+<p>As <a href="tut-siloDischarge.html#numerics">siloDischarge</a>: explicit Lagrange step plus remap,
+<code>maxCo 0.4</code>, the free-surface rules and the T0 rule set, gravity ramp and damping until the outlet
+opens. Tearing is decided face by face in the Lagrange step.</p>
+
+<h2 id="run">Running the case</h2>
+<pre><code>source /usr/lib/openfoam/openfoam2512/etc/bashrc
+cd tutorials/solid/siloCohesion
+./Allrun                # outlets 100 and 140 mm, side by side (folders D100, D140)
+./Allrun "60 100 140"   # other widths: multiples of 20 mm
+python3 plot.py         # snapshots.png, mass.png, result.txt
+./Allclean</code></pre>
+<p>Change <code>c</code> (and optionally <code>sigmaT</code>) in <code>constant/materialProperties</code> to try
+another cohesion. <code>E 1e6</code> runs about three times faster and gives the same critical width.</p>
+
+<h2 id="results">Results</h2>
+<figure>
+<img src="figures/tutorials/solid/siloCohesion/snapshots.png" alt="Snapshots of the cohesive tank with a 100 mm and a 140 mm outlet">
+<figcaption>Top row, 100 mm outlet (below Jenike's 109 mm): a small piece drops out and the rest stays,
+arched over the outlet. Bottom row, 140 mm: a flowing zone forms and the tank empties; grey cells in the
+stream are void, where the material tears at its tensile strength.</figcaption>
+</figure>
+<figure>
+<img src="figures/tutorials/solid/siloCohesion/mass.png" alt="Mass in the tank against time for both outlets">
+<figcaption>Mass in the tank for both outlet widths.</figcaption>
+</figure>
+<table>
+<thead><tr><th>Outlet</th><th>Discharged in 1 s</th><th>Rate over the last 0.2 s</th><th>Verdict</th></tr></thead>
+<tbody>
+<tr><td>100 mm</td><td class="num">1.0 % of the fill</td><td class="num">4.2 kg/s/m (2.3 % of Beverloo, C = 1)</td><td class="pass">stops, as Jenike predicts</td></tr>
+<tr><td>140 mm</td><td class="num">35 % of the fill</td><td class="num">183 kg/s/m (62 % of Beverloo, C = 1)</td><td class="pass">flows, as Jenike predicts</td></tr>
+</tbody>
+</table>
+<p>Run of 2026-11-27, \(E\) = 10 MPa, 10 mm cells. The regression test brackets the critical width at
+\(c\) = 500 Pa between 100 and 120 mm (Jenike 109 mm) at \(E\) = 1 and 10 MPa, and at \(c\) = 250 Pa between 40
+and 60 mm (Jenike 55 mm).</p>
+
+<h2 id="summary">Summary</h2>
+<ul>
+<li>The critical outlet width falls within one mesh step (20 mm) of Jenike's value at two cohesions.</li>
+<li>Limitation: the stopped tank still creeps slowly (known issue, decision 0054).</li>
+<li>The resolution of the critical width is the outlet step of 20 mm on this mesh; refine the mesh to narrow it.</li>
+</ul>
+
+</main>
+</body>
+</html>

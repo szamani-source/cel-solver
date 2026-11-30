@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gas in the pores and the void · celFoam manual</title>
+<link rel="stylesheet" href="assets/katex/katex.min.css">
+<link rel="stylesheet" href="assets/manual.css">
+<script defer src="assets/katex/katex.min.js"></script>
+<script defer src="assets/katex/contrib/auto-render.min.js"></script>
+<script defer src="assets/manual.js"></script>
+</head>
+<body>
+<main>
+
+<h1>Gas in the pores and the void</h1>
+<p class="lead">Version 2 solves the gas that fills the pores of the granular material and the empty part of the
+domain, coupled both ways with the solid. This chapter gives the equations, the drag laws, the coupling, the
+numerical method and the range of validity. Input keywords are in the
+<a href="case-setup.html#gas">case setup reference</a>.</p>
+
+<h2 id="scope">Scope</h2>
+<p>The gas model is written for <strong>packed, non-expanding beds</strong>: the grains stay in contact at their
+packed density, and the gas flows through the pores relative to them. Within that range it covers drainage and
+consolidation, gas blown through a bed up to the onset of fluidisation, the air drawn into a discharging hopper
+of fine powder, and gas flowing in the void around the material. Beds that the gas lifts or expands (bubbling,
+slugging, dilute suspensions, pneumatic conveying) need a two-fluid model; the lift check warns when a run
+leaves the range (<a href="#validity">range of validity</a>, decision 0135). Without
+<code>constant/gasProperties</code>, or with <code>model none</code>, celFoam runs exactly as version 1.</p>
+
+<h2 id="fractions">Phase fractions</h2>
+<p>Each cell holds a material fraction \(\alpha\) (the rest is void) and a bulk density \(\rho = \alpha\rho_m\),
+with \(\rho_m\) the density of the material in its filled part. With the grain density \(\rho_p\)
+(<code>rhoP</code>) the solids and gas volume fractions are</p>
+$$\phi_s = \frac{\alpha\,\rho_m}{\rho_p} = \frac{\rho}{\rho_p},\qquad \phi_g = 1 - \phi_s ,$$
+<p class="eq-where">written as the fields <code>phiS</code> and <code>phiG</code>. The gas fraction of the filled part,
+\(e = 1 - \rho_m/\rho_p\), sets the permeability <code>k</code> (decision 0126). No new transported field is
+needed: the solids fraction follows from the density the solid already carries.</p>
+
+<h2 id="pore-pressure">Pore pressure</h2>
+<p>The gas is an isothermal ideal gas, \(\rho_g = (p_0 + p)/(R T)\), where \(p\) is the gauge pressure (the
+absolute pressure less <code>p0</code>). Its mass balance, with the grains moving at \(\mathbf u_s\) and the gas
+moving through them at the superficial (Darcy) flux \(\mathbf q\), is</p>
+$$\frac{\partial(\phi_g\rho_g)}{\partial t} + \nabla\cdot(\phi_g\rho_g\,\mathbf u_s) + \nabla\cdot(\rho_g\,\mathbf q) = 0,
+\qquad \mathbf q = -\lambda\,\nabla p .$$
+<p class="eq-where">The mobility \(\lambda = e^2/K(e, w)\) comes from the drag law with the slip \(w\) that satisfies
+\(|\nabla p| = K(e, w)\,w/e\), so the inertial (Forchheimer) part of a drag law such as Ergun's is part of the flux
+law, not a correction (decision 0127). The gas weight (about 12 Pa/m) is neglected against bed weights of 10 to
+20 kPa/m.</p>
+<p>Solving in gauge pressure matters: with absolute pressure the round-off of a 1e5 Pa value is larger than the
+convergence asked for. Boundary conditions come from <code>0/p</code>: <code>fixedValue</code> holds a pressure
+(the atmosphere), <code>zeroGradient</code> is sealed, and a <code>fixedGradient</code> patch named in
+<code>inflow</code> blows air in at a given superficial speed.</p>
+
+<h2 id="drag">Drag laws</h2>
+<p>The interphase momentum exchange coefficient \(K\) (force per unit volume per unit slip) is chosen at run time
+with <code>drag</code>. Every validation test uses the default <code>ergunWenYu</code>; the others are offered for
+users who need them (decision 0132).</p>
+<table>
+<thead><tr><th><code>drag</code></th><th>Law</th><th>Range</th></tr></thead>
+<tbody>
+<tr><td><code>ergunWenYu</code> (default)</td><td><a class="cite" href="references.html#ref-ergun1952">Ergun 1952</a> below gas fraction 0.8, <a class="cite" href="references.html#ref-wenyu1966">Wen and Yu 1966</a> above, as blended by <a class="cite" href="references.html#ref-gidaspow1994">Gidaspow 1994</a></td><td>packed to dilute</td></tr>
+<tr><td><code>ergun</code></td><td>Ergun at every gas fraction</td><td>packed beds</td></tr>
+<tr><td><code>wenYu</code></td><td>Wen and Yu at every gas fraction (Schiller-Naumann \(C_d\), \(e^{-2.65}\))</td><td>expanded and dilute</td></tr>
+<tr><td><code>diFelice</code></td><td><a class="cite" href="references.html#ref-difelice1994">Di Felice 1994</a>: one Dallavalle sphere times \(e^{-\beta}\)</td><td>packed to dilute</td></tr>
+<tr><td><code>syamlalOBrien</code></td><td><a class="cite" href="references.html#ref-syamlal1989">Syamlal and O'Brien 1989</a> (MFiX form)</td><td>packed to dilute</td></tr>
+<tr><td><code>beetstra</code></td><td><a class="cite" href="references.html#ref-beetstra2007">Beetstra et al. 2007</a> (lattice-Boltzmann fit)</td><td>packed to dilute</td></tr>
+</tbody>
+</table>
+<p>Ergun's packed-bed pressure gradient, for reference, is</p>
+$$-\frac{\mathrm dp}{\mathrm dx} = 150\,\frac{\mu(1-e)^2}{e^3 d^2}\,U + 1.75\,\frac{\rho_g(1-e)}{e^3 d}\,U^2 ,$$
+<p class="eq-where">with \(U\) the superficial velocity, \(d\) the grain diameter and \(\mu\) the gas viscosity
+(Sutherland's law). Each law is written in a \(C_d\,\text{Re}\) form that stays finite at zero slip;
+<code>celDragTable</code> prints \(K\) for any law, and <code>tools/gas_reference.py</code> holds the closed forms the
+tests compare with.</p>
+
+<h2 id="coupling">Coupling with the solid</h2>
+<p>With <code>coupled yes</code> (the default) the gas and the grains act on each other (decision 0128):</p>
+<ul>
+<li><strong>Effective stress.</strong> The solid's stress field <code>sigma</code> is the effective stress
+\(\boldsymbol\sigma'\). The constitutive models, the Riemann solver and the walls see \(\boldsymbol\sigma'\), and the
+total stress is \(\boldsymbol\sigma = \boldsymbol\sigma' - p\,\mathbf I\) (tension positive). Nothing in the
+material models changes.</li>
+<li><strong>Force on the grains.</strong> Each cell receives \(-\sum_f p_f\,\mathbf S_f\) over its open faces: the
+buoyancy \(-\phi_s\nabla p\) plus the drag. A uniform pressure exerts no force, so a bed at rest stays at rest to
+round-off.</li>
+<li><strong>Gas carried by the grains.</strong> The gas volume crossing a face in a step is the Lagrangian
+volume swept by the face less the grain volume the remap moved across it, so a compressed cell squeezes its gas
+by exactly its volume change and the gas mass changes only through the boundaries.</li>
+</ul>
+<p>With <code>coupled no</code> the gas sees a frozen solid and the solid runs as without gas.</p>
+
+<h2 id="void">Free surface, void and outlets</h2>
+<p>With a <code>freeSurface</code> solid, cells with less material than <code>alphaVoid</code> (default 1e-4) are
+void at the ambient pressure (decision 0129). The gas vents through the free surface, walls carry no gas, and an
+outlet is sealed for the gas until it opens, then held at the pressure of its <code>fixedValue</code> patch in
+<code>0/p</code>. With <code>surfaceCarry yes</code> the moving surface carries gas to and from the void.</p>
+
+<h2 id="gas-flow">Gas flow in the void and the pores</h2>
+<p><code>model gasFlow</code> (decisions 0131, 0132) gives the gas in the void its own velocity \(\mathbf U_g\) and
+pressure, from a low-Mach, isothermal momentum equation solved at the solid's time step with PISO
+(<code>nCorr</code> corrections, Rhie-Chow interpolation with the <code>ddtCorr</code> face-flux correction). Inside
+the material the pore gas then has momentum too (<code>poreInertia yes</code>):</p>
+$$e\,\rho_g\,\frac{\mathrm D\mathbf w}{\mathrm Dt} = -e\,\nabla p - K\,\mathbf w ,$$
+<p class="eq-where">with \(\mathbf w\) the slip relative to the grains and the drag implicit. As the drag relaxation
+time \(e\rho_g/K\) becomes small against the step (7 \(\mu\)s for 0.2 mm sand) this returns the Darcy law above.</p>
+
+<h2 id="diffusion">Carried and diffusing pore pressure</h2>
+<p>For gas-supported (initially fluidised) granular flows celFoam offers the closure used by the published
+models of those experiments <a class="cite" href="references.html#ref-gueugneau2017">Gueugneau et al. 2017</a>
+<a class="cite" href="references.html#ref-aravena2021">Aravena et al. 2021</a> (decision 0133, "route B"). With
+<code>diffusivity</code> \(\kappa\) &gt; 0 the pore pressure is carried with the grains and diffuses:</p>
+$$\frac{\partial p}{\partial t} + \mathbf u_s\cdot\nabla p = \nabla\cdot(\kappa\,\nabla p),\qquad
+\kappa = \frac{k\,p_0}{\mu\,e}\ \text{(rigid bed)} .$$
+<p>With <code>frictionOnly yes</code> the pore pressure lowers only the grains' friction: the yield is evaluated
+with \(\boldsymbol\sigma + p\,\mathbf I\), while <code>sigma</code> stays the total stress. The grains carry the
+support ratio \(p/P\) (with \(P\) the mean total stress) across the faces, second order and bounded, and the gas
+drains at the material's own surface. The <a href="tut-fluidisedDamBreak.html">fluidisedDamBreak</a> tutorial
+uses it.</p>
+
+<h2 id="numerics">Numerical method</h2>
+<ol>
+<li>The solid takes its explicit step (Lagrange step plus remap); its time step is the version 1 CFL step.</li>
+<li>The gas pressure is then solved implicitly over the same step. The residual is the discrete mass balance
+with the secant mobility at each face (harmonic mean of the two cells, at the face pressure gradient, with the
+non-orthogonal correction of <code>Gauss linear corrected</code>). A Newton iteration on the correction uses the
+tangent mobility, PCG with DIC to a relative tolerance of 1e-3, and Anderson acceleration of depth
+<code>nAnderson</code> (5), until the error left is below <code>pTolerance</code> (1e-4 Pa by default).</li>
+<li>The step ends with a conservative update from the converged face fluxes, so the gas mass changes exactly by
+the boundary fluxes whatever the tolerance.</li>
+<li>The new pressure acts on the solid in its next step (one step behind, like any explicit force).</li>
+</ol>
+<p>Every reduction that feeds a decision is global, so 1, 2 and 4 processors take identical time steps
+(decision 0134). Each write stores the gas solver's state in <code>&lt;time&gt;/uniform/poreGas</code>, and a
+restarted run matches the continuous one bit for bit (decision 0141). Gas on costs about 1.3 to 2.5 times a dry step on
+hopper-sized meshes (up to 3.8 times on tiny ones), depending on how fast the pressure changes.</p>
+
+<h2 id="validity">Range of validity and the lift check</h2>
+<p>The grains keep their packed density: a bed that stretches opens void inside its cells instead of loosening,
+and the gas sees the permeability of the packed part. The coupling is valid while the grains' own stress carries
+their weight less the gas's share. Each step the lift check (<code>liftCheck yes</code>, default) counts the cells
+whose upward gas force is at least their weight and prints the carried share of the grain mass as
+<code>Gas lift</code>; it warns once the share stays above 1 % for 0.01 s.</p>
+<table>
+<thead><tr><th>Situation</th><th>Valid?</th><th>Evidence</th></tr></thead>
+<tbody>
+<tr><td>Pore pressure in a packed or consolidating bed</td><td class="pass">yes</td><td>Ergun bed 0.008 %; Terzaghi column 0.66 % <a class="cite" href="references.html#ref-terzaghi1943">Terzaghi 1943</a></td></tr>
+<tr><td>Gas through a packed bed up to \(U_{mf}\)</td><td class="pass">yes</td><td>\(U_{mf}\) &minus;3.05 % of Wen and Yu</td></tr>
+<tr><td>Air-impeded discharge of fine powder</td><td class="pass">yes</td><td>trend of the experiments; lift check quiet</td></tr>
+<tr><td>Gas flow in the void</td><td class="pass">yes</td><td>Poiseuille 0.25 %</td></tr>
+<tr><td>Partial gas support, grains in contact</td><td>yes, while the lift check is quiet</td><td><code>Gas lift</code> line</td></tr>
+<tr><td>Uniform settling of a dilute slab as a block</td><td>approximately</td><td>+7.6 % of Richardson and Zaki <a class="cite" href="references.html#ref-richardson1954">Richardson and Zaki 1954</a></td></tr>
+<tr><td>Gas-supported dam break (route B closure)</td><td>with <code>frictionOnly</code></td><td>run-out +8.5 % of Roche et al. on 5 mm cells</td></tr>
+<tr><td>Bed above \(U_{mf}\): lifted, bubbling, slugging; dilute suspensions; conveying</td><td class="fail">no</td><td>use a two-fluid model (OpenFOAM's <code>multiphaseEulerFoam</code>)</td></tr>
+</tbody>
+</table>
+
+<h2 id="verification">Verification</h2>
+<p>The gas validation pack (<code>tests/validation/gas</code>) runs four cases on 1, 2 and 4 processors: the Ergun
+bed, the onset of fluidisation, the Terzaghi column and the air-impeded hopper. Processor counts agree to 1e-11
+and the gas mass is conserved to 1e-15. The <a href="tut-airImpededHopper.html">airImpededHopper</a> tutorial is
+pack test 4.</p>
+
+</main>
+</body>
+</html>

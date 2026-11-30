@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>movingBedHeatedWall · celFoam manual</title>
+<link rel="stylesheet" href="assets/katex/katex.min.css">
+<link rel="stylesheet" href="assets/manual.css">
+<script defer src="assets/katex/katex.min.js"></script>
+<script defer src="assets/katex/contrib/auto-render.min.js"></script>
+<script defer src="assets/manual.js"></script>
+</head>
+<body>
+<main>
+
+<h1>movingBedHeatedWall: particles flowing past a heated plate</h1>
+<p class="lead">Hot ceramic particles flow in plug flow down a 5 mm gap between plates that heat them with a
+uniform flux, the particle heat exchanger of Adapa et al. (2024). The heat transfer coefficients match their
+slug-flow solution. The template for moving-bed heat exchangers, coolers and heaters.</p>
+
+<dl class="facts">
+<dt>Category</dt><dd><span class="tag">Solid, gas and temperature</span></dd>
+<dt>Folder</dt><dd><code>tutorials/solidFluidThermal/movingBedHeatedWall</code></dd>
+<dt>Shows</dt><dd><code>model equilibrium</code>, a heat-flux wall (<code>walls { wall { q ...; } }</code>), material fed through an inlet, scaling a slow experiment</dd>
+<dt>Run time</dt><dd>about 45 s on one core</dd>
+<dt>Checked by</dt><dd>Adapa et al. (2024): mean \(h\) &minus;0.5 %; <code>tests/test_moving_bed_heat.sh</code></dd>
+</dl>
+
+<h2 id="problem">Problem</h2>
+<p>CARBO HSP 40/70 particles (\(d\) = 404 \(\mu\)m) enter a 5 mm gap at 480 &deg;C and flow down 500 mm of
+plate heated at 5000 W/m&sup2;. The heat crosses a thin air gap at the wall and conducts into the moving bed.
+<a class="cite" href="references.html#ref-adapa2024">Adapa et al. 2024</a> measured the bed's conductivity and
+the gap and give the slug-flow solution for the local Nusselt number.</p>
+
+<h2 id="setup">Case setup</h2>
+<table>
+<thead><tr><th>Item</th><th>Value</th></tr></thead>
+<tbody>
+<tr><td>Geometry</td><td>half the gap (\(b\) = 2.5 mm, 10 cells) by 500 mm (200 cells); the mid-plane <code>mid</code> is a smooth adiabatic wall</td></tr>
+<tr><td>Material</td><td>flowing bulk density 2090 kg/m&sup3;; elastic, no gravity, no wall friction: plug flow</td></tr>
+<tr><td>Flow</td><td>fed through <code>inlet</code> at 1 m/s (<code>inlets</code>), out through the open <code>outlet</code></td></tr>
+<tr><td>Temperature</td><td><code>model equilibrium</code>; the bed enters at 480 &deg;C</td></tr>
+<tr><td>Bed properties</td><td>\(k_\text{eff}\) = 0.28 W/(m K) and near-wall gap \(D_\text{air}\) = 35 \(\mu\)m (Adapa et al., Table 5); \(c\) = 1100 J/(kg K) (not in the paper; 900 or 1300 move \(h\) by 1 %)</td></tr>
+<tr><td>Wall</td><td>uniform flux \(q\) = 5000 W/m&sup2; on <code>wall</code></td></tr>
+<tr><td>Run</td><td>0.7 s (1.4 transits), written every 0.1 s</td></tr>
+</tbody>
+</table>
+<p>The experiment moves at 10 mm/s. To keep the run short the bed moves at 1 m/s with \(c\) scaled by 0.01, so
+the Peclet number \(U D_h \rho c/k_\text{eff}\) = 821 and every dimensionless result are those of the experiment.</p>
+<pre><code>model        equilibrium;
+c            11.0;            // 1100 J/(kg K) x 0.01 m/s / 1 m/s
+conductivity constant;
+k            0.28;            // [W/(m K)]
+voidT        753.15;          // written in empty cells [K]
+walls
+{
+    wall { q 5000.0; }        // heat flux into the bed [W/m^2]
+}</code></pre>
+
+<h2 id="modelling">Modelling approach</h2>
+<ul>
+<li><strong>One temperature</strong> (<code>equilibrium</code>): gas and grains share a temperature, conducted with
+the measured effective conductivity (<a href="theory-thermal.html#equilibrium">local equilibrium</a>).</li>
+<li><strong>Plug flow.</strong> No gravity and frictionless walls keep the velocity uniform, as in the slug-flow
+model.</li>
+<li><strong>Near-wall gap.</strong> Not in the solver: like Adapa et al. (their eq. 2), the plot adds the series
+resistance \(R_\text{nw} = D_\text{air}/k_\text{air}\) to the wall temperature. A flux wall does not need it in the solve.</li>
+</ul>
+
+<h2 id="numerics">Numerics</h2>
+<ul>
+<li>\(T\) is carried by the remap with the material mass and the MC limiter (superbee would turn the smooth
+profile into steps, local Nu off by 20 %), then an explicit conduction step with the wall flux.</li>
+<li>Time step from the CFL limit, about 8.5e-5 s; 8,200 steps. Energy balance at round-off (6e-14 J of 5.4 J).</li>
+</ul>
+
+<h2 id="run">Running the case</h2>
+<pre><code>source /usr/lib/openfoam/openfoam2512/etc/bashrc
+cd tutorials/solidFluidThermal/movingBedHeatedWall
+./Allrun          # about 45 seconds on one core
+./Allrun 4        # on 4 processors
+python3 plot.py   # temperature.png, nusselt.png, results.txt
+./Allclean</code></pre>
+
+<h2 id="results">Results</h2>
+<figure>
+<img src="figures/tutorials/solidFluidThermal/movingBedHeatedWall/temperature.png" alt="Bed temperature in the half gap along the heated plate">
+<figcaption>Bed temperature in the half gap: the bed heats from the plate side and the thermal boundary layer
+grows along the plate until it reaches the mid-plane after about 200 mm.</figcaption>
+</figure>
+<figure>
+<img src="figures/tutorials/solidFluidThermal/movingBedHeatedWall/nusselt.png" alt="Local Nusselt number along the plate against the slug-flow solution">
+<figcaption>Local Nusselt number against the slug-flow solution with the gap (Adapa et al., eq. 4).</figcaption>
+</figure>
+<table>
+<thead><tr><th>Quantity</th><th>celFoam</th><th>Reference</th><th>Difference</th></tr></thead>
+<tbody>
+<tr><td>Local Nu, \(x\) &gt; 50 mm</td><td>&mdash;</td><td>slug flow, eq. 4</td><td class="num pass">within 0.7 %</td></tr>
+<tr><td>Mean \(h\) over the plate, W/(m&sup2; K)</td><td class="num">291.3</td><td class="num">292.8 (eq. 9)</td><td class="num pass">&minus;0.5 %</td></tr>
+<tr><td>Measured range for such an exchanger</td><td></td><td class="num">225 to 350</td><td class="pass">inside</td></tr>
+</tbody>
+</table>
+
+<h2 id="summary">Summary</h2>
+<ul>
+<li>Heat carried by the moving material and conducted to a heated wall matches the analytical solution to
+0.5 % in mean \(h\).</li>
+<li>Scaling speed and heat capacity together keeps the Peclet number and makes slow experiments cheap.</li>
+</ul>
+
+</main>
+</body>
+</html>

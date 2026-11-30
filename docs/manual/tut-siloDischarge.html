@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>siloDischarge · celFoam manual</title>
+<link rel="stylesheet" href="assets/katex/katex.min.css">
+<link rel="stylesheet" href="assets/manual.css">
+<script defer src="assets/katex/katex.min.js"></script>
+<script defer src="assets/katex/contrib/auto-render.min.js"></script>
+<script defer src="assets/manual.js"></script>
+</head>
+<body>
+<main>
+
+<h1>siloDischarge: the target tank (T0)</h1>
+<p class="lead">A 2D rectangular tank of granular material settles with its floor outlet closed,
+then empties through it. This is celFoam's reference granular case and the starting point for
+any silo or hopper study.</p>
+
+<dl class="facts">
+<dt>Category</dt><dd><span class="tag">Solid only</span></dd>
+<dt>Folder</dt><dd><code>tutorials/solid/siloDischarge</code></dd>
+<dt>Shows</dt><dd>Free surface and void, an outlet that opens, settling under gravity, the T0 rule set for granular flow, the discharge rate</dd>
+<dt>Run time</dt><dd>11 min on one core (E = 10 MPa); 40 s with <code>./Allrun 0.1</code></dd>
+<dt>Checked by</dt><dd><code>tests/test_discharge.sh</code>; the Beverloo law</dd>
+</dl>
+
+<h2 id="problem">Problem</h2>
+<p>A tank 0.40 m wide is filled to 0.60 m with a cohesionless granular material. The material
+settles under gravity for 0.3 s with a 0.06 m outlet in the middle of the floor closed. Then
+the outlet opens and the material flows out for 2 s. The quantity of interest is the steady
+discharge rate, which for granular material does not depend on the fill height
+<a class="cite" href="references.html#ref-beverloo1961">Beverloo et al. 1961</a>
+<a class="cite" href="references.html#ref-nedderman1992">Nedderman 1992</a>.</p>
+
+<h2 id="setup">Case setup</h2>
+<table>
+<thead><tr><th>Item</th><th>Value</th></tr></thead>
+<tbody>
+<tr><td>Tank</td><td>0.40 m wide, filled to 0.60 m, outlet 0.06 m wide in the middle of the floor</td></tr>
+<tr><td>Material</td><td>\(\rho = 1800\) kg/m&sup3;, \(E = 10\) MPa (T0), \(\nu = 0.3\), Mohr-Coulomb \(\varphi = 35^\circ\), \(c = 0\)</td></tr>
+<tr><td>Friction law</td><td>\(\mu(I)\): \(\mu_s = \tan 35^\circ = 0.70\), \(\mu_2 = 0.96\), \(I_0 = 0.279\), grains 1 mm (placeholders, decision 0037)</td></tr>
+<tr><td>Rule set</td><td>T0 rule set (decision 0050): \(\mu(I)\) with <code>flowImpedance</code> and <code>normalCap</code>, plus <code>shearCap</code> and <code>spreadLayers</code></td></tr>
+<tr><td>Walls and floor</td><td>friction 20&deg;; the outlet is a wall with 20&deg; friction until 0.3 s</td></tr>
+<tr><td>Mesh</td><td>10 mm square cells, 40 &times; 62, one cell deep (plane strain)</td></tr>
+<tr><td>Output</td><td><code>alpha</code> (material fraction), <code>U</code>, <code>sigma</code>, <code>rho</code> every 0.05 s</td></tr>
+</tbody>
+</table>
+<p>Entries first used here, all in <code>constant/materialProperties</code> (commented in the file and
+listed in the <a href="case-setup.html#material">case setup reference</a>): <code>freeSurface</code>,
+the \(\mu(I)\) entries <code>mu2</code>, <code>I0</code>, <code>d</code>, <code>rhoS</code>, the switches
+<code>shearCap</code>, <code>spreadLayers</code>, <code>flowImpedance</code>, <code>normalCap</code>, the
+<code>walls</code> friction list and <code>outlets</code> (<code>friction</code>, <code>openTime</code>).
+In <code>system/controlDict</code>: <code>gravityRamp</code> (s) and <code>damping</code> (1/s, until the
+outlet opens).</p>
+
+<h2 id="modelling">Modelling approach</h2>
+<ul>
+<li><strong>Material.</strong> <a href="theory-materials.html#mohr-coulomb">Mohr-Coulomb</a> with the
+rate-dependent friction <a href="theory-materials.html#mu-i">\(\mu(I)\)</a>
+<a class="cite" href="references.html#ref-jop2006">Jop et al. 2006</a>: the friction rises from
+\(\mu_s\) at rest towards \(\mu_2\) in fast flow.</li>
+<li><strong>Material and void.</strong> Each cell holds a material fraction \(\alpha\); the rest is void.
+The <a href="theory-equations.html#free-surface">free-surface rules</a> let the material separate,
+fall freely and land without spurious stress.</li>
+<li><strong>Granular flow rules.</strong> The T0 rule set
+(<a href="theory-equations.html#flow-rules">flow rules</a>) removes the numerical viscosity
+that a plain Riemann solver puts on a flowing granular material.</li>
+<li><strong>Settling.</strong> Gravity ramps in over 0.1 s and the velocity is damped at 250 1/s until the
+outlet opens (<a href="theory-equations.html#damping">damping and settling</a>). The settled state is
+therefore a gravity-on state without filling history (see <a href="assumptions.html">assumptions</a>).</li>
+<li><strong>Outlet.</strong> A wall with friction until <code>openTime</code>, then a traction-free outflow
+face (<a href="theory-equations.html#boundaries">boundary conditions</a>).</li>
+</ul>
+
+<h2 id="numerics">Numerics</h2>
+<ul>
+<li>Explicit Lagrange step plus remap (decision 0013): MUSCL-Hancock face states, acoustic Riemann
+solver, Jaumann stress rate integrated with Hughes-Winget, time step from the CFL limit with
+<code>maxCo 0.4</code>.</li>
+<li>Remap: unsplit and face based; MC limiter for the main fields, superbee for the plastic history
+(decision 0017).</li>
+<li>Material plus void with the free-surface rules (decisions 0021 to 0028) and the T0 rule set
+(decision 0050).</li>
+</ul>
+
+<h2 id="run">Running the case</h2>
+<pre><code>source /usr/lib/openfoam/openfoam2512/etc/bashrc   # tools/setup_openfoam.sh installs it
+./Allwmake                                          # from the repository root, once
+cd tutorials/solid/siloDischarge
+./Allrun          # E = 10 MPa, about 11 minutes on one core
+./Allrun 0.1      # softer material, about 40 s
+./Allrun 10 4     # on 4 processors
+python3 plot.py   # snapshots.png, mass.png, rate.txt (needs numpy, matplotlib)
+./Allclean</code></pre>
+<p>Open the result in ParaView with <code>touch silo.foam; paraview silo.foam</code>. The mass left in the
+tank is printed in <code>log.celFoam</code> at each write; <code>plot.py</code> turns it into the steady rate.
+To continue a run, set <code>startFrom latestTime;</code> and a later <code>endTime</code> in
+<code>system/controlDict</code> (<a href="case-setup.html#restart">restart</a>).</p>
+
+<h2 id="results">Results</h2>
+<figure>
+<img src="figures/tutorials/solid/siloDischarge/snapshots.png" alt="Material fraction and speed in the tank at several times after the outlet opens">
+<figcaption>Snapshots after the outlet opens at 0.3 s. A fast stream forms above the outlet with a slower
+converging zone around it; the top surface comes down nearly level. Grey cells inside the stream are void:
+the material loosens as it speeds up towards the outlet.</figcaption>
+</figure>
+<figure>
+<img src="figures/tutorials/solid/siloDischarge/mass.png" alt="Mass in the tank against time">
+<figcaption>Mass in the tank per metre of depth. After a short start the tank empties at a steady rate.</figcaption>
+</figure>
+<table>
+<thead><tr><th>Quantity</th><th>Value (run of 2026-11-27)</th></tr></thead>
+<tbody>
+<tr><td>Mass at opening</td><td class="num">432.0 kg/m</td></tr>
+<tr><td>Steady rate</td><td class="num">60.2 kg/s per metre of depth</td></tr>
+<tr><td>Beverloo constant \(C = W/(\rho\sqrt g\,D^{1.5})\)</td><td class="num">0.73</td></tr>
+<tr><td>Mass left at 2.3 s</td><td class="num">73 %</td></tr>
+</tbody>
+</table>
+
+<h3 id="rate-vs-e">Rate against stiffness</h3>
+<figure>
+<img src="figures/tutorials/solid/siloDischarge/rate_vs_E.png" alt="Discharge rate against Young's modulus with and without the T0 rule set">
+<figcaption>Each point is the mean of three runs that differ only in round-off (bars: the range). Blue: the
+T0 rule set.</figcaption>
+</figure>
+<p>The rate should not depend on \(E\). With the T0 rule set the tank gives 73.6, 61.0 and 58.8 kg/s/m at
+\(E\) = 0.1, 1 and 10 MPa: the stiffer materials are about 17 and 20 % below the soft one, and a single
+10 MPa run can land anywhere from 52 to 68 kg/s/m. About 20 % is accepted for now. The Beverloo constant
+is 0.69 to 0.94, below the 1.45 of continuum \(\mu(I)\) studies
+<a class="cite" href="references.html#ref-staron2014">Staron et al. 2014</a>, which used a friction of 0.32
+to 0.38 against 0.70 here, so a slower flow is expected; \(C\) also rises as the mesh is refined.</p>
+
+<h2 id="summary">Summary</h2>
+<ul>
+<li>The tank discharges at a steady, height-independent rate, as granular material should.</li>
+<li>Single runs on a 10 mm mesh scatter by up to about 15 % from round-off; compare bands of runs, not one run.</li>
+<li>The outlet cell size sets the rate more than anything else (<a href="meshing.html#cell-size">how fine</a>).</li>
+<li>Next: cohesion in <a href="tut-siloCohesion.html">siloCohesion</a>, a feed in
+<a href="tut-siloFed.html">siloFed</a>, walls from STL files in <a href="tut-stlSilo.html">stlSilo</a>.</li>
+</ul>
+
+</main>
+</body>
+</html>

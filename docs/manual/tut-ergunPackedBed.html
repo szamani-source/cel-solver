@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ergunPackedBed · celFoam manual</title>
+<link rel="stylesheet" href="assets/katex/katex.min.css">
+<link rel="stylesheet" href="assets/manual.css">
+<script defer src="assets/katex/katex.min.js"></script>
+<script defer src="assets/katex/contrib/auto-render.min.js"></script>
+<script defer src="assets/manual.js"></script>
+</head>
+<body>
+<main>
+
+<h1>ergunPackedBed: air blown through a packed bed</h1>
+<p class="lead">Air is blown up through a column of sand that does not move. The gas pressure falls along the column
+as Ergun's law says, with its viscous and inertial terms, for a compressible gas. The template for any rigid porous
+bed with gas flowing through it: filters, packed columns, the pressure drop of a bin before it moves.</p>
+
+<dl class="facts">
+<dt>Category</dt><dd><span class="tag">Solid and gas</span></dd>
+<dt>Folder</dt><dd><code>tutorials/solidFluid/ergunPackedBed</code></dd>
+<dt>Shows</dt><dd><code>model poreGas</code> on a rigid bed (<code>coupled no</code>), air blown in (<code>inflow</code>), the gauge pressure field</dd>
+<dt>Run time</dt><dd>about 3 s on one core; 10 s for the speed sweep</dd>
+<dt>Checked by</dt><dd>Ergun (1952): within 0.008 %; gas validation pack test 1</dd>
+</dl>
+
+<h2 id="problem">Problem</h2>
+<p>A column of 0.5 mm quartz sand, 0.3 m tall, is held still while air enters through its floor at a superficial
+speed \(U\) and leaves through its open top. For a steady flow the pressure gradient follows
+<a class="cite" href="references.html#ref-ergun1952">Ergun 1952</a>,</p>
+$$-\frac{\mathrm dp}{\mathrm dx} = a\,\rho_g U + b\,(\rho_g U)^2,\qquad
+a = \frac{150\,\mu(1-e)^2}{\rho_g e^3 d^2},\ b = \frac{1.75\,(1-e)}{\rho_g e^3 d}\ \text{per unit mass flux},$$
+<p class="eq-where">and, because the gas expands as its pressure falls, the integrated ideal-gas form is
+\(p^2 = p_0^2 + 2RT\,(a\,m + b\,m^2)(L - h)\) with \(m = \rho_g U\) the mass flux.</p>
+
+<h2 id="setup">Case setup</h2>
+<table>
+<thead><tr><th>Item</th><th>Value</th></tr></thead>
+<tbody>
+<tr><td>Column</td><td>0.05 m wide, 0.3 m tall, 10 &times; 60 cells of 5 mm (2D, one cell deep)</td></tr>
+<tr><td>Bed</td><td>quartz sand, \(d\) = 0.5 mm, 2650 kg/m&sup3;, gas fraction 0.40 (bulk 1590 kg/m&sup3;); elastic, no gravity, so it stays at rest</td></tr>
+<tr><td>Gas</td><td>air at 20 &deg;C, <code>model poreGas</code>, drag <code>ergunWenYu</code>, <code>coupled no</code>; in through the floor at 0.1 m/s (<code>inflow</code>), out at the top (gauge 0); sides sealed</td></tr>
+<tr><td>Run</td><td>0.1 s (about five pressure relaxation times \(L^2/c\) = 0.02 s), written every 0.05 s</td></tr>
+</tbody>
+</table>
+<pre><code>model   poreGas;        // Darcy-Forchheimer gas in the pores
+rhoP    2650.0;         // grain density [kg/m^3]: gas fraction 1 - rho/rhoP = 0.4
+d       0.0005;         // grain diameter [m]
+T       293.15;         // gas temperature [K]
+p0      101325.0;       // ambient pressure [Pa]; p is the gauge pressure
+drag    ergunWenYu;
+coupled no;             // the gas does not push the grains (rigid bed)
+inflow
+{
+    bottom 0.1;         // superficial air speed in through the floor [m/s]
+}</code></pre>
+<p><code>0.orig/p</code>: <code>fixedValue 0</code> at the open top, <code>fixedGradient</code> at the floor (the solver
+sets the gradient that carries the <code>inflow</code> speed), <code>zeroGradient</code> (sealed) elsewhere.</p>
+
+<h2 id="modelling">Modelling approach</h2>
+<p>The gas mass balance in the pores with the drag law's Darcy-Forchheimer flux
+(<a href="theory-gas.html#pore-pressure">pore pressure</a>); the gas density from the ideal gas law at
+\(p_0 + p\). With <code>coupled no</code> the grains see no gas force, so the bed is rigid
+(<a href="theory-gas.html#coupling">coupling</a>).</p>
+
+<h2 id="numerics">Numerics</h2>
+<ul>
+<li>The pressure is solved implicitly each step by Newton iterations with Anderson acceleration.</li>
+<li>The solid's CFL limit sets the step, 6.9e-5 s, 1,456 steps.</li>
+<li>The gas mass balance (mass less inflow) printed in <code>log.celFoam</code> stays at 4e-16 of the gas mass.</li>
+</ul>
+
+<h2 id="run">Running the case</h2>
+<pre><code>source /usr/lib/openfoam/openfoam2512/etc/bashrc
+cd tutorials/solidFluid/ergunPackedBed
+./Allrun          # about 3 seconds on one core
+./Allrun 2        # on 2 processors (cut across the column)
+./Allrun sweep    # also 0.02, 0.05 and 0.2 m/s, in sweep/ (about 10 s)
+python3 plot.py   # profile.png, speeds.png (after sweep), results.txt
+./Allclean</code></pre>
+
+<h2 id="results">Results</h2>
+<div class="figrow">
+<figure>
+<img src="figures/tutorials/solidFluid/ergunPackedBed/profile.png" alt="Gauge pressure up the column against the integrated Ergun law">
+<figcaption>Gauge pressure up the column at 0.1 m/s: from 1936 Pa at the floor to 0 at the top, slightly curved
+because the gas expands. Ergun's law integrated for an ideal gas lies on every cell.</figcaption>
+</figure>
+<figure>
+<img src="figures/tutorials/solidFluid/ergunPackedBed/speeds.png" alt="Inlet pressure against air speed with Ergun's law">
+<figcaption>Inlet pressure against the air speed.</figcaption>
+</figure>
+</div>
+<table>
+<thead><tr><th>\(U\) (m/s)</th><th>Inlet (Pa)</th><th>Ergun (Pa)</th><th>Difference</th></tr></thead>
+<tbody>
+<tr><td class="num">0.02</td><td class="num">371.25</td><td class="num">371.26</td><td class="num pass">&minus;0.0013 %</td></tr>
+<tr><td class="num">0.05</td><td class="num">943.22</td><td class="num">943.24</td><td class="num pass">&minus;0.0018 %</td></tr>
+<tr><td class="num">0.1</td><td class="num">1935.97</td><td class="num">1936.02</td><td class="num pass">&minus;0.0030 %</td></tr>
+<tr><td class="num">0.2</td><td class="num">4064.29</td><td class="num">4064.58</td><td class="num pass">&minus;0.0071 %</td></tr>
+</tbody>
+</table>
+<p>Above about 0.05 m/s the inertial term matters: at 0.2 m/s it adds 10 % to the Darcy drop. Processor counts agree to
+1e-12 of the drop.</p>
+
+<h2 id="summary">Summary</h2>
+<ul>
+<li>The pore-gas solve reproduces Ergun's compressible pressure drop to better than 0.01 % at every speed.</li>
+<li>Start from this case for any rigid bed with gas flow; set <code>coupled yes</code> and gravity to let the bed react.</li>
+</ul>
+
+</main>
+</body>
+</html>

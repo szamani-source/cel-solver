@@ -265,6 +265,12 @@ citations, validation. No new runs. Pages in `docs/manual/`, checked by
 | M.8 | Validation | `validation.html`: the benchmarks of the validation report and the Couto silo |
 | M.9 | References with DOI check | every DOI on `references.html` verified against the publisher |
 | M.10 | Final review, FAQ, preview | `faq.html`; every page checked at desktop and phone width, light and dark |
+| M.11 | Version 2 structure: menu in three tutorial categories, checker (decision 0145) | `tests/test_manual.sh` fails for any tutorial folder without its chapter, shared sections and figure |
+| M.12 | Theory: gas, temperature, assumptions and limits | `theory-gas.html`, `theory-thermal.html`, `assumptions.html` in NAV with their required terms |
+| M.13 | Tutorial chapters, solid only (10) | checker passes for `tutorials/solid` |
+| M.14 | Tutorial chapters, solid and gas (5) and solid, gas and temperature (4) | checker passes for `tutorials/solidFluid`, `tutorials/solidFluidThermal` |
+| M.15 | Couto silo validation chapter (fine mesh, decision 0144) | `validation-couto.html` with the rate, the eight load cells and the open points |
+| M.16 | Home page and stale version 1 text | home describes version 2; every page checked at 390 px and 1280 px, light and dark, no overflow, no broken image or equation |
 
 ## Version 1.0 Linux install (L series, decision 0118)
 

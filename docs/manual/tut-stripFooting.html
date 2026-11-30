@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>stripFooting · celFoam manual</title>
+<link rel="stylesheet" href="assets/katex/katex.min.css">
+<link rel="stylesheet" href="assets/manual.css">
+<script defer src="assets/katex/katex.min.js"></script>
+<script defer src="assets/katex/contrib/auto-render.min.js"></script>
+<script defer src="assets/manual.js"></script>
+</head>
+<body>
+<main>
+
+<h1>stripFooting: a rigid footing pushed into clay</h1>
+<p class="lead">The coupled Eulerian-Lagrangian case: a rigid strip footing, a moving STL body, is pushed into
+undrained clay on the fixed Eulerian mesh, and the force on it is compared with Prandtl's bearing
+capacity. This is the classic CEL benchmark of Abaqus/Explicit.</p>
+
+<dl class="facts">
+<dt>Category</dt><dd><span class="tag">Solid only</span></dd>
+<dt>Folder</dt><dd><code>tutorials/solid/stripFooting</code></dd>
+<dt>Shows</dt><dd>A moving rigid body through the Eulerian material (moving cut cells), the force on a body, Tresca clay</dd>
+<dt>Run time</dt><dd>about 1 min (10 mm); 9 min with <code>--fine</code> (5 mm)</dd>
+<dt>Checked by</dt><dd><code>tests/test_footing.sh</code>; Prandtl \(q = (2+\pi)\,c_u\)</dd>
+</dl>
+
+<h2 id="problem">Problem</h2>
+<p>A smooth rigid strip footing of width \(B\) = 0.1 m is pushed into a weightless layer of undrained clay.
+Once a plastic mechanism has formed the bearing pressure reaches Prandtl's limit
+<a class="cite" href="references.html#ref-prandtl1921">Prandtl 1921</a></p>
+$$q_u = (2+\pi)\,c_u \approx 5.14\,c_u .$$
+
+<h2 id="setup">Case setup</h2>
+<table>
+<thead><tr><th>Item</th><th>Value</th></tr></thead>
+<tbody>
+<tr><td>Box</td><td>0.6 m wide, 0.3 m of clay plus 4 rows of void above, frictionless mesh walls, plane strain</td></tr>
+<tr><td>Clay</td><td>weightless Tresca: Mohr-Coulomb with \(\varphi = 0\), \(c = c_u\) = 10 kPa, \(\psi = 0\), \(E\) = 3 MPa (\(E/c_u\) = 300), \(\nu\) = 0.3, \(\rho\) = 1800 kg/m&sup3;</td></tr>
+<tr><td>Footing</td><td>smooth rigid STL box, \(B\) = 0.1 m, sides cutting cells at a quarter, base 2.5 mm below the surface</td></tr>
+<tr><td>Loading</td><td>speed ramps from 0 to 0.025 m/s over 0.05 s, then constant, to a settlement of 0.19 \(B\) (0.775 s)</td></tr>
+<tr><td>Mesh</td><td>10 mm square cells (60 &times; 34); <code>--fine</code>: 5 mm (120 &times; 68)</td></tr>
+</tbody>
+</table>
+<p>The case files are written by <code>tests/footing/footing_checks.py</code> (shared with the regression test)
+through <code>run_footing.py</code>. The body is defined in <code>constant/rigidBodies</code>
+(<a href="case-setup.html#bodies">case setup, bodies</a>).</p>
+
+<h2 id="modelling">Modelling approach</h2>
+<ul>
+<li><strong>Coupling.</strong> The footing is an immersed moving wall
+(<a href="theory-bodies.html#moving">moving cut cells</a>, decision 0053). Cells it cuts have open areas and
+volumes; cells it covers or uncovers hand their material over without loss. The force on the body is the sum
+of the wall-face tractions; there is no penalty stiffness.</li>
+<li><strong>Material.</strong> Tresca clay as Mohr-Coulomb with zero friction angle, no gravity.</li>
+<li><strong>Loading rate.</strong> 0.025 m/s is slow enough to be quasi-static (0.05 m/s reads 4 % higher).</li>
+</ul>
+
+<h2 id="numerics">Numerics</h2>
+<p>Explicit Lagrange step plus remap, <code>maxCo 0.4</code>, no gravity, no damping.</p>
+
+<h2 id="run">Running the case</h2>
+<pre><code>celfoam tutorials ~/celfoam-cases &amp;&amp; cd ~/celfoam-cases/solid/stripFooting
+celfoam ./Allrun          # 10 mm cells, about 1 minute; also draws the figures
+celfoam ./Allrun --fine   # 5 mm cells, about 9 minutes
+./Allclean</code></pre>
+<p><code>run/footing.out</code> is the report: \(q/c_u\) through the push and its mean over \(s\) = 0.10 \(B\) to
+0.18 \(B\) against Prandtl. <code>run/footing/q.dat</code> holds the curve.</p>
+
+<h2 id="results">Results</h2>
+<figure>
+<img src="figures/tutorials/solid/stripFooting/q-s.png" alt="Bearing pressure against settlement with Prandtl's limit">
+<figcaption>Normalised bearing pressure \(q/c_u\) against settlement \(s/B\), 10 mm cells (run of 2026-11-27).</figcaption>
+</figure>
+<table>
+<thead><tr><th>\(s/B\)</th><th>0.01</th><th>0.02</th><th>0.05</th><th>0.10</th><th>0.15</th><th>0.18</th></tr></thead>
+<tbody><tr><td>\(q/c_u\)</td><td class="num">2.18</td><td class="num">3.18</td><td class="num">4.00</td><td class="num">4.66</td><td class="num">4.72</td><td class="num">4.73</td></tr></tbody>
+</table>
+<p>Mean over \(s\) = 0.10 \(B\) to 0.18 \(B\): <strong>4.73, &minus;8.1 % from Prandtl's 5.14</strong> (test band
+10 %), flat within 0.4 %. With 5 mm cells it reads 5.04 (&minus;1.9 %), so the gap closes with the mesh. Mass
+is kept to 3e-14, and nothing is lost when the footing covers cells.</p>
+<figure>
+<img src="figures/tutorials/solid/stripFooting/snapshot.png" alt="Mobilised shear under the footing at three settlements">
+<figcaption>Mobilised shear \(\tau/c_u\) (yellow = at yield) at three settlements: the plastic zone starts at
+the footing edges, spreads into the Prandtl fan and reaches the base of the layer by \(s\) = 0.1 \(B\); the clay
+heaves beside the footing.</figcaption>
+</figure>
+
+<h2 id="summary">Summary</h2>
+<ul>
+<li>The bearing capacity converges to Prandtl's value with mesh refinement (&minus;8.1 % at 10 mm, &minus;1.9 % at 5 mm).</li>
+<li>A body moving through the Eulerian mesh conserves mass exactly.</li>
+<li>For sand footings (\(\varphi\) &gt; 0) the load is an upper estimate (known issue, see <a href="faq.html#known-issues">FAQ</a>).</li>
+</ul>
+
+</main>
+</body>
+</html>

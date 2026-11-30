@@ -33,6 +33,9 @@ Abaqus/Explicit CEL. celFoam runs it on the axisymmetric wedge with the wheat's 
 \(\rho = 856\) kg/m&sup3;, \(E = 10.67\) MPa, \(\nu = 0.3\), \(\varphi = 30.2^\circ\), \(c = 0\),
 \(\psi = 1^\circ\), wall friction 0.20.</p>
 
+<div class="note"><p>The current validation of this silo (Drucker-Prager, constant friction, standard and fine
+meshes, 2026-11-30) has its own chapter: <a href="validation-couto.html">Couto silo validation</a>. This section keeps
+the celFoam 1.0 runs for the record.</p></div>
 <p><strong>Note (decision 0144, 2026-11-29).</strong> The runs on this page use the nonlocal fluidity. Later tests on the standard mesh showed that it leaves a notch in the wall stress 50 to 80 mm above the hopper as the outlet opens (3.6 kPa where Abaqus CEL gives about 7), and that Drucker-Prager with constant friction is closer to Couto's discharge maxima (GA1 7.59 kPa against 7.14 to 8.23). The <code>coutoHopper</code> tutorial now runs constant friction by default; <code>./Allrun mc fine nonlocal</code> reproduces this page. The fine-mesh run with Drucker-Prager and constant friction (2026-11-30) gave 119.8 kg/s, discharge maxima of 22.16, 7.45 and 5.85 kPa at GA0, GA1 and GA2 (all inside Couto's ranges), 6.3 to 6.8 kPa above the hopper at opening with no notch, and GA0 at rest 30 % high; the table is in the tutorial's README.</p>
 
 <p>Setup (final runs, decision 0117): the wall-aligned wedge mesh with an STL shell inside it and rounded
@@ -186,6 +189,24 @@ celFoam is within 2 % (smooth) and 6 % (rough, with wall adhesion).</p>
 against the Abaqus benchmark solution: both the hex8 bodies and the Eulerian wedge get the shortening within
 1 %. The Eulerian wedge smears the thin lip at the impact face (first order in the cell size); use a
 Lagrangian body for thin flanges.</p>
+
+<h2 id="gas">Gas in the pores and the void (version 2)</h2>
+<p>Each gas package has a closed form or a published case (decisions 0125 to 0135); the pack
+<code>tests/validation/gas</code> runs four of them on 1, 2 and 4 processors, which agree to \(10^{-11}\) with the gas
+mass conserved to \(10^{-15}\). Theory: <a href="theory-gas.html">gas in the pores and the void</a>.</p>
+<table>
+<thead><tr><th>Check</th><th>Reference</th><th>Result</th><th>Test</th></tr></thead>
+<tbody>
+<tr><td>Pressure drop through a packed bed, 0.02 to 0.2 m/s</td><td>Ergun <a class="cite" href="references.html#ref-ergun1952">Ergun 1952</a></td><td>within 0.008 %</td><td>pack test 1, CI <code>test_pore_pressure.sh</code></td></tr>
+<tr><td>Pore-pressure decay in a loaded column</td><td>Terzaghi <a class="cite" href="references.html#ref-terzaghi1943">Terzaghi 1943</a></td><td>within 0.66 % from T = 0.05</td><td>pack test 3, CI <code>test_consolidation.sh</code></td></tr>
+<tr><td>Onset of fluidisation \(U_{mf}\)</td><td>Wen and Yu <a class="cite" href="references.html#ref-wenyu1966">Wen and Yu 1966</a></td><td>&minus;2.2 to &minus;3.05 %</td><td>pack test 2, <code>test_fluidisation.sh</code></td></tr>
+<tr><td>Hindered settling of a dilute slab</td><td>Richardson and Zaki</td><td>+7.6 %</td><td><code>test_fluidisation.sh</code></td></tr>
+<tr><td>Laminar gas flow in the void</td><td>Poiseuille</td><td>within 0.25 %</td><td>CI <code>test_gas_flow.sh</code></td></tr>
+<tr><td>Air-impeded hopper discharge, gas on against off</td><td>trend of <a class="cite" href="references.html#ref-crewdson1977">Crewdson et al. 1977</a>: slower below 0.5 mm</td><td>+0.1 % (4 mm) to &minus;64 % (0.1 mm)</td><td>pack test 4, <code>test_air_impeded.sh</code></td></tr>
+<tr><td>Initially fluidised dam break, 5 mm cells</td><td><a class="cite" href="references.html#ref-roche2008">Roche et al. 2008</a>: run-out 5.5 to 6 \(h_0\)</td><td>6.24 \(h_0\) (+8.5 %); front speed &minus;19.5 %</td><td>manual <code>test_fluidised_collapse.sh</code></td></tr>
+<tr><td>Restart, 2 and 4 processors</td><td>continuous serial run</td><td>restart exact; hopper 4e-12</td><td>CI <code>test_gas_restart_mpi.sh</code></td></tr>
+</tbody>
+</table>
 
 <h2 id="thermal">Temperature (version 2)</h2>
 <p>Each temperature package has a closed form or a published case (decision 0136); the pack
