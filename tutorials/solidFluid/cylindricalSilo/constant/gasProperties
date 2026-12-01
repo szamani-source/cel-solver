@@ -1,0 +1,24 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+  =========                 |
+  \\      /  F ield         | celFoam: explicit CEL on OpenFOAM
+   \\    /   O peration     | tutorial cylindricalSilo
+    \\  /    A nd           |
+     \\/     M anipulation  |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      gasProperties;
+}
+model    poreGas;       // pore pressure: Darcy-Forchheimer gas through the grains,
+                        // the void at p0 (WP F.2 to F.4)
+rhoP     1380.0;        // kernel density [kg/m^3]: gas fraction 1 - rho/rhoP = 0.38
+d        0.004;         // grain diameter [m]: the permeability (Ergun)
+T        293.15;        // gas temperature [K] (20 C)
+p0       101325.0;      // ambient pressure [Pa]; the field p is the gauge pressure
+drag     ergunWenYu;    // drag law
+coupled  yes;           // two-way: sigma is the effective stress
+
+// ************************************************************************* //

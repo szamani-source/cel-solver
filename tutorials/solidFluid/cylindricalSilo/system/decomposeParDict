@@ -1,0 +1,19 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+  =========                 |
+  \\      /  F ield         | celFoam: explicit CEL on OpenFOAM
+   \\    /   O peration     | tutorial cylindricalSilo
+    \\  /    A nd           |
+     \\/     M anipulation  |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      decomposeParDict;
+}
+numberOfSubdomains 4;
+method simple;
+coeffs { n (1 4 1); }   // horizontal slabs
+
+// ************************************************************************* //

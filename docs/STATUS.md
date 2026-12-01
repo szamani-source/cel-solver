@@ -192,6 +192,9 @@ anything that cannot be undone outside this repository.
 
 ## Next
 
+Cylindrical silo in three modes (Sia, 2026-11-27; go 2026-11-30; wheat of the Couto silo at Sia's request; decision 0145): CS.1 done (tutorials `cylindricalSilo` in all three categories, results in `docs/results/cylindrical-silo.md`, temperature restart bookkeeping fixed). Rest on Janssen within 2 % up to 0.30 m; dry mu(I) rate -18 % (coarse) and +16 % (fine) against Beverloo; air effect for 4 mm wheat on Crewdson et al. within 1 % (hot run); wall heat 0.998 of the wall law. Next CS.2: a finer outlet (about 30 cells across its radius) for a Beverloo-grade rate.
+
+
 Temperature (Sia, 2026-11-26: before the manual rebuild and the v2 release; decision
 0136): T.0, T.1 (grain conduction) and T.2 (carried by the remap), T.3 (walls, Zehner-Schluender), T.4 (gas temperature, Gunn), T.5 (gas heat in the void), T.6 (moving bed past a heated wall, Adapa et al. 2024) and T.8 (restart, MPI, tutorial `hotSiloDischarge`, manual, pack `tests/validation/thermal`) done; T.2b (STL walls) and T.7 (gas properties with temperature, plastic heating) done too. The temperature series is complete. Next (Sia's order): tutorials, the HTML manual rebuild, then the version 2 release.
 
@@ -352,6 +355,8 @@ mesh, as Abaqus CEL). Order:
 17. Next: Phase 5 is done to its plan; Phase 6 (MPI with Lagrangian bodies, restart, scaling) is next. The Eulerian Taylor bar (2.6) is done on the wedge (decision 0063): 13.02 / 5.02 mm at 0.2 mm cells. Sand footing accuracy (0057) waits until the solver is fully functional (Sia: features first).
 
 ## Known issues
+
+- Cylindrical silo (decision 0145, 2026-12-01): the wheat discharge rate depends on the outlet resolution: mu(I) -18 % on Beverloo with 6 cells across the outlet radius, +16 % with 12 (constant friction +52 %, +36 %). The coarse cold gas run changes flow state after 0.95 s (rate +20 %; not an air effect). With pore gas and temperature the energy balance closes to 1e-5 of the thermal energy, not round-off (not traced).
 
 - Couto silo wall pressures (decision 0144, 2026-11-29): the nonlocal term (`nonlocalA`) leaves a notch in the wall stress above the hopper as the outlet opens, so the tutorial runs without it (constant friction by default). Open with every option: GA0 at rest 24 to 30 % high, Mohr-Coulomb 1 to 2 kPa low at GA1 and GA2 in discharge, at-rest dip near 0.6 m follows the cylinder row height.
 - STL walls (decisions 0142 and 0143, 2026-11-28/29): on wedge meshes the wall face takes the stress extrapolated to the wall (`wallStressExtrapolation`, default yes); a cell holding an inward corner of the STL surface (wall meets floor) has one wall face per surface direction (`wallCornerFaces`, default yes). Before, the wall column crept at rest, the wall stress near a flat floor read 7 to 20 % high and the floor row stress ratio 0.48 to 0.78 for 0.43. Open: wall friction ratio 0.10 to 0.15 in the bottom 20 to 40 mm (mesh-patch walls too); overlapping STL bodies count their overlap twice in the covered volume; STL walls with a support pressure do not scale the wall friction; the Couto 4 mm run has a notch in the wall stress 50 to 80 mm above the transition and a transition peak of 34.6 kPa just after opening (Abaqus CEL: no notch, 25 to 28 kPa), and its top metre follows Janssen where Couto measured 10 to 23 % more; Couto results not yet rerun with these changes.

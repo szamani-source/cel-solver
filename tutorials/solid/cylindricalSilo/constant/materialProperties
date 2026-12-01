@@ -1,0 +1,54 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+  =========                 |
+  \\      /  F ield         | celFoam: explicit CEL on OpenFOAM
+   \\    /   O peration     | tutorial cylindricalSilo
+    \\  /    A nd           |
+     \\/     M anipulation  |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      materialProperties;
+}
+// Wheat, the material of the validated Couto silo (tutorial solid/coutoHopper,
+// decisions 0100 and 0102; Couto et al. 2013): bulk density 856 kg/m^3, friction
+// angle 30.17 deg, dilation 1 deg, E 10.674 MPa, nu 0.3, wall friction coefficient
+// 0.20 (11.3 deg). Decision 0145.
+
+rho          856.0;
+freeSurface  yes;       // material plus void
+type         mohrCoulomb;
+E            10674000.0;   // [Pa]
+nu           0.3;
+phi          30.17;     // friction angle [deg]
+c            0;
+psi          1;         // dilation angle [deg]
+sigmaT       0;
+// Rule set: the T0 rules without the nonlocal term (decision 0144), with the
+// Couto wheat mu(I) (decision 0102; Jop et al. 2006 form, as Staron et al. 2013
+// for silo discharge) and flowImpedance. Fine mesh: 16 % above Beverloo, against
+// 36 % with constant friction (remove mu2, I0, d, rhoS, flowImpedance), decision 0145.
+mu2          0.8412;
+I0           0.279;
+d            0.004;     // grain diameter [m]
+rhoS         1380;      // kernel density [kg/m^3]
+flowImpedance yes;
+shearCap     yes;
+spreadLayers yes;
+normalCap    yes;
+fullBlend    yes;
+
+walls
+{
+    wall   { friction 11.3099; }   // wall friction angle [deg], atan 0.20
+    bottom { friction 11.3099; }
+    top    { friction 0; }
+}
+outlets
+{
+    outlet { friction 11.3099; openTime 0.4; }   // closed (a wall) until 0.4 s
+}
+
+// ************************************************************************* //

@@ -172,10 +172,15 @@ phi          {PHI!r};     // friction angle [deg]
 c            0;
 psi          {PSI:g};         // dilation angle [deg]
 sigmaT       0;
-// Rule set (decision 0144): constant friction (no mu(I), no nonlocal term),
-// the T0 rules without the rate terms and fullBlend. For the rate law add the
-// Couto wheat mu(I) (decision 0102): mu2 0.8412; I0 0.279; d 0.004; rhoS 1380;
-// flowImpedance yes;
+// Rule set: the T0 rules without the nonlocal term (decision 0144), with the
+// Couto wheat mu(I) (decision 0102; Jop et al. 2006 form, as Staron et al. 2013
+// for silo discharge) and flowImpedance. Fine mesh: 16 % above Beverloo, against
+// 36 % with constant friction (remove mu2, I0, d, rhoS, flowImpedance), decision 0145.
+mu2          0.8412;
+I0           0.279;
+d            0.004;     // grain diameter [m]
+rhoS         1380;      // kernel density [kg/m^3]
+flowImpedance yes;
 shearCap     yes;
 spreadLayers yes;
 normalCap    yes;

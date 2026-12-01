@@ -1,0 +1,28 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+  =========                 |
+  \\      /  F ield         | celFoam: explicit CEL on OpenFOAM
+   \\    /   O peration     | tutorial cylindricalSilo
+    \\  /    A nd           |
+     \\/     M anipulation  |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      thermalProperties;
+}
+model          equilibrium;      // one temperature per cell, grains and pore gas
+c              1620;             // wheat [J/(kg K)] (Viravanichai 1971, 11.7 % w.b.)
+conductivity   constant;
+k              0.16;             // bulk wheat [W/(m K)] (Tavman and Tavman 1998)
+variableGas    yes;              // gas density, viscosity and conductivity at the
+                                 // local temperature (ideal gas, Sutherland; T.7)
+limiter        MC;
+voidT          293.15;           // written in empty cells [K]
+walls
+{
+    wall { h 10; Tinf 293.15; }  // free convection to 20 C outside
+}
+
+// ************************************************************************* //

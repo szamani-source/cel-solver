@@ -1,0 +1,34 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+  =========                 |
+  \\      /  F ield         | celFoam: explicit CEL on OpenFOAM
+   \\    /   O peration     | tutorial cylindricalSilo
+    \\  /    A nd           |
+     \\/     M anipulation  |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      setFieldsDict;
+}
+// Fill to 0.5 m with the bulk density, void above.
+defaultFieldValues
+(
+    volScalarFieldValue alpha 0
+    volScalarFieldValue rho 0
+);
+regions
+(
+    boxToCell
+    {
+        box (-1 -1 -1) (1 0.5 1);
+        fieldValues
+        (
+            volScalarFieldValue alpha 1
+            volScalarFieldValue rho 856.0
+        );
+    }
+);
+
+// ************************************************************************* //
