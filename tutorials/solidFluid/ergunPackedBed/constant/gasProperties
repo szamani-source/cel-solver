@@ -1,0 +1,20 @@
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      gasProperties;
+}
+
+// Air blown up through a rigid packed column of sand (decision 0127)
+model   poreGas;        // Darcy-Forchheimer gas in the pores
+rhoP    2650.0;         // grain density [kg/m^3]: gas fraction 1 - rho/rhoP = 0.4
+d       0.0005;         // grain diameter [m]
+T       293.15;         // gas temperature [K]
+p0      101325.0;       // ambient pressure [Pa]; p is the gauge pressure
+drag    ergunWenYu;     // drag law (also: wenYu, diFelice, syamlalOBrien, beetstra)
+coupled no;             // the gas does not push the grains (rigid bed)
+inflow
+{
+    bottom 0.1;         // superficial air speed in through the floor [m/s]
+}

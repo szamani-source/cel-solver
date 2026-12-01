@@ -1,0 +1,16 @@
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      gasProperties;
+}
+
+// Air in the pores of a fine powder, coupled both ways (decision 0128)
+model   poreGas;        // Darcy-Forchheimer gas in the pores
+rhoP    2650.0;         // grain density [kg/m^3]: gas fraction 1 - rho/rhoP = 0.4
+d       0.0001;         // grain diameter [m]
+T       293.15;         // gas temperature [K]
+p0      101325.0;       // ambient pressure [Pa]; p is the gauge pressure
+drag    ergunWenYu;     // drag law
+coupled yes;            // effective stress: the pore pressure carries part of the load

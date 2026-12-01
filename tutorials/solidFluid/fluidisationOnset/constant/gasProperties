@@ -1,0 +1,22 @@
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      gasProperties;
+}
+
+// Air blown up into a sand bed until it lifts (decisions 0131, 0132)
+model   gasFlow;        // gas in the pores (Darcy) and in the void above (Navier-Stokes)
+rhoP    2650.0;         // grain density [kg/m^3]: gas fraction 1 - 1643/2650 = 0.38
+d       0.0002;         // grain diameter [m]
+T       293.15;         // gas temperature [K]
+p0      101325.0;       // ambient pressure [Pa]; p is the gauge pressure
+drag    ergunWenYu;     // drag law (also: wenYu, diFelice, syamlalOBrien, beetstra)
+coupled yes;            // the drag pushes the grains
+inflow
+{
+    // superficial speed through the floor [m/s]: ramped from 0 to 1.4 times
+    // Wen and Yu's U_mf (0.03446 m/s) over 0.28 s
+    bottom table ((0 0) (0.28 0.048249359136650245));
+}

@@ -1,0 +1,36 @@
+#!/bin/sh
+# Air blown up through a rigid packed bed of sand (WP TU.2; gas pack test 1, Ergun).
+#   ./Allrun            # serial
+#   ./Allrun 2          # on 2 processors
+#   ./Allrun sweep      # also 0.02, 0.05 and 0.2 m/s, in sweep/ (for speeds.png)
+# Then: python3 plot.py   (needs numpy and matplotlib)
+cd "${0%/*}" || exit
+. ${WM_PROJECT_DIR:?}/bin/tools/RunFunctions
+
+nProcs="${1:-1}"
+if [ "$nProcs" = sweep ]
+then
+    nProcs=1
+    for U in 0.02 0.05 0.2
+    do
+        d="sweep/U$U"
+        rm -rf "$d"; mkdir -p "$d"
+        cp -r 0.orig constant system Allrun "$d"/
+        foamDictionary -entry inflow.bottom -set "$U" "$d/constant/gasProperties" > /dev/null
+        "$d/Allrun" 1
+    done
+fi
+
+restore0Dir
+runApplication blockMesh
+
+if [ "$nProcs" -gt 1 ]
+then
+    foamDictionary -entry numberOfSubdomains -set "$nProcs" system/decomposeParDict > /dev/null
+    foamDictionary -entry coeffs.n -set "(1 $nProcs 1)" system/decomposeParDict > /dev/null
+    runApplication decomposePar
+    runParallel celFoam
+    runApplication reconstructPar
+else
+    runApplication celFoam
+fi

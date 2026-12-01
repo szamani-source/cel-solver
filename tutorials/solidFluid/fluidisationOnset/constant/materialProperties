@@ -1,0 +1,23 @@
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      materialProperties;
+}
+
+// Loose sand: Mohr-Coulomb, no cohesion
+rho  1643.0;            // bulk density (1 - 0.38) x 2650 [kg/m^3]
+freeSurface yes;        // material and void
+type mohrCoulomb;
+E    1.0e7;
+nu   0.3;
+phi  30;                // friction angle [deg]
+c    0;                 // cohesion [Pa]
+psi  0;                 // dilation angle [deg]
+walls                   // smooth walls and floor
+{
+    left   { friction 0; }
+    right  { friction 0; }
+    bottom { friction 0; }
+}
