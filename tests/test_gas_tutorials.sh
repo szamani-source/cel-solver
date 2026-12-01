@@ -9,7 +9,12 @@
 #     past the outlet opening; fluidisedDamBreak (fluidised, 10 mm) to 0.04 s,
 #     whose fields equal those of tests/gas/collapse_cases.py's case (at the
 #     default pTolerance) to the last digit. Each ends with "End" and no NaN.
-#     About 2 minutes.
+# [3] WP TU.2, the validation-pack tutorials, from a copy: ergunPackedBed
+#     (full, 0.1 s) inlet pressure within 1 % of Ergun; consolidatingColumn
+#     to T = 0.1 (0.72 s) degree of consolidation within 3 % of Terzaghi;
+#     fluidisationOnset to 0.1 s (before the onset): floor pressure within
+#     5 % of Ergun at that inflow speed, below the bed's weight
+#     (tests/gas/tutorial_checks.py). About 1 more minute.
 set -u
 root="$(cd "$(dirname "$0")/.." && pwd)"
 tut="$root/tutorials/solidFluid"
@@ -83,6 +88,19 @@ d = max(float(np.abs(np.asarray(pc.field(ref, "0.04", f), float)
 print(f"  fluidisedDamBreak against the test case at 0.04 s: largest difference {d:.1e}")
 sys.exit(0 if d == 0 else 1)
 PY
+
+echo "[3] validation-pack tutorials (WP TU.2)"
+short() {   # tutorial, end time, write interval
+    cp -r "$tut/$1" "$work/$1"
+    foamDictionary -entry endTime -set "$2" "$work/$1/system/controlDict" > /dev/null 2>&1
+    foamDictionary -entry writeInterval -set "$3" "$work/$1/system/controlDict" > /dev/null 2>&1
+    (cd "$work/$1" && ./Allrun > log.Allrun 2>&1)
+    ok_log "$work/$1/log.celFoam" "$1" "$2"
+}
+short ergunPackedBed 0.1 0.05
+short consolidatingColumn 0.72 0.36
+short fluidisationOnset 0.1 0.05
+python3 "$root/tests/gas/tutorial_checks.py" "$work" || fail=1
 
 [ "$fail" -eq 0 ] && echo "test_gas_tutorials: PASS" || echo "test_gas_tutorials: FAIL"
 exit $fail
