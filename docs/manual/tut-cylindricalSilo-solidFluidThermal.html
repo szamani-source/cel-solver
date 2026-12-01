@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>cylindricalSilo (hot) · celFoam manual</title>
+<link rel="stylesheet" href="assets/katex/katex.min.css">
+<link rel="stylesheet" href="assets/manual.css">
+<script defer src="assets/katex/katex.min.js"></script>
+<script defer src="assets/katex/contrib/auto-render.min.js"></script>
+<script defer src="assets/manual.js"></script>
+</head>
+<body>
+<main>
+
+<h1>cylindricalSilo: hot wheat and hot air</h1>
+<p class="lead">The small silo of the gas <a href="tut-cylindricalSilo-solidFluid.html">cylindricalSilo</a> at 70 &deg;C,
+a hot-air grain-drying temperature, with the gas density, viscosity and conductivity following the temperature.
+The wall loses heat to the room. Compared with the cold runs, Crewdson's law, the convective wall law and the
+energy balance.</p>
+
+<dl class="facts">
+<dt>Category</dt><dd><span class="tag">Solid, gas and temperature</span></dd>
+<dt>Folder</dt><dd><code>tutorials/solidFluidThermal/cylindricalSilo</code></dd>
+<dt>Shows</dt><dd><code>constant/thermalProperties</code> with <code>variableGas yes</code>, a convective wall, the temperature carried by the discharge, the energy bookkeeping in <code>log.celFoam</code> and across a restart</dd>
+<dt>Run time</dt><dd>about 35 min on 4 cores (coarse)</dd>
+<dt>Checked by</dt><dd><code>tests/test_cylindrical_silo.sh</code>, <code>tests/test_thermal_restart_balance.sh</code>; Crewdson et al. 1977, the wall law \(U\,\Delta T\,A\)</dd>
+</dl>
+
+<!-- setup-sketch:begin -->
+<figure class="setup-sketch" id="setup-sketch">
+<div class="sk-scroll"><svg class="sk" viewBox="-109 -4 585 378" width="585" height="378" style="--skw: 585px" role="img" aria-label="Cylindrical silo of hot wheat and hot air"><defs><pattern id="sk-hatchp" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" class="sk-hatchline"/></pattern><marker id="sk-ah-load" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-load"/></marker><marker id="sk-ah-flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-flow"/></marker><marker id="sk-ah-feed" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-feed"/></marker><marker id="sk-ah-heat" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-heat"/></marker><marker id="sk-ah-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-g"/></marker><marker id="sk-ah-dim" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-dim"/></marker></defs><polygon class="sk-hot" points="170.0,326.0 270.0,326.0 270.0,76.0 170.0,76.0"/><polygon class="sk-gasfill" points="170.0,76.0 270.0,76.0 270.0,26.0 170.0,26.0"/><polyline class="sk-axis" points="220.0,336.0 220.0,16.0"/><polygon class="sk-hatch" points="170.0,26.0 170.0,326.0 163.0,326.0 163.0,26.0"/><polygon class="sk-hatch" points="170.0,326.0 205.0,326.0 205.0,333.0 170.0,333.0"/><polyline class="sk-wall" points="170.0,26.0 170.0,326.0 205.0,326.0"/><polygon class="sk-hatch" points="235.0,326.0 270.0,326.0 270.0,333.0 235.0,333.0"/><polygon class="sk-hatch" points="270.0,326.0 270.0,26.0 277.0,26.0 277.0,326.0"/><polyline class="sk-wall" points="235.0,326.0 270.0,326.0 270.0,26.0"/><polyline class="sk-shut" points="205.0,326.0 235.0,326.0"/><polyline class="sk-open" points="170.0,26.0 270.0,26.0"/><line class="sk-flow" x1="220.0" y1="291.0" x2="220.0" y2="315.0" marker-end="url(#sk-ah-flow)"/><line class="sk-heat" x1="270.0" y1="264.3" x2="290.0" y2="264.3" marker-end="url(#sk-ah-heat)"/><line class="sk-heat" x1="270.0" y1="201.0" x2="290.0" y2="201.0" marker-end="url(#sk-ah-heat)"/><line class="sk-heat" x1="270.0" y1="137.7" x2="290.0" y2="137.7" marker-end="url(#sk-ah-heat)"/><polyline class="sk-lead" points="270.0,76.0 282.0,84.0 282.0,84.0"/><circle class="sk-dot" cx="270.0" cy="76.0" r="2.2"/><text class="sk-label" x="286.0" y="73.5" text-anchor="start"><tspan x="286.0" dy="0">wall convective:</tspan><tspan x="286.0" dy="15">h = 10 W/(m² K) to 20 °C;</tspan><tspan x="286.0" dy="15">floor adiabatic</tspan></text><polyline class="sk-lead" points="170.0,201.0 158.0,201.0 158.0,201.0"/><circle class="sk-dot" cx="170.0" cy="201.0" r="2.2"/><text class="sk-label" x="154.0" y="190.5" text-anchor="end"><tspan x="154.0" dy="0">wheat and air at 70 °C</tspan><tspan x="154.0" dy="15">c = 1620 J/(kg K)</tspan><tspan x="154.0" dy="15">k = 0.16 W/(m K)</tspan></text><polyline class="sk-lead" points="220.0,326.0 282.0,350.0 282.0,350.0"/><circle class="sk-dot" cx="220.0" cy="326.0" r="2.2"/><text class="sk-label" x="286.0" y="347.0" text-anchor="start"><tspan x="286.0" dy="0">outlet 60 mm: wall until</tspan><tspan x="286.0" dy="15">0.4 s, then open; p = 0</tspan></text><polyline class="sk-lead" points="220.0,26.0 158.0,20.0 158.0,20.0"/><circle class="sk-dot" cx="220.0" cy="26.0" r="2.2"/><text class="sk-label" x="154.0" y="17.0" text-anchor="end"><tspan x="154.0" dy="0">top open at 0.6 m, gauge pressure 0</tspan><tspan x="154.0" dy="15">fill 0.50 m; axis: wedge</tspan></text><line class="sk-dim" x1="170.0" y1="366.0" x2="270.0" y2="366.0" marker-start="url(#sk-ah-dim)" marker-end="url(#sk-ah-dim)"/><text class="sk-dimtext" x="220.0" y="357.0" text-anchor="middle">0.20 m</text><line class="sk-g" x1="130.0" y1="266.0" x2="130.0" y2="296.0" marker-end="url(#sk-ah-g)"/><text class="sk-label sk-it" x="139.0" y="286.0" text-anchor="start"><tspan x="139.0" dy="0">g</tspan></text></svg></div>
+<figcaption><strong>Case setup.</strong> Section through the axis, drawn to scale; the solver meshes a 5° wedge. Coarse 1,958 cells (5 mm over the outlet), fine 7,876 (2.5 mm), xfine 18,542 (1 mm). <span class="sk-legend"><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><rect class="sk-hot" x="1" y="2" width="20" height="11"/></svg>hot material</span><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><rect class="sk-gasfill" x="1" y="2" width="20" height="11"/></svg>air only</span><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><line class="sk-axis" x1="1" y1="8" x2="21" y2="8"/></svg>symmetry plane or axis</span><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><rect class="sk-hatch" x="1" y="7" width="20" height="6"/><line class="sk-wall" x1="1" y1="7" x2="21" y2="7"/></svg>wall (friction as listed)</span><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><line class="sk-shut" x1="1" y1="8" x2="21" y2="8"/></svg>outlet: wall until it opens</span><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><line class="sk-open" x1="1" y1="8" x2="21" y2="8"/></svg>open boundary</span><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><line class="sk-flow" x1="1" y1="8" x2="15" y2="8"/><path class="sk-head-flow" d="M14,4 L21,8 L14,12 z"/></svg>air flow</span><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><line class="sk-heat" x1="1" y1="8" x2="15" y2="8"/><path class="sk-head-heat" d="M14,4 L21,8 L14,12 z"/></svg>heat flux</span></span></figcaption>
+</figure>
+<!-- setup-sketch:end -->
+
+<h2 id="problem">Problem</h2>
+<p>Hot air is more viscous, so the air drag on the grains grows with temperature. With 4 mm kernels the air
+effect is still small. The wall loses heat through a film and the half wall cell in series,</p>
+$$\dot Q = U\,A\,(T - T_\infty),\qquad U = \frac{1}{1/h + \delta/k},$$
+<p class="eq-where">with film coefficient \(h\), bed conductivity \(k\) and \(\delta\) the distance from the wall to
+the centre of the wall cell.</p>
+
+<h2 id="setup">Case setup</h2>
+<table>
+<thead><tr><th>Item</th><th>Value</th></tr></thead>
+<tbody>
+<tr><td>Silo, fill, mesh, material, walls, gas</td><td>as <code>solidFluid/cylindricalSilo</code> (Couto wheat, \(\mu(I)\), 4 mm kernels)</td></tr>
+<tr><td>Temperature</td><td>wheat and its air at 70 &deg;C (343.15 K) from <code>setFields</code>; <code>model equilibrium</code> (kernels and pore gas share \(T\)), <code>variableGas yes</code></td></tr>
+<tr><td>Heat</td><td>wheat \(c\) = 1620 J/(kg K) (hard red spring wheat at 11.7 % moisture, Viravanichai 1971); bulk conductivity 0.16 W/(m K) (Tavman and Tavman 1998: 0.159 to 0.201)</td></tr>
+<tr><td>Walls</td><td>silo wall convective, \(h\) = 10 W/(m&sup2; K) to 20 &deg;C outside; floor adiabatic</td></tr>
+</tbody>
+</table>
+<pre><code>model         equilibrium;
+c             1620;
+conductivity  constant;
+k             0.16;
+variableGas   yes;
+walls
+{
+    wall { h 10; Tinf 293.15; }
+}</code></pre>
+<p>The differences from the gas case are <code>constant/thermalProperties</code>, <code>0.orig/T</code> and the
+temperature in <code>system/setFieldsDict</code>. All keywords: <a href="case-setup.html">case setup</a>.</p>
+
+<h2 id="modelling">Modelling approach</h2>
+<ul>
+<li><strong>Temperature.</strong> One temperature per cell for kernels and pore gas, carried by the remap mass
+weighted; conduction through the bed (<a href="theory-thermal.html">temperature</a>).</li>
+<li><strong>Gas properties.</strong> Density from the ideal gas law, viscosity from Sutherland: air at 70 &deg;C is
+13 % more viscous than at 20 &deg;C; the gas pressure of each cell follows its temperature at constant gas mass.</li>
+<li><strong>Wall.</strong> The convective law puts the film \(1/h\) and the half wall cell in series.</li>
+</ul>
+
+<h2 id="numerics">Numerics</h2>
+<ul>
+<li>Solid and gas as in <code>solidFluid/cylindricalSilo</code>.</li>
+<li>Gas heat carried upwind with the gas mass flux before conduction; conduction explicit, sub-cycled.</li>
+<li><code>log.celFoam</code> reports at each write <code>Thermal energy</code>, <code>Heat in</code> (through walls),
+<code>Heat carried in</code> (through outlets) and <code>Energy balance</code>. A continued run keeps these from the first
+start (<code>&lt;time&gt;/uniform/heatTransfer</code>).</li>
+</ul>
+
+<h2 id="run">Running the case</h2>
+<pre><code>source /usr/lib/openfoam/openfoam2512/etc/bashrc
+cd tutorials/solidFluidThermal/cylindricalSilo
+./Allrun          # coarse mesh on 4 processors, about 35 minutes
+python3 plot.py   # wallStress.png, discharge.png, snapshots.png, silo.txt
+./Allclean</code></pre>
+<p><code>plot.py</code> compares with the dry and the cold runs when their <code>silo.txt</code> exist.</p>
+
+<h2 id="results">Results</h2>
+<figure>
+<img src="figures/tutorials/solidFluidThermal/cylindricalSilo/discharge.png" alt="Discharged mass of the hot run against the dry and cold runs">
+<figcaption>Discharge of the hot run (coarse mesh, 2026-12-01).</figcaption>
+</figure>
+<figure>
+<img src="figures/tutorials/solidFluidThermal/cylindricalSilo/snapshots.png" alt="Grain speed and gas pressure in the hot silo">
+<figcaption>Grain speed and gauge gas pressure in the hot run.</figcaption>
+</figure>
+<table>
+<thead><tr><th>Quantity</th><th>Reference</th><th>celFoam</th></tr></thead>
+<tbody>
+<tr><td>Rate</td><td>dry 0.867 kg/s; Crewdson 0.996 of it</td><td class="num">0.871 kg/s (1.005 of dry)</td></tr>
+<tr><td>Air gradient at the outlet</td><td>&ndash;</td><td class="num">&minus;73 Pa/m (0.9 % of \(\rho_b g\))</td></tr>
+<tr><td>Wall heat loss over the run</td><td>\(U\,\Delta T\,A\,t\), \(U\) = 0.91 \(h\)</td><td class="num">0.998 of it</td></tr>
+<tr><td>Outflow temperature</td><td>charged at 70 &deg;C</td><td class="num">69.95 &deg;C</td></tr>
+<tr><td>Energy balance</td><td>0</td><td class="num">\(1.4\times10^{-5}\) of the thermal energy</td></tr>
+</tbody>
+</table>
+<p>The wall cells stay within about 1 K of 70 &deg;C over 1.4 s, so the wall loss is set by the film. The energy
+balance (energy &minus; start &minus; heat in &minus; carried in) is not round-off: a known issue with pore gas next to
+the void, not traced. Wall stress at rest as in the dry silo; mass conserved to \(4\times10^{-14}\) kg.</p>
+
+<h2 id="summary">Summary</h2>
+<ul>
+<li>Hot air slows 4 mm wheat by under 1 %, as Crewdson's law gives with the computed gradient.</li>
+<li>The wall loss follows the convective wall law to 0.2 %; the bookkeeping survives a restart.</li>
+<li>Template for a heated or cooled silo: change <code>T_HOT</code>, \(c\), \(k\) and \(h\) in
+<code>tests/cylsilo/make_cases.py</code>.</li>
+</ul>
+
+</main>
+</body>
+</html>

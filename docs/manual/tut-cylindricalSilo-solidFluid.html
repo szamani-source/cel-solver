@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>cylindricalSilo (gas) · celFoam manual</title>
+<link rel="stylesheet" href="assets/katex/katex.min.css">
+<link rel="stylesheet" href="assets/manual.css">
+<script defer src="assets/katex/katex.min.js"></script>
+<script defer src="assets/katex/contrib/auto-render.min.js"></script>
+<script defer src="assets/manual.js"></script>
+</head>
+<body>
+<main>
+
+<h1>cylindricalSilo: wheat and the air in its pores</h1>
+<p class="lead">The small flat-bottomed silo of the solid-only <a href="tut-cylindricalSilo-solid.html">cylindricalSilo</a>
+with the air in the pores of the wheat. With 4 mm kernels the pores are wide and the air holds the grains back
+only a little, as predicted for coarse grains: the case shows the gas coupling in a silo and checks that it stays
+out of the way when it should.</p>
+
+<dl class="facts">
+<dt>Category</dt><dd><span class="tag">Solid and gas</span></dd>
+<dt>Folder</dt><dd><code>tutorials/solidFluid/cylindricalSilo</code></dd>
+<dt>Shows</dt><dd><code>constant/gasProperties</code> and <code>0.orig/p</code> added to a solid case, the pore pressure in a round silo, the Crewdson check, the lift check</dd>
+<dt>Run time</dt><dd>about 35 min on 4 cores (coarse)</dd>
+<dt>Checked by</dt><dd><code>tests/test_cylindrical_silo.sh</code>; Crewdson et al. 1977</dd>
+</dl>
+
+<!-- setup-sketch:begin -->
+<figure class="setup-sketch" id="setup-sketch">
+<div class="sk-scroll"><svg class="sk" viewBox="-109 -4 578 378" width="578" height="378" style="--skw: 578px" role="img" aria-label="Cylindrical silo of wheat with air in the pores"><defs><pattern id="sk-hatchp" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" class="sk-hatchline"/></pattern><marker id="sk-ah-load" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-load"/></marker><marker id="sk-ah-flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-flow"/></marker><marker id="sk-ah-feed" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-feed"/></marker><marker id="sk-ah-heat" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-heat"/></marker><marker id="sk-ah-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-g"/></marker><marker id="sk-ah-dim" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-dim"/></marker></defs><polygon class="sk-mat" points="170.0,326.0 270.0,326.0 270.0,76.0 170.0,76.0"/><polygon class="sk-gasfill" points="170.0,76.0 270.0,76.0 270.0,26.0 170.0,26.0"/><polyline class="sk-axis" points="220.0,336.0 220.0,16.0"/><polygon class="sk-hatch" points="170.0,26.0 170.0,326.0 163.0,326.0 163.0,26.0"/><polygon class="sk-hatch" points="170.0,326.0 205.0,326.0 205.0,333.0 170.0,333.0"/><polyline class="sk-wall" points="170.0,26.0 170.0,326.0 205.0,326.0"/><polygon class="sk-hatch" points="235.0,326.0 270.0,326.0 270.0,333.0 235.0,333.0"/><polygon class="sk-hatch" points="270.0,326.0 270.0,26.0 277.0,26.0 277.0,326.0"/><polyline class="sk-wall" points="235.0,326.0 270.0,326.0 270.0,26.0"/><polyline class="sk-shut" points="205.0,326.0 235.0,326.0"/><polyline class="sk-open" points="170.0,26.0 270.0,26.0"/><line class="sk-flow" x1="220.0" y1="291.0" x2="220.0" y2="315.0" marker-end="url(#sk-ah-flow)"/><polyline class="sk-lead" points="270.0,126.0 282.0,126.0 282.0,126.0"/><circle class="sk-dot" cx="270.0" cy="126.0" r="2.2"/><text class="sk-label" x="286.0" y="123.0" text-anchor="start"><tspan x="286.0" dy="0">wall and floor:</tspan><tspan x="286.0" dy="15">friction 0.20</tspan></text><polyline class="sk-lead" points="170.0,201.0 158.0,201.0 158.0,201.0"/><circle class="sk-dot" cx="170.0" cy="201.0" r="2.2"/><text class="sk-label" x="154.0" y="183.0" text-anchor="end"><tspan x="154.0" dy="0">wheat (Couto): ρ = 856 kg/m³</tspan><tspan x="154.0" dy="15">φ = 30.17°, ψ = 1°, c = 0</tspan><tspan x="154.0" dy="15">MC with μ(I), d = 4 mm</tspan><tspan x="154.0" dy="15">air in the pores</tspan></text><polyline class="sk-lead" points="220.0,326.0 282.0,350.0 282.0,350.0"/><circle class="sk-dot" cx="220.0" cy="326.0" r="2.2"/><text class="sk-label" x="286.0" y="347.0" text-anchor="start"><tspan x="286.0" dy="0">outlet 60 mm: wall until</tspan><tspan x="286.0" dy="15">0.4 s, then open; p = 0</tspan></text><polyline class="sk-lead" points="220.0,26.0 158.0,20.0 158.0,20.0"/><circle class="sk-dot" cx="220.0" cy="26.0" r="2.2"/><text class="sk-label" x="154.0" y="17.0" text-anchor="end"><tspan x="154.0" dy="0">top open at 0.6 m, gauge pressure 0</tspan><tspan x="154.0" dy="15">fill 0.50 m; axis: wedge</tspan></text><line class="sk-dim" x1="170.0" y1="366.0" x2="270.0" y2="366.0" marker-start="url(#sk-ah-dim)" marker-end="url(#sk-ah-dim)"/><text class="sk-dimtext" x="220.0" y="357.0" text-anchor="middle">0.20 m</text><line class="sk-g" x1="130.0" y1="266.0" x2="130.0" y2="296.0" marker-end="url(#sk-ah-g)"/><text class="sk-label sk-it" x="139.0" y="286.0" text-anchor="start"><tspan x="139.0" dy="0">g</tspan></text></svg></div>
+<figcaption><strong>Case setup.</strong> Section through the axis, drawn to scale; the solver meshes a 5° wedge. Coarse 1,958 cells (5 mm over the outlet), fine 7,876 (2.5 mm), xfine 18,542 (1 mm). <span class="sk-legend"><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><rect class="sk-mat" x="1" y="2" width="20" height="11"/></svg>granular material</span><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><rect class="sk-gasfill" x="1" y="2" width="20" height="11"/></svg>air only</span><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><line class="sk-axis" x1="1" y1="8" x2="21" y2="8"/></svg>symmetry plane or axis</span><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><rect class="sk-hatch" x="1" y="7" width="20" height="6"/><line class="sk-wall" x1="1" y1="7" x2="21" y2="7"/></svg>wall (friction as listed)</span><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><line class="sk-shut" x1="1" y1="8" x2="21" y2="8"/></svg>outlet: wall until it opens</span><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><line class="sk-open" x1="1" y1="8" x2="21" y2="8"/></svg>open boundary</span><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><line class="sk-flow" x1="1" y1="8" x2="15" y2="8"/><path class="sk-head-flow" d="M14,4 L21,8 L14,12 z"/></svg>air flow</span></span></figcaption>
+</figure>
+<!-- setup-sketch:end -->
+
+<h2 id="problem">Problem</h2>
+<p>As grains dilate over the outlet they draw air in; the pore pressure falls below atmospheric and its upward
+gradient holds them back. <a class="cite" href="references.html#ref-crewdson1977">Crewdson et al. 1977</a> replace
+\(g\) by \(g + (1/\rho_b)\,\mathrm{d}p/\mathrm{d}z\) at the outlet, so</p>
+$$\frac{W}{W_\text{dry}} = \sqrt{1 + \frac{\mathrm{d}p/\mathrm{d}z}{\rho_b\,g}},$$
+<p class="eq-where">with the air gradient \(\mathrm{d}p/\mathrm{d}z\) over the outlet taken from the run. For fine
+powders the slowdown is large (<a href="tut-airImpededHopper.html">airImpededHopper</a>); for 4 mm wheat it should be
+under 1 %.</p>
+
+<h2 id="setup">Case setup</h2>
+<table>
+<thead><tr><th>Item</th><th>Value</th></tr></thead>
+<tbody>
+<tr><td>Silo, fill, mesh, material, walls</td><td>as <code>solid/cylindricalSilo</code> (Couto wheat, \(\mu(I)\); coarse mesh 1,958 cells)</td></tr>
+<tr><td>Gas</td><td>air at 20 &deg;C, <code>model poreGas</code>, drag <code>ergunWenYu</code>, grains 4 mm, kernels 1380 kg/m&sup3; (gas fraction 0.38), two-way coupled</td></tr>
+<tr><td>Gas boundaries</td><td>gauge pressure 0 (<code>fixedValue</code>) at the open top and the outlet; wall and floor sealed (<code>zeroGradient</code>)</td></tr>
+</tbody>
+</table>
+<pre><code>model    poreGas;
+rhoP     1380;          // kernel density [kg/m^3]
+d        0.004;         // grain diameter [m]
+T        293.15;
+p0       101325;
+drag     ergunWenYu;
+coupled  yes;</code></pre>
+<p>The only differences from the dry case are <code>constant/gasProperties</code> and <code>0.orig/p</code>.</p>
+
+<h2 id="modelling">Modelling approach</h2>
+<ul>
+<li><strong>Gas.</strong> Isothermal ideal gas in the pores with the Ergun/Wen-Yu mobility at each face
+(<a href="theory-gas.html#pore-pressure">pore pressure</a>).</li>
+<li><strong>Coupling.</strong> <code>sigma</code> is the effective stress; the grains feel \(-\nabla p\), and their volume
+change and motion carry and squeeze the gas. Void cells are at atmospheric pressure.</li>
+<li><strong>Range of validity.</strong> The bed stays packed: the lift check (<code>Gas lift:</code> in
+<code>log.celFoam</code>) reads 0 % here (<a href="assumptions.html#gas">assumptions</a>).</li>
+</ul>
+
+<h2 id="numerics">Numerics</h2>
+<ul>
+<li>The solid as in <code>solid/cylindricalSilo</code>.</li>
+<li>After each solid step the pore pressure is solved implicitly over the same step, Newton iterations to
+<code>pTolerance</code> 1e-4 Pa. The gas mass is conserved to round-off.</li>
+<li>Restart writes the gas state to <code>&lt;time&gt;/uniform/poreGas</code>.</li>
+</ul>
+
+<h2 id="run">Running the case</h2>
+<pre><code>source /usr/lib/openfoam/openfoam2512/etc/bashrc
+cd tutorials/solidFluid/cylindricalSilo
+./Allrun          # coarse mesh on 4 processors, about 35 minutes
+python3 plot.py   # wallStress.png, discharge.png, snapshots.png, silo.txt
+./Allclean</code></pre>
+<p><code>plot.py</code> compares with the dry run when <code>../../solid/cylindricalSilo/silo.txt</code> exists.</p>
+
+<h2 id="results">Results</h2>
+<figure>
+<img src="figures/tutorials/solidFluid/cylindricalSilo/discharge.png" alt="Discharged mass against time with air and dry">
+<figcaption>Discharge with air in the pores against the dry run (coarse mesh, 2026-12-01).</figcaption>
+</figure>
+<figure>
+<img src="figures/tutorials/solidFluid/cylindricalSilo/snapshots.png" alt="Grain speed and gauge gas pressure in the silo after opening">
+<figcaption>Grain speed (top) and gauge gas pressure (bottom). The pore pressure stays within a few pascals of
+atmospheric.</figcaption>
+</figure>
+<table>
+<thead><tr><th>Rate (kg/s)</th><th>0.5 to 0.95 s</th><th>0.95 to 1.4 s</th></tr></thead>
+<tbody>
+<tr><td>Dry</td><td class="num">0.869</td><td class="num">0.862</td></tr>
+<tr><td>With air (this case)</td><td class="num">0.892</td><td class="num">1.067</td></tr>
+<tr><td>Hot, with air</td><td class="num">0.883</td><td class="num">0.866</td></tr>
+</tbody>
+</table>
+<p>The mean air gradient across the bottom row over the outlet is &minus;115 Pa/m, 1.4 % of \(\rho_b g\); Crewdson's
+law gives 0.993 of the dry rate. Up to 0.95 s the run with air follows the dry one (+2.7 %); after that the
+cells at the edge of the outlet begin to flow faster and the rate rises by a fifth. The hot run, with the same
+small air effect, stays on the dry rate, so this is a change of the flow state in the coarse outlet (six cells
+across its radius), not an air effect: coarse-mesh silo rates scatter by up to 15 % from round-off. The wall
+stress at rest is as in the dry silo. Mass is conserved to \(4\times10^{-14}\) kg.</p>
+
+<h2 id="summary">Summary</h2>
+<ul>
+<li>The air pressure gradient for 4 mm wheat is about 1 % of the bulk weight, as Crewdson et al. predict for
+coarse grains; the coupling does not disturb the rest state.</li>
+<li>The coarse outlet can switch flow state; compare rates over the same window and on a finer mesh.</li>
+</ul>
+
+</main>
+</body>
+</html>

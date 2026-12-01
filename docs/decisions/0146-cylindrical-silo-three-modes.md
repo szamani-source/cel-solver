@@ -75,6 +75,19 @@ part after the restart). `heatTransfer::writeState` / `readState` now keep them 
 against one run to 0.6 s on `hotSiloDischarge`: Heat in, carried in and energy within
 1e-10, start energy the same, balance 1.3e-10.
 
+## Manual
+
+The same folder name in three categories gets one manual page per category,
+`tut-cylindricalSilo-<category>.html`; `tools/check_manual.py` asks for that form whenever a
+tutorial name is used in more than one category. The comparison with the references is the
+chapter `validation-cylindrical-silo.html`.
+
+## Finer outlet (CS.2)
+
+Sia (2026-12-01): "Do the cylindrical validation": the dry mu(I) run on a third mesh level,
+`xfine` (18,542 cells, 30 columns of 1 mm across the outlet radius, rows 1 mm up to 0.06 m
+growing to 6 mm at the top), about 12 hours on four cores.
+
 ## Consequences
 
 - The three tutorials are templates for silo cases in each category; their numbers are

@@ -18,7 +18,9 @@ Offline checks, run by tests/test_manual.sh in CI:
   9. Every tutorial folder (tutorials/<category>/<name>) has its own page
      tut-<name>.html in the NAV group of its category, with the sections every
      tutorial page shares (TUT_SECTIONS), a figure from figures/tutorials/, and a
-     row on tutorials.html (WP M.11, decision 0145).
+     row on tutorials.html (WP M.11, decision 0145). A folder name used in more
+     than one category has one page per category, tut-<name>-<category>.html
+     (decision 0146).
 
 Usage: python3 tools/check_manual.py [--online]
   --online also checks that every DOI in references.html resolves (needs network).
@@ -396,6 +398,15 @@ def check_tutorials(pages):
     index = pages.get("tutorials.html")
     index_links = set(index.links) if index else set()
     n = 0
+    # A name used in more than one category (the same case in several modes, such as
+    # cylindricalSilo, decision 0146) has one page per category: tut-<name>-<category>.html.
+    seen = {}
+    for cat in TUT_GROUPS:
+        base = os.path.join(ROOT, "tutorials", cat)
+        if os.path.isdir(base):
+            for name in os.listdir(base):
+                if os.path.isdir(os.path.join(base, name)):
+                    seen[name] = seen.get(name, 0) + 1
     for cat, group in TUT_GROUPS.items():
         base = os.path.join(ROOT, "tutorials", cat)
         if not os.path.isdir(base):
@@ -407,7 +418,7 @@ def check_tutorials(pages):
             if not os.path.isdir(os.path.join(base, name)):
                 continue
             n += 1
-            page = "tut-%s.html" % name
+            page = "tut-%s.html" % name if seen[name] == 1 else "tut-%s-%s.html" % (name, cat)
             if page not in pages:
                 err("tutorials/%s/%s has no manual page %s" % (cat, name, page))
                 continue

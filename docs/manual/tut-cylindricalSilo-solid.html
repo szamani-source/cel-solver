@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>cylindricalSilo (solid) · celFoam manual</title>
+<link rel="stylesheet" href="assets/katex/katex.min.css">
+<link rel="stylesheet" href="assets/manual.css">
+<script defer src="assets/katex/katex.min.js"></script>
+<script defer src="assets/katex/contrib/auto-render.min.js"></script>
+<script defer src="assets/manual.js"></script>
+</head>
+<body>
+<main>
+
+<h1>cylindricalSilo: wheat in a small flat-bottomed silo</h1>
+<p class="lead">A cylinder 0.2 m across, filled with wheat to 0.5 m, settles with its central outlet closed and
+then discharges. The wall pressure at rest is compared with Janssen's solution and the discharge rate with
+Beverloo's, on three meshes. The same silo is in the other two categories, with air in the pores and hot.</p>
+
+<dl class="facts">
+<dt>Category</dt><dd><span class="tag">Solid only</span></dd>
+<dt>Folder</dt><dd><code>tutorials/solid/cylindricalSilo</code></dd>
+<dt>Shows</dt><dd>axisymmetric wedge with a body-fitted blockMesh, flat floor with a central outlet, \(\mu(I)\) with <code>flowImpedance</code>, mesh levels on one case, Janssen and Beverloo checks</dd>
+<dt>Run time</dt><dd>about 22 min on 4 cores (coarse), 4.5 h (fine), about 12 h (xfine)</dd>
+<dt>Checked by</dt><dd><code>tests/test_cylindrical_silo.sh</code>; Janssen 1895, Beverloo et al. 1961</dd>
+</dl>
+
+<!-- setup-sketch:begin -->
+<figure class="setup-sketch" id="setup-sketch">
+<div class="sk-scroll"><svg class="sk" viewBox="-58 -4 527 378" width="527" height="378" style="--skw: 527px" role="img" aria-label="Flat-bottomed cylindrical silo of wheat"><defs><pattern id="sk-hatchp" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" class="sk-hatchline"/></pattern><marker id="sk-ah-load" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-load"/></marker><marker id="sk-ah-flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-flow"/></marker><marker id="sk-ah-feed" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-feed"/></marker><marker id="sk-ah-heat" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-heat"/></marker><marker id="sk-ah-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-g"/></marker><marker id="sk-ah-dim" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-dim"/></marker></defs><polygon class="sk-mat" points="170.0,326.0 270.0,326.0 270.0,76.0 170.0,76.0"/><polygon class="sk-void" points="170.0,76.0 270.0,76.0 270.0,26.0 170.0,26.0"/><polyline class="sk-axis" points="220.0,336.0 220.0,16.0"/><polygon class="sk-hatch" points="170.0,26.0 170.0,326.0 163.0,326.0 163.0,26.0"/><polygon class="sk-hatch" points="170.0,326.0 205.0,326.0 205.0,333.0 170.0,333.0"/><polyline class="sk-wall" points="170.0,26.0 170.0,326.0 205.0,326.0"/><polygon class="sk-hatch" points="235.0,326.0 270.0,326.0 270.0,333.0 235.0,333.0"/><polygon class="sk-hatch" points="270.0,326.0 270.0,26.0 277.0,26.0 277.0,326.0"/><polyline class="sk-wall" points="235.0,326.0 270.0,326.0 270.0,26.0"/><polyline class="sk-shut" points="205.0,326.0 235.0,326.0"/><polyline class="sk-open" points="170.0,26.0 270.0,26.0"/><polyline class="sk-lead" points="270.0,126.0 282.0,126.0 282.0,126.0"/><circle class="sk-dot" cx="270.0" cy="126.0" r="2.2"/><text class="sk-label" x="286.0" y="123.0" text-anchor="start"><tspan x="286.0" dy="0">wall and floor:</tspan><tspan x="286.0" dy="15">friction 0.20</tspan></text><polyline class="sk-lead" points="170.0,201.0 158.0,201.0 158.0,201.0"/><circle class="sk-dot" cx="170.0" cy="201.0" r="2.2"/><text class="sk-label" x="154.0" y="190.5" text-anchor="end"><tspan x="154.0" dy="0">wheat (Couto): ρ = 856 kg/m³</tspan><tspan x="154.0" dy="15">φ = 30.17°, ψ = 1°, c = 0</tspan><tspan x="154.0" dy="15">MC with μ(I), d = 4 mm</tspan></text><polyline class="sk-lead" points="220.0,326.0 282.0,350.0 282.0,350.0"/><circle class="sk-dot" cx="220.0" cy="326.0" r="2.2"/><text class="sk-label" x="286.0" y="347.0" text-anchor="start"><tspan x="286.0" dy="0">outlet 60 mm: wall until</tspan><tspan x="286.0" dy="15">0.4 s, then open</tspan></text><polyline class="sk-lead" points="220.0,26.0 158.0,20.0 158.0,20.0"/><circle class="sk-dot" cx="220.0" cy="26.0" r="2.2"/><text class="sk-label" x="154.0" y="17.0" text-anchor="end"><tspan x="154.0" dy="0">top open at 0.6 m</tspan><tspan x="154.0" dy="15">fill 0.50 m; axis: wedge</tspan></text><line class="sk-dim" x1="170.0" y1="366.0" x2="270.0" y2="366.0" marker-start="url(#sk-ah-dim)" marker-end="url(#sk-ah-dim)"/><text class="sk-dimtext" x="220.0" y="357.0" text-anchor="middle">0.20 m</text><line class="sk-g" x1="130.0" y1="266.0" x2="130.0" y2="296.0" marker-end="url(#sk-ah-g)"/><text class="sk-label sk-it" x="139.0" y="286.0" text-anchor="start"><tspan x="139.0" dy="0">g</tspan></text></svg></div>
+<figcaption><strong>Case setup.</strong> Section through the axis, drawn to scale; the solver meshes a 5° wedge. Coarse 1,958 cells (5 mm over the outlet), fine 7,876 (2.5 mm), xfine 18,542 (1 mm). <span class="sk-legend"><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><rect class="sk-mat" x="1" y="2" width="20" height="11"/></svg>granular material</span><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><rect class="sk-void" x="1" y="2" width="20" height="11"/></svg>void (empty cells)</span><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><line class="sk-axis" x1="1" y1="8" x2="21" y2="8"/></svg>symmetry plane or axis</span><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><rect class="sk-hatch" x="1" y="7" width="20" height="6"/><line class="sk-wall" x1="1" y1="7" x2="21" y2="7"/></svg>wall (friction as listed)</span><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><line class="sk-shut" x1="1" y1="8" x2="21" y2="8"/></svg>outlet: wall until it opens</span><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><line class="sk-open" x1="1" y1="8" x2="21" y2="8"/></svg>open boundary</span></span></figcaption>
+</figure>
+<!-- setup-sketch:end -->
+
+<h2 id="problem">Problem</h2>
+<p>The classic silo checks on one small case. At rest the walls carry part of the weight by friction, so the
+wall pressure saturates with depth <a class="cite" href="references.html#ref-janssen1895">Janssen 1895</a>; for a
+round silo of diameter \(D\) (Nedderman's eq. 3.13 <a class="cite" href="references.html#ref-nedderman1992">Nedderman 1992</a>)</p>
+$$\sigma_w(z) = \frac{\rho g D}{4\mu_w}\Big(1 - e^{-4\mu_w K z/D}\Big),$$
+<p class="eq-where">with depth \(z\) below the surface, wall friction \(\mu_w\) and lateral stress ratio \(K\). An
+elastic column on which gravity is switched on takes \(K = \nu/(1-\nu) = 0.43\). In discharge the rate does not
+depend on the fill height and follows Beverloo <a class="cite" href="references.html#ref-beverloo1961">Beverloo et al. 1961</a>:</p>
+$$W = C\,\rho_b\sqrt{g}\,(D_0 - k\,d)^{5/2},\qquad C = 0.58,\ k = 1.5,$$
+<p class="eq-where">1.054 kg/s here; the usual band \(C\) = 0.55 to 0.65 gives 1.00 to 1.18 kg/s.</p>
+
+<h2 id="setup">Case setup</h2>
+<table>
+<thead><tr><th>Item</th><th>Value</th></tr></thead>
+<tbody>
+<tr><td>Silo</td><td>radius 0.10 m, flat floor, central outlet 60 mm across (15 grains), open top at 0.6 m</td></tr>
+<tr><td>Fill</td><td>0.50 m of wheat (\(H/D\) = 2.5), void above (<code>system/setFieldsDict</code>)</td></tr>
+<tr><td>Material</td><td>the wheat of the Couto silo <a class="cite" href="references.html#ref-couto2013">Couto et al. 2013</a>: bulk density 856 kg/m&sup3;, Mohr-Coulomb \(\varphi = 30.17^\circ\), \(c\) = 0, \(\psi = 1^\circ\), \(E\) = 10.674 MPa, \(\nu\) = 0.3; \(\mu(I)\) with \(\mu_2\) = 0.8412, \(I_0\) = 0.279, grains 4 mm of 1380 kg/m&sup3;, <code>flowImpedance</code></td></tr>
+<tr><td>Walls</td><td>wall and floor friction coefficient 0.20; the outlet is a wall with the same friction until 0.4 s</td></tr>
+<tr><td>Mesh</td><td>body-fitted blockMesh on a 5&deg; wedge; wall, floor and outlet are mesh boundaries. Coarse 1,958 cells (6 columns of 5 mm over the outlet, 3 mm at the wall), fine 7,876 (2.5 mm), xfine 18,542 (30 columns of 1 mm over the outlet, rows 1 mm up to 0.06 m)</td></tr>
+<tr><td>Run</td><td>gravity ramps in over 0.1 s, damping 100 1/s until the outlet opens at 0.4 s, end at 1.4 s; writes every 0.05 s</td></tr>
+</tbody>
+</table>
+<figure>
+<img src="figures/tutorials/solid/cylindricalSilo/mesh.png" alt="The coarse wedge mesh of the cylindrical silo, whole and near the outlet">
+<figcaption>The coarse mesh: the whole silo and the floor near the outlet.</figcaption>
+</figure>
+<p>The case files are written by <code>tests/cylsilo/make_cases.py</code>; edit that script and rerun it, so the three
+silos stay the same. For constant friction delete <code>mu2</code>, <code>I0</code>, <code>d</code>, <code>rhoS</code> and
+<code>flowImpedance</code> from <code>constant/materialProperties</code>.</p>
+
+<h2 id="modelling">Modelling approach</h2>
+<ul>
+<li><strong>Material.</strong> Mohr-Coulomb with the \(\mu(I)\) rate law <a class="cite" href="references.html#ref-jop2006">Jop et al. 2006</a>,
+the form used for silo discharge by <a class="cite" href="references.html#ref-staron2014">Staron et al. 2014</a>, and
+<code>flowImpedance</code>; the T0 rules and <code>fullBlend</code>; no nonlocal term
+(<a href="theory-materials.html">materials</a>).</li>
+<li><strong>Axisymmetry.</strong> One cell in the hoop direction between two <code>wedge</code> patches, prisms at the
+axis; the wall stress is extrapolated to the wall.</li>
+<li><strong>Start.</strong> Gravity switched on in the full silo, so the rest state is the elastic one (\(K\) = 0.43),
+not a filled one.</li>
+</ul>
+
+<h2 id="numerics">Numerics</h2>
+<ul>
+<li>Explicit Lagrange step plus remap, MUSCL-Hancock face states with an acoustic Riemann solver, time step from
+<code>maxCo 0.4</code> (about \(10^{-5}\) s coarse, \(1.4\times10^{-6}\) s xfine).</li>
+<li>The outlet is a wall with friction until <code>openTime</code>, then an outflow face.</li>
+<li>Restart: <code>startFrom latestTime</code>; <code>./Allrun</code> again with the same arguments continues a stopped
+run from its last write.</li>
+</ul>
+
+<h2 id="run">Running the case</h2>
+<pre><code>source /usr/lib/openfoam/openfoam2512/etc/bashrc
+cd tutorials/solid/cylindricalSilo
+./Allrun mesh     # mesh only: checkMesh and mesh.png (seconds)
+./Allrun          # coarse mesh on 4 processors, about 22 minutes
+./Allrun fine     # fine mesh, about 4.5 hours on 4 processors
+./Allrun xfine    # 30 cells across the outlet radius, about 12 hours
+./Allrun coarse 1 # on one processor
+python3 plot.py   # wallStress.png, discharge.png, snapshots.png and silo.txt
+./Allclean</code></pre>
+
+<h2 id="results">Results</h2>
+<figure>
+<img src="figures/tutorials/solid/cylindricalSilo/wallStress.png" alt="Wall normal stress against height at rest and in discharge with the Janssen curve">
+<figcaption>Wall normal stress at rest (0.4 s) against Janssen with \(K\) = 0.43, and the mean in discharge
+(coarse mesh).</figcaption>
+</figure>
+<p><strong>At rest.</strong> The wall stress follows Janssen within 2 % from the floor up to 0.30 m and 4 % up to
+0.35 m (fitted \(K\) 0.422); the top 0.15 m, under 0.5 kPa, reads 4 to 15 % low. The wall friction is fully
+mobilised (0.200) and the stress at the floor is 1.22 kPa against Janssen's 1.21. Coarse and fine meshes agree.</p>
+<p><strong>Discharge.</strong> The whole column moves down: a flowing core over the outlet fed from above, with
+stagnant wheat in the floor corners. Over the bottom 0.2 m the wall stress rises to 1.3 times its value at rest
+and peaks near 0.14 m, where the stagnant corner zone meets the wall: the switch peak of the effective hopper
+formed by the dead zone.</p>
+<figure>
+<img src="figures/tutorials/solid/cylindricalSilo/snapshots-fine.png" alt="Grain speed in the silo at several times after opening, fine mesh">
+<figcaption>Grain speed after opening, fine mesh with \(\mu(I)\).</figcaption>
+</figure>
+<figure>
+<img src="figures/tutorials/solid/cylindricalSilo/discharge-fine.png" alt="Discharged mass against time on the fine mesh with the Beverloo line">
+<figcaption>Discharged mass on the fine mesh against Beverloo.</figcaption>
+</figure>
+<table>
+<thead><tr><th>Friction</th><th>Coarse (6 cells across the outlet radius)</th><th>Fine (12 cells)</th></tr></thead>
+<tbody>
+<tr><td>\(\mu(I)\) (shipped)</td><td class="num">0.867 kg/s (&minus;18 %)</td><td class="num">1.217 kg/s (+16 %)</td></tr>
+<tr><td>Constant</td><td class="num">1.601 kg/s (+52 %)</td><td class="num">1.435 kg/s (+36 %)</td></tr>
+</tbody>
+</table>
+<p>The rate depends on how many cells span the outlet. With constant friction the cells along the flowing
+channel dilate without limit (a constant dilation angle has no critical state); \(\mu(I)\) limits it. The
+xfine run (30 cells) is in the <a href="validation-cylindrical-silo.html">cylindrical silo validation</a>. Mass is
+conserved to \(10^{-13}\) kg.</p>
+
+<h2 id="summary">Summary</h2>
+<ul>
+<li>At rest the wedge silo is on Janssen within 2 % over the lower 60 % of the fill.</li>
+<li>The discharge rate converges with the outlet resolution; read coarse-mesh rates as &plusmn;20 %.</li>
+<li>Use this case as the template for a round silo: change radius, outlet and fill in
+<code>tests/cylsilo/make_cases.py</code>.</li>
+</ul>
+
+</main>
+</body>
+</html>

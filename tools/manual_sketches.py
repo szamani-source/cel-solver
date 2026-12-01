@@ -665,7 +665,49 @@ def s_heatedAirChannel():
                   "Air only (no grains); the height is stretched, not to scale. 200 × 16 cells.")
 
 
+def cyl_silo(mode):
+    """The small cylindrical silo (decision 0146) in one of its three modes."""
+    top, fill = 0.6, 0.5
+    sk = Sketch(-0.1, 0.1, 0, top, h=300, ml=170, mr=200)
+    mat, matkey = ("sk-hot", "hot") if mode == "solidFluidThermal" else ("sk-mat", "mat")
+    sk.rect(-0.1, 0, 0.1, fill, mat, matkey)
+    if mode == "solid":
+        sk.rect(-0.1, fill, 0.1, top, "sk-void", "void")
+    else:
+        sk.rect(-0.1, fill, 0.1, top, "sk-gasfill", "gas")
+    sk.line([(0, -0.02), (0, top + 0.02)], "sk-axis", "axis")
+    sk.wall([(-0.1, top), (-0.1, 0), (-0.03, 0)], side=-1)
+    sk.wall([(0.03, 0), (0.1, 0), (0.1, top)], side=-1)
+    sk.line([(-0.03, 0), (0.03, 0)], "sk-shut", "closed")
+    sk.line([(-0.1, top), (0.1, top)], "sk-open", "open")
+    if mode != "solid":
+        sk.arrow(0, 0.07, 0, -24, "sk-flow", "flow")
+    if mode == "solidFluidThermal":
+        sk.arrows(0.1, 0.06, 0.1, 0.44, 3, 20, 0, "sk-heat", "heat")
+        sk.note(0.1, 0.5, "wall convective:\nh = 10 W/(m² K) to 20 °C;\nfloor adiabatic", "r",
+                dy=8)
+        sk.note(-0.1, 0.25, "wheat and air at 70 °C\nc = 1620 J/(kg K)\nk = 0.16 W/(m K)", "l")
+    else:
+        sk.note(0.1, 0.4, "wall and floor:\nfriction 0.20", "r")
+        sk.note(-0.1, 0.25, "wheat (Couto): ρ = 856 kg/m³\nφ = 30.17°, ψ = 1°, c = 0\nMC with μ(I), d = 4 mm"
+                + ("" if mode == "solid" else "\nair in the pores"), "l")
+    sk.note(0.0, 0.0, "outlet 60 mm: wall until\n0.4 s, then open"
+            + ("" if mode == "solid" else "; p = 0"), "r", dy=24)
+    sk.note(0.0, top, "top open at 0.6 m" + ("" if mode == "solid" else ", gauge pressure 0")
+            + "\nfill 0.50 m; axis: wedge", "l", dy=-6)
+    sk.dim((-0.1, 0), (0.1, 0), "0.20 m", off=-40)
+    sk.gravity(sk.P(-0.1, 0)[0] - 40, sk.P(0, 0.12)[1])
+    title = {"solid": "Flat-bottomed cylindrical silo of wheat",
+             "solidFluid": "Cylindrical silo of wheat with air in the pores",
+             "solidFluidThermal": "Cylindrical silo of hot wheat and hot air"}[mode]
+    return figure(sk, title, "Section through the axis, drawn to scale; the solver meshes a 5° "
+                  "wedge. Coarse 1,958 cells (5 mm over the outlet), fine 7,876 (2.5 mm), "
+                  "xfine 18,542 (1 mm).")
+
+
 CASES = {n[2:]: f for n, f in globals().items() if n.startswith("s_")}
+for _m in ("solid", "solidFluid", "solidFluidThermal"):
+    CASES["cylindricalSilo-" + _m] = (lambda m: lambda: cyl_silo(m))(_m)
 
 
 def insert(name):
