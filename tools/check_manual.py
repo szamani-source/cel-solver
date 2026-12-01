@@ -15,6 +15,10 @@ Offline checks, run by tests/test_manual.sh in CI:
      terms its page must cover.
   8. Once case-setup.html exists: every input keyword that the C++ code reads
      from a dictionary appears on it inside <code>.
+  9. Every tutorial folder (tutorials/<category>/<name>) has its own page
+     tut-<name>.html in the NAV group of its category, with the sections every
+     tutorial page shares (TUT_SECTIONS), a figure from figures/tutorials/, and a
+     row on tutorials.html (WP M.11, decision 0145).
 
 Usage: python3 tools/check_manual.py [--online]
   --online also checks that every DOI in references.html resolves (needs network).
@@ -58,7 +62,26 @@ REQUIRED = {
     "theory-bodies.html": ["cut", "hex8", "hourglass", "Flanagan", "freeSurface yes"],
     "validation.html": ["Couto", "Beverloo", "Janssen", "123.8", "Prandtl"],
     "faq.html": ["Known issues", "freeSurface yes", "writeFormat binary", "decision 0080"],
+    "theory-gas.html": ["effective stress", "Ergun", "Wen", "ergunWenYu", "Darcy", "Newton",
+                        "Anderson", "gasFlow", "frictionOnly", "liftCheck", "packed"],
+    "theory-thermal.html": ["equilibrium", "twoTemperature", "Gunn", "Zehner", "Schumann",
+                            "energy balance", "plasticHeating", "variableGas"],
+    "assumptions.html": ["Assumptions", "valid", "two-fluid", "plane strain", "gravity-on",
+                         "mesh dependence", "liftCheck"],
+    "tutorials.html": ["Solid only", "Solid and gas", "Solid, gas and temperature",
+                       "Allrun", "celfoam tutorials"],
+    "validation-couto.html": ["Couto", "Zheng", "Beverloo", "119.8", "GA0", "GA2", "Janssen",
+                              "Drucker-Prager", "Open points"],
 }
+
+# Tutorial categories: folder under tutorials/ -> NAV group of their pages.
+TUT_GROUPS = {
+    "solid": "Tutorials: solid only",
+    "solidFluid": "Tutorials: solid and gas",
+    "solidFluidThermal": "Tutorials: solid, gas and temperature",
+}
+# Sections (h2 ids) of every tutorial page.
+TUT_SECTIONS = ["problem", "setup", "modelling", "numerics", "run", "results", "summary"]
 
 errors = []
 
@@ -357,6 +380,59 @@ def check_keywords(pages):
     return len(keys)
 
 
+def read_nav_groups():
+    src = open(os.path.join(MAN, "assets", "manual.js"), encoding="utf-8").read()
+    groups = {}
+    for m in re.finditer(r'group:\s*"([^"]+)",\s*pages:\s*\[(.*?)\]\s*\}', src, re.S):
+        groups[m.group(1)] = re.findall(r'\["([^"]+\.html)"', m.group(2))
+    return groups
+
+
+def check_tutorials(pages):
+    """Every tutorial folder has a manual page with the shared sections."""
+    groups = read_nav_groups()
+    index = pages.get("tutorials.html")
+    index_links = set(index.links) if index else set()
+    n = 0
+    for cat, group in TUT_GROUPS.items():
+        base = os.path.join(ROOT, "tutorials", cat)
+        if not os.path.isdir(base):
+            err("tutorials/%s missing" % cat)
+            continue
+        if group not in groups:
+            err("manual.js: NAV group '%s' missing" % group)
+        for name in sorted(os.listdir(base)):
+            if not os.path.isdir(os.path.join(base, name)):
+                continue
+            n += 1
+            page = "tut-%s.html" % name
+            if page not in pages:
+                err("tutorials/%s/%s has no manual page %s" % (cat, name, page))
+                continue
+            if page not in groups.get(group, []):
+                err("%s is not in the NAV group '%s'" % (page, group))
+            p = pages[page]
+            for sec in TUT_SECTIONS:
+                if sec not in p.ids:
+                    err("%s: section id '%s' missing" % (page, sec))
+            src = open(os.path.join(MAN, page), encoding="utf-8").read()
+            m = re.search(r'<figure class="setup-sketch" id="setup-sketch">(.*?)</figure>',
+                          src, re.S)
+            if not m or "<svg" not in m.group(1) or "<figcaption>" not in m.group(1):
+                err("%s: needs a setup sketch (figure#setup-sketch with an svg and a caption)"
+                    % page)
+            elif src.find('id="setup-sketch"') > src.find('id="problem"'):
+                err("%s: the setup sketch must come before the Problem section" % page)
+            if not any(l.startswith("figures/tutorials/") for l in p.links):
+                err("%s: no figure from figures/tutorials/" % page)
+            text = " ".join(p.text)
+            if "tutorials/%s/%s" % (cat, name) not in text:
+                err("%s: must name its folder tutorials/%s/%s" % (page, cat, name))
+            if page not in index_links:
+                err("tutorials.html: no link to %s" % page)
+    return n
+
+
 def check_dois_online():
     src = open(os.path.join(MAN, "references.html"), encoding="utf-8").read()
     dois = sorted(set(re.findall(r'href="https://doi\.org/([^"]+)"', src)))
@@ -381,9 +457,10 @@ def main():
     nmath = check_math()
     check_required(pages)
     nkeys = check_keywords(pages)
+    ntut = check_tutorials(pages)
     ndoi = check_dois_online() if "--online" in sys.argv else 0
-    print("pages %d, equations %d, keywords %d, DOIs checked %d"
-          % (len(pages), nmath, nkeys, ndoi))
+    print("pages %d, equations %d, keywords %d, tutorials %d, DOIs checked %d"
+          % (len(pages), nmath, nkeys, ntut, ndoi))
     if errors:
         for e in errors:
             print("FAIL " + e)

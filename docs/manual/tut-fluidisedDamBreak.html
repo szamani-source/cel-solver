@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>fluidisedDamBreak · celFoam manual</title>
+<link rel="stylesheet" href="assets/katex/katex.min.css">
+<link rel="stylesheet" href="assets/manual.css">
+<script defer src="assets/katex/katex.min.js"></script>
+<script defer src="assets/katex/contrib/auto-render.min.js"></script>
+<script defer src="assets/manual.js"></script>
+</head>
+<body>
+<main>
+
+<h1>fluidisedDamBreak: a fluidised column collapsing</h1>
+<p class="lead">A column of fine glass beads, its weight carried by air blown up through it, is released and
+collapses along a channel. Because the pore pressure takes the grains' friction away, it runs out about twice
+as far as the same column dry. The case follows the experiments of Roche et al. (2008).</p>
+
+<dl class="facts">
+<dt>Category</dt><dd><span class="tag">Solid and gas</span></dd>
+<dt>Folder</dt><dd><code>tutorials/solidFluid/fluidisedDamBreak</code></dd>
+<dt>Shows</dt><dd>Pore pressure carried with the grains and diffusing (<code>diffusivity</code>), <code>frictionOnly</code>, air blown in (<code>inflow</code>), the compaction cap, granular collapse rules</dd>
+<dt>Run time</dt><dd>about 10 min per run on one core (10 mm); the 5 mm validated mesh is about 8 times the work</dd>
+<dt>Checked by</dt><dd>Roche et al. 2008 (run-out, front speed); <code>tests/manual/test_fluidised_collapse.sh</code></dd>
+</dl>
+
+<!-- setup-sketch:begin -->
+<figure class="setup-sketch" id="setup-sketch">
+<div class="sk-scroll"><svg class="sk" viewBox="-166 -32 961 277" width="961" height="277" style="--skw: 961px" role="img" aria-label="Fluidised column collapsing along a channel"><defs><pattern id="sk-hatchp" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" class="sk-hatchline"/></pattern><marker id="sk-ah-load" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-load"/></marker><marker id="sk-ah-flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-flow"/></marker><marker id="sk-ah-feed" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-feed"/></marker><marker id="sk-ah-heat" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-heat"/></marker><marker id="sk-ah-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-g"/></marker><marker id="sk-ah-dim" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-dim"/></marker></defs><polygon class="sk-mat" points="150.0,167.0 181.3,167.0 181.3,41.7 150.0,41.7"/><polygon class="sk-void" points="181.3,167.0 620.0,167.0 620.0,26.0 181.3,26.0"/><polygon class="sk-void" points="150.0,41.7 181.3,41.7 181.3,26.0 150.0,26.0"/><polygon class="sk-hatch" points="150.0,26.0 150.0,167.0 143.0,167.0 143.0,26.0"/><polygon class="sk-hatch" points="150.0,167.0 620.0,167.0 620.0,174.0 150.0,174.0"/><polygon class="sk-hatch" points="620.0,167.0 620.0,26.0 627.0,26.0 627.0,167.0"/><polyline class="sk-wall" points="150.0,26.0 150.0,167.0 620.0,167.0 620.0,26.0"/><polyline class="sk-open" points="150.0,26.0 620.0,26.0"/><polyline class="sk-shut2" points="181.3,167.0 181.3,41.7"/><line class="sk-flow" x1="155.2" y1="190.5" x2="155.2" y2="176.5" marker-end="url(#sk-ah-flow)"/><line class="sk-flow" x1="165.7" y1="190.5" x2="165.7" y2="176.5" marker-end="url(#sk-ah-flow)"/><line class="sk-flow" x1="176.1" y1="190.5" x2="176.1" y2="176.5" marker-end="url(#sk-ah-flow)"/><line class="sk-feed" x1="197.0" y1="63.6" x2="243.0" y2="63.6" marker-end="url(#sk-ah-feed)"/><text class="sk-small" x="253.4" y="69.9" text-anchor="start"><tspan x="253.4" dy="0">gate removed at t = 0</tspan></text><text class="sk-small" x="253.4" y="116.9" text-anchor="start"><tspan x="253.4" dy="0">runs out about 5.5 to 6 h0</tspan></text><polyline class="sk-lead" points="165.7,190.5 138.0,220.5 138.0,220.5"/><circle class="sk-dot" cx="165.7" cy="190.5" r="2.2"/><text class="sk-label" x="134.0" y="217.5" text-anchor="end"><tspan x="134.0" dy="0">floorRes: porous floor under the column;</tspan><tspan x="134.0" dy="15">the air carries the column&#x27;s weight</tspan></text><polyline class="sk-lead" points="620.0,73.0 660.0,73.0 660.0,73.0"/><circle class="sk-dot" cx="620.0" cy="73.0" r="2.2"/><text class="sk-label" x="664.0" y="62.5" text-anchor="start"><tspan x="664.0" dy="0">side walls smooth</tspan><tspan x="664.0" dy="15">floor 22°</tspan><tspan x="664.0" dy="15">top open</tspan></text><polyline class="sk-lead" points="150.0,104.3 138.0,104.3 138.0,104.3"/><circle class="sk-dot" cx="150.0" cy="104.3" r="2.2"/><text class="sk-label" x="134.0" y="86.3" text-anchor="end"><tspan x="134.0" dy="0">75 μm glass beads</tspan><tspan x="134.0" dy="15">MC φ = 24°, μ(I)</tspan><tspan x="134.0" dy="15">fully supported</tspan><tspan x="134.0" dy="15">at the start</tspan></text><line class="sk-dim" x1="150.0" y1="16.0" x2="181.3" y2="16.0" marker-start="url(#sk-ah-dim)" marker-end="url(#sk-ah-dim)"/><text class="sk-dimtext" x="165.7" y="7.0" text-anchor="middle">x0 = 0.2 m</text><line class="sk-dim" x1="644.0" y1="167.0" x2="644.0" y2="26.0" marker-start="url(#sk-ah-dim)" marker-end="url(#sk-ah-dim)"/><text class="sk-dimtext" x="635.0" y="96.5" text-anchor="middle" transform="rotate(-90 635.0 96.5)">0.45 m</text><line class="sk-dim" x1="181.3" y1="227.0" x2="620.0" y2="227.0" marker-start="url(#sk-ah-dim)" marker-end="url(#sk-ah-dim)"/><text class="sk-dimtext" x="400.7" y="218.0" text-anchor="middle">channel 3.0 m</text><line class="sk-dim" x1="195.3" y1="167.0" x2="195.3" y2="41.7" marker-start="url(#sk-ah-dim)" marker-end="url(#sk-ah-dim)"/><text class="sk-dimtext" x="186.3" y="104.3" text-anchor="middle" transform="rotate(-90 186.3 104.3)">h0 = 0.4 m</text><line class="sk-g" x1="600.0" y1="-24.0" x2="600.0" y2="6.0" marker-end="url(#sk-ah-g)"/><text class="sk-label sk-it" x="609.0" y="-4.0" text-anchor="start"><tspan x="609.0" dy="0">g</tspan></text></svg></div>
+<figcaption><strong>Case setup.</strong> Heights drawn at twice the length scale. Plane, one 10 mm cell deep; 10 mm (300 × 45) or 5 mm cells. The pore pressure diffuses and lowers the friction. <span class="sk-legend"><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><rect class="sk-mat" x="1" y="2" width="20" height="11"/></svg>granular material</span><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><rect class="sk-void" x="1" y="2" width="20" height="11"/></svg>void (empty cells)</span><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><rect class="sk-hatch" x="1" y="7" width="20" height="6"/><line class="sk-wall" x1="1" y1="7" x2="21" y2="7"/></svg>wall (friction as listed)</span><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><line class="sk-open" x1="1" y1="8" x2="21" y2="8"/></svg>open boundary</span><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><line class="sk-flow" x1="1" y1="8" x2="15" y2="8"/><path class="sk-head-flow" d="M14,4 L21,8 L14,12 z"/></svg>air flow</span><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><line class="sk-feed" x1="1" y1="8" x2="15" y2="8"/><path class="sk-head-feed" d="M14,4 L21,8 L14,12 z"/></svg>material inflow or motion</span></span></figcaption>
+</figure>
+<!-- setup-sketch:end -->
+
+<h2 id="problem">Problem</h2>
+<p>A column 0.2 m wide (\(x_0\)) and 0.4 m high (\(h_0\)) of 75 \(\mu\)m glass beads stands against the end wall of
+a 3 m channel, fully supported by air blown through the reservoir floor. At \(t\) = 0 the gate is gone.
+<a class="cite" href="references.html#ref-roche2008">Roche et al. 2008</a> found that such flows run out 5.5 to
+6 \(h_0\) and move at about \(\sqrt{2 g h_0}\), like a dam break of water, until the pore pressure has diffused
+away. The case uses the published model of these experiments: the pore pressure is carried with the grains,
+diffuses, and lowers their friction
+<a class="cite" href="references.html#ref-gueugneau2017">Gueugneau et al. 2017</a>
+<a class="cite" href="references.html#ref-aravena2021">Aravena et al. 2021</a>.</p>
+
+<h2 id="setup">Case setup</h2>
+<table>
+<thead><tr><th>Item</th><th>Value</th></tr></thead>
+<tbody>
+<tr><td>Channel</td><td>3.0 m long, 0.45 m high, open at the top; one cell (10 mm) deep</td></tr>
+<tr><td>Column</td><td>\(x_0\) = 0.2 m, \(h_0\) = 0.4 m against the left wall; the gate opens at \(t\) = 0</td></tr>
+<tr><td>Grains</td><td>glass beads, \(d\) = 75 \(\mu\)m, \(\rho_p\) = 2500 kg/m&sup3;, gas fraction 0.42 (expanded packing), bulk 1450 kg/m&sup3;</td></tr>
+<tr><td>Material</td><td>Mohr-Coulomb \(\varphi = 24^\circ\), \(c\) = 0, \(\psi\) = 0, \(E\) = 1 MPa, \(\nu\) = 0.3; \(\mu(I)\) with \(\mu_2 = \tan 33^\circ\), \(I_0\) = 0.3; compaction cap (\(\lambda^*\) = 0.0044 from 1 Pa)</td></tr>
+<tr><td>Walls</td><td>side walls smooth; floor 22&deg;; the porous reservoir floor <code>floorRes</code> blows air at the rate that carries the column's weight</td></tr>
+<tr><td>Start</td><td>\(p = \rho_b g (h_0 - y)\) (fully supported); stress isotropic, total stress \(-\rho_b g (h_0 - y)\)</td></tr>
+<tr><td>Gas</td><td>\(\kappa = k p_0/(\mu e)\) = 0.110 m&sup2;/s (the packing's own value, no fit); <code>frictionOnly</code></td></tr>
+<tr><td>Mesh</td><td>square cells, 10 mm (300 &times; 45, default) or 5 mm (600 &times; 90, the validated mesh)</td></tr>
+</tbody>
+</table>
+<pre><code>model        poreGas;
+rhoP         2500.0;        // glass density [kg/m^3]
+d            7.5e-05;       // bead diameter [m]
+T            293.15;        // [K]
+p0           101325.0;      // [Pa]; p is gauge
+drag         ergunWenYu;
+coupled      yes;
+diffusivity  0.11;          // pressure carried with the grains, diffusing [m^2/s]
+frictionOnly yes;           // p lowers the friction only
+inflow { floorRes 0.006478660196634505; }   // air through the reservoir floor [m/s]</code></pre>
+<p><code>makeColumn.py</code> writes the start fields for the chosen cell size; <code>dry/</code> is the same
+column without gas, at rest with \(K_0 = \nu/(1-\nu)\). Material keywords first used here
+(<code>overfillStress</code>, <code>yieldShearJump</code>, <code>slowFlowJump</code>, <code>capLambda</code>,
+<code>capP0</code>) are listed in the <a href="case-setup.html#material">case setup reference</a>.</p>
+
+<h2 id="modelling">Modelling approach</h2>
+<ul>
+<li><strong>Pore pressure, route B</strong> (decision 0133): the pressure is carried with the grains as the
+support ratio \(p/P\) and diffuses with \(\kappa\)
+(<a href="theory-gas.html#diffusion">carried and diffusing pore pressure</a>); void cells and the surface of
+the material are at \(p\) = 0.</li>
+<li><strong>Friction only.</strong> The pore pressure lowers the grains' internal and wall friction (the yield
+uses \(\boldsymbol\sigma + p\mathbf I\)); <code>sigma</code> stays the total stress.</li>
+<li><strong>Granular collapse rules.</strong> No elastic shear jump between yielding cells
+(<code>yieldShearJump no</code>, decision 0137) and the normal jump between yielding cells scaled by the flow's
+Mach number (<code>slowFlowJump yes</code>, decision 0138). With them the dry collapse converges with the mesh.</li>
+<li><strong>Range of validity.</strong> The column is fluidised by design, so the lift check warns from the first
+steps; route B represents that support as lost friction with the grains at their packed density, as the
+published models of this experiment do (<a href="assumptions.html#gas">assumptions</a>).</li>
+</ul>
+
+<h2 id="numerics">Numerics</h2>
+<ul>
+<li>The solid: explicit Lagrange step plus remap, <code>maxCo 0.4</code>, gravity from the start, no damping.</li>
+<li>Each step the support ratio is carried across the faces with the material (second order, bounded), then
+diffuses implicitly with \(\kappa\).</li>
+<li>Writes every 0.02 s to 1.82 s, \(9\sqrt{h_0/g}\). A restart matches the continuous run bit for bit.</li>
+</ul>
+
+<h2 id="run">Running the case</h2>
+<pre><code>source /usr/lib/openfoam/openfoam2512/etc/bashrc
+cd tutorials/solidFluid/fluidisedDamBreak
+./Allrun            # 10 mm cells: fluidised, then dry/; about 10 minutes each
+./Allrun 5 4        # 5 mm cells (the validated mesh) on 4 processors
+./Allrun 10 1 gas   # only the fluidised run
+python3 plot.py     # front.png, snapshots.png, front.txt
+./Allclean</code></pre>
+
+<h2 id="results">Results</h2>
+<figure>
+<img src="figures/tutorials/solidFluid/fluidisedDamBreak/snapshots.png" alt="Material fraction of the fluidised and dry collapse at four times">
+<figcaption>Material fraction at \(t\) = 0, 2, 4 and 9 \(\sqrt{h_0/g}\): the fluidised column (left) spreads as a
+thin flowing layer; the dry one (right) stops as a wedge from the wall.</figcaption>
+</figure>
+<figure>
+<img src="figures/tutorials/solidFluid/fluidisedDamBreak/front.png" alt="Front position against time in Roche's units">
+<figcaption>Front of the deposit against time in Roche's units (10 mm, run of 2026-11-28).</figcaption>
+</figure>
+<table>
+<thead><tr><th>Run</th><th>Run-out from the gate</th><th>Front speed</th></tr></thead>
+<tbody>
+<tr><td>Fluidised, 10 mm (this tutorial)</td><td class="num">4.90 \(h_0\) (&minus;15 % of 5.75)</td><td class="num">2.13 m/s (&minus;24 %)</td></tr>
+<tr><td>Dry, 10 mm</td><td class="num">2.85 \(h_0\) (+8 % of 2.63)</td><td class="num">1.24 m/s</td></tr>
+<tr><td>Fluidised, 5 mm (validated mesh)</td><td class="num pass">6.24 \(h_0\) (+8.5 %)</td><td class="num">2.26 m/s (&minus;19.5 %)</td></tr>
+<tr><td>Dry, 5 mm</td><td class="num pass">2.73 \(h_0\) (+5 %)</td><td class="num"></td></tr>
+<tr><td>Roche et al. 2008, fluidised</td><td class="num">5.5 to 6 \(h_0\)</td><td class="num">\(\sqrt{2gh_0}\) = 2.80 m/s</td></tr>
+</tbody>
+</table>
+<p>The dry reference is the simulation of <a class="cite" href="references.html#ref-breard2019">Breard et al. 2019</a>.
+The fluidised column runs out about twice as far as the dry one: the pore pressure carries the weight, so the
+grains lose their friction until it diffuses away (time scale \(h_0^2/\kappa\) = 1.5 s). The front is 20 to
+24 % slower than \(\sqrt{2gh_0}\); a column kept fully supported throughout reaches the frictionless Froude
+number, so full support alone does not close that gap.</p>
+<div class="warn"><p>The run-out moves by several per cent with round-off alone (4.9 to 5.7 \(h_0\) on 10 mm),
+because the column starts at zero effective stress, where round-off decides which cells yield first. Read the
+numbers as that band and use the 5 mm mesh for comparisons.</p></div>
+
+<h2 id="summary">Summary</h2>
+<ul>
+<li>On the 5 mm mesh the run-out is within 8.5 % of Roche's and the dry run-out within 5 % of Breard's.</li>
+<li>The front speed is about 20 % low.</li>
+<li>This is the one tutorial that runs, on purpose, outside the packed-bed range of the gas model, with the
+published route-B closure that covers it.</li>
+</ul>
+
+</main>
+</body>
+</html>

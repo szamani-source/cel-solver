@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>coutoHopper · celFoam manual</title>
+<link rel="stylesheet" href="assets/katex/katex.min.css">
+<link rel="stylesheet" href="assets/manual.css">
+<script defer src="assets/katex/katex.min.js"></script>
+<script defer src="assets/katex/contrib/auto-render.min.js"></script>
+<script defer src="assets/manual.js"></script>
+</head>
+<body>
+<main>
+
+<h1>coutoHopper: the Couto wheat silo</h1>
+<p class="lead">The full-scale test silo of Couto et al. (2013): a 1 m cylinder on a conical hopper, full of
+wheat, settling and then discharging. This is celFoam's main validation case; this page shows how to run it,
+and <a href="validation-couto.html">the Couto validation chapter</a> compares it with the measurements.</p>
+
+<dl class="facts">
+<dt>Category</dt><dd><span class="tag">Solid only</span></dd>
+<dt>Folder</dt><dd><code>tutorials/solid/coutoHopper</code></dd>
+<dt>Shows</dt><dd>Axisymmetric wedge, wall-aligned angled hex cells, an STL shell inside the mesh, Mohr-Coulomb and Drucker-Prager, wall pressure at load cells, checkpointing</dd>
+<dt>Run time</dt><dd>about 2 h (standard mesh) or 8 h (fine mesh) on 4 cores</dd>
+<dt>Checked by</dt><dd>Couto et al. 2013 (wall pressure), Zheng and Yu 2015 (Abaqus CEL), Beverloo (rate)</dd>
+</dl>
+
+<!-- setup-sketch:begin -->
+<figure class="setup-sketch" id="setup-sketch">
+<div class="sk-scroll"><svg class="sk" viewBox="-71 -9 619 405" width="619" height="405" style="--skw: 619px" role="img" aria-label="Couto conical silo, wedge model"><defs><pattern id="sk-hatchp" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" class="sk-hatchline"/></pattern><marker id="sk-ah-load" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-load"/></marker><marker id="sk-ah-flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-flow"/></marker><marker id="sk-ah-feed" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-feed"/></marker><marker id="sk-ah-heat" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-heat"/></marker><marker id="sk-ah-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-g"/></marker><marker id="sk-ah-dim" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-dim"/></marker></defs><polygon class="sk-mat" points="193.3,356.0 150.0,292.6 150.0,26.0 283.3,26.0 283.3,292.6 240.0,356.0"/><polyline class="sk-axis" points="216.6,362.7 216.6,19.3"/><polygon class="sk-hatch" points="150.0,26.0 150.0,292.6 143.0,292.6 143.0,26.0"/><polygon class="sk-hatch" points="150.0,292.6 193.3,356.0 187.5,359.9 144.2,296.5"/><polyline class="sk-wall" points="150.0,26.0 150.0,292.6 193.3,356.0"/><polygon class="sk-hatch" points="240.0,356.0 283.3,292.6 289.1,296.5 245.7,359.9"/><polygon class="sk-hatch" points="283.3,292.6 283.3,26.0 290.3,26.0 290.3,292.6"/><polyline class="sk-wall" points="240.0,356.0 283.3,292.6 283.3,26.0"/><polyline class="sk-shut" points="193.3,356.0 240.0,356.0"/><circle class="sk-gauge" cx="277.3" cy="301.4" r="3.5"/><text class="sk-small" x="277.3" y="305.4" text-anchor="start"><tspan x="277.3" dy="0">GA0</tspan></text><circle class="sk-gauge" cx="283.3" cy="279.4" r="3.5"/><text class="sk-small" x="283.3" y="283.4" text-anchor="start"><tspan x="283.3" dy="0">GA1</tspan></text><circle class="sk-gauge" cx="283.3" cy="246.0" r="3.5"/><text class="sk-small" x="283.3" y="250.0" text-anchor="start"><tspan x="283.3" dy="0">GA2</tspan></text><circle class="sk-gauge" cx="283.3" cy="212.7" r="3.5"/><text class="sk-small" x="283.3" y="216.7" text-anchor="start"><tspan x="283.3" dy="0">GA3</tspan></text><circle class="sk-gauge" cx="283.3" cy="179.4" r="3.5"/><text class="sk-small" x="283.3" y="183.4" text-anchor="start"><tspan x="283.3" dy="0">GA4</tspan></text><circle class="sk-gauge" cx="283.3" cy="146.1" r="3.5"/><text class="sk-small" x="283.3" y="150.1" text-anchor="start"><tspan x="283.3" dy="0">GA5</tspan></text><circle class="sk-gauge" cx="283.3" cy="112.8" r="3.5"/><text class="sk-small" x="283.3" y="116.8" text-anchor="start"><tspan x="283.3" dy="0">GA6</tspan></text><circle class="sk-gauge" cx="283.3" cy="79.4" r="3.5"/><text class="sk-small" x="283.3" y="83.4" text-anchor="start"><tspan x="283.3" dy="0">GA7</tspan></text><polyline class="sk-lead" points="256.6,329.3 295.3,339.3 295.3,339.3"/><circle class="sk-dot" cx="256.6" cy="329.3" r="2.2"/><text class="sk-label" x="299.3" y="336.3" text-anchor="start"><tspan x="299.3" dy="0">hopper wall 34.3° to the vertical</tspan><tspan x="299.3" dy="15">friction arctan 0.20</tspan></text><polyline class="sk-lead" points="216.6,356.0 138.0,372.0 138.0,372.0"/><circle class="sk-dot" cx="216.6" cy="356.0" r="2.2"/><text class="sk-label" x="134.0" y="369.0" text-anchor="end"><tspan x="134.0" dy="0">outlet 0.35 m:</tspan><tspan x="134.0" dy="15">opens at 0.5 s</tspan></text><polyline class="sk-lead" points="216.6,62.8 138.0,62.8 138.0,62.8"/><circle class="sk-dot" cx="216.6" cy="62.8" r="2.2"/><text class="sk-label" x="134.0" y="59.8" text-anchor="end"><tspan x="134.0" dy="0">axis: wedge (axisymmetric),</tspan><tspan x="134.0" dy="15">only a thin slice is meshed</tspan></text><polyline class="sk-lead" points="150.0,196.1 138.0,196.1 138.0,196.1"/><circle class="sk-dot" cx="150.0" cy="196.1" r="2.2"/><text class="sk-label" x="134.0" y="185.6" text-anchor="end"><tspan x="134.0" dy="0">wheat, ρ = 856 kg/m³</tspan><tspan x="134.0" dy="15">φ = 30.17°, ψ = 1°, c = 0</tspan><tspan x="134.0" dy="15">MC or DP</tspan></text><line class="sk-dim" x1="150.0" y1="16.0" x2="283.3" y2="16.0" marker-start="url(#sk-ah-dim)" marker-end="url(#sk-ah-dim)"/><text class="sk-dimtext" x="216.6" y="7.0" text-anchor="middle">1.0 m</text><line class="sk-dim" x1="333.3" y1="292.6" x2="333.3" y2="26.0" marker-start="url(#sk-ah-dim)" marker-end="url(#sk-ah-dim)"/><text class="sk-dimtext" x="324.3" y="159.3" text-anchor="middle" transform="rotate(-90 324.3 159.3)">2.0 m</text><line class="sk-g" x1="317.3" y1="32.0" x2="317.3" y2="62.0" marker-end="url(#sk-ah-g)"/><text class="sk-label sk-it" x="326.3" y="52.0" text-anchor="start"><tspan x="326.3" dy="0">g</tspan></text></svg></div>
+<figcaption><strong>Case setup.</strong> Section through the axis; the solver meshes a 1-cell wedge and an STL shell follows the steel wall. Starts full with gravity on. GA0 to GA7 mark the normal wall pressure gauges. <span class="sk-legend"><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><rect class="sk-mat" x="1" y="2" width="20" height="11"/></svg>granular material</span><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><line class="sk-axis" x1="1" y1="8" x2="21" y2="8"/></svg>symmetry plane or axis</span><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><rect class="sk-hatch" x="1" y="7" width="20" height="6"/><line class="sk-wall" x1="1" y1="7" x2="21" y2="7"/></svg>wall (friction as listed)</span><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><line class="sk-shut" x1="1" y1="8" x2="21" y2="8"/></svg>outlet: wall until it opens</span></span></figcaption>
+</figure>
+<!-- setup-sketch:end -->
+
+<h2 id="problem">Problem</h2>
+<p><a class="cite" href="references.html#ref-couto2013">Couto et al. 2013</a> measured the wall pressure of
+wheat in a 1 m diameter, 2 m tall steel cylinder on a conical hopper (wall at 34.3&deg; to the vertical,
+outlet 0.35 m) at eight load cells: GA0 on the hopper and GA1 to GA7 up the cylinder. The wheat settles with
+the outlet closed for 0.5 s; then the outlet opens and the silo discharges until 1.5 s. The quantities of
+interest are the discharge rate and the normal wall pressure at rest and during discharge.</p>
+
+<h2 id="setup">Case setup</h2>
+<table>
+<thead><tr><th>Item</th><th>Value</th></tr></thead>
+<tbody>
+<tr><td>Material</td><td>wheat: \(\rho\) = 856 kg/m&sup3;, \(E\) = 10.7 MPa, \(\nu\) = 0.3, \(\varphi = 30.17^\circ\), \(\psi = 1^\circ\), \(c\) = 0</td></tr>
+<tr><td>Model</td><td>Mohr-Coulomb (<code>mc</code>) or Drucker-Prager with the plane-strain fit (<code>dp</code>)</td></tr>
+<tr><td>Friction option</td><td><code>constant</code> (default): the friction angle \(\varphi\), T0 rule set without the rate terms, <code>fullBlend</code>. <code>rate</code>: \(\mu(I)\) (\(\mu_2\) = 0.8412, \(I_0\) = 0.279, \(d\) = 4 mm) with <code>flowImpedance</code>. <code>nonlocal</code>: <code>rate</code> plus the nonlocal fluidity, \(A\) = 0.48 (the celFoam 1.0 setup)</td></tr>
+<tr><td>Walls</td><td>STL shell <code>shell</code> with friction \(\arctan 0.20\); outlet <code>openTime 0.5</code></td></tr>
+<tr><td>Start</td><td>gravity on in a full silo (no filling history)</td></tr>
+<tr><td>Standard mesh</td><td>7,584 cells: 25 mm rows in the upper cylinder, outlet cells 3 to 5 mm</td></tr>
+<tr><td>Fine mesh</td><td>20,398 cells: 4 mm through the hopper and at the walls, outlet 3.1 mm</td></tr>
+</tbody>
+</table>
+<p>The case files are generated by the scripts in <code>tests/hopper/</code> (the regression tests use
+the same scripts) and run with <code>celVoidCheck</code>, the solver driver that also writes the checkpoints.
+<code>celfoam tutorials</code> copies the folder; the scripts are found through <code>$CELFOAM_DIR</code>.</p>
+<figure>
+<img src="figures/tutorials/solid/coutoHopper/mesh-fine.png" alt="The fine wall-aligned mesh of the Couto silo">
+<figcaption>The fine mesh. Rows follow the hopper wall, cells are 4 mm at the walls and through the hopper
+and 3.1 mm across the outlet. The silo wall is an STL shell inside the mesh with about three aligned buffer
+cells outside it, so any leak would show as mass outside the shell.</figcaption>
+</figure>
+
+<h2 id="modelling">Modelling approach</h2>
+<ul>
+<li><strong>Geometry.</strong> The silo is axisymmetric, so one 5&deg; <a href="theory-equations.html#wedge">wedge</a>
+with one cell in the hoop direction carries the full 3D stress state.</li>
+<li><strong>Mesh.</strong> Wall-aligned blockMesh blocks with angled, non-orthogonal hex cells
+(<a href="meshing.html#wall-aligned">meshing guide</a>); the solver treats every cell as a general hex
+(decisions 0103 to 0107). Rounded corners (50 mm fillet at the transition, 15 mm at the outlet edge) and a
+short 20 mm spout.</li>
+<li><strong>Material.</strong> <a href="theory-materials.html#drucker-prager">Drucker-Prager</a> must use the
+plane-strain fit to Mohr-Coulomb: the compression fit gave 45 kg/s (decision 0102). The friction is
+constant by default (decision 0144): the nonlocal term left a notch in the wall stress just above the hopper
+at opening, which neither the measurements nor Abaqus CEL show.</li>
+<li><strong>Walls.</strong> Coulomb friction on the STL shell; the wall stress is extrapolated to the wall
+face and corner cells take one wall face per surface direction (decisions 0142, 0143).</li>
+<li><strong>Start.</strong> Gravity on in a full silo, damped until the outlet opens. There is no filling
+history, which is why the hopper pressure at rest reads high (<a href="assumptions.html#initial-state">assumptions</a>).</li>
+</ul>
+
+<h2 id="numerics">Numerics</h2>
+<ul>
+<li>Explicit Lagrange step plus remap on the fixed mesh, <code>maxCo 0.4</code>.</li>
+<li>The T0 rule set (<code>shearCap</code>, <code>spreadLayers</code>, <code>normalCap</code>) and
+<code>fullBlend</code> for partly filled cells, which removes speed spikes at the free surface.</li>
+<li>Gravity ramp and velocity damping until the outlet opens.</li>
+<li>Checkpoints every 0.05 s of simulated time (decision 0117): a stopped run resumes from the latest one
+when the same command is run again.</li>
+</ul>
+
+<h2 id="run">Running the case</h2>
+<pre><code>celfoam                      # or: source &lt;prefix&gt;/etc/celfoam.sh
+cd coutoHopper
+./Allrun mc mesh             # build the standard mesh only and check it (seconds)
+./Allrun mc mesh-fine        # the same for the fine mesh
+./Allrun mc                  # standard mesh, about 2 h on 4 cores
+./Allrun dp                  # Drucker-Prager: the closest to Couto's wall pressures
+./Allrun dp fine             # the fine mesh, about 8 h on 4 cores
+./Allrun mc standard rate    # mu(I) friction; "nonlocal" gives the celFoam 1.0 setup
+CEL_NPROCS=2 ./Allrun mc     # fewer cores (a 2-core laptop takes about 3.6 times longer)
+./Allclean</code></pre>
+<p><code>./Allrun</code> writes a report to <code>run/&lt;model&gt;.out</code>: the discharge rate against
+Beverloo, the wall pressure at the eight load cells at rest and in discharge against the measured ranges, and
+the leak check. Open the case in ParaView with <code>touch run/couto_mc_aligned_buffered/case.foam</code>.</p>
+
+<h2 id="results">Results</h2>
+<h3 id="results-fine">Fine mesh, Drucker-Prager, constant friction (default setup)</h3>
+<table>
+<thead><tr><th>Quantity</th><th>Couto (measured)</th><th>Fine</th><th>Standard</th></tr></thead>
+<tbody>
+<tr><td>Discharge rate, kg/s</td><td>Beverloo 110 to 131</td><td class="num pass">119.8</td><td class="num pass">113.0</td></tr>
+<tr><td>Wall just above the transition, 0.05 s after opening, kPa</td><td>about 7 (Abaqus CEL)</td><td class="num">6.3 to 6.8</td><td class="num">5.95 to 6.2</td></tr>
+<tr><td>GA0 at rest, kPa</td><td>8.61 to 9.61</td><td class="num fail">12.52 (+30 %)</td><td class="num fail">11.89</td></tr>
+<tr><td>GA1 at rest, kPa</td><td>4.00 to 4.49</td><td class="num">4.55</td><td class="num">5.05</td></tr>
+<tr><td>GA2 at rest, kPa</td><td>4.07 to 4.46</td><td class="num">4.98</td><td class="num">4.93</td></tr>
+<tr><td>GA0 discharge maximum, kPa</td><td>18.65 to 24.77</td><td class="num pass">22.16</td><td class="num pass">24.33</td></tr>
+<tr><td>GA1 discharge maximum, kPa</td><td>7.14 to 8.23</td><td class="num pass">7.45</td><td class="num pass">7.59</td></tr>
+<tr><td>GA2 discharge maximum, kPa</td><td>5.81 to 6.45</td><td class="num pass">5.85</td><td class="num pass">5.94</td></tr>
+<tr><td>Checks failed (of 11)</td><td></td><td class="num">2</td><td class="num">2</td></tr>
+</tbody>
+</table>
+<p>Runs of 2026-11-29 (standard) and 2026-11-30 (fine, 7.8 h on 4 cores). The two failed checks on both
+meshes are GA0 at rest (the gravity-on start) and the GA2 mean in discharge (4.93 kPa against 5.81 to 6.45).</p>
+<figure>
+<img src="figures/tutorials/solid/coutoHopper/wall-pressure-fine-constant.png" alt="Wall stress just above the transition at rest, at opening and in discharge, fine and standard meshes">
+<figcaption>Wall stress on the cylinder just above the transition: at rest, 0.05 s after opening and in
+discharge. Constant friction has no notch at opening; the earlier nonlocal setup did.</figcaption>
+</figure>
+
+<h3 id="results-options">Friction options on the standard mesh</h3>
+<table>
+<thead><tr><th>Quantity</th><th>Couto</th><th><code>dp</code> constant</th><th><code>mc</code> constant</th><th><code>mc rate</code></th><th><code>mc nonlocal</code></th></tr></thead>
+<tbody>
+<tr><td>Discharge rate, kg/s</td><td>110 to 131</td><td class="num">113.0</td><td class="num">111.8</td><td class="num">123.2</td><td class="num">119.3</td></tr>
+<tr><td>Wall at 0.52 m at opening, kPa</td><td>about 7</td><td class="num">5.95</td><td class="num">5.0</td><td class="num">4.75</td><td class="num">3.6</td></tr>
+<tr><td>GA0 at rest, kPa</td><td>8.61 to 9.61</td><td class="num">11.89</td><td class="num">12.47</td><td class="num">12.43</td><td class="num">12.42</td></tr>
+<tr><td>GA1 discharge maximum, kPa</td><td>7.14 to 8.23</td><td class="num">7.59</td><td class="num">6.72</td><td class="num">6.10</td><td class="num">5.25</td></tr>
+<tr><td>GA2 discharge maximum, kPa</td><td>5.81 to 6.45</td><td class="num">5.94</td><td class="num">4.97</td><td class="num">5.06</td><td class="num">5.18</td></tr>
+<tr><td>Checks failed (of 11)</td><td></td><td class="num">2</td><td class="num">4</td><td class="num">4</td><td class="num">4</td></tr>
+</tbody>
+</table>
+
+<h3 id="results-snapshots">Flow and inventory (celFoam 1.0 runs, nonlocal friction, fine mesh)</h3>
+<figure>
+<img src="figures/tutorials/solid/coutoHopper/snapshots-fine.png" alt="Mean pressure and speed in the Couto silo at five times after opening">
+<figcaption>Mean pressure (top) and speed (bottom) at 0, 0.10, 0.25, 0.50 and 0.75 s after the outlet opens,
+Mohr-Coulomb. A stress arch forms at the cylinder-hopper transition within 0.1 s of opening, the switch
+pressure of silo theory, and the flow converges on the outlet.</figcaption>
+</figure>
+<figure>
+<img src="figures/tutorials/solid/coutoHopper/discharge-fine.png" alt="Silo inventory and discharge rate for Mohr-Coulomb and Drucker-Prager">
+<figcaption>Inventory and discharge rate (25 ms windows): the rate settles at 118 kg/s from about 0.3 s after
+opening; mass is conserved to 1e-11 kg and the mass outside the STL shell stays 0.</figcaption>
+</figure>
+<figure>
+<img src="figures/tutorials/solid/coutoHopper/wall-pressure-fine.png" alt="Wall pressure against height for the celFoam 1.0 runs">
+<figcaption>Normal wall pressure against height for the celFoam 1.0 runs (nonlocal friction): at rest, in
+discharge, and 0.5 s after opening against the Abaqus CEL profile of Zheng and Yu.</figcaption>
+</figure>
+
+<h2 id="summary">Summary</h2>
+<ul>
+<li>Drucker-Prager with constant friction is the recommended setup: rate inside Beverloo, the three lower
+discharge maxima inside Couto's ranges, no notch at opening.</li>
+<li>Open points: GA0 at rest 30 % high (no filling history), GA2 mean in discharge 15 % low.</li>
+<li>Outlet cells of 3 to 5 mm set the rate; keep them when you change the geometry.</li>
+<li>Full comparison, figures and discussion: <a href="validation-couto.html">Couto silo validation</a>.</li>
+</ul>
+
+</main>
+</body>
+</html>

@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>setupPlaneTank · celFoam manual</title>
+<link rel="stylesheet" href="assets/katex/katex.min.css">
+<link rel="stylesheet" href="assets/manual.css">
+<script defer src="assets/katex/katex.min.js"></script>
+<script defer src="assets/katex/contrib/auto-render.min.js"></script>
+<script defer src="assets/manual.js"></script>
+</head>
+<body>
+<main>
+
+<h1>setupPlaneTank: a case written by the setup tool</h1>
+<p class="lead">A plane tank with a small bottom opening, written from a short YAML file by
+<code>celfoam setup</code>, meshed, checked and run. Use it as the template for your own tank.</p>
+
+<dl class="facts">
+<dt>Category</dt><dd><span class="tag">Solid only</span></dd>
+<dt>Folder</dt><dd><code>tutorials/solid/setupPlaneTank</code></dd>
+<dt>Shows</dt><dd>The case generator (<code>celfoam setup</code>), its GUI, <code>celfoam check</code>, a graded mesh with a symmetry plane</dd>
+<dt>Run time</dt><dd>about 1 h on one core; minutes with <code>./Allrun 0.1</code></dd>
+<dt>Checked by</dt><dd><code>tests/test_celsetup.sh</code>; the Beverloo law</dd>
+</dl>
+
+<!-- setup-sketch:begin -->
+<figure class="setup-sketch" id="setup-sketch">
+<div class="sk-scroll"><svg class="sk" viewBox="-71 13 561 333" width="561" height="333" style="--skw: 561px" role="img" aria-label="Plane tank built with the setup tool"><defs><pattern id="sk-hatchp" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" class="sk-hatchline"/></pattern><marker id="sk-ah-load" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-load"/></marker><marker id="sk-ah-flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-flow"/></marker><marker id="sk-ah-feed" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-feed"/></marker><marker id="sk-ah-heat" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-heat"/></marker><marker id="sk-ah-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-g"/></marker><marker id="sk-ah-dim" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-dim"/></marker></defs><polygon class="sk-mat" points="150.0,306.0 266.7,306.0 266.7,72.7 150.0,72.7"/><polygon class="sk-void" points="150.0,72.7 266.7,72.7 266.7,26.0 150.0,26.0"/><polyline class="sk-axis" points="150.0,310.7 150.0,21.3"/><polygon class="sk-hatch" points="161.7,306.0 266.7,306.0 266.7,313.0 161.7,313.0"/><polygon class="sk-hatch" points="266.7,306.0 266.7,26.0 273.7,26.0 273.7,306.0"/><polyline class="sk-wall" points="161.7,306.0 266.7,306.0 266.7,26.0"/><polyline class="sk-shut" points="150.0,306.0 161.7,306.0"/><polyline class="sk-lead" points="155.8,306.0 138.0,322.0 138.0,322.0"/><circle class="sk-dot" cx="155.8" cy="306.0" r="2.2"/><text class="sk-label" x="134.0" y="319.0" text-anchor="end"><tspan x="134.0" dy="0">half outlet (0.1 m in all):</tspan><tspan x="134.0" dy="15">opens at 0.5 s</tspan></text><polyline class="sk-lead" points="150.0,142.7 138.0,142.7 138.0,142.7"/><circle class="sk-dot" cx="150.0" cy="142.7" r="2.2"/><text class="sk-label" x="134.0" y="139.7" text-anchor="end"><tspan x="134.0" dy="0">symmetry plane:</tspan><tspan x="134.0" dy="15">half the tank is meshed</tspan></text><polyline class="sk-lead" points="266.7,166.0 346.7,166.0 346.7,166.0"/><circle class="sk-dot" cx="266.7" cy="166.0" r="2.2"/><text class="sk-label" x="350.7" y="170.5" text-anchor="start"><tspan x="350.7" dy="0">walls friction 20°</tspan></text><text class="sk-small" x="208.3" y="166.8" text-anchor="middle"><tspan x="208.3" dy="0">Mohr-Coulomb</tspan><tspan x="208.3" dy="15">φ = 30°, ψ = 1°</tspan><tspan x="208.3" dy="15">c = 0</tspan><tspan x="208.3" dy="15">ρ = 1500 kg/m³</tspan></text><line class="sk-dim" x1="150.0" y1="336.0" x2="266.7" y2="336.0" marker-start="url(#sk-ah-dim)" marker-end="url(#sk-ah-dim)"/><text class="sk-dimtext" x="208.3" y="327.0" text-anchor="middle">0.5 m (half of 1.0 m)</text><line class="sk-dim" x1="330.7" y1="306.0" x2="330.7" y2="72.7" marker-start="url(#sk-ah-dim)" marker-end="url(#sk-ah-dim)"/><text class="sk-dimtext" x="321.7" y="189.3" text-anchor="middle" transform="rotate(-90 321.7 189.3)">fill 1.0 m</text><line class="sk-g" x1="300.7" y1="32.0" x2="300.7" y2="62.0" marker-end="url(#sk-ah-g)"/><text class="sk-label sk-it" x="309.7" y="52.0" text-anchor="start"><tspan x="309.7" dy="0">g</tspan></text></svg></div>
+<figcaption><strong>Case setup.</strong> flatBottom template, standard mesh preset (4 mm at the outlet to 20 mm); end 2.0 s. <span class="sk-legend"><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><rect class="sk-mat" x="1" y="2" width="20" height="11"/></svg>granular material</span><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><rect class="sk-void" x="1" y="2" width="20" height="11"/></svg>void (empty cells)</span><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><line class="sk-axis" x1="1" y1="8" x2="21" y2="8"/></svg>symmetry plane or axis</span><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><rect class="sk-hatch" x="1" y="7" width="20" height="6"/><line class="sk-wall" x1="1" y1="7" x2="21" y2="7"/></svg>wall (friction as listed)</span><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><line class="sk-shut" x1="1" y1="8" x2="21" y2="8"/></svg>outlet: wall until it opens</span></span></figcaption>
+</figure>
+<!-- setup-sketch:end -->
+
+<h2 id="problem">Problem</h2>
+<p>A tank 1.0 m wide and 1.2 m tall with a 0.1 m outlet in the middle of its floor is filled to 1.0 m with a
+placeholder sand. The material settles with the outlet closed, the outlet opens at 0.5 s and the tank
+discharges until 2.0 s. Only half the tank is meshed, with a symmetry plane on the axis.</p>
+
+<h2 id="setup">Case setup</h2>
+<p>Everything is in <code>planeTank.yaml</code>; <code>celfoam setup --describe flatBottom</code> lists every key
+with its default and unit (<a href="setup-tool.html">setup tool</a>).</p>
+<table>
+<thead><tr><th>Item</th><th>Value</th></tr></thead>
+<tbody>
+<tr><td>Geometry</td><td>template <code>flatBottom</code>, shape <code>plane</code>: 1.0 m wide, 1.2 m tall, outlet 0.1 m, fill 1.0 m; half meshed</td></tr>
+<tr><td>Material</td><td>Mohr-Coulomb, \(\rho\) = 1500 kg/m&sup3;, \(E\) = 5 MPa, \(\nu\) = 0.3, \(\varphi = 30^\circ\), \(\psi = 1^\circ\), \(c\) = 0; \(\mu(I)\) with \(d\) = 4 mm</td></tr>
+<tr><td>Walls</td><td>friction 20&deg;</td></tr>
+<tr><td>Mesh</td><td>preset <code>standard</code>: 4 mm at the outlet growing to 20 mm, one cell deep</td></tr>
+<tr><td>Run</td><td>outlet opens at 0.5 s, end 2.0 s, writes every 0.05 s</td></tr>
+</tbody>
+</table>
+
+<h2 id="modelling">Modelling approach</h2>
+<p>The setup tool writes the validated hopper settings (decision 0119): Mohr-Coulomb with \(\mu(I)\), the T0
+rule set and <code>fullBlend</code>, a graded blockMesh mesh that is fine at the outlet, gravity ramp and damping
+until the outlet opens. The symmetry plane halves the cost; the mirrored half is drawn in the figures.</p>
+
+<h2 id="numerics">Numerics</h2>
+<ul>
+<li>Explicit Lagrange step plus remap, <code>maxCo 0.4</code>.</li>
+<li>T0 rule set (\(\mu(I)\), <code>shearCap</code>, <code>spreadLayers</code>, <code>flowImpedance</code>,
+<code>normalCap</code>) and <code>fullBlend</code>.</li>
+<li><code>celfoam check</code> (celCheck, decision 0121) checks the mesh, the time step, the outlet cell size
+against the grain size and the dictionaries before the run.</li>
+<li>Every write is a restart point: <code>./Allrun</code> again resumes from the last write.</li>
+</ul>
+
+<h2 id="run">Running the case</h2>
+<pre><code>celfoam tutorials ~/celfoam-cases &amp;&amp; cd ~/celfoam-cases/solid/setupPlaneTank
+celfoam ./Allrun          # writes ./case, checks it, runs 2 s (about 1 h on one core)
+celfoam ./Allrun 0.1      # a short check: 0.1 s simulated (minutes)
+celfoam python3 plot.py   # snapshots.png, mass.png, rate.txt
+celfoam setup --gui planeTank.yaml   # edit the case in the setup page instead
+./Allclean</code></pre>
+
+<h2 id="results">Results</h2>
+<figure>
+<img src="figures/tutorials/solid/setupPlaneTank/snapshots.png" alt="Material coloured by speed from the opening to the end, mirrored about the axis">
+<figcaption>Material coloured by speed from the opening (0.5 s) to the end, the meshed half mirrored about the
+axis. The flow converges on the outlet in a narrow funnel; the top surface sinks first above the outlet.</figcaption>
+</figure>
+<figure>
+<img src="figures/tutorials/solid/setupPlaneTank/mass.png" alt="Mass in the tank against time">
+<figcaption>Mass in the tank (run of 2026-11-27).</figcaption>
+</figure>
+<p>After a start-up of about 0.3 s the tank empties at a steady <strong>152 kg/s per metre of depth</strong>
+(fit from 97 % to 85 % of the mass at opening), Beverloo \(C\) = 1.02 for a 0.1 m slot, inside the 1.0 to 1.9
+band of decision 0019.</p>
+
+<h2 id="summary">Summary</h2>
+<ul>
+<li>A complete case from a 20-line YAML file, with the validated defaults.</li>
+<li>Edit <code>planeTank.yaml</code> or open it in the GUI to make your own tank; <code>celfoam check</code> warns when
+the outlet cells are too coarse for the grain size.</li>
+</ul>
+
+</main>
+</body>
+</html>

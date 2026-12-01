@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>rigidBodyMotion · celFoam manual</title>
+<link rel="stylesheet" href="assets/katex/katex.min.css">
+<link rel="stylesheet" href="assets/manual.css">
+<script defer src="assets/katex/katex.min.js"></script>
+<script defer src="assets/katex/contrib/auto-render.min.js"></script>
+<script defer src="assets/manual.js"></script>
+</head>
+<body>
+<main>
+
+<h1>rigidBodyMotion: prescribed rigid bodies from STL files</h1>
+<p class="lead">Three rigid STL bodies in an elastic block: a fixed 45&deg; wall, a cube pushed down and a cube
+that translates and spins. It shows the <code>constant/rigidBodies</code> dictionary and the body output.</p>
+
+<dl class="facts">
+<dt>Category</dt><dd><span class="tag">Solid only</span></dd>
+<dt>Folder</dt><dd><code>tutorials/solid/rigidBodyMotion</code></dd>
+<dt>Shows</dt><dd>Body definitions, prescribed velocity and rotation (Function1), body output in <code>postProcessing/rigidBodies</code></dd>
+<dt>Run time</dt><dd>seconds</dd>
+<dt>Checked by</dt><dd><code>tests/test_rigid_body.sh</code> (motions to round-off, serial and 2 processors)</dd>
+</dl>
+
+<!-- setup-sketch:begin -->
+<figure class="setup-sketch" id="setup-sketch">
+<div class="sk-scroll"><svg class="sk" viewBox="-35 18 631 286" width="631" height="286" style="--skw: 631px" role="img" aria-label="Three rigid bodies with prescribed motion"><defs><pattern id="sk-hatchp" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" class="sk-hatchline"/></pattern><marker id="sk-ah-load" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-load"/></marker><marker id="sk-ah-flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-flow"/></marker><marker id="sk-ah-feed" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-feed"/></marker><marker id="sk-ah-heat" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-heat"/></marker><marker id="sk-ah-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-g"/></marker><marker id="sk-ah-dim" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-dim"/></marker></defs><polygon class="sk-mat" points="150.0,266.0 390.0,266.0 390.0,26.0 150.0,26.0"/><polygon class="sk-hatch" points="150.0,266.0 150.0,26.0 143.0,26.0 143.0,266.0"/><polygon class="sk-hatch" points="150.0,26.0 390.0,26.0 390.0,19.0 150.0,19.0"/><polygon class="sk-hatch" points="390.0,26.0 390.0,266.0 397.0,266.0 397.0,26.0"/><polygon class="sk-hatch" points="390.0,266.0 150.0,266.0 150.0,273.0 390.0,273.0"/><polyline class="sk-wall" points="150.0,266.0 150.0,26.0 390.0,26.0 390.0,266.0 150.0,266.0"/><polygon class="sk-body" points="150.0,194.0 222.0,266.0 229.2,258.8 157.2,186.8"/><polygon class="sk-body" points="234.0,110.0 258.0,110.0 258.0,86.0 234.0,86.0"/><polygon class="sk-body" points="308.4,182.0 356.4,182.0 356.4,134.0 308.4,134.0"/><line class="sk-load" x1="332.4" y1="182.0" x2="332.4" y2="214.0" marker-end="url(#sk-ah-load)"/><line class="sk-load" x1="258.0" y1="98.0" x2="292.0" y2="98.0" marker-end="url(#sk-ah-load)"/><polyline class="sk-lead" points="186.0,225.2 138.0,225.2 138.0,225.2"/><circle class="sk-dot" cx="186.0" cy="225.2" r="2.2"/><text class="sk-label" x="134.0" y="229.7" text-anchor="end"><tspan x="134.0" dy="0">hopperWall: fixed</tspan></text><polyline class="sk-lead" points="246.0,86.0 138.0,56.0 138.0,56.0"/><circle class="sk-dot" cx="246.0" cy="86.0" r="2.2"/><text class="sk-label" x="134.0" y="53.0" text-anchor="end"><tspan x="134.0" dy="0">spinner: 0.5 m/s in x,</tspan><tspan x="134.0" dy="15">ω = 100 rad/s about z</tspan></text><polyline class="sk-lead" points="356.4,158.0 402.0,158.0 402.0,158.0"/><circle class="sk-dot" cx="356.4" cy="158.0" r="2.2"/><text class="sk-label" x="406.0" y="155.0" text-anchor="start"><tspan x="406.0" dy="0">pusher: ramps to</tspan><tspan x="406.0" dy="15">1 m/s downward in 5 ms</tspan></text><polyline class="sk-lead" points="390.0,218.0 402.0,218.0 402.0,218.0"/><circle class="sk-dot" cx="390.0" cy="218.0" r="2.2"/><text class="sk-label" x="406.0" y="215.0" text-anchor="start"><tspan x="406.0" dy="0">elastic cube as smokeBox,</tspan><tspan x="406.0" dy="15">all faces walls</tspan></text><line class="sk-dim" x1="150.0" y1="296.0" x2="390.0" y2="296.0" marker-start="url(#sk-ah-dim)" marker-end="url(#sk-ah-dim)"/><text class="sk-dimtext" x="270.0" y="287.0" text-anchor="middle">1 m</text></svg></div>
+<figcaption><strong>Case setup.</strong> Schematic side view (x right, z up); positions are indicative, the exact surfaces are in constant/triSurface. <span class="sk-legend"><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><rect class="sk-mat" x="1" y="2" width="20" height="11"/></svg>granular material</span><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><rect class="sk-hatch" x="1" y="7" width="20" height="6"/><line class="sk-wall" x1="1" y1="7" x2="21" y2="7"/></svg>wall (friction as listed)</span><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><rect class="sk-body" x="1" y="2" width="20" height="11"/></svg>rigid body</span><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><line class="sk-load" x1="1" y1="8" x2="15" y2="8"/><path class="sk-head-load" d="M14,4 L21,8 L14,12 z"/></svg>load or prescribed motion</span></span></figcaption>
+</figure>
+<!-- setup-sketch:end -->
+
+<h2 id="problem">Problem</h2>
+<p>A 1 m elastic cube (as <a href="tut-smokeBox.html">smokeBox</a>) holds three rigid bodies with prescribed
+motion. The task is kinematic: each body must follow its prescribed path exactly, whatever the material does.</p>
+
+<h2 id="setup">Case setup</h2>
+<table>
+<thead><tr><th>Body</th><th>Surface</th><th>Motion</th></tr></thead>
+<tbody>
+<tr><td><code>hopperWall</code></td><td><code>hopperWall.stl</code></td><td>fixed</td></tr>
+<tr><td><code>pusher</code></td><td><code>cube.stl</code></td><td>velocity ramps from 0 to (0, 0, &minus;1) m/s over 5 ms, then constant</td></tr>
+<tr><td><code>spinner</code></td><td><code>cube.stl</code></td><td>velocity (0.5, 0, 0) m/s and \(\boldsymbol\omega\) = (0, 0, 100) rad/s about (0.4, 0.4, 0.7)</td></tr>
+</tbody>
+</table>
+<p>Domain: 1 m cube, 10 &times; 10 &times; 10 cells of 0.1 m, elastic material as smokeBox, 0 to 0.01 s.
+<code>constant/rigidBodies</code> documents every keyword in its header: <code>surface</code>,
+<code>centre</code>, <code>velocity</code> and <code>omega</code> (any OpenFOAM Function1), <code>friction</code>,
+<code>adhesion</code>, free bodies (<code>mass</code>, <code>inertia</code>) and deformable hex8 bodies
+(<code>deformable</code>); see also <a href="case-setup.html#bodies">case setup, bodies</a>.</p>
+
+<h2 id="modelling">Modelling approach</h2>
+<p>Bodies are immersed rigid walls that cut the mesh (<a href="theory-bodies.html#rigid">rigid bodies</a>,
+decisions 0041, 0047). Positions are the exact integral of the prescribed velocity; the rotation is exact while
+the axis of \(\boldsymbol\omega\) stays fixed.</p>
+
+<h2 id="numerics">Numerics</h2>
+<p>The time step comes from the material's CFL limit; the body pose is updated once per step.</p>
+
+<h2 id="run">Running the case</h2>
+<pre><code>celfoam tutorials ~/celfoam-cases &amp;&amp; cd ~/celfoam-cases/solid/rigidBodyMotion
+celfoam ./Allrun          # seconds
+celfoam python3 plot.py   # bodies.png (needs numpy, matplotlib)
+./Allclean</code></pre>
+
+<h2 id="results">Results</h2>
+<figure>
+<img src="figures/tutorials/solid/rigidBodyMotion/bodies.png" alt="Front and top views of the three bodies at the first and last output">
+<figcaption>Front and top views at the first body output (2.9 ms, pale) and the last (8.7 ms, dark), run of
+2026-11-27.</figcaption>
+</figure>
+<p>Over those 5.8 ms the spinner has moved 2.9 mm along \(x\) and turned by 0.58 rad (33&deg;) about its
+vertical edge; the pusher has moved down 5.8 mm; the wall has not moved.
+<code>postProcessing/rigidBodies/&lt;name&gt;.dat</code> lists the centre, rotation and velocities at each write.</p>
+
+<h2 id="summary">Summary</h2>
+<ul>
+<li>Prescribed bodies follow their paths to round-off, serial and in parallel.</li>
+<li>The same dictionary defines free bodies (forces from the material) and deformable hex8 bodies;
+<a href="tut-stripFooting.html">stripFooting</a> shows the force on a body.</li>
+</ul>
+
+</main>
+</body>
+</html>

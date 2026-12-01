@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>hotSiloDischarge · celFoam manual</title>
+<link rel="stylesheet" href="assets/katex/katex.min.css">
+<link rel="stylesheet" href="assets/manual.css">
+<script defer src="assets/katex/katex.min.js"></script>
+<script defer src="assets/katex/contrib/auto-render.min.js"></script>
+<script defer src="assets/manual.js"></script>
+</head>
+<body>
+<main>
+
+<h1>hotSiloDischarge: hot sand under cold sand, discharging</h1>
+<p class="lead">The target tank with temperature: hot sand below, cold sand above. The temperature moves with the
+sand, so it shows which material leaves first: the funnel above the outlet draws the cold top layer down
+through the hot charge while hot sand stays in the corners.</p>
+
+<dl class="facts">
+<dt>Category</dt><dd><span class="tag">Solid, gas and temperature</span></dd>
+<dt>Folder</dt><dd><code>tutorials/solidFluidThermal/hotSiloDischarge</code></dd>
+<dt>Shows</dt><dd>Temperature carried by a discharging granular flow, Zehner-Schl&uuml;nder bed conductivity, convective walls, heat carried out through an outlet</dd>
+<dt>Run time</dt><dd>about 10 min on one core; about 1 min with <code>./Allrun 0.1</code></dd>
+<dt>Checked by</dt><dd><code>tests/test_hot_silo_tutorial.sh</code>: energy balance 1e-12, outlet temperature, bounds</dd>
+</dl>
+
+<!-- setup-sketch:begin -->
+<figure class="setup-sketch" id="setup-sketch">
+<div class="sk-scroll"><svg class="sk" viewBox="-95 3 635 356" width="635" height="356" style="--skw: 635px" role="img" aria-label="Plane tank with a hot lower layer of sand"><defs><pattern id="sk-hatchp" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" class="sk-hatchline"/></pattern><marker id="sk-ah-load" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-load"/></marker><marker id="sk-ah-flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-flow"/></marker><marker id="sk-ah-feed" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-feed"/></marker><marker id="sk-ah-heat" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-heat"/></marker><marker id="sk-ah-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-g"/></marker><marker id="sk-ah-dim" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-dim"/></marker></defs><polygon class="sk-hot" points="150.0,306.0 310.0,306.0 310.0,186.0 150.0,186.0"/><polygon class="sk-cold" points="150.0,186.0 310.0,186.0 310.0,66.0 150.0,66.0"/><polygon class="sk-void" points="150.0,66.0 310.0,66.0 310.0,26.0 150.0,26.0"/><polygon class="sk-hatch" points="150.0,26.0 150.0,306.0 143.0,306.0 143.0,26.0"/><polygon class="sk-hatch" points="150.0,306.0 218.0,306.0 218.0,313.0 150.0,313.0"/><polyline class="sk-wall" points="150.0,26.0 150.0,306.0 218.0,306.0"/><polygon class="sk-hatch" points="242.0,306.0 310.0,306.0 310.0,313.0 242.0,313.0"/><polygon class="sk-hatch" points="310.0,306.0 310.0,26.0 317.0,26.0 317.0,306.0"/><polyline class="sk-wall" points="242.0,306.0 310.0,306.0 310.0,26.0"/><polyline class="sk-shut" points="218.0,306.0 242.0,306.0"/><polygon class="sk-hatch" points="310.0,26.0 150.0,26.0 150.0,19.0 310.0,19.0"/><polyline class="sk-wall" points="310.0,26.0 150.0,26.0"/><text class="sk-label" x="230.0" y="126.0" text-anchor="middle"><tspan x="230.0" dy="0">sand at 20 °C</tspan></text><text class="sk-label" x="230.0" y="246.0" text-anchor="middle"><tspan x="230.0" dy="0">sand at 150 °C</tspan></text><line class="sk-heat" x1="150.0" y1="240.7" x2="130.0" y2="240.7" marker-end="url(#sk-ah-heat)"/><line class="sk-heat" x1="150.0" y1="174.0" x2="130.0" y2="174.0" marker-end="url(#sk-ah-heat)"/><line class="sk-heat" x1="150.0" y1="107.3" x2="130.0" y2="107.3" marker-end="url(#sk-ah-heat)"/><line class="sk-heat" x1="310.0" y1="240.7" x2="330.0" y2="240.7" marker-end="url(#sk-ah-heat)"/><line class="sk-heat" x1="310.0" y1="174.0" x2="330.0" y2="174.0" marker-end="url(#sk-ah-heat)"/><line class="sk-heat" x1="310.0" y1="107.3" x2="330.0" y2="107.3" marker-end="url(#sk-ah-heat)"/><polyline class="sk-lead" points="310.0,54.0 346.0,48.0 346.0,48.0"/><circle class="sk-dot" cx="310.0" cy="54.0" r="2.2"/><text class="sk-label" x="350.0" y="45.0" text-anchor="start"><tspan x="350.0" dy="0">side walls convective:</tspan><tspan x="350.0" dy="15">h = 10 W/(m² K) to 20 °C</tspan></text><polyline class="sk-lead" points="230.0,306.0 346.0,328.0 346.0,328.0"/><circle class="sk-dot" cx="230.0" cy="306.0" r="2.2"/><text class="sk-label" x="350.0" y="317.5" text-anchor="start"><tspan x="350.0" dy="0">outlet 0.06 m: opens at</tspan><tspan x="350.0" dy="15">0.3 s; outlet temperature</tspan><tspan x="350.0" dy="15">recorded</tspan></text><polyline class="sk-lead" points="230.0,26.0 114.0,20.0 114.0,20.0"/><circle class="sk-dot" cx="230.0" cy="26.0" r="2.2"/><text class="sk-label" x="110.0" y="24.5" text-anchor="end"><tspan x="110.0" dy="0">floor and lid adiabatic</tspan></text><polyline class="sk-lead" points="150.0,186.0 114.0,216.0 114.0,216.0"/><circle class="sk-dot" cx="150.0" cy="186.0" r="2.2"/><text class="sk-label" x="110.0" y="205.5" text-anchor="end"><tspan x="110.0" dy="0">Mohr-Coulomb φ = 35°, c = 0</tspan><tspan x="110.0" dy="15">c = 800 J/(kg K)</tspan><tspan x="110.0" dy="15">Zehner-Schlünder conduction</tspan></text><line class="sk-dim" x1="150.0" y1="336.0" x2="310.0" y2="336.0" marker-start="url(#sk-ah-dim)" marker-end="url(#sk-ah-dim)"/><text class="sk-dimtext" x="230.0" y="327.0" text-anchor="middle">0.40 m</text><line class="sk-g" x1="90.0" y1="58.0" x2="90.0" y2="88.0" marker-end="url(#sk-ah-g)"/><text class="sk-label sk-it" x="99.0" y="78.0" text-anchor="start"><tspan x="99.0" dy="0">g</tspan></text></svg></div>
+<figcaption><strong>Case setup.</strong> No pore gas; one temperature per cell (equilibrium). 10 mm cells, 40 × 70. <span class="sk-legend"><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><rect class="sk-hot" x="1" y="2" width="20" height="11"/></svg>hot material</span><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><rect class="sk-cold" x="1" y="2" width="20" height="11"/></svg>cold material</span><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><rect class="sk-void" x="1" y="2" width="20" height="11"/></svg>void (empty cells)</span><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><rect class="sk-hatch" x="1" y="7" width="20" height="6"/><line class="sk-wall" x1="1" y1="7" x2="21" y2="7"/></svg>wall (friction as listed)</span><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><line class="sk-shut" x1="1" y1="8" x2="21" y2="8"/></svg>outlet: wall until it opens</span><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><line class="sk-heat" x1="1" y1="8" x2="15" y2="8"/><path class="sk-head-heat" d="M14,4 L21,8 L14,12 z"/></svg>heat flux</span></span></figcaption>
+</figure>
+<!-- setup-sketch:end -->
+
+<h2 id="problem">Problem</h2>
+<p>The tank of <a href="tut-siloDischarge.html">siloDischarge</a> holds a lower layer of sand at 150 &deg;C and an
+upper layer at 20 &deg;C. The sand settles for 0.3 s with the outlet closed, then discharges. The outlet
+temperature over time shows the flow pattern: a flat-bottomed tank flows as a funnel. The case has no pore gas,
+so it is the simplest template of this category: add <code>constant/gasProperties</code> and set
+<code>model twoTemperature</code> to give the gas its own temperature.</p>
+
+<h2 id="setup">Case setup</h2>
+<table>
+<thead><tr><th>Item</th><th>Value</th></tr></thead>
+<tbody>
+<tr><td>Tank</td><td>0.40 m wide, filled to 0.60 m, lid at 0.70 m; outlet 0.06 m, opens at 0.3 s</td></tr>
+<tr><td>Material</td><td>\(\rho\) = 1800 kg/m&sup3;, \(E\) = 10 MPa, \(\nu\) = 0.3, Mohr-Coulomb \(\varphi = 35^\circ\), \(c\) = 0, \(\psi\) = 0, T0 rule set; wall friction 20&deg;</td></tr>
+<tr><td>Temperature</td><td>\(y\) &lt; 0.3 m at 150 &deg;C, above at 20 &deg;C; dry quartz sand, \(c\) = 800 J/(kg K)</td></tr>
+<tr><td>Conduction</td><td>Zehner-Schl&uuml;nder from the packing in each cell, quartz 3 W/(m K) in air: about 0.25 W/(m K)</td></tr>
+<tr><td>Walls</td><td>left and right convective, \(h\) = 10 W/(m&sup2; K) to 20 &deg;C; floor and lid adiabatic</td></tr>
+<tr><td>Mesh</td><td>10 mm square cells, 40 &times; 70, one cell deep</td></tr>
+</tbody>
+</table>
+<pre><code>model        equilibrium;     // one temperature per cell
+c            800;             // specific heat of the grains [J/(kg K)]
+conductivity zehnerSchlunder; // or constant with k [W/(m K)]
+kParticle    3;               // grain material [W/(m K)]
+kGas         0.02569;         // gas in the pores [W/(m K)]
+rhoP         2650;            // grain density [kg/m^3]
+limiter      MC;              // remap limiter of T (default)
+voidT        293.15;          // written in empty cells [K]
+walls
+{
+    left  { h 10; Tinf 293.15; }   // convective; { q 1000; } is a heat flux [W/m^2]
+    right { h 10; Tinf 293.15; }
+}</code></pre>
+<p>The start time holds <code>0/T</code> in kelvin; <code>setFields</code> writes the two layers. Two more entries,
+off by default: <code>variableGas yes</code> (gas properties follow its temperature; needs the pore gas) and
+<code>plasticHeating 0.9</code> (a share of the plastic work heats the material; here it adds about 1 J,
+1e-5 K).</p>
+
+<h2 id="modelling">Modelling approach</h2>
+<ul>
+<li><strong>Solid</strong> as siloDischarge.</li>
+<li><strong>Temperature</strong> (<a href="theory-thermal.html#equilibrium">local equilibrium</a>): carried with the
+material mass by the remap, conducted with the <a class="cite" href="references.html#ref-zehner1970">Zehner and
+Schl&uuml;nder 1970</a> bed conductivity, lost through the convective side walls, carried out with the sand at the
+outlet.</li>
+<li><strong>One-way.</strong> Temperature does not act back on the flow: no thermal stress, no
+temperature-dependent friction (<a href="assumptions.html#thermal">assumptions</a>).</li>
+</ul>
+
+<h2 id="numerics">Numerics</h2>
+<ul>
+<li>Solid: explicit Lagrange step plus remap, <code>maxCo 0.4</code>, gravity ramp and damping until the outlet opens.</li>
+<li>Energy carried by the remap with the MC limiter, so a cell's temperature never leaves its neighbours'
+range; conduction explicit after the remap (its stable step, about 140 s, never limits the 1e-5 s solid step).</li>
+<li>At each write <code>log.celFoam</code> prints the thermal energy, the heat in through the walls, the heat
+carried in and out, and their balance: about 1e-8 J of 1.2 MJ.</li>
+</ul>
+
+<h2 id="run">Running the case</h2>
+<pre><code>source /usr/lib/openfoam/openfoam2512/etc/bashrc
+cd tutorials/solidFluidThermal/hotSiloDischarge
+./Allrun          # E = 10 MPa, about 10 minutes on one core
+./Allrun 0.1      # softer material, about a minute
+./Allrun 10 4     # on 4 processors
+python3 plot.py   # snapshots.png, outlet.png, outlet.txt
+./Allclean</code></pre>
+
+<h2 id="results">Results</h2>
+<figure>
+<img src="figures/tutorials/solidFluidThermal/hotSiloDischarge/snapshots.png" alt="Temperature in the tank during discharge">
+<figcaption>Temperature in the tank during discharge (10 MPa, 10 mm). The cold top layer is drawn down the
+funnel above the outlet while hot sand stays in the corners.</figcaption>
+</figure>
+<figure>
+<img src="figures/tutorials/solidFluidThermal/hotSiloDischarge/outlet.png" alt="Outlet temperature and heat carried out against time">
+<figcaption>Temperature of the sand leaving the outlet.</figcaption>
+</figure>
+<p>The sand leaves at 150 &deg;C for 1.5 s, until the cold layer, drawn down the funnel, reaches the outlet
+(about 1.9 s); the outlet temperature then falls (133 &deg;C by 2.3 s) while hot sand stays in the corners. About
+32 % of the heat has left with the sand. The side walls lose little in 2 s (conduction moves heat less than 1 mm
+in that time).</p>
+
+<h2 id="summary">Summary</h2>
+<ul>
+<li>Temperature is a tracer of the flow pattern: funnel flow in a flat-bottomed tank delivers the top layer early.</li>
+<li>Energy is conserved to round-off, and no cell leaves the 20 to 150 &deg;C range.</li>
+</ul>
+
+</main>
+</body>
+</html>

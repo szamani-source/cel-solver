@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Temperature · celFoam manual</title>
+<link rel="stylesheet" href="assets/katex/katex.min.css">
+<link rel="stylesheet" href="assets/manual.css">
+<script defer src="assets/katex/katex.min.js"></script>
+<script defer src="assets/katex/contrib/auto-render.min.js"></script>
+<script defer src="assets/manual.js"></script>
+</head>
+<body>
+<main>
+
+<h1>Temperature</h1>
+<p class="lead">Version 2 adds an energy equation for the granular material and, optionally, a separate one for the
+gas. Temperature moves with the material and the gas, conducts through the bed, exchanges heat between grains
+and gas, and crosses walls, inlets and outlets. This chapter gives the equations, the closures, the numerical
+method and what is left out. Keywords are in the <a href="case-setup.html#thermal">case setup reference</a>.</p>
+
+<h2 id="models">Three levels</h2>
+<table>
+<thead><tr><th><code>model</code></th><th>Unknowns</th><th>Use it for</th></tr></thead>
+<tbody>
+<tr><td><code>none</code> (or no file)</td><td>&mdash;</td><td>isothermal runs; every version 1 and gas result unchanged bit for bit</td></tr>
+<tr><td><code>equilibrium</code></td><td>one temperature <code>T</code> per cell</td><td>grains and pore gas at the same temperature: slow flows, fine grains, beds heated or cooled through walls</td></tr>
+<tr><td><code>twoTemperature</code></td><td>grains <code>T</code>, gas <code>Tg</code></td><td>gas blown through a bed of coarse grains, gas in the void (needs <code>constant/gasProperties</code>)</td></tr>
+</tbody>
+</table>
+<p>Temperature does not act back on the solid: there is no thermal expansion or thermal stress, and friction and
+cohesion do not depend on temperature (<a href="assumptions.html#thermal">assumptions</a>).</p>
+
+<h2 id="equations">Energy equations</h2>
+<p>celFoam uses the volume-averaged two-temperature model of packed and moving beds
+<a class="cite" href="references.html#ref-kuipers1992">Kuipers et al. 1992</a>. With gas fraction \(e\),
+\(\phi_s = 1 - e\), grain velocity \(\mathbf u_s\) and gas flux relative to the grains \(\mathbf q\):</p>
+$$\frac{\partial(\phi_s\rho_s c_s T_s)}{\partial t} + \nabla\cdot(\phi_s\rho_s c_s T_s\,\mathbf u_s)
+= \nabla\cdot(\phi_s k_{s,\text{eff}}\nabla T_s) + h\,a_s\,(T_g - T_s) + \beta\,\boldsymbol\sigma:\dot{\boldsymbol\varepsilon}^p ,$$
+$$\frac{\partial(e\rho_g c_g T_g)}{\partial t} + \nabla\cdot\big(\rho_g c_g T_g\,(e\,\mathbf u_s + \mathbf q)\big)
+= \nabla\cdot(e\,k_{g,\text{eff}}\nabla T_g) + h\,a_s\,(T_s - T_g) .$$
+<p class="eq-where">\(h\) is the grain-gas heat transfer coefficient, \(a_s = 6\phi_s/d\) the specific surface,
+\(\beta\) the share of plastic work turned into heat (<code>plasticHeating</code>, default 0). In a cell, the grain
+heat capacity is \(\rho c V\) with \(\rho\) the bulk density.</p>
+
+<h2 id="equilibrium">Local equilibrium</h2>
+<p>With <code>model equilibrium</code> grains and gas share one temperature; the two equations add up, the gas
+heat capacity \(\phi_g\rho_g c_g\) is added to the grains' (when there is pore gas) and the gas flow carries heat.
+The bed conductivity is either constant (<code>conductivity constant</code>, <code>k</code>) or computed per cell
+from the packing of its filled part (<code>conductivity zehnerSchlunder</code>) with
+<a class="cite" href="references.html#ref-zehner1970">Zehner and Schl&uuml;nder 1970</a> as split between the
+phases by Kuipers et al. and written as the field <code>kBed</code>. Empty cells neither store nor conduct heat.</p>
+
+<h2 id="exchange">Grain-gas heat transfer</h2>
+<p>With <code>model twoTemperature</code>, \(h\) comes from <a class="cite" href="references.html#ref-gunn1978">Gunn
+1978</a> at each cell's Reynolds and Prandtl numbers:</p>
+$$\text{Nu} = (7 - 10e + 5e^2)\,(1 + 0.7\,\text{Re}^{0.2}\text{Pr}^{1/3}) + (1.33 - 2.4e + 1.2e^2)\,\text{Re}^{0.7}\text{Pr}^{1/3},
+\qquad h = \frac{\text{Nu}\,k_g}{d},$$
+<p class="eq-where">with \(\text{Re} = e\rho_g|\mathbf u_g - \mathbf u_s|d/\mu\). The gas conducts with the gas part of
+Zehner-Schl&uuml;nder, \((1-\sqrt{\phi_s})\,k_g\).</p>
+
+<h2 id="walls">Walls, inlets and outlets</h2>
+<ul>
+<li><code>0/T</code> patch types: <code>fixedValue</code> (wall temperature), <code>zeroGradient</code> (adiabatic),
+<code>fixedGradient</code> (heat flux \(q = k\,\partial T/\partial n\)).</li>
+<li><code>walls</code> in <code>thermalProperties</code>: a convective wall \(\{h;\ T_\infty;\}\), with the film in
+series with the half cell, or a heat flux \(\{q;\}\). A wall at a fixed temperature with a contact resistance
+\(R\) is \(h = 1/R\).</li>
+<li>Open outlets carry the leaving material's heat out; an open inlet brings material at the value of its patch in
+<code>0/T</code>; void cells hold <code>voidT</code> and no heat.</li>
+<li>Immersed STL walls are adiabatic; heat is stored in the open part of each cut cell.</li>
+</ul>
+
+<h2 id="void">Heat in the void</h2>
+<p>In a <code>gasFlow</code> case with <code>twoTemperature</code>, void cells have no grains and no exchange: the gas
+conducts with \(k_g\) and is carried by the gas solve's mass flux; walls hold \(T_g\) through <code>0/Tg</code>. The
+<a href="tut-heatedAirChannel.html">heatedAirChannel</a> tutorial checks this against the laminar channel
+<a class="cite" href="references.html#ref-shah1978">Shah and London 1978</a>.</p>
+
+<h2 id="variable-gas">Gas properties with temperature</h2>
+<p>With <code>variableGas yes</code> the pore gas is an ideal gas at its own temperature:
+\(\rho_g = (p_0 + p)/(R\,T_g)\), with Sutherland viscosity and conductivity. After each heat step the gas pressure
+of each cell follows its temperature at constant gas mass, so heated gas expands into its neighbours. The gas
+heat capacity stays <code>cGas</code> (pressure work neglected). Off, the gas properties stay at the case
+temperature of <code>gasProperties</code>.</p>
+
+<h2 id="numerics">Numerical method</h2>
+<ol>
+<li><strong>Carried with the material.</strong> The remap carries \(T\) mass weighted, as a passenger of the solid,
+so \(\sum m c T\) is conserved to round-off. The limiter is <code>limiter</code> (MC by default: smooth profiles stay
+smooth; superbee keeps a sharp front within 2 cells but turns long smooth slopes into steps).</li>
+<li><strong>Carried with the gas.</strong> \(T_g\) is transported upwind in advective form with the gas mass fluxes,
+so a uniform temperature stays uniform under any flow, sub-cycled to a Courant number of 0.5.</li>
+<li><strong>Exchange.</strong> Solved implicitly and exactly per cell: the difference \(T_s - T_g\) decays as
+\(\exp\!\big(-H(1/C_s + 1/C_g)\,\Delta t\big)\) with \(C_s T_s + C_g T_g\) kept. For 0.1 mm grains the gas relaxes in
+1e-5 s, the solid's own step, so an explicit exchange would limit the step.</li>
+<li><strong>Conduction.</strong> Explicit finite volume with the non-orthogonal correction (exact for a linear
+temperature on leaning cells), sub-cycled if its stable step (about 20 s on 4 mm cells) were ever smaller than
+the solid's.</li>
+</ol>
+<p>At each write <code>log.celFoam</code> prints the thermal energy, the heat in through walls, the heat carried in
+and out, the plastic heat and the energy balance, which stays at round-off. Temperature costs 1.0 to 1.1 times a gas-on
+step. Restarts and 2 or 4 processors match serial to 3e-13.</p>
+
+<h2 id="verification">Verification and validation</h2>
+<table>
+<thead><tr><th>Case</th><th>Reference</th><th>Result</th></tr></thead>
+<tbody>
+<tr><td>Step and flux at a face (conduction)</td><td>erfc closed forms</td><td class="num">0.012 %, 0.006 %</td></tr>
+<tr><td>Slab cooled by convection, Bi 1 and 10</td><td>Carslaw-Jaeger series</td><td class="num">0.021 %</td></tr>
+<tr><td>Hot air into a cold packed bed</td><td>Schumann 1929</td><td class="num">0.38 to 0.5 %</td></tr>
+<tr><td>Laminar air between plates</td><td>Nu 7.5407</td><td class="num">&minus;1.1 %</td></tr>
+<tr><td>Moving bed past a heated wall</td><td>Adapa et al. 2024</td><td class="num">mean \(h\) &minus;0.5 %</td></tr>
+</tbody>
+</table>
+<p>The last three are the tutorials <a href="tut-hotAirPackedBed.html">hotAirPackedBed</a>,
+<a href="tut-heatedAirChannel.html">heatedAirChannel</a> and <a href="tut-movingBedHeatedWall.html">movingBedHeatedWall</a>,
+and the thermal validation pack (<code>tests/validation/thermal</code>) runs them on 1, 2 and 4 processors.</p>
+
+</main>
+</body>
+</html>

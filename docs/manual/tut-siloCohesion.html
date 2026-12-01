@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>siloCohesion · celFoam manual</title>
+<link rel="stylesheet" href="assets/katex/katex.min.css">
+<link rel="stylesheet" href="assets/manual.css">
+<script defer src="assets/katex/katex.min.js"></script>
+<script defer src="assets/katex/contrib/auto-render.min.js"></script>
+<script defer src="assets/manual.js"></script>
+</head>
+<body>
+<main>
+
+<h1>siloCohesion: arching over the outlet</h1>
+<p class="lead">The target tank with a cohesive material. Over a narrow outlet the material forms an
+arch and stops; over a wide one it flows. The critical width is compared with Jenike's theory.</p>
+
+<dl class="facts">
+<dt>Category</dt><dd><span class="tag">Solid only</span></dd>
+<dt>Folder</dt><dd><code>tutorials/solid/siloCohesion</code></dd>
+<dt>Shows</dt><dd>Cohesion and tensile strength in Mohr-Coulomb; tearing at contact faces; flow or no flow</dd>
+<dt>Run time</dt><dd>about 7 min on one core (two outlet widths)</dd>
+<dt>Checked by</dt><dd><code>tests/test_cohesion.sh</code>; Jenike's critical outlet width</dd>
+</dl>
+
+<!-- setup-sketch:begin -->
+<figure class="setup-sketch" id="setup-sketch">
+<div class="sk-scroll"><svg class="sk" viewBox="-64 18 668 342" width="668" height="342" style="--skw: 668px" role="img" aria-label="Plane tank with a cohesive fill and two outlet widths"><defs><pattern id="sk-hatchp" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" class="sk-hatchline"/></pattern><marker id="sk-ah-load" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-load"/></marker><marker id="sk-ah-flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-flow"/></marker><marker id="sk-ah-feed" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-feed"/></marker><marker id="sk-ah-heat" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-heat"/></marker><marker id="sk-ah-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-g"/></marker><marker id="sk-ah-dim" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-dim"/></marker></defs><polygon class="sk-mat" points="150.0,306.0 330.6,306.0 330.6,35.0 150.0,35.0"/><polygon class="sk-void" points="150.0,35.0 330.6,35.0 330.6,26.0 150.0,26.0"/><polygon class="sk-hatch" points="150.0,26.0 150.0,306.0 143.0,306.0 143.0,26.0"/><polygon class="sk-hatch" points="150.0,306.0 208.7,306.0 208.7,313.0 150.0,313.0"/><polyline class="sk-wall" points="150.0,26.0 150.0,306.0 208.7,306.0"/><polygon class="sk-hatch" points="271.9,306.0 330.6,306.0 330.6,313.0 271.9,313.0"/><polygon class="sk-hatch" points="330.6,306.0 330.6,26.0 337.6,26.0 337.6,306.0"/><polyline class="sk-wall" points="271.9,306.0 330.6,306.0 330.6,26.0"/><polyline class="sk-shut" points="208.7,306.0 271.9,306.0"/><polyline class="sk-open" points="150.0,26.0 330.6,26.0"/><polyline class="sk-shut2" points="217.7,306.0 262.9,306.0"/><text class="sk-label" x="240.3" y="135.9" text-anchor="middle"><tspan x="240.3" dy="0">cohesive material</tspan><tspan x="240.3" dy="15">c = 500 Pa</tspan></text><text class="sk-label sk-it" x="240.3" y="278.9" text-anchor="middle"><tspan x="240.3" dy="0">arch?</tspan></text><polyline class="sk-lead" points="240.3,306.0 410.6,328.0 410.6,328.0"/><circle class="sk-dot" cx="240.3" cy="306.0" r="2.2"/><text class="sk-label" x="414.6" y="317.5" text-anchor="start"><tspan x="414.6" dy="0">outlet 100 mm (run 1)</tspan><tspan x="414.6" dy="15">or 140 mm (run 2);</tspan><tspan x="414.6" dy="15">opens at 0.3 s</tspan></text><polyline class="sk-lead" points="330.6,102.8 410.6,102.8 410.6,102.8"/><circle class="sk-dot" cx="330.6" cy="102.8" r="2.2"/><text class="sk-label" x="414.6" y="99.8" text-anchor="start"><tspan x="414.6" dy="0">walls and floor:</tspan><tspan x="414.6" dy="15">friction 20°, no adhesion</tspan></text><polyline class="sk-lead" points="150.0,170.5 138.0,170.5 138.0,170.5"/><circle class="sk-dot" cx="150.0" cy="170.5" r="2.2"/><text class="sk-label" x="134.0" y="160.0" text-anchor="end"><tspan x="134.0" dy="0">Mohr-Coulomb, φ = 35°</tspan><tspan x="134.0" dy="15">c = 500 Pa, ρ = 1800 kg/m³</tspan><tspan x="134.0" dy="15">Jenike width Bc = 109 mm</tspan></text><line class="sk-dim" x1="150.0" y1="336.0" x2="330.6" y2="336.0" marker-start="url(#sk-ah-dim)" marker-end="url(#sk-ah-dim)"/><text class="sk-dimtext" x="240.3" y="327.0" text-anchor="middle">0.40 m</text><line class="sk-dim" x1="394.6" y1="306.0" x2="394.6" y2="35.0" marker-start="url(#sk-ah-dim)" marker-end="url(#sk-ah-dim)"/><text class="sk-dimtext" x="385.6" y="170.5" text-anchor="middle" transform="rotate(-90 385.6 170.5)">fill 0.60 m</text><line class="sk-g" x1="364.6" y1="32.0" x2="364.6" y2="62.0" marker-end="url(#sk-ah-g)"/><text class="sk-label sk-it" x="373.6" y="52.0" text-anchor="start"><tspan x="373.6" dy="0">g</tspan></text></svg></div>
+<figcaption><strong>Case setup.</strong> Allrun runs the two outlet widths side by side; 10 mm cells, 40 × 62. <span class="sk-legend"><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><rect class="sk-mat" x="1" y="2" width="20" height="11"/></svg>granular material</span><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><rect class="sk-void" x="1" y="2" width="20" height="11"/></svg>void (empty cells)</span><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><rect class="sk-hatch" x="1" y="7" width="20" height="6"/><line class="sk-wall" x1="1" y1="7" x2="21" y2="7"/></svg>wall (friction as listed)</span><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><line class="sk-shut" x1="1" y1="8" x2="21" y2="8"/></svg>outlet: wall until it opens</span><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><line class="sk-open" x1="1" y1="8" x2="21" y2="8"/></svg>open boundary</span></span></figcaption>
+</figure>
+<!-- setup-sketch:end -->
+
+<h2 id="problem">Problem</h2>
+<p>The tank of <a href="tut-siloDischarge.html">siloDischarge</a> is filled with a material of cohesion
+\(c = 500\) Pa. It settles for 0.3 s, then the outlet opens. Allrun runs two outlet widths side by side,
+100 mm and 140 mm. Jenike's critical width for a slot outlet
+<a class="cite" href="references.html#ref-jenike1964">Jenike 1964</a> is</p>
+$$B_c = \frac{\sigma_c}{\rho g},\qquad \sigma_c = \frac{2c\cos\varphi}{1-\sin\varphi},$$
+<p class="eq-where">with \(\sigma_c\) the unconfined compressive strength: here \(\sigma_c = 1920\) Pa and
+\(B_c = 109\) mm. Below it a cohesive arch can carry the material above the outlet; above it, it cannot.</p>
+
+<h2 id="setup">Case setup</h2>
+<table>
+<thead><tr><th>Item</th><th>Value</th></tr></thead>
+<tbody>
+<tr><td>Tank</td><td>0.40 m wide, filled to 0.60 m; outlet centred in the floor, 100 mm and 140 mm</td></tr>
+<tr><td>Material</td><td>\(\rho = 1800\) kg/m&sup3;, \(E = 10\) MPa, \(\nu = 0.3\), Mohr-Coulomb \(\varphi = 35^\circ\), \(c = 500\) Pa (placeholder)</td></tr>
+<tr><td>Tensile strength</td><td>\(c\cot\varphi = 714\) Pa (default; <code>sigmaT</code> sets another value)</td></tr>
+<tr><td>Friction law, rules</td><td>\(\mu(I)\) placeholders and the T0 rule set, as siloDischarge</td></tr>
+<tr><td>Walls and floor</td><td>friction 20&deg;, no adhesion; outlet closed until 0.3 s</td></tr>
+<tr><td>Mesh</td><td>10 mm square cells, 40 &times; 62, one cell deep</td></tr>
+</tbody>
+</table>
+
+<h2 id="modelling">Modelling approach</h2>
+<p>Cohesion enters the yield surface of <a href="theory-materials.html#mohr-coulomb">Mohr-Coulomb</a> and,
+since decision 0054, also sets the tensile strength of the free-surface rules
+(<a href="theory-materials.html#cohesion">cohesion and tensile strength</a>). Contact faces between material
+cells carry tension up to <code>sigmaT</code> and tear beyond it, and a cell stretched beyond it opens void.
+With \(c = 0\) (or <code>sigmaT 0</code>) the material separates as soon as it pulls, as in siloDischarge.</p>
+
+<h2 id="numerics">Numerics</h2>
+<p>As <a href="tut-siloDischarge.html#numerics">siloDischarge</a>: explicit Lagrange step plus remap,
+<code>maxCo 0.4</code>, the free-surface rules and the T0 rule set, gravity ramp and damping until the outlet
+opens. Tearing is decided face by face in the Lagrange step.</p>
+
+<h2 id="run">Running the case</h2>
+<pre><code>source /usr/lib/openfoam/openfoam2512/etc/bashrc
+cd tutorials/solid/siloCohesion
+./Allrun                # outlets 100 and 140 mm, side by side (folders D100, D140)
+./Allrun "60 100 140"   # other widths: multiples of 20 mm
+python3 plot.py         # snapshots.png, mass.png, result.txt
+./Allclean</code></pre>
+<p>Change <code>c</code> (and optionally <code>sigmaT</code>) in <code>constant/materialProperties</code> to try
+another cohesion. <code>E 1e6</code> runs about three times faster and gives the same critical width.</p>
+
+<h2 id="results">Results</h2>
+<figure>
+<img src="figures/tutorials/solid/siloCohesion/snapshots.png" alt="Snapshots of the cohesive tank with a 100 mm and a 140 mm outlet">
+<figcaption>Top row, 100 mm outlet (below Jenike's 109 mm): a small piece drops out and the rest stays,
+arched over the outlet. Bottom row, 140 mm: a flowing zone forms and the tank empties; grey cells in the
+stream are void, where the material tears at its tensile strength.</figcaption>
+</figure>
+<figure>
+<img src="figures/tutorials/solid/siloCohesion/mass.png" alt="Mass in the tank against time for both outlets">
+<figcaption>Mass in the tank for both outlet widths.</figcaption>
+</figure>
+<table>
+<thead><tr><th>Outlet</th><th>Discharged in 1 s</th><th>Rate over the last 0.2 s</th><th>Verdict</th></tr></thead>
+<tbody>
+<tr><td>100 mm</td><td class="num">1.0 % of the fill</td><td class="num">4.2 kg/s/m (2.3 % of Beverloo, C = 1)</td><td class="pass">stops, as Jenike predicts</td></tr>
+<tr><td>140 mm</td><td class="num">35 % of the fill</td><td class="num">183 kg/s/m (62 % of Beverloo, C = 1)</td><td class="pass">flows, as Jenike predicts</td></tr>
+</tbody>
+</table>
+<p>Run of 2026-11-27, \(E\) = 10 MPa, 10 mm cells. The regression test brackets the critical width at
+\(c\) = 500 Pa between 100 and 120 mm (Jenike 109 mm) at \(E\) = 1 and 10 MPa, and at \(c\) = 250 Pa between 40
+and 60 mm (Jenike 55 mm).</p>
+
+<h2 id="summary">Summary</h2>
+<ul>
+<li>The critical outlet width falls within one mesh step (20 mm) of Jenike's value at two cohesions.</li>
+<li>Limitation: the stopped tank still creeps slowly (known issue, decision 0054).</li>
+<li>The resolution of the critical width is the outlet step of 20 mm on this mesh; refine the mesh to narrow it.</li>
+</ul>
+
+</main>
+</body>
+</html>
