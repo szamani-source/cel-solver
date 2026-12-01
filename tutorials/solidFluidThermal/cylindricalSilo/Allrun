@@ -1,0 +1,63 @@
+#!/bin/sh
+# cylindricalSilo: small flat-bottomed cylindrical silo on the axisymmetric
+# wedge (WP CS.1, decision 0146). The wheat settles with the outlet closed, the
+# outlet opens at 0.4 s, and it runs to 1.4 s.
+#
+#   ./Allrun                  # coarse mesh (1,958 cells, outlet cells 5 mm), 4 processors
+#   ./Allrun fine             # fine mesh (7,876 cells, outlet cells 2.5 mm)
+#   ./Allrun xfine            # 30 cells across the outlet radius (1 mm, CS.2)
+#   ./Allrun mesh [level]     # build and check the mesh only, then mesh.png
+#   ./Allrun coarse 1         # on one processor
+#
+# A stopped run continues from its last write (startFrom latestTime): run
+# ./Allrun again with the same arguments. Then: python3 plot.py
+cd "${0%/*}" || exit
+. ${WM_PROJECT_DIR:?}/bin/tools/RunFunctions
+level="${1:-coarse}"
+meshOnly=no
+if [ "$level" = mesh ]
+then
+    meshOnly=yes
+    level="${2:-coarse}"
+fi
+nProcs="${2:-4}"
+[ "$meshOnly" = yes ] && nProcs=1
+case "$level" in coarse|fine|xfine) ;; *) echo "level must be coarse, fine or xfine" >&2; exit 1 ;; esac
+
+if [ ! -f constant/polyMesh/level ] || [ "$(cat constant/polyMesh/level)" != "$level" ]
+then
+    # a new mesh: start from scratch
+    rm -rf processor* log.* 0 [1-9]* 0.[0-9]*
+    dict=system/blockMeshDict
+    [ "$level" != coarse ] && dict=system/blockMeshDict.$level
+    runApplication blockMesh -dict "$dict"
+    echo "$level" > constant/polyMesh/level
+    runApplication checkMesh
+fi
+if [ "$meshOnly" = yes ]
+then
+    python3 plot.py mesh
+    exit 0
+fi
+
+if [ "$nProcs" -gt 1 ]
+then
+    foamDictionary -entry numberOfSubdomains -set "$nProcs" system/decomposeParDict > /dev/null
+    foamDictionary -entry coeffs.n -set "(1 $nProcs 1)" system/decomposeParDict > /dev/null
+    if [ ! -d processor0 ]
+    then
+        restore0Dir
+        runApplication setFields
+        runApplication decomposePar
+    fi
+    # append to the log when continuing
+    mpirun --oversubscribe -np "$nProcs" celFoam -parallel >> log.celFoam 2>&1
+    runApplication -o reconstructPar -newTimes
+else
+    if [ ! -d 0 ]
+    then
+        restore0Dir
+        runApplication setFields
+    fi
+    celFoam >> log.celFoam 2>&1
+fi

@@ -1,0 +1,97 @@
+# Small cylindrical silo in three modes
+
+WP CS.1, decision 0146, runs of 2026-11-30 and 2026-12-01. Tutorials:
+`tutorials/solid/cylindricalSilo`, `tutorials/solidFluid/cylindricalSilo`,
+`tutorials/solidFluidThermal/cylindricalSilo`.
+
+## Case
+
+A flat-bottomed cylinder, 0.2 m across, filled to 0.5 m with the wheat of the validated
+Couto silo (`coutoHopper`: bulk density 856 kg/m3, phi 30.17 deg, psi 1 deg, 4 mm
+kernels of 1380 kg/m3, wall friction 0.20, mu(I) with `flowImpedance`), central outlet
+60 mm across (15 grains). The wheat settles for 0.4 s with the outlet closed; the outlet
+opens at 0.4 s and the run ends at 1.4 s. Three modes on the same mesh and material:
+
+| Mode | Adds | Folder |
+| --- | --- | --- |
+| Dry | | `solid/cylindricalSilo` |
+| Gas | air at 20 C in the pores, atmospheric at the top and the outlet | `solidFluid/cylindricalSilo` |
+| Hot gas | wheat and air at 70 C, gas properties at the local temperature, wall cooled to 20 C (h 10) | `solidFluidThermal/cylindricalSilo` |
+
+Axisymmetric wedge, body-fitted blockMesh. Coarse 1,958 cells (5 mm over the outlet,
+columns narrowing to 3 mm at the wall); fine 7,876 cells (2.5 mm).
+
+![Mesh](cylindrical-silo/mesh.png)
+
+## Wall pressure (Janssen)
+
+At rest every mode follows Janssen's circular-section solution
+sigma_w = rho g D/(4 mu_w) (1 - exp(-4 mu_w K z/D)) (Nedderman 1992, eq. 3.13) with
+K = nu/(1 - nu) = 0.43 to within 2 % from the floor to 0.30 m and 4 % to 0.35 m (fitted K 0.422 coarse,
+0.423 fine); the top 0.15 m, under 0.5 kPa, reads 4 to 15 % low. The wall friction is
+fully mobilised (0.200). At the floor: 1.22 kPa against Janssen's 1.21 kPa. In discharge
+the wall stress rises to 1.3 times the at-rest value at the floor with a switch-like peak
+near 0.14 m, where the stagnant corner zone meets the wall, and falls below the at-rest
+curve higher up.
+
+![Wall stress, dry](cylindrical-silo/wallStress-dry.png)
+
+## Discharge rate (Beverloo)
+
+Beverloo (C 0.58, k 1.5): 1.054 kg/s; usual band C 0.55 to 0.65: 1.00 to 1.18 kg/s.
+
+| Friction | Coarse (6 cells across the outlet radius) | Fine (12 cells) |
+| --- | --- | --- |
+| mu(I) with `flowImpedance` (shipped) | 0.867 kg/s (-18 %) | 1.217 kg/s (+16 %, C 0.67) |
+| Constant | 1.601 kg/s (+52 %) | 1.435 kg/s (+36 %) |
+
+**Verdict:** the rate depends on the outlet resolution. The fine mu(I) run is the
+closest, just above the Beverloo band. The flat-bottomed Couto silo with constant
+friction and 36 cells across its outlet radius read 104 kg/s against Beverloo's 108
+(hopper angle series, 2026-11-29): about 30 cells across the outlet radius is what a
+Beverloo-grade rate needs (CS.2). With constant friction the cells along the flowing
+channel dilate without limit (a constant psi has no critical state); mu(I) limits it.
+
+![Discharge, dry coarse](cylindrical-silo/discharge-dry.png)
+![Discharge, dry fine mu(I)](cylindrical-silo/discharge-dry-fine.png)
+![Grain speed, dry fine mu(I)](cylindrical-silo/snapshots-dry-fine.png)
+
+## Air in the pores (Crewdson et al. 1977)
+
+With 4 mm kernels the pores are wide and the air effect is small, as Crewdson, Ormond
+and Nedderman predict for coarse grains; the case checks that the coupling stays out of
+the way.
+
+| Coarse, mu(I) | Dry | Gas, 20 C | Gas, 70 C |
+| --- | --- | --- | --- |
+| Rate 0.5 to 0.95 s (kg/s) | 0.869 | 0.892 | 0.883 |
+| Rate 0.95 to 1.4 s (kg/s) | 0.862 | 1.067 | 0.866 |
+| Air gradient at the outlet / rho_b g | | -0.014 | -0.009 |
+| Crewdson: sqrt(1 + dp/dz/(rho_b g)) | | 0.993 | 0.996 |
+| Computed rate / dry (0.70 to 1.40 s) | 1 | 1.18 | 1.005 |
+| Lift check | | 0 % | 0 % |
+
+The hot run matches Crewdson to 1 %. The cold gas run follows the dry one to 0.95 s
+(+2.7 %), then the cells at the edge of the outlet begin to flow faster and the rate
+rises by a fifth: a change of flow state in the coarse outlet, not an air effect (the
+air gradient stays at 1.4 % of the bulk weight; coarse-mesh silo rates scatter by up to
+15 % from round-off, decision 0045).
+
+![Discharge, gas](cylindrical-silo/discharge-gas.png)
+![Grain speed and gas pressure, gas](cylindrical-silo/snapshots-gas.png)
+
+## Heat (hot mode)
+
+- Wall loss: 0.998 of the convective wall law U dT A t, U = 1/(1/h + delta/k) = 0.91 h
+  with the bulk conductivity 0.16 W/(m K) (Tavman and Tavman 1998).
+- Discharged wheat: 69.95 C on average (charged at 70 C).
+- Energy balance: 1.4e-5 of the thermal energy. Not round-off; known issue (decision
+  0146).
+- Found and fixed on the way: a continued temperature run restarted its energy
+  bookkeeping (decision 0146, `tests/test_thermal_restart_balance.sh`).
+
+![Discharge, hot](cylindrical-silo/discharge-hot.png)
+
+## Mass
+
+Total plus discharged mass equals the start to 1e-13 kg in all runs.

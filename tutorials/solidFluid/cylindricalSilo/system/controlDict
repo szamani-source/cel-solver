@@ -1,0 +1,33 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+  =========                 |
+  \\      /  F ield         | celFoam: explicit CEL on OpenFOAM
+   \\    /   O peration     | tutorial cylindricalSilo
+    \\  /    A nd           |
+     \\/     M anipulation  |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      controlDict;
+}
+application     celFoam;
+startFrom       latestTime;     // a stopped run continues from its last write
+startTime       0;
+stopAt          endTime;
+endTime         1.4;
+deltaT          1e-6;
+writeControl    adjustableRunTime;
+writeInterval   0.05;
+purgeWrite      0;
+writeFormat     ascii;
+writePrecision  17;     // 17 digits: a restart matches the continuous run
+timeFormat      general;
+timePrecision   8;
+runTimeModifiable false;
+maxCo           0.4;
+gravityRamp     0.1;    // gravity ramps in over 0.1 s
+damping         100;    // velocity damping [1/s] while the outlet is closed
+
+// ************************************************************************* //

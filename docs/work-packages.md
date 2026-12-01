@@ -379,3 +379,14 @@ processors against serial (1e-10). Brief: `docs/wp/WP-T.md`. References:
 | T.6 | Moving bed past a heated wall (validation) | Plug flow between heated plates against the slug-flow solution with the wall gap within 5 %; against Adapa et al. (2024) measured h within 20 %; mesh shown to Sia first | 2 h + 2 h runs |
 | T.7 | Gas density and viscosity with temperature; plastic heating (after the F.8 thread ends) | Sealed heated box keeps p/T to 1e-10; adiabatic shear rise beta W/(rho c) to 1e-10; T.4 and T.5 within 1 % (as built: a sealed cell keeps p/T, a heated sealed box keeps its gas mass; the plastic rise is checked on a von Mises box returning to the yield surface, sigma_y d(epsPEq); T.4 and T.5 within their limits with variableGas; `tests/test_thermal_gas_state.sh`) | 4 h, done 2026-11-27 |
 | T.8 | Restart, MPI, tutorial `hotSiloDischarge` (planned as `hotBedCooling`), manual, thermal validation pack | Restart and 2/4 processors match serial to 1e-10 on T.4 and T.6; temperature costs at most 1.2x a gas-on step; `test_manual` passes | 3 h |
+
+## Cylindrical silo in three modes (CS series, decision 0146)
+
+Sia (2026-11-27, go 2026-11-30): a small cylindrical silo discharging in all three modes,
+against Janssen (Nedderman), Beverloo and other comparisons. Results:
+`docs/results/cylindrical-silo.md`.
+
+| WP | Title | Done when | ETA |
+| --- | --- | --- | --- |
+| CS.1 | Silo in three modes (Couto wheat): generator, tutorials, analysis, coarse and fine dry runs, temperature restart fix | `tests/test_cylindrical_silo.sh` (rest on Janssen within 5 % in each mode, no lift, balances) and `tests/test_thermal_restart_balance.sh` pass | Done 2026-12-01 |
+| CS.2 | Beverloo-grade rate: outlet with about 30 cells across its radius (coarse -18 %, fine +16 % with mu(I)) | Rate within the Beverloo band C 0.55 to 0.65; Sia's go | open |

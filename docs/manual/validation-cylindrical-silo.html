@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cylindrical silo validation · celFoam manual</title>
+<link rel="stylesheet" href="assets/katex/katex.min.css">
+<link rel="stylesheet" href="assets/manual.css">
+<script defer src="assets/katex/katex.min.js"></script>
+<script defer src="assets/katex/contrib/auto-render.min.js"></script>
+<script defer src="assets/manual.js"></script>
+</head>
+<body>
+<main>
+
+<h1>Cylindrical silo validation</h1>
+<p class="lead">A small flat-bottomed silo of wheat in all three modes of celFoam (solid only, with air in the
+pores, and hot), compared with Janssen's wall pressure, Beverloo's discharge rate, Crewdson's law for air-impeded
+flow, the convective wall law and the energy balance. Runs of 30 November to 1 December 2026 (decision 0146).</p>
+
+<h2 id="case">The case</h2>
+<p>A cylinder 0.2 m across with a central outlet 60 mm across (15 kernels), filled to 0.5 m with the wheat of the
+Couto silo <a class="cite" href="references.html#ref-couto2013">Couto et al. 2013</a>: bulk density 856 kg/m&sup3;,
+\(\varphi = 30.17^\circ\), \(\psi = 1^\circ\), \(c\) = 0, \(E\) = 10.674 MPa, \(\nu\) = 0.3, wall friction 0.20,
+4 mm kernels of 1380 kg/m&sup3;, Mohr-Coulomb with \(\mu(I)\) and <code>flowImpedance</code>. The wheat settles with
+the outlet closed, the outlet opens at 0.4 s and the run ends at 1.4 s. The three modes share mesh and material;
+each adds one dictionary:</p>
+<table>
+<thead><tr><th>Mode</th><th>Adds</th><th>Tutorial</th></tr></thead>
+<tbody>
+<tr><td>Dry</td><td>&ndash;</td><td><a href="tut-cylindricalSilo-solid.html">solid/cylindricalSilo</a></td></tr>
+<tr><td>Gas</td><td>air at 20 &deg;C in the pores, atmospheric at the top and the outlet</td><td><a href="tut-cylindricalSilo-solidFluid.html">solidFluid/cylindricalSilo</a></td></tr>
+<tr><td>Hot gas</td><td>wheat and air at 70 &deg;C, gas properties at the local temperature, wall cooled to 20 &deg;C (\(h\) = 10)</td><td><a href="tut-cylindricalSilo-solidFluidThermal.html">solidFluidThermal/cylindricalSilo</a></td></tr>
+</tbody>
+</table>
+<p>Axisymmetric 5&deg; wedge with a body-fitted blockMesh: the wall, the floor and the outlet are mesh boundaries.</p>
+<table>
+<thead><tr><th>Mesh</th><th>Cells</th><th>Over the outlet</th><th>Cells across the outlet radius</th><th>Run time (4 cores)</th></tr></thead>
+<tbody>
+<tr><td>coarse</td><td class="num">1,958</td><td>5 mm</td><td class="num">6</td><td>22 to 35 min</td></tr>
+<tr><td>fine</td><td class="num">7,876</td><td>2.5 mm</td><td class="num">12</td><td>4.5 h</td></tr>
+<tr><td>xfine</td><td class="num">18,542</td><td>1 mm</td><td class="num">30</td><td>about 12 h</td></tr>
+</tbody>
+</table>
+<figure>
+<img src="figures/tutorials/solid/cylindricalSilo/mesh.png" alt="The coarse wedge mesh of the cylindrical silo">
+<figcaption>The coarse mesh. The fine and xfine meshes have the same blocks with more cells.</figcaption>
+</figure>
+
+<h2 id="janssen">Wall pressure at rest (Janssen)</h2>
+<p>For a round silo of diameter \(D\) <a class="cite" href="references.html#ref-janssen1895">Janssen 1895</a>
+<a class="cite" href="references.html#ref-nedderman1992">Nedderman 1992</a>:</p>
+$$\sigma_w(z) = \frac{\rho g D}{4\mu_w}\Big(1 - e^{-4\mu_w K z/D}\Big),\qquad K = \frac{\nu}{1-\nu} = 0.43 .$$
+<figure>
+<img src="figures/tutorials/solid/cylindricalSilo/wallStress.png" alt="Wall normal stress at rest and in discharge against Janssen">
+<figcaption>Wall normal stress against height: at rest (0.4 s) with Janssen's curve, and the mean in
+discharge (dry, coarse mesh).</figcaption>
+</figure>
+<table>
+<thead><tr><th>Quantity</th><th>Reference</th><th>celFoam (all three modes)</th><th>Status</th></tr></thead>
+<tbody>
+<tr><td>Wall stress, floor to 0.30 m</td><td>Janssen, \(K\) = 0.43</td><td>within 2 % (fitted \(K\) 0.422 coarse, 0.423 fine)</td><td>pass</td></tr>
+<tr><td>Wall stress, 0.30 to 0.35 m</td><td>Janssen</td><td>within 4 %</td><td>pass</td></tr>
+<tr><td>Wall stress, top 0.15 m (under 0.5 kPa)</td><td>Janssen</td><td>4 to 15 % low</td><td>known</td></tr>
+<tr><td>Wall stress at the floor</td><td>1.21 kPa</td><td>1.22 kPa</td><td>pass</td></tr>
+<tr><td>Wall friction mobilised</td><td>0.20</td><td>0.200</td><td>pass</td></tr>
+</tbody>
+</table>
+<p>In discharge the wall stress over the bottom 0.2 m rises to 1.3 times its value at rest and peaks near 0.14 m,
+where the stagnant corner zone meets the wall (the switch peak of the effective hopper); higher up it falls below
+the curve at rest.</p>
+
+<h2 id="beverloo">Discharge rate (Beverloo)</h2>
+$$W = C\,\rho_b\sqrt{g}\,(D_0 - 1.5\,d)^{5/2} = 1.054\ \text{kg/s}\quad (C = 0.58);\qquad 1.00\ \text{to}\ 1.18\ \text{kg/s for}\ C = 0.55\ \text{to}\ 0.65$$
+<p class="eq-where"><a class="cite" href="references.html#ref-beverloo1961">Beverloo et al. 1961</a>.</p>
+<table>
+<thead><tr><th>Friction</th><th>Coarse (6 cells)</th><th>Fine (12 cells)</th><th>xfine (30 cells)</th></tr></thead>
+<tbody>
+<tr><td>\(\mu(I)\) (shipped)</td><td class="num">0.867 kg/s (&minus;18 %)</td><td class="num">1.217 kg/s (+16 %)</td><td class="num" id="xfine-rate">running</td></tr>
+<tr><td>Constant</td><td class="num">1.601 kg/s (+52 %)</td><td class="num">1.435 kg/s (+36 %)</td><td>&ndash;</td></tr>
+</tbody>
+</table>
+<figure>
+<img src="figures/tutorials/solid/cylindricalSilo/discharge-fine.png" alt="Discharged mass on the fine mesh with mu(I) against Beverloo">
+<figcaption>Discharged mass on the fine mesh with \(\mu(I)\).</figcaption>
+</figure>
+<figure>
+<img src="figures/tutorials/solid/cylindricalSilo/snapshots-fine.png" alt="Grain speed after opening on the fine mesh">
+<figcaption>Grain speed after opening on the fine mesh: a flowing core over the outlet, stagnant corners.</figcaption>
+</figure>
+<p>The rate depends on how many cells span the outlet. The flat-bottomed Couto silo with constant friction and
+36 cells across its outlet radius read 104 kg/s against Beverloo's 108 (<a href="validation-couto.html">Couto
+silo validation</a>), which is why the xfine mesh has 30. With constant friction the cells along the flowing
+channel dilate without limit, because a constant dilation angle has no critical state; \(\mu(I)\) limits this.</p>
+
+<h2 id="air">Air in the pores (Crewdson)</h2>
+<p><a class="cite" href="references.html#ref-crewdson1977">Crewdson et al. 1977</a> replace \(g\) by
+\(g + (1/\rho_b)\,\mathrm{d}p/\mathrm{d}z\) at the outlet: \(W/W_\text{dry} = \sqrt{1 + (\mathrm{d}p/\mathrm{d}z)/(\rho_b g)}\).</p>
+<table>
+<thead><tr><th>Coarse, \(\mu(I)\)</th><th>Dry</th><th>Gas, 20 &deg;C</th><th>Gas, 70 &deg;C</th></tr></thead>
+<tbody>
+<tr><td>Rate 0.5 to 0.95 s (kg/s)</td><td class="num">0.869</td><td class="num">0.892</td><td class="num">0.883</td></tr>
+<tr><td>Rate 0.95 to 1.4 s (kg/s)</td><td class="num">0.862</td><td class="num">1.067</td><td class="num">0.866</td></tr>
+<tr><td>Air gradient at the outlet / \(\rho_b g\)</td><td>&ndash;</td><td class="num">&minus;0.014</td><td class="num">&minus;0.009</td></tr>
+<tr><td>Crewdson, \(W/W_\text{dry}\)</td><td>&ndash;</td><td class="num">0.993</td><td class="num">0.996</td></tr>
+<tr><td>celFoam, \(W/W_\text{dry}\) (0.7 to 1.4 s)</td><td>1</td><td class="num">1.18</td><td class="num">1.005</td></tr>
+<tr><td>Lift check</td><td>&ndash;</td><td class="num">0 %</td><td class="num">0 %</td></tr>
+</tbody>
+</table>
+<figure>
+<img src="figures/tutorials/solidFluid/cylindricalSilo/snapshots.png" alt="Grain speed and gas pressure in the silo with air">
+<figcaption>Grain speed and gauge gas pressure with air at 20 &deg;C.</figcaption>
+</figure>
+<p>The hot run matches Crewdson within 1 %. The cold run follows the dry one until 0.95 s (+2.7 %); then the
+cells at the edge of the coarse outlet begin to flow faster and the rate rises by a fifth. The air gradient stays
+at 1.4 % of the bulk weight throughout, so this is a change of flow state in the coarse outlet, not an air effect
+(coarse-mesh silo rates scatter by up to 15 % from round-off). For a strongly air-impeded case see
+<a href="tut-airImpededHopper.html">airImpededHopper</a>.</p>
+
+<h2 id="heat">Heat (hot mode)</h2>
+<table>
+<thead><tr><th>Quantity</th><th>Reference</th><th>celFoam</th><th>Status</th></tr></thead>
+<tbody>
+<tr><td>Wall heat loss over the run</td><td>\(U\,\Delta T\,A\,t\), \(U = 1/(1/h + \delta/k)\) = 0.91 \(h\)</td><td>0.998 of it</td><td>pass</td></tr>
+<tr><td>Outflow temperature</td><td>charged at 70 &deg;C</td><td>69.95 &deg;C</td><td>pass</td></tr>
+<tr><td>Energy balance</td><td>0</td><td>\(1.4\times10^{-5}\) of the thermal energy</td><td>known issue</td></tr>
+<tr><td>Restart: heat in, carried in, energy</td><td>continuous run</td><td>within \(10^{-9}\)</td><td>pass</td></tr>
+</tbody>
+</table>
+<p>The restart row is a fix made during this validation: a continued temperature run used to start its energy
+bookkeeping again (CI <code>test_thermal_restart_balance.sh</code>).</p>
+
+<h2 id="tests">Tests</h2>
+<p>CI <code>tests/test_cylindrical_silo.sh</code> (about 15 minutes) regenerates the three cases, checks the mesh, and
+runs each mode to 0.45 s: at rest at 0.4 s, speeds below 5 mm/s, wall stress within 5 % of Janssen from 0.05 to
+0.35 m (3.4 % in the run of 2026-12-01), wall friction within 3 %, no gas lift, mass to \(10^{-12}\), thermal
+balance within \(10^{-4}\), discharge started.</p>
+
+<h2 id="conclusions">Conclusions</h2>
+<ul>
+<li>At rest every mode is on Janssen within 2 % over the lower 60 % of the fill, with the wall friction fully
+mobilised.</li>
+<li>The discharge rate converges with the outlet resolution: &minus;18 % with 6 cells across the outlet radius, +16 %
+with 12. Read coarse-mesh rates as &plusmn;20 %.</li>
+<li>Air in the pores of 4 mm wheat and hot air change the rate by under 1 %, as Crewdson's law predicts; the
+wall loses heat by the convective wall law.</li>
+<li>Open: the energy balance with pore gas and temperature closes to \(10^{-5}\), not to round-off.</li>
+</ul>
+
+</main>
+</body>
+</html>

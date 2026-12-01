@@ -194,9 +194,11 @@ anything that cannot be undone outside this repository.
 
 ## Next
 
+Cylindrical silo in three modes (Sia, 2026-11-27; go 2026-11-30; wheat of the Couto silo at Sia's request; decision 0146): CS.1 done (tutorials `cylindricalSilo` in all three categories, results in `docs/results/cylindrical-silo.md`, temperature restart bookkeeping fixed). Rest on Janssen within 2 % up to 0.30 m; dry mu(I) rate -18 % (coarse) and +16 % (fine) against Beverloo; air effect for 4 mm wheat on Crewdson et al. within 1 % (hot run); wall heat 0.998 of the wall law. Next CS.2: a finer outlet (about 30 cells across its radius) for a Beverloo-grade rate.
+
 User manual rebuilt for version 2 (decision 0145, 2026-11-30): next is the version 2 release
 (Sia's order: temperature, tutorials, manual, v2 release). The cylindrical silo in three modes
-runs in its own thread.
+is in the manual as a tutorial chapter and a validation section (decision 0146).
 
 Temperature (Sia, 2026-11-26: before the manual rebuild and the v2 release; decision
 0136): T.0, T.1 (grain conduction) and T.2 (carried by the remap), T.3 (walls, Zehner-Schluender), T.4 (gas temperature, Gunn), T.5 (gas heat in the void), T.6 (moving bed past a heated wall, Adapa et al. 2024) and T.8 (restart, MPI, tutorial `hotSiloDischarge`, manual, pack `tests/validation/thermal`) done; T.2b (STL walls) and T.7 (gas properties with temperature, plastic heating) done too. The temperature series is complete. Next (Sia's order): tutorials, the HTML manual rebuild, then the version 2 release.
@@ -359,6 +361,7 @@ mesh, as Abaqus CEL). Order:
 
 ## Known issues
 
+- Cylindrical silo (decision 0146, 2026-12-01): the wheat discharge rate depends on the outlet resolution: mu(I) -18 % on Beverloo with 6 cells across the outlet radius, +16 % with 12 (constant friction +52 %, +36 %). The coarse cold gas run changes flow state after 0.95 s (rate +20 %; not an air effect). With pore gas and temperature the energy balance closes to 1e-5 of the thermal energy, not round-off (not traced).
 - Gas surface trace (WP TU.2, 2026-11-30): a trace of grains (under 0.1 % fill) in the first void row above a bed gets the packed bed's gas resistance over that whole cell, so the drop over a bed gains up to one row's share (5 % on 20 rows in `tutorials/solidFluid/fluidisationOnset`); whether a trace appears depends on round-off. Not fixed.
 
 - Couto silo wall pressures (decision 0144, 2026-11-29): the nonlocal term (`nonlocalA`) leaves a notch in the wall stress above the hopper as the outlet opens, so the tutorial runs without it (constant friction by default). Open with every option: GA0 at rest 24 to 30 % high, Mohr-Coulomb 1 to 2 kPa low at GA1 and GA2 in discharge, at-rest dip near 0.6 m follows the cylinder row height.

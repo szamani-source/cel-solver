@@ -36,23 +36,27 @@ var NAV = [
         ["tut-coutoHopper.html", "coutoHopper"],
         ["tut-setupPlaneTank.html", "setupPlaneTank"],
         ["tut-stripFooting.html", "stripFooting"],
-        ["tut-rigidBodyMotion.html", "rigidBodyMotion"]
+        ["tut-rigidBodyMotion.html", "rigidBodyMotion"],
+        ["tut-cylindricalSilo-solid.html", "cylindricalSilo"]
     ]},
     { group: "Tutorials: solid and gas", pages: [
         ["tut-ergunPackedBed.html", "ergunPackedBed"],
         ["tut-consolidatingColumn.html", "consolidatingColumn"],
         ["tut-fluidisationOnset.html", "fluidisationOnset"],
         ["tut-airImpededHopper.html", "airImpededHopper"],
-        ["tut-fluidisedDamBreak.html", "fluidisedDamBreak"]
+        ["tut-fluidisedDamBreak.html", "fluidisedDamBreak"],
+        ["tut-cylindricalSilo-solidFluid.html", "cylindricalSilo"]
     ]},
     { group: "Tutorials: solid, gas and temperature", pages: [
         ["tut-hotAirPackedBed.html", "hotAirPackedBed"],
         ["tut-movingBedHeatedWall.html", "movingBedHeatedWall"],
         ["tut-heatedAirChannel.html", "heatedAirChannel"],
-        ["tut-hotSiloDischarge.html", "hotSiloDischarge"]
+        ["tut-hotSiloDischarge.html", "hotSiloDischarge"],
+        ["tut-cylindricalSilo-solidFluidThermal.html", "cylindricalSilo"]
     ]},
     { group: "Validation", pages: [
         ["validation-couto.html", "Couto silo (main validation)"],
+        ["validation-cylindrical-silo.html", "Cylindrical silo, three modes"],
         ["validation.html", "All validation cases"]
     ]},
     { group: "Reference", pages: [

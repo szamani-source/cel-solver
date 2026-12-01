@@ -4,6 +4,8 @@
 \*---------------------------------------------------------------------------*/
 
 #include "heatTransfer.H"
+#include "OFstream.H"
+#include "IFstream.H"
 #include "fvMesh.H"
 #include "Time.H"
 #include "emptyFvPatch.H"
@@ -291,6 +293,7 @@ Foam::heatTransfer::heatTransfer
     correctK();
 
     energy0_ = energy();
+    readState();        // restart: the energy bookkeeping of the run so far
 
     const label oldPrecision = Info().precision(16);
     Info<< "Temperature (WP T.1-T.3): model " << model_ << ", c = " << c_
@@ -1310,6 +1313,43 @@ void Foam::heatTransfer::solve(const scalar dt)
     {
         gas_->setGasTemperature(Tg_(), true);
     }
+}
+
+
+void Foam::heatTransfer::writeState() const
+{
+    // Restart (WP CS.1, decision 0146): the energy bookkeeping, so that the
+    // balance and "Heat in" of a continued run count from the first start
+    dictionary state;
+    state.set("energy0", energy0_);
+    state.set("heatIn", heatIn_);
+    state.set("carriedIn", carriedIn_);
+    state.set("plasticHeat", plasticHeat_);
+
+    const fileName dir(mesh_.time().timePath()/"uniform");
+    mkDir(dir);
+    OFstream os(dir/"heatTransfer");
+    os.precision(17);
+    state.write(os, false);
+}
+
+
+void Foam::heatTransfer::readState()
+{
+    const Time& runTime = mesh_.time();
+    const fileName f(runTime.timePath()/"uniform"/"heatTransfer");
+    if (!isFile(f))
+    {
+        return;
+    }
+    IFstream is(f);
+    const dictionary state(is);
+    energy0_ = state.get<scalar>("energy0");
+    heatIn_ = state.get<scalar>("heatIn");
+    carriedIn_ = state.get<scalar>("carriedIn");
+    plasticHeat_ = state.get<scalar>("plasticHeat");
+    Info<< "Temperature: restart state read from " << runTime.timeName()
+        << "/uniform/heatTransfer" << nl;
 }
 
 

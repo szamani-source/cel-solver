@@ -1,0 +1,56 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+  =========                 |
+  \\      /  F ield         | celFoam: explicit CEL on OpenFOAM
+   \\    /   O peration     | tutorial cylindricalSilo
+    \\  /    A nd           |
+     \\/     M anipulation  |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      blockMeshDict;
+}
+// Flat-bottomed cylindrical silo on a 5.0 deg wedge (xfine mesh).
+// Radius 0.1 m, mesh 0.6 m tall, outlet radius 0.03 m at the centre of
+// the floor. Two blocks: the axis block (prisms at the axis) over the outlet
+// and the outer block out to the wall (outer columns
+// wall (last/first cell 2.5). Rows 1 mm up to 0.06 m, then
+// growing to 6 mm at the top. The mesh is body fitted: the wall,
+// the floor and the outlet are mesh boundaries.
+
+scale 1;
+
+vertices
+(
+    (0 0 0)
+    (0.02997144665 0 -0.001308581621)
+    (0.02997144665 0.6 -0.001308581621)
+    (0 0.6 0)
+    (0.02997144665 0 0.001308581621)
+    (0.02997144665 0.6 0.001308581621)
+    (0.09990482216 0 -0.004361938737)
+    (0.09990482216 0.6 -0.004361938737)
+    (0.09990482216 0 0.004361938737)
+    (0.09990482216 0.6 0.004361938737)
+);
+
+blocks
+(
+    hex (0 1 2 3 0 4 5 3) (30 254 1) simpleGrading (1 ((0.1 60 1) (0.9 194 6)) 1)
+    hex (1 6 7 2 4 8 9 5) (43 254 1) simpleGrading (2.5 ((0.1 60 1) (0.9 194 6)) 1)
+);
+
+boundary
+(
+    outlet  { type patch; faces ((0 1 4 0)); }           // r < 0.03
+    bottom  { type wall;  faces ((1 6 8 4)); }           // the floor
+    wall    { type wall;  faces ((6 7 9 8)); }           // the silo wall
+    top     { type patch; faces ((3 5 2 3) (2 5 9 7)); } // open top
+    front   { type wedge; faces ((0 3 2 1) (1 2 7 6)); }
+    back    { type wedge; faces ((0 4 5 3) (4 8 9 5)); }
+    axis    { type empty; faces ((0 3 3 0)); }           // collapsed: no faces
+);
+
+// ************************************************************************* //

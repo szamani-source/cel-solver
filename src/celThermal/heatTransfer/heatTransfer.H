@@ -361,6 +361,13 @@ public:
 
         //- Print energy, heat in and their balance
         void report() const;
+
+        //- Write the energy bookkeeping to <time>/uniform/heatTransfer
+        //  (restart, WP CS.1)
+        void writeState() const;
+
+        //- Read it back if the start time has one
+        void readState();
 };
 
 

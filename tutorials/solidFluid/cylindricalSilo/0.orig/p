@@ -1,0 +1,50 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+  =========                 |
+  \\      /  F ield         | celFoam: explicit CEL on OpenFOAM
+   \\    /   O peration     | tutorial cylindricalSilo
+    \\  /    A nd           |
+     \\/     M anipulation  |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       volScalarField;
+    object      p;
+}
+// Gauge pressure of the pore gas [Pa]; walls carry no gas (zeroGradient)
+dimensions      [1 -1 -2 0 0 0 0];
+
+internalField   uniform 0;
+
+boundaryField
+{
+    ".*"
+    {
+        type    zeroGradient;
+    }
+    top
+    {
+        type    fixedValue;   // atmosphere
+        value   uniform 0;
+    }
+    outlet
+    {
+        type    fixedValue;   // atmosphere
+        value   uniform 0;
+    }
+    front
+    {
+        type    wedge;
+    }
+    back
+    {
+        type    wedge;
+    }
+    axis
+    {
+        type    empty;
+    }
+}
+
+// ************************************************************************* //

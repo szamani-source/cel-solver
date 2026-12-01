@@ -1,0 +1,103 @@
+# cylindricalSilo: wheat in a small flat-bottomed silo
+
+A cylindrical silo, 0.2 m across, filled with wheat to 0.5 m. The wheat settles under
+gravity for 0.4 s with the central outlet closed, then the outlet opens and it
+discharges until 1.4 s. Computed on the axisymmetric wedge and compared with Janssen's
+wall pressure and Beverloo's discharge rate (WP CS.1, decision 0146). The wheat is the
+material of the validated Couto silo (`coutoHopper`), as Sia asked (2026-11-30).
+
+The same silo, with the same mesh and material, is in the two other categories:
+`solidFluid/cylindricalSilo` adds the air in the pores, `solidFluidThermal/cylindricalSilo`
+makes the wheat and its air hot. Each adds one dictionary to this case.
+
+## Setup
+
+| | |
+| --- | --- |
+| Silo | radius 0.10 m, flat floor, central outlet 60 mm across (15 grains), open top at 0.6 m |
+| Fill | 0.50 m of wheat (H/D 2.5), void above (`system/setFieldsDict`) |
+| Material | wheat of `coutoHopper` (Couto et al. 2013; decisions 0100, 0102): bulk density 856 kg/m3, Mohr-Coulomb phi 30.17 deg, c 0, dilation psi 1 deg, E 10.674 MPa, nu 0.3; mu(I) with mu2 0.8412, I0 0.279, grains 4 mm, kernels 1380 kg/m3, `flowImpedance` |
+| Walls | wall and floor friction coefficient 0.20 (11.3 deg); outlet a wall with the same friction until 0.4 s |
+| Mesh | body-fitted blockMesh on a 5 deg wedge: the wall, the floor and the outlet are mesh boundaries. Coarse (default): 1,958 cells, 6 columns of 5 mm over the outlet, 16 columns narrowing from 6 to 3 mm at the wall, rows 5 mm up to 0.1 m growing to 10 mm at the top. Fine (`./Allrun fine`): 7,876 cells, 2.5 mm over the outlet |
+
+![Mesh](mesh.png)
+
+The case files are written by `tests/cylsilo/make_cases.py` in the source tree; edit that
+script and rerun it rather than the files, so the three silos stay the same.
+
+## Numerics
+
+- Explicit Lagrange step plus remap onto the fixed mesh (decision 0013): MUSCL-Hancock
+  face states with an acoustic Riemann solver, Jaumann stress rate, time step from the
+  CFL limit with `maxCo 0.4` (about 1e-5 s here).
+- Axisymmetric wedge (decision 0061): OpenFOAM `wedge` patches `front` and `back`, prisms
+  at the axis from blockMesh; the wall stress is extrapolated to the wall.
+- Mohr-Coulomb with the mu(I) rate law (Jop et al. 2006, the form Staron et al. 2013 used
+  for silo discharge) and `flowImpedance`, the T0 rules (`shearCap`, `spreadLayers`,
+  `normalCap`) and `fullBlend`; no nonlocal term (decision 0144). For constant friction
+  delete `mu2`, `I0`, `d`, `rhoS` and `flowImpedance`.
+- Settling: gravity ramps in over 0.1 s (`gravityRamp`), velocity damped at 100 1/s
+  (`damping`) until the outlet opens at 0.4 s. The outlet is a wall with friction until
+  `openTime`, then an outflow face (decisions 0026, 0027).
+- Restart: `startFrom latestTime`; `./Allrun` again with the same arguments continues a
+  stopped run from its last write (every 0.05 s).
+
+## How to run
+
+```bash
+source /usr/lib/openfoam/openfoam2512/etc/bashrc   # tools/setup_openfoam.sh installs it
+./Allwmake                                          # from the repository root, once
+cd tutorials/solid/cylindricalSilo
+./Allrun mesh     # mesh only: checkMesh and mesh.png (seconds)
+./Allrun          # coarse mesh on 4 processors, about 22 minutes
+./Allrun coarse 1 # on one processor
+./Allrun fine     # fine mesh, about 4.5 hours on 4 processors
+python3 plot.py   # wallStress.png, discharge.png, snapshots.png and silo.txt
+./Allclean
+```
+
+`plot.py` needs numpy and matplotlib and the source tree (`tests/cylsilo`); set
+`CELFOAM_DIR` if the tutorial is not inside it. `silo.txt` holds every number below.
+
+## Expected results
+
+Runs of 2026-11-30 and 2026-12-01 (figures: coarse mesh).
+
+**At rest (0.4 s, outlet closed).** The column is at rest and the wall normal stress
+follows Janssen's circular-section solution (Nedderman 1992, eq. 3.13) with
+K = nu/(1 - nu) = 0.43, the ratio an elastic column takes when gravity is switched on:
+within 2 % from the floor up to 0.30 m and 4 % to 0.35 m (fitted K 0.422); the top 0.15 m, under 0.5 kPa,
+reads up to 15 % low. The wall friction is fully mobilised (tau/sigma = 0.200) and the
+wall stress at the floor is 1.22 kPa against Janssen's 1.21 kPa. Coarse and fine meshes
+agree.
+
+![Wall normal stress](wallStress.png)
+
+**Discharge.** The whole column moves down (figure below): a flowing core over the outlet
+fed from above, with stagnant wheat in the floor corners. Over the bottom 0.2 m the wall
+stress rises to 1.3 times its at-rest value at the floor and peaks near 0.14 m, about
+where the stagnant corner zone meets the wall: the switch peak at the top of a hopper,
+here the effective hopper formed by the dead zone (Nedderman 1992, ch. 6, qualitative).
+Higher up it falls below the at-rest curve.
+
+![Grain speed](snapshots.png)
+
+![Discharge](discharge.png)
+
+**Rate against Beverloo** (C 0.58, k 1.5: 1.054 kg/s; usual band C 0.55 to 0.65,
+1.00 to 1.18 kg/s):
+
+| Friction | Coarse (6 cells across the outlet radius) | Fine (12 cells) |
+| --- | --- | --- |
+| mu(I) (shipped) | 0.867 kg/s (-18 %) | 1.217 kg/s (+16 %, C 0.67) |
+| Constant | 1.601 kg/s (+52 %) | 1.435 kg/s (+36 %) |
+
+The rate depends on how many cells span the outlet. The fine mu(I) run is the closest,
+just above the Beverloo band. The flat-bottomed Couto silo with constant friction and
+36 cells across its outlet radius read 104 kg/s against Beverloo's 108 (hopper
+angle series, 2026-11-29), so resolving the outlet with about 30 cells is what a Beverloo-grade rate needs.
+With constant friction the cells along the flowing channel dilate without limit
+(density 1590 exp(-tr epsP) in the first sand runs, decision 0146): a constant dilation
+angle has no critical state.
+
+Mass is conserved to 1e-13 kg.
