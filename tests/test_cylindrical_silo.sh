@@ -1,5 +1,5 @@
 #!/bin/bash
-# WP CS.1 (decision 0145): the cylindricalSilo tutorials in the three
+# WP CS.1 (decision 0146): the cylindricalSilo tutorials in the three
 # categories (solid, solidFluid, solidFluidThermal).
 #
 # [1] The generator tests/cylsilo/make_cases.py reproduces the shipped case
@@ -9,11 +9,11 @@
 #     settles further and the wall stress leaves the 5 % band). At 0.4 s, at
 #     rest: grain speeds below 5 mm/s, wall normal
 #     stress within 5 % of Janssen with K = nu/(1 - nu) from 0.05 to 0.35 m (the top 0.15 m, under 0.5 kPa,
-#     reads up to 15 % low: decision 0145)
+#     reads up to 15 % low: decision 0146)
 #     above the floor, wall friction mobilised to tan 20 deg within 3 %, mass
 #     conserved to 1e-12; the gas carries no grain weight (lift check 0 %);
 #     the thermal energy balance within 1e-4 of the thermal energy (it is
-#     1e-7 to 1e-5, not round-off: known issue, decision 0145). At 0.45 s
+#     1e-7 to 1e-5, not round-off: known issue, decision 0146). At 0.45 s
 #     each mode has discharged mass. About 13 minutes on 4 cores.
 # The discharge rates against Beverloo and Crewdson et al. come from the full
 # runs (python3 plot.py in each tutorial; docs/results/cylindrical-silo.md).

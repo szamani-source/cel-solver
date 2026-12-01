@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Writes the three cylindricalSilo tutorial cases (WP CS.1, decision 0145).
+"""Writes the three cylindricalSilo tutorial cases (WP CS.1, decision 0146).
 
     python3 tests/cylsilo/make_cases.py
 
@@ -40,10 +40,14 @@ T_OPEN = 0.4      # outlet opens [s]
 T_END = 1.4
 
 # Mesh levels: (outlet columns, outer columns, outer wall-to-centre cell ratio,
-#               fine row height, top row height)
+#               fine row height, top row height[, height of the fine rows])
+# xfine (CS.2, Sia 2026-12-01 "Do the cylindrical validation"): 30 cells across the
+# outlet radius, as the Couto flat silo that matched Beverloo had 36; 1 mm rows to
+# 0.06 m, growing to 6 mm at the top (aspect ratio at most 6 over the axis).
 LEVELS = {
     "coarse": (6, 16, 0.5, 0.005, 0.010),
     "fine": (12, 32, 0.5, 0.0025, 0.005),
+    "xfine": (30, 43, 2.5, 0.001, 0.006, 0.06),
 }
 
 HEADER = """/*--------------------------------*- C++ -*----------------------------------*\\
@@ -72,9 +76,10 @@ def write(path, cls, obj, body):
 
 def rows(level):
     """Rows: uniform fine rows up to Y_FINE, then growing to the top size."""
-    _, _, _, hf, ht = LEVELS[level]
-    n1 = int(round(Y_FINE / hf))
-    L2 = H_MESH - Y_FINE
+    _, _, _, hf, ht, *yf = LEVELS[level]
+    yf = yf[0] if yf else Y_FINE
+    n1 = int(round(yf / hf))
+    L2 = H_MESH - yf
     # geometric growth from hf to ht over L2: n2 cells, expansion ht/hf
     hm = (ht - hf) / math.log(ht / hf)       # mean cell of a geometric ramp
     n2 = int(round(L2 / hm))
@@ -82,7 +87,8 @@ def rows(level):
 
 
 def block_mesh(level):
-    n0, n1, wr, hf, ht = LEVELS[level]
+    n0, n1, wr, hf, ht, *yf = LEVELS[level]
+    yf = yf[0] if yf else Y_FINE
     ny1, ny2, gy2 = rows(level)
     t = math.radians(THETA)
     co, si = math.cos(t), math.sin(t)
@@ -92,13 +98,13 @@ def block_mesh(level):
     v = [P(0, 0, 0), P(R_OUT, 0, -1), P(R_OUT, H_MESH, -1), P(0, H_MESH, 0),
          P(R_OUT, 0, 1), P(R_OUT, H_MESH, 1),
          P(R, 0, -1), P(R, H_MESH, -1), P(R, 0, 1), P(R, H_MESH, 1)]
-    fy = Y_FINE / H_MESH
+    fy = yf / H_MESH
     gy = f"(({fy:.6g} {ny1} 1) ({1 - fy:.6g} {ny2} {gy2:.6g}))"
     body = f"""// Flat-bottomed cylindrical silo on a {2 * THETA} deg wedge ({level} mesh).
 // Radius {R} m, mesh {H_MESH} m tall, outlet radius {R_OUT} m at the centre of
 // the floor. Two blocks: the axis block (prisms at the axis) over the outlet
-// and the outer block out to the wall, its columns getting finer towards the
-// wall (last/first cell {wr}). Rows {hf * 1000:g} mm up to {Y_FINE} m, then
+// and the outer block out to the wall (outer columns
+// wall (last/first cell {wr}). Rows {hf * 1000:g} mm up to {yf} m, then
 // growing to {ht * 1000:g} mm at the top. The mesh is body fitted: the wall,
 // the floor and the outlet are mesh boundaries.
 
@@ -161,7 +167,7 @@ def material(mode):
     return f"""// Wheat, the material of the validated Couto silo (tutorial solid/coutoHopper,
 // decisions 0100 and 0102; Couto et al. 2013): bulk density 856 kg/m^3, friction
 // angle 30.17 deg, dilation 1 deg, E 10.674 MPa, nu 0.3, wall friction coefficient
-// 0.20 (11.3 deg). Decision 0145.
+// 0.20 (11.3 deg). Decision 0146.
 
 rho          {RHO_B};
 freeSurface  yes;       // material plus void
@@ -175,7 +181,7 @@ sigmaT       0;
 // Rule set: the T0 rules without the nonlocal term (decision 0144), with the
 // Couto wheat mu(I) (decision 0102; Jop et al. 2006 form, as Staron et al. 2013
 // for silo discharge) and flowImpedance. Fine mesh: 16 % above Beverloo, against
-// 36 % with constant friction (remove mu2, I0, d, rhoS, flowImpedance), decision 0145.
+// 36 % with constant friction (remove mu2, I0, d, rhoS, flowImpedance), decision 0146.
 mu2          0.8412;
 I0           0.279;
 d            0.004;     // grain diameter [m]
@@ -284,6 +290,7 @@ def make(mode):
                      "cylindricalSilo")
     write(f"{d}/system/blockMeshDict", "dictionary", "blockMeshDict", block_mesh("coarse"))
     write(f"{d}/system/blockMeshDict.fine", "dictionary", "blockMeshDict", block_mesh("fine"))
+    write(f"{d}/system/blockMeshDict.xfine", "dictionary", "blockMeshDict", block_mesh("xfine"))
     write(f"{d}/system/controlDict", "dictionary", "controlDict", control())
     write(f"{d}/system/fvSchemes", "dictionary", "fvSchemes", SCHEMES)
     write(f"{d}/system/fvSolution", "dictionary", "fvSolution", "")

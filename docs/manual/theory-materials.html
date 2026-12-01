@@ -154,6 +154,12 @@ and the nonlocal part from the field equation. A sheared layer on three meshes (
 \(d\)) gives a band about \(3d\) wide whose width converges, and a velocity profile within 5 % of the 1D
 nonlocal solution (decision 0111). Cells must be about \(d\) or finer near the band for the converged
 width; coarser cells still widen the band but do not converge.</p>
+<div class="warn"><p><strong>What it does not fix (2026-11-24, 2026-11-29).</strong> The converged band width holds
+for the sheared layer at cells of about \(d\). At the cell sizes of practical silo runs (2.5 to 10 mm for millimetre
+grains) a box discharge test spread the rate by 12 % across three meshes with the nonlocal law against 4 % without it,
+so it is not a cure for mesh dependence at those sizes. In the Couto silo it also leaves a notch in the wall stress
+just above the hopper as the outlet opens (decision 0144). It is off by default; see
+<a href="assumptions.html#mesh-dependence">assumptions and limits</a>.</p></div>
 <p><strong>With cohesion</strong> the law reads the shifted pressure \(p^* = p + c\cot\varphi\) everywhere it reads
 \(p\), so \(\mu^* = \tau/p^*\) and flow starts at the cohesive yield \(\tau = c + \mu_s p\) (decision 0112).</p>
 

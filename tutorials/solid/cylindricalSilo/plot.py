@@ -1,4 +1,4 @@
-"""Plots and comparisons for the cylindricalSilo tutorial (WP CS.1, decision 0145).
+"""Plots and comparisons for the cylindricalSilo tutorial (WP CS.1, decision 0146).
 
     python3 plot.py          # after ./Allrun: wall pressure, discharge, snapshots
     python3 plot.py mesh     # mesh.png only

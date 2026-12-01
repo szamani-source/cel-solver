@@ -1,11 +1,12 @@
 #!/bin/sh
 # cylindricalSilo: small flat-bottomed cylindrical silo on the axisymmetric
-# wedge (WP CS.1, decision 0145). The sand settles with the outlet closed, the
+# wedge (WP CS.1, decision 0146). The wheat settles with the outlet closed, the
 # outlet opens at 0.4 s, and it runs to 1.4 s.
 #
-#   ./Allrun                  # coarse mesh (1,780 cells, outlet cells 5 mm), 4 processors
-#   ./Allrun fine             # fine mesh (7,160 cells, outlet cells 2.5 mm)
-#   ./Allrun mesh [fine]      # build and check the mesh only, then mesh.png
+#   ./Allrun                  # coarse mesh (1,958 cells, outlet cells 5 mm), 4 processors
+#   ./Allrun fine             # fine mesh (7,876 cells, outlet cells 2.5 mm)
+#   ./Allrun xfine            # 30 cells across the outlet radius (1 mm, CS.2)
+#   ./Allrun mesh [level]     # build and check the mesh only, then mesh.png
 #   ./Allrun coarse 1         # on one processor
 #
 # A stopped run continues from its last write (startFrom latestTime): run
@@ -21,14 +22,14 @@ then
 fi
 nProcs="${2:-4}"
 [ "$meshOnly" = yes ] && nProcs=1
-case "$level" in coarse|fine) ;; *) echo "level must be coarse or fine" >&2; exit 1 ;; esac
+case "$level" in coarse|fine|xfine) ;; *) echo "level must be coarse, fine or xfine" >&2; exit 1 ;; esac
 
 if [ ! -f constant/polyMesh/level ] || [ "$(cat constant/polyMesh/level)" != "$level" ]
 then
     # a new mesh: start from scratch
     rm -rf processor* log.* 0 [1-9]* 0.[0-9]*
     dict=system/blockMeshDict
-    [ "$level" = fine ] && dict=system/blockMeshDict.fine
+    [ "$level" != coarse ] && dict=system/blockMeshDict.$level
     runApplication blockMesh -dict "$dict"
     echo "$level" > constant/polyMesh/level
     runApplication checkMesh

@@ -1,4 +1,4 @@
-"""Analysis of the cylindricalSilo tutorials (WP CS.1, decision 0145).
+"""Analysis of the cylindricalSilo tutorials (WP CS.1, decision 0146).
 
     python3 silo_analysis.py CASE [mesh]
 
@@ -13,7 +13,7 @@ after ./Allrun. Writes into CASE:
                     temperature, the temperature
     silo.txt        the numbers (also printed), read by test_cylindrical_silo.sh
 
-References (decision 0145):
+References (decision 0146):
   Beverloo, Leniger and van de Velde (1961), Chem. Eng. Sci. 15, 260:
       W = C rho_b sqrt(g) (D0 - k d)^2.5, C = 0.58, k = 1.5 (Nedderman 1992,
       eq. 10.4; Barletta et al. 2003, eq. 1)

@@ -54,8 +54,11 @@ plain Mohr-Coulomb has no compaction; use the cap if you need a filling history.
 <p>The cells at an outlet set the discharge rate: on the Couto silo, 25 mm cells gave 21 kg/s and
 3 to 5 mm cells 106 to 124 kg/s. Use cells of 3 to 5 mm at outlets, finer cells near walls, and
 coarser cells higher up. Without the nonlocal law a shear band is one to four cells wide on any mesh, so
-results that depend on the band (collapse run-out, footing loads) change with the mesh; switch on
-<code>nonlocalA</code> to give the band a physical width. Details in the
+results that depend on the band (collapse run-out, footing loads) change with the mesh. The nonlocal law
+(<code>nonlocalA</code>) converges the band width only on cells of about one grain diameter; at practical cell
+sizes it did not reduce the mesh dependence of a discharge rate (see
+<a href="assumptions.html#mesh-dependence">assumptions and limits</a>). Report results with their mesh and refine
+to see the trend. Details in the
 <a href="meshing.html">Meshing guide</a>.</p>
 
 <h3 id="time-step">The run is slow. What sets the time step?</h3>
@@ -106,11 +109,12 @@ they bound how far a result can be trusted.</p>
 
 <h3 id="ki-silo">Silos and hoppers</h3>
 <ul>
-<li><strong>Couto silo at rest and in discharge.</strong> On the final 4 mm mesh (decision 0117) the hopper
-wall at rest (GA0) reads 36 % above the measurements with the gravity-on start (20 to 25 % on coarser meshes).
-In discharge the maxima at GA1 and GA2 are 11 to 17 % below Couto's maxima; the Abaqus model of
-<a class="cite" href="references.html#ref-zheng2015">Zheng and Yu 2015</a> is also low at GA2. Wall friction,
-<code>normalCap</code>, <code>flowImpedance</code> and cylinder cell size were ruled out as causes.</li>
+<li><strong>Couto silo at rest and in discharge</strong> (decision 0144). With Drucker-Prager and constant
+friction on the fine mesh the hopper wall at rest (GA0) reads 30 % above the measurements with the gravity-on
+start, and the mean at GA2 in discharge is 15 % below Couto's range of maxima; the discharge maxima at GA0, GA1
+and GA2 are inside the measured ranges. The earlier nonlocal setup (decision 0117) read GA1 and GA2 11 to 17 %
+low in discharge, as the Abaqus model of <a class="cite" href="references.html#ref-zheng2015">Zheng and Yu 2015</a>
+does at GA2. Details: <a href="validation-couto.html">Couto silo validation</a>.</li>
 <li><strong>Silo with \(\mu(I)\)</strong> (decisions 0045, 0046). The discharge rate depends on how cells
 that have just loosened are counted, about 20 % between stiffnesses; dilatancy and blended rules did not
 cure it.</li>
@@ -125,7 +129,8 @@ switches full cells to the partly filled rules. Silo runs avoid it with <code>fl
 <ul>
 <li><strong>Mesh dependence</strong> (decision 0038). Without the nonlocal law, shear bands are one to
 four cells wide and collapse run-out grows with refinement. The nonlocal law gives them a width set by
-the grain size.</li>
+the grain size only on cells of about one grain diameter; at practical cell sizes it did not reduce the
+spread of a discharge rate (12 % against 4 % on 10, 5 and 2.5 mm cells), so it is off by default.</li>
 <li><strong>Turned and sheared cells</strong> (decision 0106). On meshes whose lines are turned away from
 the walls, a layer sliding along a wall lifts off slightly (normal speed 0.033 m/s against a limit of
 0.0145). Keep mesh lines along the walls, as in the <a href="meshing.html">Meshing guide</a>.</li>

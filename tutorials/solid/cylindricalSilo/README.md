@@ -3,7 +3,7 @@
 A cylindrical silo, 0.2 m across, filled with wheat to 0.5 m. The wheat settles under
 gravity for 0.4 s with the central outlet closed, then the outlet opens and it
 discharges until 1.4 s. Computed on the axisymmetric wedge and compared with Janssen's
-wall pressure and Beverloo's discharge rate (WP CS.1, decision 0145). The wheat is the
+wall pressure and Beverloo's discharge rate (WP CS.1, decision 0146). The wheat is the
 material of the validated Couto silo (`coutoHopper`), as Sia asked (2026-11-30).
 
 The same silo, with the same mesh and material, is in the two other categories:
@@ -97,7 +97,7 @@ just above the Beverloo band. The flat-bottomed Couto silo with constant frictio
 36 cells across its outlet radius read 104 kg/s against Beverloo's 108 (hopper
 angle series, 2026-11-29), so resolving the outlet with about 30 cells is what a Beverloo-grade rate needs.
 With constant friction the cells along the flowing channel dilate without limit
-(density 1590 exp(-tr epsP) in the first sand runs, decision 0145): a constant dilation
+(density 1590 exp(-tr epsP) in the first sand runs, decision 0146): a constant dilation
 angle has no critical state.
 
 Mass is conserved to 1e-13 kg.

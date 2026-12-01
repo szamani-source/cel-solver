@@ -1318,7 +1318,7 @@ void Foam::heatTransfer::solve(const scalar dt)
 
 void Foam::heatTransfer::writeState() const
 {
-    // Restart (WP CS.1, decision 0145): the energy bookkeeping, so that the
+    // Restart (WP CS.1, decision 0146): the energy bookkeeping, so that the
     // balance and "Heat in" of a continued run count from the first start
     dictionary state;
     state.set("energy0", energy0_);

@@ -15,13 +15,45 @@ var NAV = [
         ["meshing.html", "Meshing guide"],
         ["setup-tool.html", "Setup tool (celSetup)"]
     ]},
-    { group: "Theory", pages: [
+    { group: "Theory and models", pages: [
         ["theory-equations.html", "Equations and numerics"],
         ["theory-materials.html", "Material models"],
-        ["theory-bodies.html", "Bodies and contact"]
+        ["theory-bodies.html", "Bodies and contact"],
+        ["theory-gas.html", "Gas in the pores and the void"],
+        ["theory-thermal.html", "Temperature"],
+        ["assumptions.html", "Assumptions and limits"]
+    ]},
+    { group: "Tutorials", pages: [
+        ["tutorials.html", "Overview of the tutorials"]
+    ]},
+    { group: "Tutorials: solid only", pages: [
+        ["tut-smokeBox.html", "smokeBox"],
+        ["tut-siloDischarge.html", "siloDischarge"],
+        ["tut-siloCohesion.html", "siloCohesion"],
+        ["tut-siloFed.html", "siloFed"],
+        ["tut-stlSilo.html", "stlSilo"],
+        ["tut-stlHopper.html", "stlHopper"],
+        ["tut-coutoHopper.html", "coutoHopper"],
+        ["tut-setupPlaneTank.html", "setupPlaneTank"],
+        ["tut-stripFooting.html", "stripFooting"],
+        ["tut-rigidBodyMotion.html", "rigidBodyMotion"]
+    ]},
+    { group: "Tutorials: solid and gas", pages: [
+        ["tut-ergunPackedBed.html", "ergunPackedBed"],
+        ["tut-consolidatingColumn.html", "consolidatingColumn"],
+        ["tut-fluidisationOnset.html", "fluidisationOnset"],
+        ["tut-airImpededHopper.html", "airImpededHopper"],
+        ["tut-fluidisedDamBreak.html", "fluidisedDamBreak"]
+    ]},
+    { group: "Tutorials: solid, gas and temperature", pages: [
+        ["tut-hotAirPackedBed.html", "hotAirPackedBed"],
+        ["tut-movingBedHeatedWall.html", "movingBedHeatedWall"],
+        ["tut-heatedAirChannel.html", "heatedAirChannel"],
+        ["tut-hotSiloDischarge.html", "hotSiloDischarge"]
     ]},
     { group: "Validation", pages: [
-        ["validation.html", "Validation cases"]
+        ["validation-couto.html", "Couto silo (main validation)"],
+        ["validation.html", "All validation cases"]
     ]},
     { group: "Reference", pages: [
         ["faq.html", "FAQ and known issues"],

@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>stlHopper · celFoam manual</title>
+<link rel="stylesheet" href="assets/katex/katex.min.css">
+<link rel="stylesheet" href="assets/manual.css">
+<script defer src="assets/katex/katex.min.js"></script>
+<script defer src="assets/katex/contrib/auto-render.min.js"></script>
+<script defer src="assets/manual.js"></script>
+</head>
+<body>
+<main>
+
+<h1>stlHopper: a 60&deg; hopper from STL walls</h1>
+<p class="lead">The stlSilo tank with its flat floor replaced by two STL hopper walls at 60&deg; to the
+horizontal. The hopper walls cut the square cells at every angle, and the hopper runs empty in mass flow.</p>
+
+<dl class="facts">
+<dt>Category</dt><dd><span class="tag">Solid only</span></dd>
+<dt>Folder</dt><dd><code>tutorials/solid/stlHopper</code></dd>
+<dt>Shows</dt><dd>Inclined STL walls on a Cartesian mesh; mass flow to empty</dd>
+<dt>Run time</dt><dd>about 2 min (E = 0.1 MPa); 25 min with <code>./Allrun 10</code></dd>
+<dt>Checked by</dt><dd><code>tests/test_stl_silo.sh</code></dd>
+</dl>
+
+<!-- setup-sketch:begin -->
+<figure class="setup-sketch" id="setup-sketch">
+<div class="sk-scroll"><svg class="sk" viewBox="-49 -9 625 361" width="625" height="361" style="--skw: 625px" role="img" aria-label="Plane hopper made of STL walls"><defs><pattern id="sk-hatchp" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" class="sk-hatchline"/></pattern><marker id="sk-ah-load" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-load"/></marker><marker id="sk-ah-flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-flow"/></marker><marker id="sk-ah-feed" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-feed"/></marker><marker id="sk-ah-heat" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-heat"/></marker><marker id="sk-ah-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-g"/></marker><marker id="sk-ah-dim" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-dim"/></marker></defs><polygon class="sk-meshbox" points="150.0,306.0 348.2,306.0 348.2,26.0 150.0,26.0"/><polygon class="sk-mat" points="236.2,300.6 162.9,168.2 162.9,43.2 335.2,43.2 335.2,168.2 262.0,300.6"/><polyline class="sk-stl" points="162.9,26.0 162.9,173.8"/><polyline class="sk-stl" points="335.2,26.0 335.2,173.8"/><polyline class="sk-stl" points="162.9,173.8 236.2,300.6"/><polyline class="sk-stl" points="335.2,173.8 262.0,300.6"/><polyline class="sk-shut" points="236.2,306.0 262.0,306.0"/><line class="sk-g" x1="104.0" y1="32.0" x2="104.0" y2="62.0" marker-end="url(#sk-ah-g)"/><text class="sk-label sk-it" x="113.0" y="52.0" text-anchor="start"><tspan x="113.0" dy="0">g</tspan></text><text class="sk-label" x="249.1" y="112.2" text-anchor="middle"><tspan x="249.1" dy="0">fill to y = 0.61 m</tspan></text><polyline class="sk-lead" points="162.9,90.6 138.0,90.6 138.0,90.6"/><circle class="sk-dot" cx="162.9" cy="90.6" r="2.2"/><text class="sk-label" x="134.0" y="87.6" text-anchor="end"><tspan x="134.0" dy="0">leftWall, rightWall:</tspan><tspan x="134.0" dy="15">STL, friction 20°</tspan></text><polyline class="sk-lead" points="188.8,202.6 138.0,202.6 138.0,202.6"/><circle class="sk-dot" cx="188.8" cy="202.6" r="2.2"/><text class="sk-label" x="134.0" y="199.6" text-anchor="end"><tspan x="134.0" dy="0">leftHopper, rightHopper:</tspan><tspan x="134.0" dy="15">60° to the horizontal</tspan></text><polyline class="sk-lead" points="249.1,306.0 360.2,328.0 360.2,328.0"/><circle class="sk-dot" cx="249.1" cy="306.0" r="2.2"/><text class="sk-label" x="364.2" y="325.0" text-anchor="start"><tspan x="364.2" dy="0">0.06 m gap over the mesh</tspan><tspan x="364.2" dy="15">outlet patch: opens at 0.3 s</tspan></text><polyline class="sk-lead" points="348.2,219.8 360.2,229.8 360.2,229.8"/><circle class="sk-dot" cx="348.2" cy="219.8" r="2.2"/><text class="sk-label" x="364.2" y="234.3" text-anchor="start"><tspan x="364.2" dy="0">mesh boundary (46 × 65)</tspan></text><line class="sk-dim" x1="162.9" y1="16.0" x2="335.2" y2="16.0" marker-start="url(#sk-ah-dim)" marker-end="url(#sk-ah-dim)"/><text class="sk-dimtext" x="249.1" y="7.0" text-anchor="middle">0.40 m</text></svg></div>
+<figcaption><strong>Case setup.</strong> Material as siloDischarge, E = 0.1 MPa by default; 10 mm cells. <span class="sk-legend"><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><rect class="sk-mat" x="1" y="2" width="20" height="11"/></svg>granular material</span><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><line class="sk-stl" x1="1" y1="8" x2="21" y2="8"/></svg>STL wall (cuts the cells)</span><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><line class="sk-shut" x1="1" y1="8" x2="21" y2="8"/></svg>outlet: wall until it opens</span><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><rect class="sk-void" x="1" y="2" width="20" height="11"/></svg>void (empty cells)</span></span></figcaption>
+</figure>
+<!-- setup-sketch:end -->
+
+<h2 id="problem">Problem</h2>
+<p>Two STL hopper walls at 60&deg; to the horizontal (half angle 30&deg;) meet the side walls at
+\(y\) = 0.32 m and leave a 0.06 m gap over the mesh outlet patch. The material settles for 0.3 s with the
+outlet closed, then the hopper runs empty.</p>
+
+<h2 id="setup">Case setup</h2>
+<table>
+<thead><tr><th>Item</th><th>Value</th></tr></thead>
+<tbody>
+<tr><td>Walls</td><td>STL bodies <code>leftWall</code>, <code>rightWall</code>, <code>leftHopper</code>, <code>rightHopper</code>, friction 20&deg;</td></tr>
+<tr><td>Fill</td><td>to \(y\) = 0.61 m, void above</td></tr>
+<tr><td>Material</td><td>as siloDischarge (Mohr-Coulomb \(\varphi = 35^\circ\), \(c = 0\), \(\mu(I)\) placeholders); \(E\) = 0.1 MPa by default</td></tr>
+<tr><td>Mesh</td><td>46 &times; 65 cells of 10 mm, one cell deep</td></tr>
+</tbody>
+</table>
+
+<h2 id="modelling">Modelling approach</h2>
+<p>As <a href="tut-stlSilo.html#modelling">stlSilo</a>: immersed cut-cell walls with Coulomb friction,
+small cut cells merged with a neighbour (decisions 0047, 0051, 0052). A soft material (0.1 MPa) is the
+default because it allows a ten times longer time step; the rate depends only weakly on \(E\)
+(<a href="tut-siloDischarge.html#rate-vs-e">rate against stiffness</a>).</p>
+
+<h2 id="numerics">Numerics</h2>
+<p>As <a href="tut-siloDischarge.html#numerics">siloDischarge</a>, with cut cells at every angle along the
+hopper walls.</p>
+
+<h2 id="run">Running the case</h2>
+<pre><code>source /usr/lib/openfoam/openfoam2512/etc/bashrc
+cd tutorials/solid/stlHopper
+./Allrun          # E = 0.1 MPa, runs to empty, about 2 minutes
+./Allrun 10       # T0 stiffness, about 25 minutes
+python3 plot.py   # snapshots.png, mass.png, rate.txt
+./Allclean</code></pre>
+
+<h2 id="results">Results</h2>
+<figure>
+<img src="figures/tutorials/solid/stlHopper/snapshots.png" alt="Snapshots of the 60 degree STL hopper emptying">
+<figcaption>The whole fill moves (mass flow): there are no dead zones on the 60&deg; walls.</figcaption>
+</figure>
+<figure>
+<img src="figures/tutorials/solid/stlHopper/mass.png" alt="Mass in the hopper against time">
+<figcaption>Mass in the hopper. It empties completely 5 s after opening.</figcaption>
+</figure>
+<table>
+<thead><tr><th>Quantity</th><th>Value (run of 2026-11-27)</th></tr></thead>
+<tbody>
+<tr><td>Steady rate</td><td class="num">65.7 kg/s/m (C = 0.79)</td></tr>
+<tr><td>Flat STL tank, bands of three runs</td><td class="num">68.8 kg/s/m</td></tr>
+</tbody>
+</table>
+<p>The Rose-Tanaka correlation predicts about 1.2 times the flat-bottom rate for a 30&deg; half angle. The
+correlations are for 3D orifices and measured materials, so no pass band is set for this plane case.</p>
+
+<h2 id="summary">Summary</h2>
+<ul>
+<li>Inclined STL walls give mass flow and complete emptying, as expected for a steep, smooth-enough hopper.</li>
+<li>The plane hopper rate is close to the flat-bottom rate; no published band applies to this 2D geometry.</li>
+</ul>
+
+</main>
+</body>
+</html>

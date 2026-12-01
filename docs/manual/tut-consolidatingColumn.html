@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>consolidatingColumn · celFoam manual</title>
+<link rel="stylesheet" href="assets/katex/katex.min.css">
+<link rel="stylesheet" href="assets/manual.css">
+<script defer src="assets/katex/katex.min.js"></script>
+<script defer src="assets/katex/contrib/auto-render.min.js"></script>
+<script defer src="assets/manual.js"></script>
+</head>
+<body>
+<main>
+
+<h1>consolidatingColumn: a loaded powder column breathing out its air</h1>
+<p class="lead">A column of fine powder is loaded on its top. At first the pore air carries part of the load; then it
+flows out through the drained top, the pore pressure decays and the grains take the load, as Terzaghi's consolidation
+theory says. The template for two-way coupling of gas and grains: powder compaction, a bin as it is filled or loaded.</p>
+
+<dl class="facts">
+<dt>Category</dt><dd><span class="tag">Solid and gas</span></dd>
+<dt>Folder</dt><dd><code>tutorials/solidFluid/consolidatingColumn</code></dd>
+<dt>Shows</dt><dd>Two-way coupling (<code>coupled yes</code>, effective stress), a surface load (<code>loads</code>), a drained boundary</dd>
+<dt>Run time</dt><dd>about 16 s on one core</dd>
+<dt>Checked by</dt><dd>Terzaghi (1943): within 0.66 % from \(T\) = 0.05; gas validation pack test 3</dd>
+</dl>
+
+<!-- setup-sketch:begin -->
+<figure class="setup-sketch" id="setup-sketch">
+<div class="sk-scroll"><svg class="sk" viewBox="-38 -10 459 304" width="459" height="304" style="--skw: 459px" role="img" aria-label="Air-filled column loaded on its drained top (Terzaghi)"><defs><pattern id="sk-hatchp" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" class="sk-hatchline"/></pattern><marker id="sk-ah-load" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-load"/></marker><marker id="sk-ah-flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-flow"/></marker><marker id="sk-ah-feed" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-feed"/></marker><marker id="sk-ah-heat" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-heat"/></marker><marker id="sk-ah-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-g"/></marker><marker id="sk-ah-dim" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-dim"/></marker></defs><polygon class="sk-mat" points="190.0,286.0 193.2,286.0 193.2,26.0 190.0,26.0"/><polygon class="sk-hatch" points="190.0,26.0 190.0,286.0 183.0,286.0 183.0,26.0"/><polygon class="sk-hatch" points="190.0,286.0 193.2,286.0 193.2,293.0 190.0,293.0"/><polygon class="sk-hatch" points="193.2,286.0 193.2,26.0 200.2,26.0 200.2,286.0"/><polyline class="sk-wall" points="190.0,26.0 190.0,286.0 193.2,286.0 193.2,26.0"/><polyline class="sk-open" points="190.0,26.0 193.2,26.0"/><line class="sk-load" x1="191.6" y1="-0.0" x2="191.6" y2="22.0" marker-end="url(#sk-ah-load)"/><polyline class="sk-lead" points="191.6,26.0 205.2,14.0 205.2,14.0"/><circle class="sk-dot" cx="191.6" cy="26.0" r="2.2"/><text class="sk-label" x="209.2" y="11.0" text-anchor="start"><tspan x="209.2" dy="0">2 kPa on the top from t = 0;</tspan><tspan x="209.2" dy="15">top drained (p = 0)</tspan></text><polyline class="sk-lead" points="193.2,182.0 205.2,182.0 205.2,182.0"/><circle class="sk-dot" cx="193.2" cy="182.0" r="2.2"/><text class="sk-label" x="209.2" y="179.0" text-anchor="start"><tspan x="209.2" dy="0">sides and base smooth</tspan><tspan x="209.2" dy="15">and sealed to the gas</tspan></text><polyline class="sk-lead" points="190.0,156.0 178.0,156.0 178.0,156.0"/><circle class="sk-dot" cx="190.0" cy="156.0" r="2.2"/><text class="sk-label" x="174.0" y="138.0" text-anchor="end"><tspan x="174.0" dy="0">column 1.0 m tall, 80 cells</tspan><tspan x="174.0" dy="15">0.1 mm quartz powder</tspan><tspan x="174.0" dy="15">linear elastic, M = 1.35 MPa</tspan><tspan x="174.0" dy="15">air in the pores, no gravity</tspan></text></svg></div>
+<figcaption><strong>Case setup.</strong> One cell wide (1D); width not to scale. <span class="sk-legend"><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><rect class="sk-mat" x="1" y="2" width="20" height="11"/></svg>granular material</span><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><rect class="sk-hatch" x="1" y="7" width="20" height="6"/><line class="sk-wall" x1="1" y1="7" x2="21" y2="7"/></svg>wall (friction as listed)</span><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><line class="sk-open" x1="1" y1="8" x2="21" y2="8"/></svg>open boundary</span><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><line class="sk-load" x1="1" y1="8" x2="15" y2="8"/><path class="sk-head-load" d="M14,4 L21,8 L14,12 z"/></svg>load or prescribed motion</span></span></figcaption>
+</figure>
+<!-- setup-sketch:end -->
+
+<h2 id="problem">Problem</h2>
+<p>A 1 m column of 0.1 mm quartz powder, sealed at its base and sides and drained at its top, receives a 2 kPa load
+on its top at \(t\) = 0. The pore pressure obeys one-dimensional consolidation
+<a class="cite" href="references.html#ref-terzaghi1943">Terzaghi 1943</a> with the gas's own compressibility in the
+storage term:</p>
+$$\frac{\partial p}{\partial t} = c\,\frac{\partial^2 p}{\partial z^2},\qquad
+c = \frac{k}{\mu\,(e/p_0 + 1/M)},\qquad p_i = q\,\frac{1/M}{e/p_0 + 1/M},$$
+<p class="eq-where">with \(k = e^3 d^2/(150(1-e)^2)\) the Ergun (Kozeny-Carman) permeability, \(M\) the constrained
+modulus and \(p_i\) the undrained pore pressure just after the load \(q\). Here \(c\) = 0.1393 m&sup2;/s and
+\(p_i\) = 316.75 Pa, 16 % of the load: the air is about six times stiffer than the skeleton.</p>
+
+<h2 id="setup">Case setup</h2>
+<table>
+<thead><tr><th>Item</th><th>Value</th></tr></thead>
+<tbody>
+<tr><td>Column</td><td>1.0 m tall, 80 cells of 12.5 mm, one cell wide (1D)</td></tr>
+<tr><td>Powder</td><td>quartz, \(d\) = 0.1 mm, 2650 kg/m&sup3;, gas fraction 0.40 (bulk 1590 kg/m&sup3;); linear elastic \(E\) = 1 MPa, \(\nu\) = 0.3 (\(M\) = 1.346 MPa); no gravity</td></tr>
+<tr><td>Walls</td><td>sides and base smooth (<code>friction 0</code>) and sealed to the gas</td></tr>
+<tr><td>Load</td><td>2 kPa on the top from \(t\) = 0 (<code>loads</code>); top drained (gauge 0)</td></tr>
+<tr><td>Gas</td><td>air at 20 &deg;C, <code>model poreGas</code>, drag <code>ergunWenYu</code>, <code>coupled yes</code></td></tr>
+<tr><td>Run</td><td>7.2 s (time factor \(T = ct/H^2\) = 1), written every 0.18 s</td></tr>
+</tbody>
+</table>
+<pre><code>rho  1590.0;            // bulk density (1 - 0.4) x 2650 [kg/m^3]
+type linearElastic;
+E    1.0e6;             // [Pa]: M = 1.346 MPa
+nu   0.3;
+walls                   // smooth sealed sides and base
+{
+    left   { friction 0; }
+    right  { friction 0; }
+    bottom { friction 0; }
+}
+loads                   // 2 kPa on the drained top from t = 0
+{
+    top { pressure 2000.0; startTime 0; }
+}</code></pre>
+<p><code>constant/gasProperties</code> is that of <a href="tut-ergunPackedBed.html">ergunPackedBed</a> with
+<code>d 0.0001</code>, <code>coupled yes</code> and no inflow.</p>
+
+<h2 id="modelling">Modelling approach</h2>
+<p>With <code>coupled yes</code> the stress the solver carries is the effective stress, the pore-pressure gradient pushes
+on the grains, and the grains' volume change squeezes the gas (<a href="theory-gas.html#coupling">coupling</a>). The
+load first compresses grains and gas together (undrained), then the gas drains through the top.</p>
+
+<h2 id="numerics">Numerics</h2>
+<ul>
+<li>Gas mass balance with the grains' volume change as a source, solved implicitly each step.</li>
+<li>Solid explicit, 1.7e-4 s, 41,881 steps. <code>damping 50</code> settles the elastic waves of the sudden load, which the
+quasi-static theory does not have; by \(T\) = 0.05 they are gone.</li>
+<li>Gas mass less the outflow stays at round-off, 1e-15.</li>
+</ul>
+
+<h2 id="run">Running the case</h2>
+<pre><code>source /usr/lib/openfoam/openfoam2512/etc/bashrc
+cd tutorials/solidFluid/consolidatingColumn
+./Allrun          # about 16 seconds on one core
+./Allrun 2        # on 2 processors (cut across the column)
+python3 plot.py   # profiles.png, degree.png, results.txt
+./Allclean</code></pre>
+
+<h2 id="results">Results</h2>
+<div class="figrow">
+<figure>
+<img src="figures/tutorials/solidFluid/consolidatingColumn/profiles.png" alt="Pore pressure profiles against Terzaghi's series">
+<figcaption>Pore pressure profiles: the pressure leaves from the drained top first; the sealed base keeps it longest.
+Each profile lies on Terzaghi's series (dashed) within 0.008 \(p_i\).</figcaption>
+</figure>
+<figure>
+<img src="figures/tutorials/solidFluid/consolidatingColumn/degree.png" alt="Degree of consolidation against Terzaghi">
+<figcaption>Degree of consolidation \(U = 1 - \bar p/p_i\) against time factor.</figcaption>
+</figure>
+</div>
+<table>
+<thead><tr><th>\(T\)</th><th>\(U\) celFoam</th><th>\(U\) Terzaghi</th><th>Difference</th></tr></thead>
+<tbody>
+<tr><td class="num">0.05</td><td class="num">0.2515</td><td class="num">0.2527</td><td class="num pass">&minus;0.50 %</td></tr>
+<tr><td class="num">0.1</td><td class="num">0.3550</td><td class="num">0.3574</td><td class="num pass">&minus;0.66 %</td></tr>
+<tr><td class="num">0.2</td><td class="num">0.5021</td><td class="num">0.5049</td><td class="num pass">&minus;0.56 %</td></tr>
+<tr><td class="num">0.5</td><td class="num">0.7623</td><td class="num">0.7649</td><td class="num pass">&minus;0.33 %</td></tr>
+<tr><td class="num">1.0</td><td class="num">0.9304</td><td class="num">0.9318</td><td class="num pass">&minus;0.15 %</td></tr>
+</tbody>
+</table>
+
+<h2 id="summary">Summary</h2>
+<ul>
+<li>Two-way gas-grain coupling reproduces Terzaghi consolidation within 0.7 % from \(T\) = 0.05.</li>
+<li>\(c\) scales with \(d^2\) and, while the air is stiffer than the skeleton, hardly with \(E\): change <code>d</code> or
+<code>E</code> to explore.</li>
+</ul>
+
+</main>
+</body>
+</html>

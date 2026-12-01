@@ -6,7 +6,7 @@ dilate over the outlet they draw air in; the pore pressure falls below atmospher
 its upward gradient holds them back. With 4 mm wheat kernels the pores are wide and the
 effect is small, as Crewdson, Ormond and Nedderman (1977) predict for coarse grains: this
 case shows the gas coupling in a silo and checks that it stays out of the way when it
-should (WP CS.1, decision 0145). For a strongly air-impeded discharge see
+should (WP CS.1, decision 0146). For a strongly air-impeded discharge see
 `airImpededHopper` (0.2 mm sand).
 
 ## Setup

@@ -265,6 +265,12 @@ citations, validation. No new runs. Pages in `docs/manual/`, checked by
 | M.8 | Validation | `validation.html`: the benchmarks of the validation report and the Couto silo |
 | M.9 | References with DOI check | every DOI on `references.html` verified against the publisher |
 | M.10 | Final review, FAQ, preview | `faq.html`; every page checked at desktop and phone width, light and dark |
+| M.11 | Version 2 structure: menu in three tutorial categories, checker (decision 0145) | `tests/test_manual.sh` fails for any tutorial folder without its chapter, shared sections and figure |
+| M.12 | Theory: gas, temperature, assumptions and limits | `theory-gas.html`, `theory-thermal.html`, `assumptions.html` in NAV with their required terms |
+| M.13 | Tutorial chapters, solid only (10) | checker passes for `tutorials/solid` |
+| M.14 | Tutorial chapters, solid and gas (5) and solid, gas and temperature (4) | checker passes for `tutorials/solidFluid`, `tutorials/solidFluidThermal` |
+| M.15 | Couto silo validation chapter (fine mesh, decision 0144) | `validation-couto.html` with the rate, the eight load cells and the open points |
+| M.16 | Home page and stale version 1 text | home describes version 2; every page checked at 390 px and 1280 px, light and dark, no overflow, no broken image or equation |
 
 ## Version 1.0 Linux install (L series, decision 0118)
 
@@ -374,7 +380,7 @@ processors against serial (1e-10). Brief: `docs/wp/WP-T.md`. References:
 | T.7 | Gas density and viscosity with temperature; plastic heating (after the F.8 thread ends) | Sealed heated box keeps p/T to 1e-10; adiabatic shear rise beta W/(rho c) to 1e-10; T.4 and T.5 within 1 % (as built: a sealed cell keeps p/T, a heated sealed box keeps its gas mass; the plastic rise is checked on a von Mises box returning to the yield surface, sigma_y d(epsPEq); T.4 and T.5 within their limits with variableGas; `tests/test_thermal_gas_state.sh`) | 4 h, done 2026-11-27 |
 | T.8 | Restart, MPI, tutorial `hotSiloDischarge` (planned as `hotBedCooling`), manual, thermal validation pack | Restart and 2/4 processors match serial to 1e-10 on T.4 and T.6; temperature costs at most 1.2x a gas-on step; `test_manual` passes | 3 h |
 
-## Cylindrical silo in three modes (CS series, decision 0145)
+## Cylindrical silo in three modes (CS series, decision 0146)
 
 Sia (2026-11-27, go 2026-11-30): a small cylindrical silo discharging in all three modes,
 against Janssen (Nedderman), Beverloo and other comparisons. Results:

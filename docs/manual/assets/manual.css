@@ -346,3 +346,111 @@ ol.refs .key { font-family: var(--mono); font-size: 0.78rem; color: var(--fg-mut
     a { color: inherit; }
 }
 :not(pre) > code { overflow-wrap: anywhere; }   /* long paths wrap at phone width */
+
+/* ---- tutorial and validation pages (WP M.11, decision 0145) ---- */
+
+.facts {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 0.3rem 1.1rem;
+    margin: 0 0 1.6rem;
+    padding: 0.9rem 1.1rem;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--bg-side);
+    font-size: 0.93rem;
+}
+.facts dt { font-weight: 600; color: var(--fg-muted); }
+.facts dd { margin: 0; }
+@media (max-width: 40rem) {
+    .facts { grid-template-columns: 1fr; gap: 0.1rem; }
+    .facts dd { margin-bottom: 0.45rem; }
+}
+
+.tag {
+    display: inline-block;
+    padding: 0.05rem 0.55rem;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    vertical-align: 0.15em;
+    background: var(--accent-soft);
+    color: var(--accent);
+}
+
+td.pass { color: var(--ok-bar); font-weight: 600; }
+td.fail { color: var(--warn-bar); font-weight: 600; }
+
+.figrow { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 1rem; }
+.figrow figure { margin: 0.6rem 0; }
+
+/* Case-setup sketches at the top of each tutorial page (tools/manual_sketches.py). */
+:root {
+    --sk-mat: #e4cf9c; --sk-mat2: #c9a35c; --sk-hot: #eea27a; --sk-cold: #a9c8e6;
+    --sk-void: #ffffff; --sk-gas: #dcebf8; --sk-wall: #3b3f45; --sk-hatchc: #8a8e94;
+    --sk-body: #8f99a6; --sk-open: #2f7fd0; --sk-shut: #c2452d; --sk-flow: #1f78c8;
+    --sk-feed: #6b4f1d; --sk-heat: #d0521b; --sk-load: #7a2fa8; --sk-stl: #2c8a5a;
+}
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+        --sk-mat: #7a6435; --sk-mat2: #a5813d; --sk-hot: #9c4f2c; --sk-cold: #2f5577;
+        --sk-void: #1d2024; --sk-gas: #1f3346; --sk-wall: #d6d9dd; --sk-hatchc: #80868e;
+        --sk-body: #5d6876; --sk-open: #6fb0f0; --sk-shut: #ef7a62; --sk-flow: #6fb0f0;
+        --sk-feed: #e8c98a; --sk-heat: #f09060; --sk-load: #c48ae6; --sk-stl: #5cc690;
+    }
+}
+:root[data-theme="dark"] {
+    --sk-mat: #7a6435; --sk-mat2: #a5813d; --sk-hot: #9c4f2c; --sk-cold: #2f5577;
+    --sk-void: #1d2024; --sk-gas: #1f3346; --sk-wall: #d6d9dd; --sk-hatchc: #80868e;
+    --sk-body: #5d6876; --sk-open: #6fb0f0; --sk-shut: #ef7a62; --sk-flow: #6fb0f0;
+    --sk-feed: #e8c98a; --sk-heat: #f09060; --sk-load: #c48ae6; --sk-stl: #5cc690;
+}
+.setup-sketch { margin: 1.2rem 0 1.6rem; padding: 0.8rem; border: 1px solid var(--line);
+    border-radius: 6px; background: var(--bg); }
+.setup-sketch svg.sk { display: block; max-width: 100%; height: auto;
+    margin: 0 auto; }
+.sk-scroll { overflow-x: auto; }
+.setup-sketch figcaption { margin-top: 0.6rem; font-size: 0.9rem; color: var(--fg-muted); }
+.sk-legend { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; margin-top: 0.45rem; }
+.sk-key { display: inline-flex; align-items: center; gap: 0.35rem; white-space: nowrap; }
+.sk-key svg { flex: none; }
+svg .sk-mat { fill: var(--sk-mat); }
+svg .sk-mat2 { fill: var(--sk-mat2); }
+svg .sk-hot { fill: var(--sk-hot); }
+svg .sk-cold { fill: var(--sk-cold); }
+svg .sk-void { fill: var(--sk-void); stroke: var(--line); stroke-width: 0.5; }
+svg .sk-gasfill { fill: var(--sk-gas); }
+svg .sk-body { fill: var(--sk-body); stroke: var(--sk-wall); stroke-width: 1.2; }
+svg .sk-meshbox { fill: var(--sk-void); stroke: var(--fg-muted); stroke-width: 1;
+    stroke-dasharray: 2 3; }
+svg .sk-wall { fill: none; stroke: var(--sk-wall); stroke-width: 2.4; stroke-linejoin: round; }
+svg .sk-hatch { fill: url(#sk-hatchp); }
+svg .sk-hatchline { stroke: var(--sk-hatchc); stroke-width: 1.2; }
+svg .sk-stl { fill: none; stroke: var(--sk-stl); stroke-width: 3; stroke-linecap: round; }
+svg .sk-open { fill: none; stroke: var(--sk-open); stroke-width: 2.2; stroke-dasharray: 6 4; }
+svg .sk-inflow { fill: none; stroke: var(--sk-flow); stroke-width: 2.2; }
+svg .sk-shut { fill: none; stroke: var(--sk-shut); stroke-width: 3.2; stroke-dasharray: 4 3; }
+svg .sk-shut2 { fill: none; stroke: var(--sk-shut); stroke-width: 1.5; stroke-dasharray: 2 3; }
+svg .sk-axis { fill: none; stroke: var(--fg-muted); stroke-width: 1.2;
+    stroke-dasharray: 10 3 2 3; }
+svg .sk-flow { stroke: var(--sk-flow); stroke-width: 2; }
+svg .sk-feed { stroke: var(--sk-feed); stroke-width: 2; }
+svg .sk-heat { stroke: var(--sk-heat); stroke-width: 2; }
+svg .sk-load { stroke: var(--sk-load); stroke-width: 2.2; }
+svg .sk-g { stroke: var(--fg); stroke-width: 1.6; }
+svg .sk-head-flow { fill: var(--sk-flow); }
+svg .sk-head-feed { fill: var(--sk-feed); }
+svg .sk-head-heat { fill: var(--sk-heat); }
+svg .sk-head-load { fill: var(--sk-load); }
+svg .sk-head-g { fill: var(--fg); }
+svg .sk-head-dim { fill: var(--fg-muted); }
+svg .sk-dim { stroke: var(--fg-muted); stroke-width: 1; }
+svg .sk-lead { fill: none; stroke: var(--fg-muted); stroke-width: 0.8; }
+svg .sk-dot { fill: var(--fg-muted); }
+svg .sk-gauge { fill: var(--sk-shut); stroke: var(--bg); stroke-width: 1; }
+svg text { font-family: var(--sans); fill: var(--fg); }
+svg .sk-label { font-size: 13px; }
+svg .sk-small { font-size: 11px; }
+svg .sk-dimtext { font-size: 12px; fill: var(--fg-muted); }
+svg .sk-it { font-style: italic; }

@@ -282,7 +282,7 @@ the velocity boundary condition:</p>
 </tbody>
 </table>
 
-<h2 id="gas">Gas in the pores (version 2, in progress): constant/gasProperties</h2>
+<h2 id="gas">Gas in the pores and the void: constant/gasProperties</h2>
 <p>Version 2 adds air in the pores of the granular material (decisions 0125 to 0132): the gas
 fractions, the pore pressure and, with <code>coupled yes</code>, its effect on the solid. Without this
 file, or with <code>model none</code>, celFoam runs exactly as version 1.</p>
@@ -353,13 +353,13 @@ share, and not once the gas carries all of it.</p>
 <tr><td>Gas flow in the void around the material (free surface, outlets)</td><td>Yes</td><td>Poiseuille, venting column (decision 0131)</td></tr>
 <tr><td>Flows where the gas carries part of the weight, the grains still in contact</td><td>Yes, while <code>liftCheck</code> stays quiet</td><td>the share printed as &ldquo;Gas lift&rdquo;</td></tr>
 <tr><td>Uniform settling of a dilute slab as one block</td><td>Approximately (+7.6 % of Richardson and Zaki)</td><td>settling test (decision 0132)</td></tr>
-<tr><td>Fluidised flows of powder (gas-supported dam break)</td><td>Not validated: run-out 60 % short of Roche (2008)</td><td>decision 0133, work in progress</td></tr>
+<tr><td>Fluidised flows of powder (gas-supported dam break)</td><td>With the route-B closure (<code>diffusivity</code>, <code>frictionOnly</code>): run-out +8.5 %, front speed &minus;20 % of Roche (2008) on 5 mm cells</td><td>decisions 0133, 0137, 0138; tutorial <a href="tut-fluidisedDamBreak.html">fluidisedDamBreak</a></td></tr>
 <tr><td>A bed above U_mf: lifted, expanded, bubbling or slugging; dilute suspensions; pneumatic conveying</td><td>No: use a two-fluid model (OpenFOAM&rsquo;s twoPhaseEulerFoam or multiphaseEulerFoam)</td><td><code>liftCheck</code> warns</td></tr>
 </tbody>
 </table>
 
 
-<h2 id="thermal">Temperature (version 2): constant/thermalProperties</h2>
+<h2 id="thermal">Temperature: constant/thermalProperties</h2>
 <p>Temperature in the granular material (decision 0136, packages T.1 to T.8). Without this file,
 or with <code>model none</code>, celFoam runs exactly as without temperature. With it the start
 time must hold the field <code>0/T</code> (kelvin); its patch types are the thermal boundary
@@ -539,7 +539,7 @@ that the runs part like two serial runs with a tiny perturbation (decision 0080)
 Besides the fields, celFoam writes the state it needs to restart in <code>&lt;time&gt;/uniform/eulerianSolid</code>
 and, with bodies, <code>&lt;time&gt;/uniform/rigidBodies</code>, with gas <code>&lt;time&gt;/uniform/poreGas</code> and with
 temperature <code>&lt;time&gt;/uniform/heatTransfer</code> (the energy bookkeeping, so the energy balance
-runs on from the first start, decision 0145). The restarted run matches the continuous one
+runs on from the first start, decision 0146). The restarted run matches the continuous one
 bit for bit with <code>writeFormat binary;</code> (or <code>writePrecision 17;</code>). A free body cannot restart
 yet.</p>
 

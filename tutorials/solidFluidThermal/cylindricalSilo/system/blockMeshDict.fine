@@ -15,7 +15,7 @@ FoamFile
 // Flat-bottomed cylindrical silo on a 5.0 deg wedge (fine mesh).
 // Radius 0.1 m, mesh 0.6 m tall, outlet radius 0.03 m at the centre of
 // the floor. Two blocks: the axis block (prisms at the axis) over the outlet
-// and the outer block out to the wall, its columns getting finer towards the
+// and the outer block out to the wall (outer columns
 // wall (last/first cell 0.5). Rows 2.5 mm up to 0.1 m, then
 // growing to 5 mm at the top. The mesh is body fitted: the wall,
 // the floor and the outlet are mesh boundaries.

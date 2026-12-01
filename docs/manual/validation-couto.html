@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Couto silo validation · celFoam manual</title>
+<link rel="stylesheet" href="assets/katex/katex.min.css">
+<link rel="stylesheet" href="assets/manual.css">
+<script defer src="assets/katex/katex.min.js"></script>
+<script defer src="assets/katex/contrib/auto-render.min.js"></script>
+<script defer src="assets/manual.js"></script>
+</head>
+<body>
+<main>
+
+<h1>Couto silo validation</h1>
+<p class="lead">The main evidence that celFoam predicts silo discharge: wall pressures and discharge rate of a
+full-scale wheat silo, compared with the measurements of Couto et al. (2013), the Abaqus CEL results of Zheng and Yu
+(2015) and Ngo et al. (2027), and the Beverloo law. Drucker-Prager with constant friction, on a standard and a
+fine mesh. Runs of 29 and 30 November 2026.</p>
+
+<div class="ok"><p><strong>Summary.</strong> On the fine mesh the discharge rate is <strong>119.8 kg/s</strong>
+(Beverloo 110 to 131). The discharge maxima at load cells GA0, GA1 and GA2 are all inside the measured ranges, and
+the wall stress just above the hopper as the outlet opens is 6.3 to 6.8 kPa with no notch (Abaqus CEL: about
+7 kPa). The flow is mass flow: a plug in the cylinder, converging in the hopper.</p></div>
+<div class="warn"><p><strong>Open points.</strong> The hopper load cell GA0 reads 30 % high at rest; the mean at GA2
+in discharge is 15 % low; the discharge maxima in the upper cylinder (GA4, GA5, GA7) are up to 13 % above the
+measured ranges on the fine mesh; a shallow dip at rest remains just above the transition.</p></div>
+
+<h2 id="experiment">The experiment</h2>
+<p><a class="cite" href="references.html#ref-couto2013">Couto et al. 2013</a> stored wheat in a steel silo: a
+cylinder of radius 0.5 m and height 2.0 m on a conical hopper with its wall at 34.3&deg; from the vertical and a
+0.35 m outlet. Eight load cells measure the normal wall pressure: GA0 on the hopper wall at 0.41 m above the outlet,
+GA1 to GA7 on the cylinder from 0.575 to 2.075 m, 0.25 m apart. They report the pressure at the end of filling and
+the maximum during discharge, as ranges over repeated tests (their Table 1).
+<a class="cite" href="references.html#ref-zheng2015">Zheng and Yu 2015</a> modelled the same silo with Abaqus CEL
+and give a wall pressure profile 0.5 s after opening;
+<a class="cite" href="references.html#ref-ngo2027">Ngo et al. 2027</a> give the stress just above the transition
+at opening, also with Abaqus CEL.</p>
+
+<h2 id="model">Model</h2>
+<p>celFoam solves mass and momentum for the wheat on a fixed mesh with an explicit Lagrange step and a remap
+(<a href="theory-equations.html">equations and numerics</a>). The stress follows a hypoelastic-plastic law with the
+Jaumann rate. The yield function and the plastic potential are those of
+<a class="cite" href="references.html#ref-drucker1952">Drucker and Prager 1952</a>,</p>
+$$f = \sqrt{J_2} - \eta\,p_m \le 0,\qquad g = \sqrt{J_2} - \bar\eta\,p_m,\qquad
+\eta = \frac{3\tan\varphi}{\sqrt{9 + 12\tan^2\varphi}},$$
+<p class="eq-where">with \(p_m\) the mean pressure, \(J_2\) the second invariant of the deviator, no cohesion, the
+plane-strain fit to Mohr-Coulomb, and \(\bar\eta\) from the same formula with the dilation angle \(\psi\). The
+friction angle is constant: no \(\mu(I)\) and no nonlocal term (decision 0144). Walls are Coulomb-frictional,
+\(|\mathbf t_t| \le \tan\delta_w\,|t_n|\).</p>
+
+<table>
+<thead><tr><th>Item</th><th>Value</th></tr></thead>
+<tbody>
+<tr><td>Wheat</td><td>\(\rho\) = 856 kg/m&sup3;, \(E\) = 10.67 MPa, \(\nu\) = 0.3, \(\varphi = 30.17^\circ\), \(\psi = 1^\circ\), \(c\) = 0; wall friction 0.20</td></tr>
+<tr><td>Model</td><td>axisymmetric 5&deg; wedge; wall-aligned hex mesh; silo wall as an STL shell inside the mesh</td></tr>
+<tr><td>Standard mesh</td><td>7,584 cells: 12 mm rows in the hopper, 25 mm in the upper cylinder, outlet cells 3 to 5 mm</td></tr>
+<tr><td>Fine mesh</td><td>20,398 cells: 4 mm in the hopper and at the walls, 12 mm rows above, outlet cells 3.1 mm</td></tr>
+<tr><td>Loading</td><td>gravity on in a full silo, outlet closed to 0.5 s, then open; end at 1.5 s</td></tr>
+<tr><td>Cost (4 cores)</td><td>standard 1.9 h; fine 7.8 h</td></tr>
+</tbody>
+</table>
+<figure>
+<img src="figures/couto-final-mesh.png" alt="Cell size of the fine Couto mesh: whole silo, outlet edge, hopper wall, transition and upper cylinder">
+<figcaption>The fine mesh coloured by cell size: 3.1 to 3.2 mm across the outlet, 4 mm at the walls and through
+the hopper. The black lines are the STL shell; the cells outside it are a buffer in which any leak would show.</figcaption>
+</figure>
+<p>The case is the <a href="tut-coutoHopper.html">coutoHopper</a> tutorial: <code>./Allrun dp</code> (standard) and
+<code>./Allrun dp fine</code>.</p>
+
+<h2 id="rate">Discharge rate</h2>
+<p>The reference is the Beverloo law <a class="cite" href="references.html#ref-beverloo1961">Beverloo et al. 1961</a>
+for a circular outlet of diameter \(D\):</p>
+$$W = C\,\rho\,\sqrt g\,D^{5/2},\qquad C \approx 0.57\ \text{to}\ 0.67\ \Rightarrow\ W = 110\ \text{to}\ 131\ \text{kg/s}.$$
+<table>
+<thead><tr><th>Quantity</th><th>Reference</th><th>Fine</th><th>Standard</th></tr></thead>
+<tbody>
+<tr><td>Rate, 0.25 to 1.0 s after opening (kg/s)</td><td>Beverloo 110 to 131</td><td class="num pass">119.8</td><td class="num pass">113.0</td></tr>
+<tr><td>Downward speed on the axis at the outlet (m/s)</td><td></td><td class="num">1.73</td><td class="num">1.66</td></tr>
+<tr><td>Material outside the STL shell (kg)</td><td>0</td><td class="num pass">0</td><td class="num pass">0</td></tr>
+</tbody>
+</table>
+<p>Both meshes are inside the Beverloo band; the fine mesh is 6 % faster. The rate is steady from about 0.3 s after
+opening.</p>
+
+<h2 id="wall-stress">Wall stress</h2>
+<table>
+<thead>
+<tr><th rowspan="2">Cell</th><th rowspan="2">Height (m)</th><th colspan="3">At rest (kPa)</th><th colspan="3">Discharge maximum (kPa)</th></tr>
+<tr><th>Couto</th><th>Fine</th><th>Standard</th><th>Couto</th><th>Fine</th><th>Standard</th></tr>
+</thead>
+<tbody>
+<tr><td>GA0 (hopper)</td><td class="num">0.410</td><td class="num">8.61 to 9.61</td><td class="num fail">12.52</td><td class="num fail">11.89</td><td class="num">18.65 to 24.77</td><td class="num pass">22.16</td><td class="num pass">24.33</td></tr>
+<tr><td>GA1</td><td class="num">0.575</td><td class="num">4.00 to 4.49</td><td class="num">4.55</td><td class="num">5.05</td><td class="num">7.14 to 8.23</td><td class="num pass">7.45</td><td class="num pass">7.59</td></tr>
+<tr><td>GA2</td><td class="num">0.825</td><td class="num">4.07 to 4.46</td><td class="num">4.98</td><td class="num">4.93</td><td class="num">5.81 to 6.45</td><td class="num pass">5.85</td><td class="num pass">5.94</td></tr>
+<tr><td>GA3</td><td class="num">1.075</td><td class="num">3.67 to 4.16</td><td class="num">4.37</td><td class="num">4.42</td><td class="num">4.42 to 5.59</td><td class="num pass">4.89</td><td class="num pass">5.19</td></tr>
+<tr><td>GA4</td><td class="num">1.325</td><td class="num">3.17 to 3.62</td><td class="num">3.76</td><td class="num">3.75</td><td class="num">3.21 to 4.01</td><td class="num">4.43</td><td class="num">4.63</td></tr>
+<tr><td>GA5</td><td class="num">1.575</td><td class="num">2.78 to 3.24</td><td class="num pass">3.04</td><td class="num pass">3.06</td><td class="num">2.88 to 3.72</td><td class="num">4.20</td><td class="num pass">3.72</td></tr>
+<tr><td>GA6</td><td class="num">1.825</td><td class="num">2.47 to 2.66</td><td class="num">2.27</td><td class="num">2.29</td><td class="num">3.35 to 3.63</td><td class="num pass">3.43</td><td class="num">3.01</td></tr>
+<tr><td>GA7</td><td class="num">2.075</td><td class="num">1.39 to 1.69</td><td class="num pass">1.43</td><td class="num pass">1.46</td><td class="num">1.43 to 1.74</td><td class="num">1.85</td><td class="num">2.12</td></tr>
+</tbody>
+</table>
+<p>Green: inside the measured range. Orange: fails the validation check (more than 15 % outside the range). Plain:
+outside the range by less; GA3 to GA7 in discharge are reported, not checked. Means in discharge at GA0, GA1 and GA2:
+fine 18.59, 6.63 and 4.93 kPa; standard 20.71, 6.97 and 4.84 kPa.</p>
+
+<div class="figrow">
+<figure>
+<img src="figures/couto/height-stress-rest.png" alt="Wall normal stress against height at rest with Couto's ranges and Janssen">
+<figcaption>At rest, with Couto's end-of-filling ranges and the Janssen curve (\(K\) = 0.43).</figcaption>
+</figure>
+<figure>
+<img src="figures/couto/height-stress-discharge-max.png" alt="Wall normal stress against height in discharge, maximum and mean, with Couto's ranges of maxima">
+<figcaption>Discharge: maximum (solid) and mean (dotted) over 0.25 to 1.0 s after opening, with Couto's ranges of maxima.</figcaption>
+</figure>
+</div>
+<p><strong>At rest</strong> the cylinder follows <a class="cite" href="references.html#ref-janssen1895">Janssen 1895</a>,</p>
+$$\sigma_w(z) = \frac{\rho g R}{2\mu_w}\Big(1 - e^{-2\mu_w K z/R}\Big),$$
+<p class="eq-where">with \(z\) the depth below the surface, \(R\) the radius and \(\mu_w\) the wall friction, and lies 0 to
+12 % above Couto's ranges from GA1 to GA4. The hopper cell GA0 is 30 % high: the run starts with gravity on in a full
+silo and has no filling history (<a href="assumptions.html#initial-state">assumptions</a>).</p>
+<p><strong>In discharge</strong> the pressure rises at the transition (the switch pressure of silo theory
+<a class="cite" href="references.html#ref-nedderman1992">Nedderman 1992</a>). The maxima at GA0, GA1, GA2 and GA3 are
+inside the measured ranges on both meshes. The mean at GA2 is 15 % under the measured range of maxima.</p>
+
+<h2 id="opening">Wall stress at opening</h2>
+<figure>
+<img src="figures/couto/fine-dp-constant-zoom.png" alt="Wall stress just above the transition at rest, 0.05 s after opening and in discharge, with the earlier nonlocal setup">
+<figcaption>The cylinder just above the transition: at rest, 0.05 s after opening and in discharge. Blue is the
+earlier setup (Mohr-Coulomb with the nonlocal term), which shows the notch.</figcaption>
+</figure>
+<p>At opening the stress just above the hopper is 6.3 to 6.8 kPa on the fine mesh, against about 7 kPa in Abaqus CEL
+(Ngo et al.). The earlier setup with the nonlocal term gave a notch of 3.6 kPa there, which is why that term is now off.
+A shallow dip at rest remains just above the transition on the fine mesh (4.4 kPa at 0.54 m against 5.1 kPa at
+0.70 m); no load cell sits there.</p>
+
+<h2 id="snapshot">Snapshot 0.5 s after opening</h2>
+<figure>
+<img src="figures/couto/height-stress-0.5s.png" alt="Wall normal stress against height 0.5 s after opening, with the Abaqus CEL profile of Zheng and Yu">
+<figcaption>Wall normal stress 0.5 s after opening, against the Abaqus CEL profile of Zheng and Yu.</figcaption>
+</figure>
+<p>The plotted profile does not sample the rounded transition between 0.44 and 0.49 m, where the peak sits, so the
+plotted peak (21 to 22 kPa) understates the model's peak. It is not a like-for-like comparison with the Abaqus peak of
+27.5 kPa. The celFoam 1.0 runs (nonlocal friction), which sampled the transition, gave 27.7 kPa (Mohr-Coulomb) and
+24.5 kPa (Drucker-Prager) there.</p>
+
+<h2 id="velocity">Velocity profiles</h2>
+<figure>
+<img src="figures/couto/velocity-radius-0.5s.png" alt="Downward velocity across the radius at six heights 0.5 s after opening">
+<figcaption>Downward velocity across the radius at six heights, 0.5 s after opening. The small steps in the hopper
+curves come from averaging over a band of cells where mesh rows are not level.</figcaption>
+</figure>
+<table>
+<thead><tr><th>Height above the outlet</th><th>Fine: axis / wall (m/s)</th><th>Standard: axis / wall (m/s)</th><th>Character</th></tr></thead>
+<tbody>
+<tr><td>1.50 m, upper cylinder</td><td class="num">0.18 / 0.18</td><td class="num">0.17 / 0.16</td><td>plug</td></tr>
+<tr><td>1.00 m, mid cylinder</td><td class="num">0.16 / 0.17</td><td class="num">0.16 / 0.16</td><td>plug</td></tr>
+<tr><td>0.60 m, above the transition</td><td class="num">0.16 / 0.17</td><td class="num">0.16 / 0.16</td><td>plug, wall sliding</td></tr>
+<tr><td>0.40 m, upper hopper</td><td class="num">0.40 / 0.16</td><td class="num">0.37 / 0.14</td><td>converging</td></tr>
+<tr><td>0.20 m, mid hopper</td><td class="num">0.94 / 0.25</td><td class="num">0.89 / 0.23</td><td>converging</td></tr>
+<tr><td>0.03 m, outlet</td><td class="num">1.73 / 0.58</td><td class="num">1.66 / 0.54</td><td>fastest on the axis</td></tr>
+</tbody>
+</table>
+<p>The cylinder moves as a plug with the wall layer sliding and no stagnant zone, so the silo is in mass flow, as
+expected for a 34.3&deg; hopper with wall friction 0.20. The profiles are the same at 0.25 s and 1.0 s after opening
+within a few per cent. The fine mesh is 4 to 8 % faster with the same shape.</p>
+
+<h2 id="history">Earlier setups</h2>
+<p>The celFoam 1.0 validation (decision 0117, 2026-11-23) used Mohr-Coulomb and Drucker-Prager with \(\mu(I)\) and the
+nonlocal fluidity on the fine mesh: 118.1 and 118.2 kg/s, GA1 to GA5 at rest inside or within 4 % of Couto's ranges,
+GA0 at rest 36 % high, discharge maxima within 17 %. Removing the nonlocal term (decision 0144) removed the notch at
+opening and brought GA1 and GA2 in discharge inside the measured ranges. The full comparison of those runs is on the
+<a href="validation.html#couto">validation cases</a> page.</p>
+
+<h2 id="conclusions">Conclusions</h2>
+<ul>
+<li>Drucker-Prager with constant friction reproduces Couto's discharge maxima at the transition and in the lower
+cylinder, and a Beverloo-consistent rate, on both meshes.</li>
+<li>The fine mesh changes the wall pressures by up to 14 % and the rate by 6 %: results are mesh dependent at this
+level (<a href="assumptions.html#mesh-dependence">mesh dependence</a>).</li>
+<li>Still open: GA0 at rest 30 % high (needs a filling history); the GA2 mean in discharge 15 % low; upper-cylinder
+discharge maxima (GA4, GA5, GA7) up to 13 % high on the fine mesh; the dip at rest above the transition.</li>
+</ul>
+
+</main>
+</body>
+</html>

@@ -1,6 +1,6 @@
 # Small cylindrical silo in three modes
 
-WP CS.1, decision 0145, runs of 2026-11-30 and 2026-12-01. Tutorials:
+WP CS.1, decision 0146, runs of 2026-11-30 and 2026-12-01. Tutorials:
 `tutorials/solid/cylindricalSilo`, `tutorials/solidFluid/cylindricalSilo`,
 `tutorials/solidFluidThermal/cylindricalSilo`.
 
@@ -86,9 +86,9 @@ air gradient stays at 1.4 % of the bulk weight; coarse-mesh silo rates scatter b
   with the bulk conductivity 0.16 W/(m K) (Tavman and Tavman 1998).
 - Discharged wheat: 69.95 C on average (charged at 70 C).
 - Energy balance: 1.4e-5 of the thermal energy. Not round-off; known issue (decision
-  0145).
+  0146).
 - Found and fixed on the way: a continued temperature run restarted its energy
-  bookkeeping (decision 0145, `tests/test_thermal_restart_balance.sh`).
+  bookkeeping (decision 0146, `tests/test_thermal_restart_balance.sh`).
 
 ![Discharge, hot](cylindrical-silo/discharge-hot.png)
 

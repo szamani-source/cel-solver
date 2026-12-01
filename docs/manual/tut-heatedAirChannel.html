@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>heatedAirChannel · celFoam manual</title>
+<link rel="stylesheet" href="assets/katex/katex.min.css">
+<link rel="stylesheet" href="assets/manual.css">
+<script defer src="assets/katex/katex.min.js"></script>
+<script defer src="assets/katex/contrib/auto-render.min.js"></script>
+<script defer src="assets/manual.js"></script>
+</head>
+<body>
+<main>
+
+<h1>heatedAirChannel: air cooled between two plates</h1>
+<p class="lead">Laminar air enters a 2 mm channel 10 K warmer than its walls and cools as it flows. The air is in
+the void, with its own momentum and temperature equations. The developed Nusselt number matches the classical
+value 7.5407. The template for gas heat transfer in the empty part of a vessel.</p>
+
+<dl class="facts">
+<dt>Category</dt><dd><span class="tag">Solid, gas and temperature</span></dd>
+<dt>Folder</dt><dd><code>tutorials/solidFluidThermal/heatedAirChannel</code></dd>
+<dt>Shows</dt><dd><code>model gasFlow</code> (gas momentum in the void), gas temperature <code>Tg</code> with fixed-temperature walls</dd>
+<dt>Run time</dt><dd>about 100 s on one core</dd>
+<dt>Checked by</dt><dd>Shah and London (1978), Nu = 7.5407: &minus;1.1 %; <code>tests/test_void_heat.sh</code></dd>
+</dl>
+
+<!-- setup-sketch:begin -->
+<figure class="setup-sketch" id="setup-sketch">
+<div class="sk-scroll"><svg class="sk" viewBox="-57 3 843 137" width="843" height="137" style="--skw: 843px" role="img" aria-label="Air heated between two cold plates"><defs><pattern id="sk-hatchp" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" class="sk-hatchline"/></pattern><marker id="sk-ah-load" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-load"/></marker><marker id="sk-ah-flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-flow"/></marker><marker id="sk-ah-feed" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-feed"/></marker><marker id="sk-ah-heat" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-heat"/></marker><marker id="sk-ah-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-g"/></marker><marker id="sk-ah-dim" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-dim"/></marker></defs><polygon class="sk-gasfill" points="150.0,106.0 530.0,106.0 530.0,46.0 150.0,46.0"/><polygon class="sk-hatch" points="150.0,46.0 530.0,46.0 530.0,53.0 150.0,53.0"/><polyline class="sk-wall" points="150.0,46.0 530.0,46.0"/><polygon class="sk-hatch" points="530.0,106.0 150.0,106.0 150.0,99.0 530.0,99.0"/><polyline class="sk-wall" points="530.0,106.0 150.0,106.0"/><polyline class="sk-open" points="150.0,106.0 150.0,46.0"/><polyline class="sk-open" points="530.0,106.0 530.0,46.0"/><line class="sk-flow" x1="162.7" y1="91.0" x2="196.7" y2="91.0" marker-end="url(#sk-ah-flow)"/><line class="sk-flow" x1="162.7" y1="76.0" x2="206.7" y2="76.0" marker-end="url(#sk-ah-flow)"/><line class="sk-flow" x1="162.7" y1="61.0" x2="196.7" y2="61.0" marker-end="url(#sk-ah-flow)"/><polyline class="sk-lead" points="150.0,76.0 138.0,76.0 138.0,76.0"/><circle class="sk-dot" cx="150.0" cy="76.0" r="2.2"/><text class="sk-label" x="134.0" y="73.0" text-anchor="end"><tspan x="134.0" dy="0">air in at 30 °C,</tspan><tspan x="134.0" dy="15">Poiseuille, mean 0.53 m/s</tspan></text><polyline class="sk-lead" points="530.0,76.0 542.0,76.0 542.0,76.0"/><circle class="sk-dot" cx="530.0" cy="76.0" r="2.2"/><text class="sk-label" x="546.0" y="73.0" text-anchor="start"><tspan x="546.0" dy="0">out (Δp = 1.73 Pa</tspan><tspan x="546.0" dy="15">across the channel)</tspan></text><polyline class="sk-lead" points="340.0,46.0 542.0,20.0 542.0,20.0"/><circle class="sk-dot" cx="340.0" cy="46.0" r="2.2"/><text class="sk-label" x="546.0" y="24.5" text-anchor="start"><tspan x="546.0" dy="0">plates at 20 °C (top and bottom)</tspan></text><line class="sk-dim" x1="150.0" y1="132.0" x2="530.0" y2="132.0" marker-start="url(#sk-ah-dim)" marker-end="url(#sk-ah-dim)"/><text class="sk-dimtext" x="340.0" y="123.0" text-anchor="middle">60 mm, 200 cells</text><text class="sk-small" x="371.7" y="79.0" text-anchor="middle"><tspan x="371.7" dy="0">H = 2 mm</tspan></text></svg></div>
+<figcaption><strong>Case setup.</strong> Air only (no grains); the height is stretched, not to scale. 200 × 16 cells. <span class="sk-legend"><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><rect class="sk-gasfill" x="1" y="2" width="20" height="11"/></svg>air only</span><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><rect class="sk-hatch" x="1" y="7" width="20" height="6"/><line class="sk-wall" x1="1" y1="7" x2="21" y2="7"/></svg>wall (friction as listed)</span><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><line class="sk-open" x1="1" y1="8" x2="21" y2="8"/></svg>open boundary</span><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><line class="sk-flow" x1="1" y1="8" x2="15" y2="8"/><path class="sk-head-flow" d="M14,4 L21,8 L14,12 z"/></svg>air flow</span></span></figcaption>
+</figure>
+<!-- setup-sketch:end -->
+
+<h2 id="problem">Problem</h2>
+<p>Air flows between two parallel plates 2 mm apart, held at 20 &deg;C; it enters at 30 &deg;C. After the entry
+length the bulk temperature difference decays exponentially at the rate set by the developed Nusselt number of
+plates at a fixed temperature, \(\text{Nu}_{D_h}\) = 7.5407 with \(D_h = 2H\)
+<a class="cite" href="references.html#ref-shah1978">Shah and London 1978</a>. Such flows occur in the headspace
+above a bed, in a hopper's air gap or in an outlet duct.</p>
+
+<h2 id="setup">Case setup</h2>
+<table>
+<thead><tr><th>Item</th><th>Value</th></tr></thead>
+<tbody>
+<tr><td>Channel</td><td>\(H\) = 2 mm, 60 mm long, 200 &times; 16 cells; plates <code>bottom</code> and <code>top</code>, open ends <code>left</code> and <code>right</code></td></tr>
+<tr><td>Gas</td><td>air, <code>model gasFlow</code>: the whole domain is void (\(\alpha\) = 0)</td></tr>
+<tr><td>Flow</td><td>developed Poiseuille profile at a mean 0.53 m/s (Re about 140, Pe about 50), driven by \(\Delta p = 12\mu u_m L/H^2\) = 1.73 Pa; <code>initFields.py</code> writes both into <code>0/</code></td></tr>
+<tr><td>Temperature</td><td><code>model twoTemperature</code>; air in at 30 &deg;C (<code>0.orig/Tg</code> fixedValue on <code>left</code>), plates at 20 &deg;C</td></tr>
+<tr><td>Properties</td><td>air \(k_g\) = 0.02569 W/(m K), \(c_g\) = 1006 J/(kg K)</td></tr>
+<tr><td>Run</td><td>0.3 s (about three flow-throughs), written every 0.1 s</td></tr>
+</tbody>
+</table>
+<pre><code>model        twoTemperature;  // the gas temperature Tg is solved in the void
+c            1000;            // grains (none here)
+conductivity constant;
+k            0;
+kGas         0.02569;         // air [W/(m K)]
+cGas         1006.0;          // air [J/(kg K)]</code></pre>
+<p><code>constant/gasProperties</code> has <code>model gasFlow</code>. The material in
+<code>constant/materialProperties</code> is never present; its stiffness only sets the time step.</p>
+
+<h2 id="modelling">Modelling approach</h2>
+<ul>
+<li><strong>Gas in the void</strong> (<a href="theory-gas.html#gas-flow">gas flow</a>): isothermal low-Mach
+momentum equation with its own pressure, solved with PISO.</li>
+<li><strong>Gas temperature</strong>: carried with the gas mass fluxes and conducted in the gas; walls hold
+\(T_g\) through <code>0/Tg</code> (<a href="theory-thermal.html#void">heat in the void</a>).</li>
+</ul>
+
+<h2 id="numerics">Numerics</h2>
+<ul>
+<li>PISO with the face-flux correction (<code>ddtCorr</code>), coupled to the pore gas solve.</li>
+<li>The gas heat is carried upwind, then conducted explicitly. Upwind transport adds about 1.1 % to the
+developed Nusselt number here, axial conduction about 0.3 %.</li>
+<li>Time step about 4e-5 s (<code>gasFlow</code> is not stable at 2e-4 s on these cells); 7,500 steps.
+Energy balance at round-off (1e-17 J of 5e-3 J).</li>
+</ul>
+
+<h2 id="run">Running the case</h2>
+<pre><code>source /usr/lib/openfoam/openfoam2512/etc/bashrc
+cd tutorials/solidFluidThermal/heatedAirChannel
+./Allrun          # about 100 seconds on one core
+./Allrun 4        # on 4 processors
+python3 plot.py   # temperature.png, bulk.png, results.txt
+./Allclean</code></pre>
+
+<h2 id="results">Results</h2>
+<figure>
+<img src="figures/tutorials/solidFluidThermal/heatedAirChannel/temperature.png" alt="Air temperature in the channel">
+<figcaption>Air temperature in the channel: the warm core cools toward the plates.</figcaption>
+</figure>
+<figure>
+<img src="figures/tutorials/solidFluidThermal/heatedAirChannel/bulk.png" alt="Bulk temperature difference along the channel on a log scale">
+<figcaption>Bulk (flow-weighted) temperature difference along the channel. The slope between 20 and 55 mm
+(shaded) gives the developed Nusselt number.</figcaption>
+</figure>
+<p>The developed Nusselt number is <strong>7.457</strong> against 7.5407 (<strong>&minus;1.1 %</strong>);
+<code>plot.py</code> prints it.</p>
+
+<h2 id="summary">Summary</h2>
+<ul>
+<li>Gas momentum and heat in the void give the laminar channel result within 1.1 %, the error of first-order
+upwind transport on these cells.</li>
+</ul>
+
+</main>
+</body>
+</html>

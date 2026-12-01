@@ -5,7 +5,7 @@ The small flat-bottomed silo of `solidFluid/cylindricalSilo` (0.2 m across, whea
 with the gas density, viscosity and conductivity following the temperature (WP T.7).
 The wall loses heat to the room. Compared with the cold runs, with Crewdson et al.
 (1977), with the convective wall law and with the energy balance (WP CS.1, decision
-0145).
+0146).
 
 ## Setup
 
@@ -30,7 +30,7 @@ The differences from `solidFluid/cylindricalSilo` are `constant/thermalPropertie
   the gas pressure of each cell follows its temperature at constant gas mass.
 - `log.celFoam` reports at each write `Thermal energy`, `Heat in` (through walls),
   `Heat carried in` (through outlets) and `Energy balance`. A continued run keeps these
-  from the first start (`<time>/uniform/heatTransfer`, decision 0145).
+  from the first start (`<time>/uniform/heatTransfer`, decision 0146).
 
 ## How to run
 
@@ -66,7 +66,7 @@ Heat:
 - The wheat leaves the outlet at 69.95 C on average (charged at 70 C).
 - The energy balance (energy - start - heat in - carried in) closes to 1.4e-5 of the
   thermal energy: not round-off, a known issue with pore gas and the void (decision
-  0145, not traced).
+  0146, not traced).
 
 ![Wall normal stress](wallStress.png)
 

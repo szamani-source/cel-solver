@@ -1,5 +1,5 @@
 #!/bin/bash
-# WP CS.1 (decision 0145): a stopped and continued temperature run keeps its
+# WP CS.1 (decision 0146): a stopped and continued temperature run keeps its
 # energy bookkeeping. tutorials/solidFluidThermal/hotSiloDischarge (E 0.1 MPa,
 # convective side walls, outlet open from 0.3 s) runs to 0.6 s in one go, and
 # again to 0.4 s then continued to 0.6 s. Before the fix the continued run

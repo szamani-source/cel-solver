@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>stlSilo · celFoam manual</title>
+<link rel="stylesheet" href="assets/katex/katex.min.css">
+<link rel="stylesheet" href="assets/manual.css">
+<script defer src="assets/katex/katex.min.js"></script>
+<script defer src="assets/katex/contrib/auto-render.min.js"></script>
+<script defer src="assets/manual.js"></script>
+</head>
+<body>
+<main>
+
+<h1>stlSilo: the target tank built from STL walls</h1>
+<p class="lead">The siloDischarge tank with its side walls and floor given as STL surfaces instead of mesh
+boundaries. The walls cut the cells, so any vessel shape can be put on a simple mesh.</p>
+
+<dl class="facts">
+<dt>Category</dt><dd><span class="tag">Solid only</span></dd>
+<dt>Folder</dt><dd><code>tutorials/solid/stlSilo</code></dd>
+<dt>Shows</dt><dd>Immersed STL walls (cut cells), their friction, leak-tightness while the material settles</dd>
+<dt>Run time</dt><dd>about 10 min on one core; about 1 min with <code>./Allrun 0.1</code></dd>
+<dt>Checked by</dt><dd><code>tests/test_stl_silo.sh</code></dd>
+</dl>
+
+<!-- setup-sketch:begin -->
+<figure class="setup-sketch" id="setup-sketch">
+<div class="sk-scroll"><svg class="sk" viewBox="-35 18 625 335" width="625" height="335" style="--skw: 625px" role="img" aria-label="Tank whose walls and floor are STL surfaces"><defs><pattern id="sk-hatchp" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" class="sk-hatchline"/></pattern><marker id="sk-ah-load" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-load"/></marker><marker id="sk-ah-flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-flow"/></marker><marker id="sk-ah-feed" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-feed"/></marker><marker id="sk-ah-heat" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-heat"/></marker><marker id="sk-ah-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-g"/></marker><marker id="sk-ah-dim" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-dim"/></marker></defs><polygon class="sk-meshbox" points="150.0,306.0 348.2,306.0 348.2,26.0 150.0,26.0"/><polygon class="sk-mat" points="162.9,300.6 162.9,42.2 335.2,42.2 335.2,300.6"/><polyline class="sk-stl" points="162.9,26.0 162.9,306.0"/><polyline class="sk-stl" points="335.2,26.0 335.2,306.0"/><polyline class="sk-stl" points="158.6,300.6 236.2,300.6"/><polyline class="sk-stl" points="262.0,300.6 339.5,300.6"/><polyline class="sk-shut" points="236.2,306.0 262.0,306.0"/><line class="sk-g" x1="104.0" y1="32.0" x2="104.0" y2="62.0" marker-end="url(#sk-ah-g)"/><text class="sk-label sk-it" x="113.0" y="52.0" text-anchor="start"><tspan x="113.0" dy="0">g</tspan></text><text class="sk-label" x="249.1" y="163.8" text-anchor="middle"><tspan x="249.1" dy="0">fill 0.6 m above the floor</tspan></text><polyline class="sk-lead" points="162.9,112.2 138.0,112.2 138.0,112.2"/><circle class="sk-dot" cx="162.9" cy="112.2" r="2.2"/><text class="sk-label" x="134.0" y="101.7" text-anchor="end"><tspan x="134.0" dy="0">leftWall, rightWall,</tspan><tspan x="134.0" dy="15">leftFloor, rightFloor:</tspan><tspan x="134.0" dy="15">STL, friction 20°</tspan></text><polyline class="sk-lead" points="249.1,306.0 360.2,328.0 360.2,328.0"/><circle class="sk-dot" cx="249.1" cy="306.0" r="2.2"/><text class="sk-label" x="364.2" y="325.0" text-anchor="start"><tspan x="364.2" dy="0">mesh patch outlet under</tspan><tspan x="364.2" dy="15">the 0.06 m gap: opens at 0.3 s</tspan></text><polyline class="sk-lead" points="335.2,47.5 360.2,47.5 360.2,47.5"/><circle class="sk-dot" cx="335.2" cy="47.5" r="2.2"/><text class="sk-label" x="364.2" y="44.5" text-anchor="start"><tspan x="364.2" dy="0">STL walls cut the 10 mm</tspan><tspan x="364.2" dy="15">cells at ¼ and ¾</tspan></text><polyline class="sk-lead" points="348.2,219.8 360.2,229.8 360.2,229.8"/><circle class="sk-dot" cx="348.2" cy="219.8" r="2.2"/><text class="sk-label" x="364.2" y="234.3" text-anchor="start"><tspan x="364.2" dy="0">mesh boundary (46 × 65)</tspan></text><line class="sk-dim" x1="162.9" y1="344.6" x2="335.2" y2="344.6" marker-start="url(#sk-ah-dim)" marker-end="url(#sk-ah-dim)"/><text class="sk-dimtext" x="249.1" y="335.6" text-anchor="middle">0.40 m</text></svg></div>
+<figcaption><strong>Case setup.</strong> The STL bodies do not follow the mesh; the gap in the STL floor is over the mesh outlet patch. <span class="sk-legend"><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><rect class="sk-mat" x="1" y="2" width="20" height="11"/></svg>granular material</span><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><line class="sk-stl" x1="1" y1="8" x2="21" y2="8"/></svg>STL wall (cuts the cells)</span><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><line class="sk-shut" x1="1" y1="8" x2="21" y2="8"/></svg>outlet: wall until it opens</span><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><rect class="sk-void" x="1" y="2" width="20" height="11"/></svg>void (empty cells)</span></span></figcaption>
+</figure>
+<!-- setup-sketch:end -->
+
+<h2 id="problem">Problem</h2>
+<p>The walls and floor of the tank are four STL bodies that do not follow the 10 mm mesh: they cut the cells
+at a quarter and three quarters of a cell. The outlet is the mesh patch under a 0.06 m gap in the STL floor:
+closed while the material settles for 0.3 s, then open for 2 s.</p>
+
+<h2 id="setup">Case setup</h2>
+<table>
+<thead><tr><th>Item</th><th>Value</th></tr></thead>
+<tbody>
+<tr><td>Tank</td><td>STL bodies <code>leftWall</code>, <code>rightWall</code>, <code>leftFloor</code>, <code>rightFloor</code> (<code>constant/triSurface</code>): 0.40 m wide, floor at \(y\) = 0.0125 m, gap 0.06 m (\(x\) = 0.17 to 0.23 m)</td></tr>
+<tr><td>Fill</td><td>0.6 m above the floor (<code>setFields</code>), void above</td></tr>
+<tr><td>Material</td><td>as siloDischarge: \(\rho\) = 1800 kg/m&sup3;, \(E\) = 10 MPa, \(\nu\) = 0.3, \(\varphi = 35^\circ\), \(c\) = 0, \(\mu(I)\) placeholders</td></tr>
+<tr><td>Friction</td><td>20&deg; on every STL body (<code>friction</code> in <code>constant/rigidBodies</code>)</td></tr>
+<tr><td>Outlet</td><td>mesh patch <code>outlet</code> under the gap, friction 20&deg; until it opens at 0.3 s</td></tr>
+<tr><td>Mesh</td><td>46 &times; 65 cells of 10 mm, one cell deep</td></tr>
+</tbody>
+</table>
+
+<h2 id="modelling">Modelling approach</h2>
+<p>STL walls are immersed rigid surfaces (<a href="theory-bodies.html#cut-cells">exact cut geometry</a>,
+decisions 0041, 0047, 0051): each cut cell has an open volume and open face areas; the wall face inside the
+cell is a Riemann wall face with the body's velocity and a Coulomb friction cap. Cells cut to a small open
+volume are merged with a neighbour in the Lagrange step, and covered cells hold ghost values. The wall
+stress is extrapolated to the wall face (decisions 0142, 0143).</p>
+
+<h2 id="numerics">Numerics</h2>
+<p>As <a href="tut-siloDischarge.html#numerics">siloDischarge</a>, with the cut-cell areas and volumes
+in the Lagrange step and the remap. <code>alpha</code> is the material fraction of the open part of each
+cell; the field <code>alphaBody</code> shows the walls in ParaView.</p>
+
+<h2 id="run">Running the case</h2>
+<pre><code>source /usr/lib/openfoam/openfoam2512/etc/bashrc
+cd tutorials/solid/stlSilo
+./Allrun          # E = 10 MPa, about 9 minutes on one core
+./Allrun 0.1      # softer material, about a minute
+python3 plot.py   # snapshots.png, mass.png, rate.txt
+./Allclean</code></pre>
+
+<h2 id="results">Results</h2>
+<figure>
+<img src="figures/tutorials/solid/stlSilo/snapshots.png" alt="Snapshots of the STL tank discharging">
+<figcaption>The flow looks like the mesh-wall tank: a fast stream over the gap, a slower converging zone and
+a nearly level top surface.</figcaption>
+</figure>
+<figure>
+<img src="figures/tutorials/solid/stlSilo/mass.png" alt="Mass in the STL tank against time">
+<figcaption>Mass in the tank. Nothing leaves while the outlet is closed.</figcaption>
+</figure>
+<table>
+<thead><tr><th>Quantity</th><th>Value (run of 2026-11-27)</th></tr></thead>
+<tbody>
+<tr><td>Mass through the settling</td><td class="num">431.5 kg/m, constant to 1e-15</td></tr>
+<tr><td>Steady rate</td><td class="num">74.6 kg/s/m (Beverloo C = 0.90)</td></tr>
+<tr><td>Mesh-wall tank, same session</td><td class="num">60.2 kg/s/m</td></tr>
+<tr><td>Bands of three runs at 0.1 MPa</td><td class="num">STL 68.8 against mesh walls 65.8 kg/s/m (+4.4 %)</td></tr>
+</tbody>
+</table>
+
+<h2 id="summary">Summary</h2>
+<ul>
+<li>STL walls hold the material without leaking, and the flow matches the mesh-wall tank within the 10 mm
+round-off scatter (about 15 % for single runs, 4.4 % in bands).</li>
+<li>For a validation-quality case prefer a wall-aligned mesh with the STL shell inside it, as in
+<a href="tut-coutoHopper.html">coutoHopper</a> (<a href="meshing.html#stl-shell">meshing guide</a>).</li>
+</ul>
+
+</main>
+</body>
+</html>

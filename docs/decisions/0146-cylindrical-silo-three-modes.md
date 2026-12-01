@@ -1,4 +1,4 @@
-# 0145 Cylindrical silo in three modes (WP CS.1)
+# 0146 Cylindrical silo in three modes (WP CS.1)
 
 Date: 2026-11-30, revised 2026-12-01 (wheat). Status: accepted; the Beverloo rate needs a
 finer outlet (CS.2).

@@ -14,7 +14,7 @@ Start with `smokeBox` (seconds), then `siloDischarge`.
 | `stlSilo` | The T0 tank with walls and floor from STL files (immersed cut cells) | 10 min | `tests/test_stl_silo.sh` |
 | `stlHopper` | A 60 deg hopper from STL walls, mass flow to empty | 2 min | `tests/test_stl_silo.sh` |
 | `coutoHopper` | The validated Couto wheat silo on the axisymmetric wedge, wall-aligned blockMesh mesh with an STL shell; Mohr-Coulomb or Drucker-Prager | 2 h (standard) or 8 h (fine) on 4 cores | Couto et al. 2013, Zheng and Yu 2015, Beverloo |
-| `cylindricalSilo` | A small flat-bottomed cylindrical silo of Couto wheat on the wedge; Janssen at rest, Beverloo on coarse and fine meshes (decision 0145); same silo in the other two categories | 22 min on 4 cores (fine 4.5 h) | `tests/test_cylindrical_silo.sh`, Janssen |
+| `cylindricalSilo` | A small flat-bottomed cylindrical silo of Couto wheat on the wedge; Janssen at rest, Beverloo on coarse and fine meshes (decision 0146); same silo in the other two categories | 22 min on 4 cores (fine 4.5 h) | `tests/test_cylindrical_silo.sh`, Janssen |
 | `setupPlaneTank` | The same kind of tank written by `celfoam setup` from a short YAML file | about 1 h (`./Allrun 0.1`: minutes) | `tests/test_celsetup.sh` |
 | `stripFooting` | Coupled Eulerian-Lagrangian: a rigid STL footing pushed into undrained clay | 1 min (`--fine`: 9 min) | `tests/test_footing.sh`, Prandtl 2 + pi |
 | `rigidBodyMotion` | Prescribed rigid-body kinematics: a fixed wall, a pushed and a spinning cube | seconds | `tests/test_rigid_body.sh` |
