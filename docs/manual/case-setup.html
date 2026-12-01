@@ -537,7 +537,9 @@ that the runs part like two serial runs with a tiny perturbation (decision 0080)
 <p>To continue a run, set <code>startFrom latestTime;</code> and a later <code>endTime</code> in
 <code>system/controlDict</code>, and run celFoam again (on the processor folders for a parallel run).
 Besides the fields, celFoam writes the state it needs to restart in <code>&lt;time&gt;/uniform/eulerianSolid</code>
-and, with bodies, <code>&lt;time&gt;/uniform/rigidBodies</code>. The restarted run matches the continuous one
+and, with bodies, <code>&lt;time&gt;/uniform/rigidBodies</code>, with gas <code>&lt;time&gt;/uniform/poreGas</code> and with
+temperature <code>&lt;time&gt;/uniform/heatTransfer</code> (the energy bookkeeping, so the energy balance
+runs on from the first start, decision 0145). The restarted run matches the continuous one
 bit for bit with <code>writeFormat binary;</code> (or <code>writePrecision 17;</code>). A free body cannot restart
 yet.</p>
 

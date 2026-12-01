@@ -317,7 +317,9 @@ STATE_KEYS = {"discharged", "charged", "lostMass", "nHandOver", "vStar", "bodyMa
               "rotation", "surfacePoints", "surfU", "tHex", "elements", "x", "v",
               "sigmaV", "Qhg", "history", "workInt", "workExt",
               # <time>/uniform/poreGas (WP F.9c, decision 0141)
-              "netIn", "voidIn", "dtOld", "pOldOld", "Pprev", "liftSince", "liftWarned"}
+              "netIn", "voidIn", "dtOld", "pOldOld", "Pprev", "liftSince", "liftWarned",
+              # <time>/uniform/heatTransfer (WP CS.1, decision 0145)
+              "energy0", "heatIn", "carriedIn", "plasticHeat"}
 
 
 def code_keywords():
