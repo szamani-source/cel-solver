@@ -10,9 +10,9 @@ import subprocess
 
 import numpy as np
 
-from . import conical, flat, foam, schema, usermesh
+from . import box, conical, flat, foam, schema, usermesh
 
-TEMPLATES = {"conicalHopper": conical, "flatBottom": flat, "userMesh": usermesh}
+TEMPLATES = {"conicalHopper": conical, "flatBottom": flat, "box": box, "userMesh": usermesh}
 TOOLS = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
@@ -38,6 +38,14 @@ def resolve(cfg):
             raise ValueError(f"{sec}: unknown entr{'y' if len(extra) == 1 else 'ies'} "
                              f"{', '.join(sorted(extra))} (celSetup --describe {t} lists them)")
         out[sec] = schema.apply_defaults(given, sec, entries)
+    mat = out["material"]
+    if mat["model"] in ("mohrCoulomb", "druckerPrager"):
+        if mat.get("phi") is None:
+            raise ValueError(f"material: 'phi' is required for {mat['model']} (internal "
+                             "friction angle, deg)")
+        if mat.get("d") is None and mat["rules"] == "recommended":
+            raise ValueError("material: 'd' is required with rules: recommended (grain "
+                             "diameter for the mu(I) law, m), or set rules: none")
     if getattr(mod, "BOUNDARIES", False):
         b = given.get("boundaries") or {}
         if not isinstance(b, dict):
@@ -53,15 +61,30 @@ def resolve(cfg):
 
 
 def material_text(mat):
-    phi = float(mat["phi"])
-    lines = [("type", mat["model"]), ("E", float(mat["E"])), ("nu", float(mat["nu"])),
-             ("phi", phi), ("c", float(mat["c"])), ("psi", float(mat["psi"]))]
-    if mat["model"] == "mohrCoulomb":
+    lines = [("type", mat["model"]), ("E", float(mat["E"])), ("nu", float(mat["nu"]))]
+    granular = mat["model"] in ("mohrCoulomb", "druckerPrager")
+    if granular:
+        if mat.get("phi") is None:
+            raise ValueError(f"material: 'phi' is required for {mat['model']} (internal "
+                             "friction angle, deg)")
+        phi = float(mat["phi"])
+        lines += [("phi", phi), ("c", float(mat["c"])), ("psi", float(mat["psi"]))]
+    elif mat["model"] == "vonMises":
+        if mat.get("sigmaY") is None:
+            raise ValueError("material: vonMises needs sigmaY, the yield stress (Pa)")
+        lines += [("sigma_y", float(mat["sigmaY"])), ("H", float(mat["H"]))]
+    if not granular:
+        if mat.get("d") is not None or mat.get("nonlocalA") is not None:
+            raise ValueError(f"material: d (mu(I)) and nonlocalA are for granular models, "
+                             f"not {mat['model']}")
+    elif mat["model"] == "mohrCoulomb":
         st = mat["sigmaT"]
         if st == "auto":
             c = float(mat["c"])
-            st = 0.0 if c == 0 else c / math.tan(math.radians(phi))
-        lines.append(("sigmaT", float(st)))
+            # phi 0 (Tresca clay): no tension cut-off from the cone apex
+            st = 0.0 if c == 0 else (None if phi == 0 else c / math.tan(math.radians(phi)))
+        if st is not None:
+            lines.append(("sigmaT", float(st)))
     else:
         lines.append(("fit", mat["fit"]))
     if mat.get("d") is not None:            # mu(I) law
@@ -77,6 +100,8 @@ def material_text(mat):
     if mat.get("capLambda") is not None:
         lines.append(("capP0", float(mat["capP0"])))
     known = {e.key for e in schema.MATERIAL}
+    if not granular:
+        known |= {"c", "psi", "sigmaT", "fit", "rhoS", "mu2", "I0"}
     for k, v in mat.items():                       # anything else, verbatim
         if k not in known:
             lines.append((k, v))
@@ -160,7 +185,7 @@ def gas_text(gas, mat, b):
         txt += "\n// air blown in, superficial speed (m/s)\ninflow\n{\n"
         for p, v in inflow.items():
             val = f"table ((0 0) ({ramp!r} {v!r}))" if ramp > 0 else repr(v)
-            txt += f"    {p:<10}{val};\n"
+            txt += f"    {p + ' ':<10}{val};\n"
         txt += "}\n"
     return txt
 
@@ -241,7 +266,7 @@ def thermal_text(th, gas, mat):
     wh = wall_heat(th.get("wallHeat"))
     if wh:
         txt += "\nwalls\n{\n" + "".join(
-            f"    {p:<10}{{ " + " ".join(f"{k} {v!r};" for k, v in d.items()) + " }\n"
+            f"    {p + ' ':<10}{{ " + " ".join(f"{k} {v!r};" for k, v in d.items()) + " }\n"
             for p, d in wh.items()) + "}\n"
     return txt
 
@@ -287,7 +312,7 @@ def write_case(cfg, out_dir, src="celSetup"):
     for rel, txt in b["files"].items():
         foam.write(os.path.join(out_dir, rel), txt)
     H = lambda cls, obj: foam.header(cls, obj, src)  # noqa: E731
-    walls = "".join(f"    {p:<10}{{ friction {f!r}; }}\n" for p, f in b["walls"].items())
+    walls = "".join(f"    {p + ' ':<10}{{ friction {f!r}; }}\n" for p, f in b["walls"].items())
     def outlet(p, f):
         d = f if isinstance(f, dict) else dict(friction=f, openTime=float(run["openTime"]))
         return f"    {p} {{ friction {float(d['friction'])!r}; openTime {float(d['openTime'])!r}; }}\n"

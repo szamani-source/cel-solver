@@ -1,0 +1,41 @@
+# celSetup input: air blown up through a packed bed of sand (template box),
+# as the tutorial solidFluid/ergunPackedBed: the pressure drop follows
+# Ergun's law. The bed is held still (linear elastic, the gas does not push
+# on it: coupled no), so the run checks the gas alone.
+#   tools/celSetup tools/celsetup/examples/packedBed.yaml /path/to/case
+case: packedBed
+template: box
+
+geometry:
+  width: 0.05             # m
+  height: 0.3             # m, the bed fills the box
+
+mesh:
+  cellSize: 0.005         # m: 10 x 60 cells
+
+boundaries:               # left and right: walls; top: free (the defaults)
+  bottom:
+    type: wall
+    friction: 0
+
+material:
+  model: linearElastic
+  rho: 1590               # kg/m^3, bulk (gas fraction 0.40)
+  E: 1e6                  # Pa
+  nu: 0.3
+  rules: none
+
+gas:
+  model: poreGas
+  rhoP: 2650              # kg/m^3, quartz
+  d: 0.0005               # m
+  coupled: no             # the bed is held still
+  inflow: bottom=0.1      # m/s superficial speed in through the floor
+  openPatches: top        # atmospheric at the top
+
+run:
+  openTime: 0             # no outlet
+  endTime: 0.1            # s
+  writeInterval: 0.05     # s
+  gravityRamp: 0
+  damping: 0

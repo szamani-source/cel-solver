@@ -22,11 +22,13 @@ E = namedtuple("E", "key default unit text choices level")
 E.__new__.__defaults__ = (None, "basic")
 
 MATERIAL = [
-    E("model", "mohrCoulomb", "", "material model", ["mohrCoulomb", "druckerPrager"]),
+    E("model", "mohrCoulomb", "", "material model: mohrCoulomb and druckerPrager for "
+      "granular material; vonMises (metals, clay undrained) and linearElastic for checks",
+      ["mohrCoulomb", "druckerPrager", "vonMises", "linearElastic"]),
     E("rho", REQUIRED, "kg/m^3", "bulk density of the material as placed"),
     E("E", REQUIRED, "Pa", "Young's modulus (sets the time step: stiffer is slower)"),
     E("nu", 0.3, "", "Poisson's ratio"),
-    E("phi", REQUIRED, "deg", "internal friction angle"),
+    E("phi", None, "deg", "internal friction angle (required for mohrCoulomb and druckerPrager)"),
     E("psi", 1.0, "deg", "dilation angle; keep it low (0.5 to 1 deg) for discharge"),
     E("c", 0.0, "Pa", "cohesion (0 for dry sand and grain)"),
     E("sigmaT", AUTO, "Pa", "tensile strength, Mohr-Coulomb only; auto: 0 without cohesion, "
@@ -34,7 +36,10 @@ MATERIAL = [
     E("fit", "plane_strain", "", "how the Drucker-Prager cone matches Mohr-Coulomb; plane_strain "
       "for silos (compression gave far too slow a discharge)",
       ["plane_strain", "compression", "extension"]),
-    E("d", REQUIRED, "m", "grain diameter: mu(I) law, flow impedance and the mesh checker's rules"),
+    E("d", None, "m", "grain diameter: mu(I) law, flow impedance, the gas drag and the mesh "
+      "checker's rules (needed with rules: recommended)"),
+    E("sigmaY", None, "Pa", "vonMises: yield stress"),
+    E("H", 0.0, "Pa", "vonMises: linear hardening modulus", level="advanced"),
     E("rhoS", AUTO, "kg/m^3", "density of the grains themselves; auto: rho / 0.62"),
     E("mu2", AUTO, "", "mu(I) friction coefficient at high inertial number, above tan(phi); "
       "auto: tan(phi) + 0.26 (Jop et al. 2005)"),

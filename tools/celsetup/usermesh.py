@@ -218,11 +218,9 @@ def describe_mesh(case):
                 patches=patches, kind=kind)
 
 
-def build(cfg, src):
-    """Template build for a user mesh: no mesh files (the import is the mesh
-    step); boundary conditions from cfg['boundaries'], the fill box."""
-    m, g, run, mat = cfg["mesh"], cfg["geometry"], cfg["run"], cfg["material"]
-    bnd = cfg.get("boundaries") or {}
+def parse_boundaries(bnd, run, mat):
+    """{patch: {type: ..., entries}} -> walls, outlets, inlets, OpenFOAM patch
+    types (shared with the box template)."""
     walls, outlets, inlets, types = {}, {}, {}, {}
     for p, d in bnd.items():
         d = d if isinstance(d, dict) else {"type": d}
@@ -257,6 +255,15 @@ def build(cfg, src):
             if vals["endTime"] is not None:
                 inl["endTime"] = float(vals["endTime"])
             inlets[p] = inl
+    return walls, outlets, inlets, types
+
+
+def build(cfg, src):
+    """Template build for a user mesh: no mesh files (the import is the mesh
+    step); boundary conditions from cfg['boundaries'], the fill box."""
+    m, g, run, mat = cfg["mesh"], cfg["geometry"], cfg["run"], cfg["material"]
+    bnd = cfg.get("boundaries") or {}
+    walls, outlets, inlets, types = parse_boundaries(bnd, run, mat)
     wedge = "wedge" in types.values()
     big = 1e6
 

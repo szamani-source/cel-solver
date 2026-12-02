@@ -33,6 +33,16 @@ YAML file on the command line, without editing a dictionary by hand. Decision 01
 
 ## Log
 
+- 2026-12-02: UI.3 done. One new template, `box` (tools/celsetup/box.py), covers
+  every box-shaped tutorial: sides take the userMesh conditions
+  (`usermesh.parse_boundaries`, now shared), `splitX` splits the floor (dam break air
+  under the reservoir), a strip footing is an STL body with a constant velocity. The
+  silos and hoppers were already conicalHopper/flatBottom. Material models vonMises
+  (sigmaY, H) and linearElastic; phi and d are checked in resolve (granular models;
+  d with rules recommended) so the older tests' messages are unchanged; Tresca clay
+  (phi 0) writes no sigmaT. blockMesh only for the box (Gmsh adds nothing for a
+  rectangle). Next: UI.4 run scripts.
+
 - 2026-12-02: UI.1 and UI.2 done. Shared sections `gas:` and `thermal:` in
   `schema.py` (GAS, THERMAL), written by `case.py` (gas_text, p_field, thermal_text,
   t_field); the fill copies every other 0.orig field and writes 0/T (zone box, voidT in
