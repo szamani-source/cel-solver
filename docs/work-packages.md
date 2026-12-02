@@ -408,7 +408,7 @@ GUI stay one tool. Covers all three tutorial categories. Meshing stays open sour
 | UI.3 | Case types for every tutorial: packed bed or column, dam break, cylindrical silo, footing with a body | Each new template writes a case that passes checkMesh and runs 50 steps (`tests/test_celsetup_casetypes.sh`) | Done 2026-12-02 |
 | UI.4 | Run scripts: cores, checkpoint/resume, background run with watcher and restart | `tests/test_celsetup_run.sh`: a run killed mid-way resumes from its last write | Done 2026-12-02 |
 | UI.5 | GUI rebuilt as a step-by-step wizard (case type, geometry and mesh, material, gas, temperature, boundaries, run, review) | `tests/test_celsetup_gui.sh` drives every step in a headless browser | Done 2026-12-02 |
-| UI.6 | Boundaries panel: walls (STL or body-fitted), outlets, inlets, wedge, gas and heat conditions per patch | GUI test sets each condition and the written case has it | 2026-12-15 |
+| UI.6 | Boundaries panel: walls (STL or body-fitted), outlets, inlets, wedge, gas and heat conditions per patch | GUI test sets each condition and the written case has it (`tests/test_celsetup_boundaries.sh`) | Done 2026-12-02 |
 | UI.7 | Run monitor in the GUI: log, time step, discharge, ETA, stop and resume | GUI test starts, stops and resumes a run and reads its progress | 2026-12-17 |
 | UI.8 | Round trip: every tutorial in the three categories rebuilt from the GUI | `tests/test_celsetup_tutorials.sh`: each rebuilt case runs a short check | 2026-12-18 |
 | UI.9 | Manual page, screenshots, hand-over to the v2 release | `tests/test_manual.sh` passes with the new setup pages | 2026-12-19 |

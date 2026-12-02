@@ -33,6 +33,11 @@ YAML file on the command line, without editing a dictionary by hand. Decision 01
 
 ## Log
 
+- 2026-12-02: UI.6 done. `physicsRows()` in app.js edits the gas/thermal text entries
+  per patch (parsePV/composePV, parseHeat/composeHeat); `patchList()` now gives every
+  template's patches (silo: outlet, bottom, wall, top; hopper: outlet, top, the STL
+  wall stays adiabatic and sealed). `openPatches: none` added (all sealed). Next: UI.7.
+
 - 2026-12-02: UI.5 done. `gui/app.js`: STEPS, `visible()` and `requiredNow()` rules,
   physics categories set gas/thermal models; the server's `/api/yaml` gives the review
   file without building the case (a build during a mesh preview waited seconds on the

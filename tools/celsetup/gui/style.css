@@ -121,3 +121,11 @@ label.card.sel { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent
 pre.yaml { background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px;
   font-size: 12px; line-height: 1.35; overflow: auto; max-height: 60vh; white-space: pre; }
 .rvButtons { padding: 8px 0; }
+
+/* UI.6 gas and heat per patch */
+.field.bnd .row.sub { flex-wrap: wrap; }
+.field.bnd .row.sub label { flex: 0 0 60px; }
+.field.bnd .row.sub select { flex: 1 1 150px; }
+.field.bnd .row.sub input.num { flex: 0 0 72px; }
+.field.bnd .row.sub .unit { flex: 0 0 auto; }
+.field.bnd > .row > .desc { flex: 1; margin: 0; }

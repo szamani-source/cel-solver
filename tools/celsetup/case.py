@@ -143,6 +143,8 @@ def gas_patches(gas, b):
     if op in (schema.AUTO, None, ""):
         opened = {p: 0.0 for p in list(b["outlets"]) + list(b.get("openPatches", []))
                   if p not in inflow}
+    elif str(op) == "none":
+        opened = {}
     else:
         opened = patch_values(op, what="openPatches")
     both = set(opened) & set(inflow)

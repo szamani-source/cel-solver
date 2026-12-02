@@ -87,7 +87,7 @@ GAS = [
     E("p0", 101325.0, "Pa", "ambient (atmospheric) pressure; p is the gauge pressure"),
     E("openPatches", AUTO, "", "patches held at the ambient pressure, as 'top, outlet' or with a "
       "gauge pressure in Pa as 'left=1.7, right'; auto: the outlets and the top (user mesh: "
-      "outlets and free patches). Other patches are sealed"),
+      "outlets and free patches); none: every patch sealed. Other patches are sealed"),
     E("inflow", None, "", "air blown in through patches at a superficial speed in m/s, as "
       "'bottom=0.1'; empty: none"),
     E("inflowRamp", 0.0, "s", "the inflow speed grows from 0 over this time (0: from the start)"),

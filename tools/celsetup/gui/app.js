@@ -265,7 +265,7 @@ function buildForm() {
     }
     form.appendChild(fs);
   }
-  if (st.boundaries && hasBoundaries()) {
+  if (st.boundaries && (hasBoundaries() || val("gas", "model") !== "none" || val("thermal", "model") !== "none")) {
     const bs = document.createElement("fieldset");
     bs.id = "bndSet";
     form.appendChild(bs);
@@ -301,56 +301,195 @@ async function loadMesh() {
 function buildBoundaries() {
   const bs = $("bndSet");
   if (!bs) return;
-  bs.innerHTML = `<legend>boundaries</legend><div class="sectext">A condition for every patch of the mesh. ` +
-    `Point at a patch to see it on the drawing.</div>`;
+  const mech = hasBoundaries();
+  bs.innerHTML = `<legend>boundaries</legend><div class="sectext">` +
+    (mech ? "A condition for every patch of the mesh" : "The patches of this shape") +
+    (val("gas", "model") !== "none" ? ", the gas there" : "") +
+    (val("thermal", "model") !== "none" ? ", the heat there" : "") +
+    `. Point at a patch to see it on the drawing.</div>`;
   const plist = patchList();
   if (!plist) { bs.innerHTML += `<div class="desc">Give the mesh file (step Geometry and mesh) and press Load mesh.</div>`; return; }
   const bt = S.init.btypes;
   for (const p of plist) {
     const cur = (S.values.boundaries || {})[p.name] || {};
     const div = document.createElement("div");
-    div.className = "field bnd" + (cur.type || p.dflt ? "" : " bad");
+    div.className = "field bnd" + (cur.type || p.dflt || !mech ? "" : " bad");
     div.dataset.patch = p.name;
-    const sel = `<select id="b_${p.name}"><option value="">${p.dflt ? "default: " + p.dflt : "choose…"}</option>` + Object.keys(bt).filter((t) => !p.dflt || (t !== "wedge" && t !== "empty")).map((t) =>
-      `<option ${cur.type === t ? "selected" : ""}>${t}</option>`).join("") + "</select>";
-    div.innerHTML = `<div class="row"><label for="b_${p.name}" title="${p.foamType}, ${p.nFaces} faces">` +
-      `<span class="swatch" style="background:${cur.type === "wedge" || cur.type === "empty" ? "transparent" : (BCOL[cur.type] || BCOL.none)}"></span>${p.name}</label>${sel}<span class="unit">${p.nFaces}</span></div>` +
-      `<div class="desc">${cur.type ? bt[cur.type].text : (p.dflt ? bt[p.dflt].text : "no condition yet")}</div>`;
-    for (const e of (cur.type ? bt[cur.type].entries : [])) {
-      const req = e.default === "required";
-      const ph = req ? "required" : (e.default === null ? "off" : fmtDefault(e.default));
-      const row = document.createElement("div");
-      row.className = "row sub";
-      row.innerHTML = `<label title="${e.text}">${e.key}</label><input value="${cur[e.key] ?? ""}" placeholder="${ph}" ` +
-        `title="${e.text}" spellcheck="false"><span class="unit">${e.unit || ""}</span>`;
-      row.querySelector("input").addEventListener("input", (ev) => {
-        const v = ev.target.value.trim();
-        if (v === "") delete S.values.boundaries[p.name][e.key]; else S.values.boundaries[p.name][e.key] = v;
-        changed();
+    const t = cur.type || p.dflt;
+    if (mech) {
+      const sel = `<select id="b_${p.name}"><option value="">${p.dflt ? "default: " + p.dflt : "choose…"}</option>` + Object.keys(bt).filter((x) => !p.dflt || (x !== "wedge" && x !== "empty")).map((x) =>
+        `<option ${cur.type === x ? "selected" : ""}>${x}</option>`).join("") + "</select>";
+      div.innerHTML = `<div class="row"><label for="b_${p.name}" title="${p.foamType}, ${p.nFaces} faces">` +
+        `<span class="swatch" style="background:${cur.type === "wedge" || cur.type === "empty" ? "transparent" : (BCOL[cur.type] || BCOL.none)}"></span>${p.name}</label>${sel}<span class="unit">${p.nFaces}</span></div>` +
+        `<div class="desc">${cur.type ? bt[cur.type].text : (p.dflt ? bt[p.dflt].text : "no condition yet")}</div>`;
+      for (const e of (cur.type ? bt[cur.type].entries : [])) {
+        const req = e.default === "required";
+        const ph = req ? "required" : (e.default === null ? "off" : fmtDefault(e.default));
+        const row = document.createElement("div");
+        row.className = "row sub";
+        row.innerHTML = `<label title="${e.text}">${e.key}</label><input value="${cur[e.key] ?? ""}" placeholder="${ph}" ` +
+          `title="${e.text}" spellcheck="false"><span class="unit">${e.unit || ""}</span>`;
+        row.querySelector("input").addEventListener("input", (ev) => {
+          const v = ev.target.value.trim();
+          if (v === "") delete S.values.boundaries[p.name][e.key]; else S.values.boundaries[p.name][e.key] = v;
+          changed();
+        });
+        div.appendChild(row);
+      }
+      div.querySelector("select").addEventListener("change", (ev) => {
+        S.values.boundaries = S.values.boundaries || {};
+        const x = ev.target.value;
+        if (!x) delete S.values.boundaries[p.name];
+        else S.values.boundaries[p.name] = { type: x };
+        buildBoundaries(); changed();
       });
-      div.appendChild(row);
+    } else {
+      div.innerHTML = `<div class="row"><label><span class="swatch" style="background:${BCOL[t] || BCOL.none}"></span>${p.name}</label>` +
+        `<span class="desc">${p.role}</span></div>`;
     }
-    div.querySelector("select").addEventListener("change", (ev) => {
-      S.values.boundaries = S.values.boundaries || {};
-      const t = ev.target.value;
-      if (!t) delete S.values.boundaries[p.name];
-      else S.values.boundaries[p.name] = { type: t };
-      buildBoundaries(); changed();
-    });
+    if (t !== "wedge" && t !== "empty" && t !== "symmetry") physicsRows(div, p);
     div.addEventListener("mouseenter", () => { S.hl = p.name; draw(); });
     div.addEventListener("mouseleave", () => { S.hl = null; draw(); });
     bs.appendChild(div);
   }
 }
 
-// the patches that take a condition: the loaded mesh's, or the box sides
+// ---------- gas and heat per patch (UI.6) ------------------------------------
+// The panel edits the text entries of the gas and thermal sections
+// (openPatches, inflow, wallHeat, fixedT, gasFixedT), so the YAML stays one list.
+function parsePV(text) {
+  const out = {};
+  for (const it of String(text || "").replace(/,/g, " ").split(/\s+/).filter(Boolean)) {
+    const [k, v] = it.split("=");
+    out[k] = v === undefined ? "" : v;
+  }
+  return out;
+}
+function composePV(d) {
+  return Object.entries(d).map(([k, v]) => (v === "" || v === undefined ? k : `${k}=${v}`)).join(", ");
+}
+function parseHeat(text) {
+  const out = {};
+  for (const part of String(text || "").split(";").map((x) => x.trim()).filter(Boolean)) {
+    const [p, rest] = part.split(":");
+    out[p.trim()] = parsePV(rest);
+  }
+  return out;
+}
+function composeHeat(d) {
+  return Object.entries(d).map(([p, kv]) => `${p}: ` + Object.entries(kv).map(([k, v]) => `${k}=${v}`).join(" ")).join("; ");
+}
+function setEntry(sec, key, text) {
+  S.values[sec] = S.values[sec] || {};
+  if (text === "") delete S.values[sec][key]; else S.values[sec][key] = text;
+}
+
+// the patches open to the atmosphere when openPatches is auto
+function autoOpen() {
+  const inflow = parsePV(val("gas", "inflow"));
+  return (patchList() || []).filter((p) => p.autoOpen && !(p.name in inflow)).map((p) => p.name);
+}
+function openMap() {
+  const op = val("gas", "openPatches");
+  if (op === "auto" || op === "") { const d = {}; for (const n of autoOpen()) d[n] = ""; return d; }
+  if (op === "none") return {};
+  return parsePV(op);
+}
+
+function physicsRows(div, p) {
+  const n = p.name;
+  const gasOn = val("gas", "model") !== "none", th = val("thermal", "model");
+  const row = (label, html) => {
+    const r = document.createElement("div");
+    r.className = "row sub";
+    r.innerHTML = `<label>${label}</label>${html}`;
+    div.appendChild(r);
+    return r;
+  };
+  const num = (id, v, ph, unit) => `<input id="${id}" class="num" value="${v ?? ""}" placeholder="${ph}"><span class="unit">${unit}</span>`;
+  if (gasOn) {
+    const open = openMap(), inflow = parsePV(val("gas", "inflow"));
+    const kind = n in inflow ? "inflow" : (n in open ? "open" : "sealed");
+    const r = row("gas", `<select id="g_${n}"><option value="sealed">sealed</option><option value="open">open (atmosphere)</option>` +
+      `<option value="inflow">air blown in</option></select>` +
+      (kind === "open" ? num(`gv_${n}`, open[n], "0", "Pa gauge") : kind === "inflow" ? num(`gv_${n}`, inflow[n], "required", "m/s") : ""));
+    r.querySelector("select").value = kind;
+    r.querySelector("select").onchange = (ev) => {
+      const o = openMap(), f = parsePV(val("gas", "inflow"));
+      delete o[n]; delete f[n];
+      if (ev.target.value === "open") o[n] = "";
+      if (ev.target.value === "inflow") f[n] = "0.01";
+      setEntry("gas", "openPatches", composePV(o) || "none");
+      setEntry("gas", "inflow", composePV(f));
+      buildForm(); changed();
+    };
+    const inp = r.querySelector("input");
+    if (inp) inp.oninput = () => {
+      if (kind === "open") { const o = openMap(); o[n] = inp.value.trim(); setEntry("gas", "openPatches", composePV(o)); }
+      else { const f = parsePV(val("gas", "inflow")); f[n] = inp.value.trim(); setEntry("gas", "inflow", composePV(f)); }
+      changed();
+    };
+  }
+  if (th !== "none") {
+    const heat = parseHeat(val("thermal", "wallHeat")), fixed = parsePV(val("thermal", "fixedT"));
+    const h = heat[n] || {};
+    const kind = n in fixed ? "fixed" : ("q" in h ? "flux" : ("h" in h ? "convective" : "adiabatic"));
+    const r = row("heat", `<select id="h_${n}"><option value="adiabatic">adiabatic</option><option value="convective">convective (h, Tinf)</option>` +
+      `<option value="flux">heat flux q</option><option value="fixed">fixed temperature</option></select>` +
+      (kind === "convective" ? num(`hh_${n}`, h.h, "h", "W/(m²K)") + num(`ht_${n}`, h.Tinf, "Tinf", "K")
+        : kind === "flux" ? num(`hq_${n}`, h.q, "q", "W/m²") : kind === "fixed" ? num(`hT_${n}`, fixed[n], "T", "K") : ""));
+    r.querySelector("select").value = kind;
+    r.querySelector("select").onchange = (ev) => {
+      const hh = parseHeat(val("thermal", "wallHeat")), ff = parsePV(val("thermal", "fixedT"));
+      delete hh[n]; delete ff[n];
+      const k = ev.target.value;
+      if (k === "convective") hh[n] = { h: "10", Tinf: val("thermal", "T0") };
+      if (k === "flux") hh[n] = { q: "1000" };
+      if (k === "fixed") ff[n] = val("thermal", "T0");
+      setEntry("thermal", "wallHeat", composeHeat(hh)); setEntry("thermal", "fixedT", composePV(ff));
+      buildForm(); changed();
+    };
+    for (const inp of r.querySelectorAll("input")) {
+      inp.oninput = () => {
+        const hh = parseHeat(val("thermal", "wallHeat")), ff = parsePV(val("thermal", "fixedT"));
+        const v = inp.value.trim(), id = inp.id.slice(0, 2);
+        if (id === "hT") ff[n] = v; else { hh[n] = hh[n] || {}; hh[n][{ hh: "h", ht: "Tinf", hq: "q" }[id]] = v; }
+        setEntry("thermal", "wallHeat", composeHeat(hh)); setEntry("thermal", "fixedT", composePV(ff));
+        changed();
+      };
+    }
+    if (th === "twoTemperature") {
+      const g = parsePV(val("thermal", "gasFixedT"));
+      const r2 = row("gas T", num(`gt_${n}`, g[n], "free", "K"));
+      r2.querySelector("input").oninput = (ev) => {
+        const gg = parsePV(val("thermal", "gasFixedT"));
+        if (ev.target.value.trim()) gg[n] = ev.target.value.trim(); else delete gg[n];
+        setEntry("thermal", "gasFixedT", composePV(gg)); changed();
+      };
+    }
+  }
+}
+
+// the patches: the loaded mesh's, the box sides, or the fixed patches of a shape
 function patchList() {
+  const bt = (n) => ((S.values.boundaries || {})[n] || {}).type;
   if (S.template === "box") {
     const split = val("geometry", "splitX");
     const sides = ["left", "right", "top"].concat(split ? ["bottomLeft", "bottomRight"] : ["bottom"]);
-    return sides.map((n) => ({ name: n, nFaces: "", foamType: "patch", dflt: n === "top" ? "free" : "wall" }));
+    return sides.map((n) => {
+      const dflt = n === "top" ? "free" : "wall", t = bt(n) || dflt;
+      return { name: n, nFaces: "", foamType: "patch", dflt, autoOpen: t === "free" || t === "outlet" };
+    });
   }
-  return S.user ? S.user.patches : null;
+  if (S.template === "userMesh") {
+    return S.user ? S.user.patches.map((p) => Object.assign({}, p, { autoOpen: ["free", "outlet"].includes(bt(p.name)) })) : null;
+  }
+  const fixed = S.template === "flatBottom"
+    ? [["outlet", "outlet", "the opening in the floor (a wall until openTime)", true], ["bottom", "wall", "the floor", false],
+       ["wall", "wall", "the side wall", false], ["top", "free", "the top of the silo", true]]
+    : [["outlet", "outlet", "the end of the spout (a wall until openTime)", true],
+       ["top", "free", "the top of the domain", true]];
+  return fixed.map(([n, t, role, ao]) => ({ name: n, dflt: t, role, autoOpen: ao, fixed: true }));
 }
 
 function missingBoundaries() {
