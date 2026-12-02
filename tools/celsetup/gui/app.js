@@ -532,7 +532,7 @@ function setupButtons() {
   $("template").onchange = () => {
     // keep the material and run entries; the template's own sections start afresh
     S.template = $("template").value;
-    S.values = { case: S.values.case, material: S.values.material, run: S.values.run };
+    S.values = { case: S.values.case, material: S.values.material, gas: S.values.gas, thermal: S.values.thermal, run: S.values.run };
     S.user = null; S.mesh = null; S.other = null; S.geom = null; S.view = null;
     buildForm(); meshToolbar(); changed(); setTimeout(fit, 300);
   };

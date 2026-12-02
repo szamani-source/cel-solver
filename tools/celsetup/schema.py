@@ -66,6 +66,86 @@ MATERIAL = [
 
 SWITCHES = ["shearCap", "normalCap", "spreadLayers", "flowImpedance", "fullBlend"]
 
+GAS = [
+    E("model", "none", "", "air in the pores (decision 0125): none switches it off (as version 1); "
+      "poreGas solves the pore pressure in the material; gasFlow also gives the gas in the void "
+      "its own velocity Ug", ["none", "poreGas", "gasFlow"]),
+    E("drag", "ergunWenYu", "", "gas-grain drag law (decision 0132): ergunWenYu (Gidaspow: Ergun "
+      "below gas fraction 0.8, Wen and Yu above; all tests use it), ergun, wenYu, diFelice, "
+      "syamlalOBrien, beetstra",
+      ["ergunWenYu", "ergun", "wenYu", "diFelice", "syamlalOBrien", "beetstra"]),
+    E("coupled", "yes", "", "two-way coupling: the gas pressure pushes on the material and the "
+      "grains squeeze the gas; no: the gas sees a frozen solid", ["yes", "no"]),
+    E("rhoP", AUTO, "kg/m^3", "density of the grains themselves; auto: material rhoS"),
+    E("d", AUTO, "m", "grain diameter for the drag law; auto: material d"),
+    E("T", 293.15, "K", "gas temperature (air: ideal gas, Sutherland viscosity)"),
+    E("p0", 101325.0, "Pa", "ambient (atmospheric) pressure; p is the gauge pressure"),
+    E("openPatches", AUTO, "", "patches held at the ambient pressure, as 'top, outlet' or with a "
+      "gauge pressure in Pa as 'left=1.7, right'; auto: the outlets and the top (user mesh: "
+      "outlets and free patches). Other patches are sealed"),
+    E("inflow", None, "", "air blown in through patches at a superficial speed in m/s, as "
+      "'bottom=0.1'; empty: none"),
+    E("inflowRamp", 0.0, "s", "the inflow speed grows from 0 over this time (0: from the start)"),
+    E("alphaVoid", 1e-4, "", "cells with less material than this are void and hold p0",
+      level="advanced"),
+    E("pTolerance", 1e-4, "Pa", "gas pressure convergence (1e-12 for parallel comparisons)",
+      level="advanced"),
+    E("nOuter", 50, "", "most Newton iterations of the gas pressure per step", level="advanced"),
+    E("nAnderson", 5, "", "depth of the Anderson acceleration (0: off)", level="advanced"),
+    E("poreInertia", "yes", "", "gasFlow: the gas in the pores has momentum too",
+      ["yes", "no"], "advanced"),
+    E("surfaceCarry", "no", "", "the moving free surface carries gas to and from the void "
+      "(decision 0133)", ["yes", "no"], "advanced"),
+    E("eMin", 0.2, "", "smallest gas fraction of the filled part of a cell", level="advanced"),
+    E("diffusivity", None, "m^2/s", "poreGas, route B (Gueugneau 2017): the pore pressure is "
+      "carried with the grains and diffuses with this coefficient; empty: off (gas "
+      "compressibility)", level="advanced"),
+    E("frictionOnly", "no", "", "with diffusivity: the pore pressure only lowers the friction "
+      "(fluidised flows, decision 0133)", ["yes", "no"], "advanced"),
+    E("liftCheck", "yes", "", "warn when the gas carries the weight of the grains (outside the "
+      "range of the coupling, decision 0135)", ["yes", "no"], "advanced"),
+    E("liftWarn", 0.01, "", "lift check: warn at this share of the grain mass carried",
+      level="advanced"),
+    E("liftTime", 0.01, "s", "lift check: ... for this long", level="advanced"),
+]
+
+THERMAL = [
+    E("model", "none", "", "temperature (decision 0136): none switches it off; equilibrium "
+      "carries one temperature per cell (the pore gas shares it); twoTemperature gives the "
+      "gas its own temperature Tg (needs the gas)", ["none", "equilibrium", "twoTemperature"]),
+    E("c", None, "J/(kg K)", "specific heat of the grains (required with a model; sand 800)"),
+    E("conductivity", "constant", "", "bed conductivity: constant uses k; zehnerSchlunder "
+      "computes it per cell from the packing, kParticle and kGas",
+      ["constant", "zehnerSchlunder"]),
+    E("k", None, "W/(m K)", "bed (effective) conductivity, for conductivity constant"),
+    E("kParticle", None, "W/(m K)", "conductivity of the grain material, for zehnerSchlunder "
+      "(quartz 3)"),
+    E("kGas", 0.02569, "W/(m K)", "conductivity of the gas in the pores (air at 20 C)"),
+    E("rhoP", AUTO, "kg/m^3", "grain density for zehnerSchlunder; auto: gas rhoP or material rhoS"),
+    E("T0", 293.15, "K", "start temperature of the material (and the gas)"),
+    E("zoneT", None, "K", "start temperature inside the zone box below (a hot layer, a hot "
+      "core); empty: no zone"),
+    E("zoneXMin", None, "m", "zone box: left side (empty: no limit)"),
+    E("zoneXMax", None, "m", "zone box: right side (empty: no limit)"),
+    E("zoneYMin", None, "m", "zone box: bottom (empty: no limit)"),
+    E("zoneYMax", None, "m", "zone box: top (empty: no limit)"),
+    E("wallHeat", None, "", "heated or cooled patches, as 'wall: h=10 Tinf=350; heater: q=1000' "
+      "(h in W/(m^2 K) to the surrounding Tinf in K; q a heat flux into the material in W/m^2). "
+      "Other patches are adiabatic"),
+    E("fixedT", None, "K", "patches held at a temperature, as 'bottom=350' (an inlet brings "
+      "material at this temperature)"),
+    E("gasFixedT", None, "K", "twoTemperature: patches where the gas temperature is held, as "
+      "'left=393.15' (air blown in at this temperature)"),
+    E("variableGas", "no", "", "with the gas: an ideal gas at its own temperature (density, "
+      "viscosity and conductivity follow it)", ["yes", "no"]),
+    E("plasticHeating", 0.0, "", "share (0 to 1) of the plastic work that heats the material"),
+    E("voidT", AUTO, "K", "temperature written in empty cells; auto: T0", level="advanced"),
+    E("limiter", "MC", "", "remap limiter of T: MC keeps smooth profiles smooth, superbee keeps "
+      "sharp fronts", ["MC", "superbee", "minmod", "upwind"], "advanced"),
+    E("cGas", 1006.0, "J/(kg K)", "specific heat of the gas (air)", level="advanced"),
+    E("TgVoid", AUTO, "K", "gas temperature in empty cells; auto: voidT", level="advanced"),
+]
+
 RUN = [
     E("endTime", 2.0, "s", "simulated time"),
     E("openTime", 1.0, "s", "the outlet opens at this time; the material settles before it"),
@@ -78,12 +158,14 @@ RUN = [
     E("gravity", 9.81, "m/s^2", "gravity, along -y", level="advanced"),
 ]
 
-SHARED = {"material": MATERIAL, "run": RUN}
+SHARED = {"material": MATERIAL, "gas": GAS, "thermal": THERMAL, "run": RUN}
 SECTION_TEXT = {
     "geometry": "Shape and size",
     "walls": "Silo wall (an STL shell inside the mesh) and its friction",
     "mesh": "Mesh: cell sizes and grading (the rules of the manual's meshing guide)",
     "material": "Material",
+    "gas": "Gas (air) in the pores and the void: off unless model is set (version 2)",
+    "thermal": "Temperature (energy equation): off unless model is set (version 2)",
     "run": "Run control",
     # template-specific texts: "template.section"
     "flatBottom.walls": "Silo walls (the mesh sides and floor) and their friction",

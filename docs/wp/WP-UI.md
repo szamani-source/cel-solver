@@ -1,0 +1,46 @@
+# WP UI.0 to UI.9: case-setup GUI for version 2
+
+State: in progress
+Branch: `claude/project-thread-vj6yoq` (thread "Build full case-setup GUI for v2")
+
+## Goal
+
+Any case of the three tutorial categories (solid only, solid-fluid, solid-fluid-
+temperature) can be set up, checked, written and run from one GUI, or from the same
+YAML file on the command line, without editing a dictionary by hand. Decision 0147.
+
+## Read first
+
+- `docs/decisions/0119-case-setup-tools.md`, `0120`, `0121`, `0122`
+- `docs/manual/case-setup.html` (sections gas and thermal: every keyword the new
+  sections write), `docs/manual/setup-tool.html`
+- `tools/celsetup/schema.py`, `tools/celsetup/case.py`
+
+## Build
+
+- `tools/celsetup/schema.py`: shared sections `gas` and `thermal` beside `material`
+  and `run`; `tools/celsetup/case.py` writes the dictionaries and start fields.
+- New templates under `tools/celsetup/` (UI.3), run scripts (UI.4), GUI under
+  `tools/celsetup/gui/` (UI.5-UI.7).
+
+## Done when
+
+- One test per package; see the UI table in `docs/work-packages.md`.
+
+## Out of scope
+
+- New physics, long runs. The release itself (cut after UI.9 by the coordinator).
+
+## Log
+
+- 2026-12-02: UI.1 and UI.2 done. Shared sections `gas:` and `thermal:` in
+  `schema.py` (GAS, THERMAL), written by `case.py` (gas_text, p_field, thermal_text,
+  t_field); the fill copies every other 0.orig field and writes 0/T (zone box, voidT in
+  empty cells). Patch lists are one text entry each (`top, outlet`, `left=1.7`,
+  `wall: h=10 Tinf=350; heater: q=1000`) so the flat GUI form can hold them; UI.6 will
+  give them a per-patch panel. Auto open patches skip a patch named as an inflow.
+  Tests `test_celsetup_gas.sh`, `test_celsetup_thermal.sh`; older celSetup tests pass
+  unchanged. Next: UI.3 case types.
+
+- 2026-12-02: UI.0. Plan posted to Sia (table with ETAs), Sia: "proceed with all".
+  Next: UI.1 gas section.

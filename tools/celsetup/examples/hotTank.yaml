@@ -1,0 +1,47 @@
+# celSetup input: the plane tank of planeTank.yaml with a hot layer of sand
+# at the bottom under cold sand (temperature, decision 0136; tutorial
+# solidFluidThermal/hotSiloDischarge). The side wall loses heat to still air.
+# Placeholder quartz sand values (Incropera, Table A.3).
+#   tools/celSetup tools/celsetup/examples/hotTank.yaml /path/to/case
+case: hotTank
+template: flatBottom
+
+geometry:
+  shape: plane            # plane strain; half of the tank is meshed
+  diameter: 0.4           # m, tank width
+  height: 0.5             # m
+  outletDiameter: 0.06    # m, opening width
+  fillHeight: 0.4         # m
+
+walls:
+  friction: 20            # deg
+
+mesh:
+  preset: standard        # 4 mm at the outlet growing to 20 mm
+
+material:
+  model: mohrCoulomb
+  rho: 1600               # kg/m^3
+  E: 5e6                  # Pa
+  nu: 0.3
+  phi: 30                 # deg
+  psi: 1                  # deg
+  c: 0
+  d: 0.004                # m, grain size
+  rhoS: 2650              # kg/m^3, quartz
+
+thermal:
+  model: equilibrium      # one temperature per cell
+  c: 800                  # J/(kg K), dry sand
+  conductivity: zehnerSchlunder   # from the packing of each cell
+  kParticle: 3            # W/(m K), quartz
+  T0: 293.15              # K, cold sand
+  zoneT: 353.15           # K, hot layer ...
+  zoneYMax: 0.1           # m, ... the bottom 0.1 m
+  wallHeat: "wall: h=10 Tinf=293.15"   # still air outside a thin steel wall
+
+run:
+  openTime: 0.3           # s
+  endTime: 1.0            # s
+  writeInterval: 0.05     # s
+  nProcs: 1

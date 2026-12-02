@@ -4,6 +4,7 @@ the material (0/alpha, 0/rho) once the mesh exists."""
 import json
 import math
 import os
+import re
 import shutil
 import subprocess
 
@@ -91,6 +92,182 @@ def material_text(mat):
     return "".join(f"{k:<16}{foam.fmt(v)};\n" for k, v in lines)
 
 
+def patch_values(text, default=0.0, what="patches"):
+    """'top, outlet' or 'left=1.7 right' -> {patch: value}."""
+    out = {}
+    if text in (None, ""):
+        return out
+    if isinstance(text, (list, tuple)):
+        text = ",".join(str(t) for t in text)
+    for item in str(text).replace(",", " ").split():
+        if "=" in item:
+            k, v = item.split("=", 1)
+            try:
+                out[k.strip()] = float(v)
+            except ValueError:
+                raise ValueError(f"gas: {what}: '{item}' is not patch=number")
+        else:
+            out[item.strip()] = default
+    return out
+
+
+def gas_patches(gas, b):
+    """(open {patch: gauge p}, inflow {patch: speed}) for a case."""
+    op = gas["openPatches"]
+    inflow = patch_values(gas.get("inflow"), what="inflow")
+    if op in (schema.AUTO, None, ""):
+        opened = {p: 0.0 for p in list(b["outlets"]) + list(b.get("openPatches", []))
+                  if p not in inflow}
+    else:
+        opened = patch_values(op, what="openPatches")
+    both = set(opened) & set(inflow)
+    if both:
+        raise ValueError(f"gas: {', '.join(sorted(both))} cannot be open and an inflow")
+    return opened, inflow
+
+
+def gas_text(gas, mat, b):
+    """Body of constant/gasProperties (keywords as docs/manual/case-setup.html)."""
+    def auto(v, fallback, what):
+        if v != schema.AUTO:
+            return float(v)
+        if fallback is None:
+            raise ValueError(f"gas: give {what} (no material value to take it from)")
+        return float(fallback)
+    rhoS = mat.get("rhoS")
+    rhoS = float(mat["rho"]) / 0.62 if rhoS in (schema.AUTO, None) else float(rhoS)
+    lines = [("model", gas["model"]), ("rhoP", round(auto(gas["rhoP"], rhoS, "rhoP"), 6)),
+             ("d", auto(gas["d"], mat.get("d"), "the grain diameter d")),
+             ("T", float(gas["T"])), ("p0", float(gas["p0"])), ("drag", gas["drag"]),
+             ("coupled", gas["coupled"] in (True, "yes"))]
+    defaults = {e.key: e.default for e in schema.GAS}
+    for k in ("alphaVoid", "pTolerance", "nOuter", "nAnderson", "eMin", "liftWarn", "liftTime"):
+        if gas[k] != defaults[k]:
+            lines.append((k, int(gas[k]) if k in ("nOuter", "nAnderson") else float(gas[k])))
+    for k in ("poreInertia", "surfaceCarry", "frictionOnly", "liftCheck"):
+        if str(schema._word(gas[k])) != defaults[k]:
+            lines.append((k, gas[k] in (True, "yes")))
+    if gas.get("diffusivity") is not None:
+        if gas["model"] != "poreGas":
+            raise ValueError("gas: diffusivity (route B) works with model poreGas only")
+        lines.append(("diffusivity", float(gas["diffusivity"])))
+    elif gas["frictionOnly"] in (True, "yes"):
+        raise ValueError("gas: frictionOnly needs a diffusivity")
+    txt = "".join(f"{k:<16}{foam.fmt(v)};\n" for k, v in lines)
+    _, inflow = gas_patches(gas, b)
+    if inflow:
+        ramp = float(gas["inflowRamp"])
+        txt += "\n// air blown in, superficial speed (m/s)\ninflow\n{\n"
+        for p, v in inflow.items():
+            val = f"table ((0 0) ({ramp!r} {v!r}))" if ramp > 0 else repr(v)
+            txt += f"    {p:<10}{val};\n"
+        txt += "}\n"
+    return txt
+
+
+def p_field(gas, b, H):
+    """0.orig/p: open patches fixedValue, inflow patches fixedGradient, the
+    rest sealed."""
+    opened, inflow = gas_patches(gas, b)
+    ent = "".join(f"    {p} {{ type fixedValue; value uniform {v!r}; }}\n" for p, v in opened.items())
+    ent += "".join(f"    {p} {{ type fixedGradient; gradient uniform 0; }}\n" for p in inflow)
+    return (H("volScalarField", "p") + "dimensions      [1 -1 -2 0 0 0 0];\n"
+            "internalField   uniform 0;\nboundaryField\n{\n"
+            "    #includeEtc \"caseDicts/setConstraintTypes\"\n"
+            "    \".*\" { type zeroGradient; }\n" + ent + "}\n")
+
+
+def wall_heat(text):
+    """'wall: h=10 Tinf=350; heater: q=1000' -> {patch: {h:, Tinf:} or {q:}}."""
+    out = {}
+    if text in (None, ""):
+        return out
+    for part in filter(None, (x.strip() for x in str(text).split(";"))):
+        if ":" not in part:
+            raise ValueError(f"thermal: wallHeat: '{part}' should be 'patch: h=.. Tinf=..' "
+                             "or 'patch: q=..'")
+        p, rest = part.split(":", 1)
+        d = patch_values(rest, what="wallHeat")
+        if set(d) not in ({"h", "Tinf"}, {"q"}):
+            raise ValueError(f"thermal: wallHeat: {p.strip()} needs h and Tinf, or q "
+                             f"(got {', '.join(d) or 'nothing'})")
+        out[p.strip()] = d
+    return out
+
+
+def thermal_text(th, gas, mat):
+    """Body of constant/thermalProperties (keywords as docs/manual/case-setup.html)."""
+    if th.get("c") is None:
+        raise ValueError("thermal: give c, the specific heat of the grains (J/(kg K))")
+    gas_on = gas["model"] != "none"
+    if th["model"] == "twoTemperature" and not gas_on:
+        raise ValueError("thermal: twoTemperature needs the gas (gas: model poreGas or gasFlow)")
+    if th["variableGas"] in (True, "yes") and not gas_on:
+        raise ValueError("thermal: variableGas needs the gas (gas: model poreGas or gasFlow)")
+    lines = [("model", th["model"]), ("c", float(th["c"])), ("conductivity", th["conductivity"])]
+    if th["conductivity"] == "constant":
+        if th.get("k") is None:
+            raise ValueError("thermal: give k, the bed conductivity (W/(m K)), or "
+                             "conductivity zehnerSchlunder")
+        lines.append(("k", float(th["k"])))
+    else:
+        if th.get("kParticle") is None:
+            raise ValueError("thermal: zehnerSchlunder needs kParticle (W/(m K))")
+        rp = th["rhoP"]
+        if rp == schema.AUTO:
+            rp = gas.get("rhoP", schema.AUTO) if gas_on else schema.AUTO
+        if rp == schema.AUTO:
+            rp = mat.get("rhoS")
+            rp = float(mat["rho"]) / 0.62 if rp in (schema.AUTO, None) else rp
+        lines += [("kParticle", float(th["kParticle"])), ("rhoP", float(rp))]
+    if th["conductivity"] != "constant" or gas_on or float(th["kGas"]) != 0.02569:
+        lines.append(("kGas", float(th["kGas"])))
+    if gas_on:
+        lines.append(("cGas", float(th["cGas"])))
+    lines.append(("limiter", th["limiter"]))
+    T0 = float(th["T0"])
+    voidT = T0 if th["voidT"] == schema.AUTO else float(th["voidT"])
+    lines.append(("voidT", voidT))
+    if gas_on and th["TgVoid"] != schema.AUTO:
+        lines.append(("TgVoid", float(th["TgVoid"])))
+    if th["variableGas"] in (True, "yes"):
+        lines.append(("variableGas", True))
+    if float(th["plasticHeating"]) != 0:
+        b = float(th["plasticHeating"])
+        if not 0 <= b <= 1:
+            raise ValueError("thermal: plasticHeating is a share, 0 to 1")
+        lines.append(("plasticHeating", b))
+    txt = "".join(f"{k:<16}{foam.fmt(v)};\n" for k, v in lines)
+    wh = wall_heat(th.get("wallHeat"))
+    if wh:
+        txt += "\nwalls\n{\n" + "".join(
+            f"    {p:<10}{{ " + " ".join(f"{k} {v!r};" for k, v in d.items()) + " }\n"
+            for p, d in wh.items()) + "}\n"
+    return txt
+
+
+def t_field(name, internal, fixed, H):
+    ent = "".join(f"    {p} {{ type fixedValue; value uniform {v!r}; }}\n" for p, v in fixed.items())
+    return (H("volScalarField", name) + "dimensions      [0 0 0 1 0 0 0];\n"
+            f"internalField   uniform {internal!r};\nboundaryField\n{{\n"
+            "    #includeEtc \"caseDicts/setConstraintTypes\"\n"
+            "    \".*\" { type zeroGradient; }\n" + ent + "}\n")
+
+
+def thermal_meta(th):
+    """What the fill needs to write 0/T."""
+    if th["model"] == "none":
+        return None
+    T0 = float(th["T0"])
+    zone = None
+    if th.get("zoneT") is not None:
+        big = 1e6
+        lim = [th.get(k) for k in ("zoneXMin", "zoneYMin", "zoneXMax", "zoneYMax")]
+        lim = [(-big if i < 2 else big) if v is None else float(v) for i, v in enumerate(lim)]
+        zone = dict(T=float(th["zoneT"]), box=lim)
+    return dict(T0=T0, voidT=T0 if th["voidT"] == schema.AUTO else float(th["voidT"]), zone=zone)
+
+
 MESH_STEP = {
     "blockMesh": '    blockMesh > log.blockMesh 2>&1 || { echo "blockMesh failed, see log.blockMesh"; '
                  'exit 1; }',
@@ -125,6 +302,24 @@ def write_case(cfg, out_dir, src="celSetup"):
                + "walls\n{\n" + walls + "}\n"
                + ("outlets\n{\n" + outlets + "}\n" if outlets else "")
                + ("inlets\n{\n" + inlets + "}\n" if inlets else ""))
+    gas = cfg.get("gas") or {"model": "none"}
+    if gas["model"] != "none":
+        foam.write(f"{out_dir}/constant/gasProperties", H("dictionary", "gasProperties")
+                   + "// Gas in the pores and the void; keywords: manual, case setup, gas\n"
+                   + gas_text(gas, mat, b))
+        foam.write(f"{out_dir}/0.orig/p", p_field(gas, b, H))
+    th = cfg.get("thermal") or {"model": "none"}
+    if th["model"] != "none":
+        foam.write(f"{out_dir}/constant/thermalProperties", H("dictionary", "thermalProperties")
+                   + "// Temperature; keywords: manual, case setup, thermal\n"
+                   + thermal_text(th, gas, mat))
+        foam.write(f"{out_dir}/0.orig/T", t_field("T", float(th["T0"]),
+                                                  patch_values(th.get("fixedT"), what="fixedT"), H))
+        gft = patch_values(th.get("gasFixedT"), what="gasFixedT")
+        if th["model"] == "twoTemperature":
+            foam.write(f"{out_dir}/0.orig/Tg", t_field("Tg", float(th["T0"]), gft, H))
+        elif gft:
+            raise ValueError("thermal: gasFixedT needs model twoTemperature")
     if b["bodies"]:
         bodies = "".join(f"    {n}\n    {{\n" + "".join(f"        {k:<12}{v};\n" for k, v in d.items())
                          + "    }\n" for n, d in b["bodies"].items())
@@ -174,6 +369,7 @@ dampingStart    {float(run['dampingStart'])!r};
                 d=None if mat.get("d") is None else float(mat["d"]),
                 nonlocalA=mat.get("nonlocalA"), E=float(mat["E"]), nu=float(mat["nu"]),
                 maxCo=float(run["maxCo"]), endTime=float(run["endTime"]), nProcs=n,
+                thermal=thermal_meta(cfg.get("thermal") or {"model": "none"}),
                 summary=b["summary"])
     foam.write(f"{out_dir}/system/celSetup.json", json.dumps(meta, indent=1))
     setup = os.path.join(TOOLS, "celSetup")
@@ -275,11 +471,25 @@ def fill(case, nsub=8):
     alpha = np.where(alpha > 1 - 1e-9, 1.0, np.where(alpha < 1e-9, 0.0, alpha))
     rho = meta["rho"] * alpha
     os.makedirs(os.path.join(case, "0"), exist_ok=True)
-    for name, val in (("alpha", alpha), ("rho", rho)):
+    tm = meta.get("thermal")
+    for name in os.listdir(os.path.join(case, "0.orig")):     # p, T, ...: as written
+        if name not in ("alpha", "rho") and not (name == "T" and tm):
+            shutil.copy(os.path.join(case, "0.orig", name), os.path.join(case, "0", name))
+    fields = [("alpha", alpha), ("rho", rho)]
+    if tm:
+        T = np.where(alpha > 0, tm["T0"], tm["voidT"])
+        if tm["zone"]:
+            cen = np.zeros((mesh.nCells, 2))
+            cen[cells] = np.array([np.mean(q, axis=0) for q in polys])
+            x0, y0, x1, y1 = tm["zone"]["box"]
+            inz = (cen[:, 0] >= x0) & (cen[:, 0] <= x1) & (cen[:, 1] >= y0) & (cen[:, 1] <= y1)
+            T = np.where(inz & (alpha > 0), tm["zone"]["T"], T)
+        fields.append(("T", T))
+    for name, val in fields:
         src = open(os.path.join(case, "0.orig", name)).read()
         body = "nonuniform List<scalar>\n%d\n(\n%s\n)" % (len(val), "\n".join(f"{v:.10g}" for v in val))
         open(os.path.join(case, "0", name), "w").write(
-            src.replace("internalField   uniform 0", "internalField   " + body))
+            re.sub(r"internalField   uniform \S+;", lambda _: "internalField   " + body + ";", src, count=1))
     # full-geometry mass placed (wedge: scale by 2 pi / wedge angle)
     vol = (alpha * openf * np.abs(mesh.V)).sum()
     if wedge:

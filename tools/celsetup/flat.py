@@ -227,6 +227,7 @@ def build(cfg, src):
         files = {"system/blockMeshDict": bmd}
     vol = (2 * G.R * y_fill) if G.plane else math.pi * G.R ** 2 * y_fill
     return dict(
+        openPatches=["top"],
         files=files,
         wedge=not G.plane, theta=None if G.plane else G.theta,
         plane=dict(depth=G.depth, mirror=2.0) if G.plane else None,

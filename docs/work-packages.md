@@ -390,3 +390,25 @@ against Janssen (Nedderman), Beverloo and other comparisons. Results:
 | --- | --- | --- | --- |
 | CS.1 | Silo in three modes (Couto wheat): generator, tutorials, analysis, coarse and fine dry runs, temperature restart fix | `tests/test_cylindrical_silo.sh` (rest on Janssen within 5 % in each mode, no lift, balances) and `tests/test_thermal_restart_balance.sh` pass | Done 2026-12-01 |
 | CS.2 | Beverloo-grade rate: outlet with 30 cells across its radius (`./Allrun xfine`) | Run with checkpoints, rest check, rate against Beverloo (as built: 1.278 kg/s, +21 %, C 0.70; converged, +5 % from 12 cells) | Done 2026-12-02 |
+
+## Case-setup GUI for version 2 (UI series, decision 0147)
+
+Sia (2026-11-27, go 2026-12-02 "proceed with all"): a professional, user-friendly,
+comprehensive GUI for case setup and run-script generation, part of the version 2
+release (the release waits for it). Builds on the v1.1 setup tool (S and G series,
+decisions 0119-0122): every GUI choice is also a YAML entry, so the command line and the
+GUI stay one tool. Covers all three tutorial categories. Meshing stays open source
+(blockMesh, Gmsh). Brief and log: `docs/wp/WP-UI.md`.
+
+| WP | Title | Done when | ETA |
+| --- | --- | --- | --- |
+| UI.0 | Plan, brief, decision | This table, `docs/wp/WP-UI.md`, decision 0147 | Done 2026-12-02 |
+| UI.1 | Gas section (`gas:`): model, drag law, gas properties, solver, lift check, inflow, open patches | `tests/test_celsetup_gas.sh`: gasProperties and 0/p written for each template, keywords as the manual, the airTank example (an air-impeded plane tank) runs 50 steps with the gas | Done 2026-12-02 |
+| UI.2 | Temperature section (`thermal:`): model, conductivity, grain and gas properties, wall heat, start temperatures, variable gas, plastic heating | `tests/test_celsetup_thermal.sh`: thermalProperties, 0/T (and 0/Tg) written, hot layer placed, a case runs 50 steps with the energy balance printed | Done 2026-12-02 |
+| UI.3 | Case types for every tutorial: packed bed or column, dam break, cylindrical silo, footing with a body | Each new template writes a case that passes checkMesh and runs 50 steps | 2026-12-08 |
+| UI.4 | Run scripts: cores, checkpoint/resume, background run with watcher and restart | `tests/test_celsetup_run.sh`: a run killed mid-way resumes from its last write | 2026-12-09 |
+| UI.5 | GUI rebuilt as a step-by-step wizard (case type, geometry and mesh, material, gas, temperature, boundaries, run, review) | `tests/test_celsetup_gui.sh` drives every step in a headless browser | 2026-12-12 |
+| UI.6 | Boundaries panel: walls (STL or body-fitted), outlets, inlets, wedge, gas and heat conditions per patch | GUI test sets each condition and the written case has it | 2026-12-15 |
+| UI.7 | Run monitor in the GUI: log, time step, discharge, ETA, stop and resume | GUI test starts, stops and resumes a run and reads its progress | 2026-12-17 |
+| UI.8 | Round trip: every tutorial in the three categories rebuilt from the GUI | `tests/test_celsetup_tutorials.sh`: each rebuilt case runs a short check | 2026-12-18 |
+| UI.9 | Manual page, screenshots, hand-over to the v2 release | `tests/test_manual.sh` passes with the new setup pages | 2026-12-19 |

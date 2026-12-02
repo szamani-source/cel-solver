@@ -443,6 +443,7 @@ def build(cfg, src):
     else:
         files["system/blockMeshDict"] = bmd
     return dict(
+        openPatches=["top"],
         files=files,
         wedge=not plane,
         theta=None if plane else G.theta,

@@ -274,6 +274,8 @@ def build(cfg, src):
         importSpec=dict(file=m["file"], format=m["format"], scale=m["scale"]),
         patchTypes=types,
         bodies={}, walls=walls, outlets=outlets, inlets=inlets,
+        openPatches=[p for p, d in bnd.items()
+                     if (d.get("type") if isinstance(d, dict) else d) == "free"],
         wallsNote="walls: mesh patches with their friction (deg), from celSetup boundaries",
         fill=fill, solids=[], volume=None,
         decompose="(1 {n} 1)",

@@ -1,0 +1,45 @@
+# celSetup input: the plane tank of planeTank.yaml with fine sand and air in
+# its pores (version 2, decision 0125): the air has to flow in through the
+# narrow pores as the sand dilates at the outlet, which slows the discharge
+# (tutorial solidFluid/airImpededHopper). Placeholder quartz sand values.
+#   tools/celSetup tools/celsetup/examples/airTank.yaml /path/to/case
+case: airTank
+template: flatBottom
+
+geometry:
+  shape: plane            # plane strain; half of the tank is meshed
+  diameter: 0.4           # m, tank width
+  height: 0.5             # m
+  outletDiameter: 0.06    # m, opening width
+  fillHeight: 0.4         # m
+
+walls:
+  friction: 20            # deg
+
+mesh:
+  preset: standard        # 4 mm at the outlet growing to 20 mm
+
+material:
+  model: mohrCoulomb
+  rho: 1590               # kg/m^3, bulk (gas fraction 0.40)
+  E: 1e6                  # Pa
+  nu: 0.3
+  phi: 30                 # deg
+  psi: 1                  # deg
+  c: 0
+  d: 0.0005               # m, fine sand
+  rhoS: 2650              # kg/m^3, quartz grains
+
+gas:
+  model: poreGas          # pore pressure in the sand; gasFlow adds gas momentum
+  drag: ergunWenYu        # or ergun, wenYu, diFelice, syamlalOBrien, beetstra
+  coupled: yes            # the gas pressure pushes on the sand
+  # rhoP and d come from the material (rhoS, d); the top and the outlet are
+  # open to the atmosphere (openPatches: auto), the walls are sealed
+
+run:
+  openTime: 0.15          # s
+  endTime: 0.5            # s
+  writeInterval: 0.05     # s
+  damping: 50             # 1/s while settling
+  nProcs: 1
