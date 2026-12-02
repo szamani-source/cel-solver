@@ -1,12 +1,212 @@
-// celSetup GUI (WP S.4). Plain JavaScript, no libraries, works offline.
+// celSetup GUI (WP S.4; wizard WP UI.5). Plain JavaScript, no libraries, works offline.
 "use strict";
 
 const $ = (id) => document.getElementById(id);
 const S = {
   init: null, template: null, values: {}, geom: null, mesh: null, colour: "size",
   view: null, meshReq: 0, geomReq: 0, runCase: null, other: null, otherReq: 0,
-  user: null, hl: null,
+  user: null, hl: null, step: "type", errStep: null,
 };
+
+// ---------- wizard (UI.5) ----------------------------------------------------
+const STEPS = [
+  { id: "type", title: "Case type", text: "The physics and the shape of the case. Or open an example." },
+  { id: "geometry", title: "Geometry and mesh", sections: ["mesh", "geometry"] },
+  { id: "material", title: "Material", sections: ["material"] },
+  { id: "gas", title: "Gas", sections: ["gas"] },
+  { id: "thermal", title: "Temperature", sections: ["thermal"] },
+  { id: "walls", title: "Walls and boundaries", sections: ["walls"], boundaries: true },
+  { id: "run", title: "Run", sections: ["run"] },
+  { id: "review", title: "Review and save", text: "The input file, the checks, and where to write the case." },
+];
+const CATEGORIES = [
+  { id: "solid", title: "Solid only", text: "granular material without air: silos, hoppers, footings" },
+  { id: "solidFluid", title: "Solid and gas", text: "air in the pores and the void: fine powders, packed beds, fluidised flows" },
+  { id: "solidFluidThermal", title: "Solid, gas and temperature", text: "adds the energy equation: hot grain, heated walls, hot air" },
+];
+const TEMPLATE_INFO = {
+  conicalHopper: ["Hopper or conical silo", "a cylinder over a cone (axisymmetric) or a plane hopper; body-fitted mesh, STL wall"],
+  flatBottom: ["Flat-bottomed silo or tank", "a cylindrical silo (axisymmetric) or a plane tank with an outlet in the floor"],
+  box: ["Box", "packed beds and columns, channels, dam breaks, moving beds, a strip footing"],
+  userMesh: ["Your own mesh", "from Gmsh, Fluent, I-DEAS, ... with a condition for every patch"],
+};
+const GRANULAR_ONLY = ["phi", "psi", "c", "sigmaT", "fit", "d", "rhoS", "mu2", "I0", "nonlocalA",
+  "capLambda", "capP0", "muIAlpha"];
+
+function entryOf(sec, key) {
+  return ((S.init.schema[S.template] || {})[sec] || []).find((e) => e.key === key);
+}
+
+function val(sec, key) {
+  const v = (S.values[sec] || {})[key];
+  if (v !== undefined && v !== "") return String(v);
+  const e = entryOf(sec, key);
+  return e ? fmtDefault(e.default) : "";
+}
+
+function category() {
+  if (val("thermal", "model") !== "none") return "solidFluidThermal";
+  if (val("gas", "model") !== "none") return "solidFluid";
+  return "solid";
+}
+
+function setCategory(c) {
+  S.values.gas = S.values.gas || {}; S.values.thermal = S.values.thermal || {};
+  if (c === "solid") { delete S.values.gas.model; delete S.values.thermal.model; }
+  else if (val("gas", "model") === "none") S.values.gas.model = "poreGas";
+  if (c === "solidFluid") delete S.values.thermal.model;
+  if (c === "solidFluidThermal" && val("thermal", "model") === "none") S.values.thermal.model = "equilibrium";
+}
+
+// entries that mean nothing with the current choices are hidden
+function visible(sec, e) {
+  const k = e.key;
+  if (sec === "material") {
+    const m = val("material", "model");
+    const gran = m === "mohrCoulomb" || m === "druckerPrager";
+    if (!gran && GRANULAR_ONLY.includes(k)) return false;
+    if ((k === "sigmaY" || k === "H") && m !== "vonMises") return false;
+    if (k === "sigmaT" && m !== "mohrCoulomb") return false;
+    if (k === "fit" && m !== "druckerPrager") return false;
+    if (k === "capP0" && !val("material", "capLambda")) return false;
+  }
+  if (sec === "gas") {
+    const m = val("gas", "model");
+    if (m === "none") return k === "model";
+    if (k === "poreInertia" && m !== "gasFlow") return false;
+    if (k === "frictionOnly" && !val("gas", "diffusivity")) return false;
+    if (k === "inflowRamp" && !val("gas", "inflow")) return false;
+    if ((k === "liftWarn" || k === "liftTime") && val("gas", "liftCheck") === "no") return false;
+  }
+  if (sec === "thermal") {
+    const m = val("thermal", "model"), gas = val("gas", "model") !== "none";
+    if (m === "none") return k === "model";
+    const zs = val("thermal", "conductivity") === "zehnerSchlunder";
+    if (k === "k" && zs) return false;
+    if ((k === "kParticle" || k === "rhoP") && !zs) return false;
+    if (["cGas", "TgVoid", "variableGas"].includes(k) && !gas) return false;
+    if (k === "gasFixedT" && m !== "twoTemperature") return false;
+    if (k.startsWith("zone") && k !== "zoneT" && !val("thermal", "zoneT")) return false;
+  }
+  if (sec === "geometry" && S.template === "box" && k.startsWith("footing") && k !== "footingWidth"
+      && !val("geometry", "footingWidth")) return false;
+  if (sec === "run" && k === "mirrorEvery" && !val("run", "mirrorTo")) return false;
+  return true;
+}
+
+// entries the current choices make required (the schema cannot say it)
+function requiredNow(sec, k) {
+  const m = val(sec, "model");
+  if (sec === "material") {
+    if (k === "phi") return m === "mohrCoulomb" || m === "druckerPrager";
+    if (k === "sigmaY") return m === "vonMises";
+    if (k === "d") return (m === "mohrCoulomb" || m === "druckerPrager") && val("material", "rules") === "recommended";
+  }
+  if (sec === "thermal" && m !== "none") {
+    if (k === "c") return true;
+    if (k === "k") return val("thermal", "conductivity") === "constant";
+    if (k === "kParticle") return val("thermal", "conductivity") === "zehnerSchlunder";
+  }
+  return false;
+}
+
+function stepList() {
+  const secs = Object.keys(S.init.schema[S.template] || {});
+  const cat = category();
+  return STEPS.filter((st) => {
+    if (st.id === "gas" && cat === "solid") return false;
+    if (st.id === "thermal" && cat !== "solidFluidThermal") return false;
+    if (st.sections && !st.boundaries) return st.sections.some((x) => secs.includes(x));
+    if (st.boundaries) return secs.includes("walls") || hasBoundaries();
+    return true;
+  });
+}
+
+function hasBoundaries() { return S.template === "userMesh" || S.template === "box"; }
+
+function stepOfSection(sec) {
+  if (sec === "boundaries") return "walls";
+  const st = STEPS.find((x) => (x.sections || []).includes(sec));
+  return st ? st.id : null;
+}
+
+function goStep(id) {
+  S.step = id;
+  buildForm();
+  $("form").scrollTop = 0;
+  if (id === "review") updateYaml();
+}
+
+function renderNav() {
+  const list = stepList();
+  if (!list.find((x) => x.id === S.step)) S.step = list[0].id;
+  const i = list.findIndex((x) => x.id === S.step);
+  $("steps").innerHTML = list.map((st, k) =>
+    `<button class="stepBtn${st.id === S.step ? " current" : ""}${st.id === S.errStep ? " err" : ""}` +
+    `${k < i ? " done" : ""}" data-step="${st.id}"><span class="num">${k + 1}</span>${st.title}</button>`).join("");
+  for (const b of $("steps").querySelectorAll("button")) b.onclick = () => goStep(b.dataset.step);
+  const st = list[i];
+  $("stepHead").innerHTML = `<h2>${st.title}</h2>` + (st.text ? `<div class="sectext">${st.text}</div>` : "");
+  $("backBtn").disabled = i === 0;
+  $("nextBtn").hidden = i === list.length - 1;
+  $("stepCount").textContent = `step ${i + 1} of ${list.length}`;
+  $("backBtn").onclick = () => goStep(list[Math.max(0, i - 1)].id);
+  $("nextBtn").onclick = () => goStep(list[Math.min(list.length - 1, i + 1)].id);
+}
+
+function typeStep(form) {
+  const cat = category();
+  const cats = document.createElement("fieldset");
+  cats.innerHTML = `<legend>Physics</legend>` + CATEGORIES.map((c) =>
+    `<label class="card${c.id === cat ? " sel" : ""}"><input type="radio" name="cat" value="${c.id}" ` +
+    `${c.id === cat ? "checked" : ""}><b>${c.title}</b><span>${c.text}</span></label>`).join("");
+  for (const r of cats.querySelectorAll("input")) {
+    r.onchange = () => { setCategory(r.value); buildForm(); changed(); };
+  }
+  form.appendChild(cats);
+  const tpl = document.createElement("fieldset");
+  tpl.innerHTML = `<legend>Shape</legend>` + Object.keys(S.init.schema).map((t) => {
+    const [title, text] = TEMPLATE_INFO[t] || [t, ""];
+    return `<label class="card${t === S.template ? " sel" : ""}"><input type="radio" name="tpl" value="${t}" ` +
+      `${t === S.template ? "checked" : ""}><b>${title}</b><span>${text}</span></label>`;
+  }).join("");
+  for (const r of tpl.querySelectorAll("input")) {
+    r.onchange = () => { $("template").value = r.value; $("template").onchange(); };
+  }
+  form.appendChild(tpl);
+  const ex = document.createElement("fieldset");
+  ex.innerHTML = `<legend>Or start from an example</legend><ul class="examples">` +
+    (S.init.examples || []).map((e) => `<li><a href="#" data-ex="${e.name}">${e.name.replace(/\.yaml$/, "")}</a> ` +
+      `<span class="note">${e.text}</span></li>`).join("") + "</ul>";
+  for (const a of ex.querySelectorAll("a")) {
+    a.onclick = (ev) => { ev.preventDefault(); openYaml({ example: a.dataset.ex }); };
+  }
+  form.appendChild(ex);
+}
+
+function reviewStep(form) {
+  const box = document.createElement("div");
+  box.innerHTML =
+    `<fieldset><legend>Where to write</legend>` +
+    `<div class="field"><div class="row"><label for="rvYaml">input file</label><input id="rvYaml" value="${$("yamlPath").value || S.init.yamlPath}"></div></div>` +
+    `<div class="field"><div class="row"><label for="rvCase">case folder</label><input id="rvCase" value="${$("caseDir").value || S.init.caseDir}"></div></div>` +
+    `<div class="rvButtons"><button id="rvSave" class="primary">Save case</button> <button id="rvRun">Run</button></div></fieldset>` +
+    `<fieldset><legend>Input file</legend><div class="sectext">What Save writes (advanced entries at their defaults left out).</div>` +
+    `<pre id="yamlView" class="yaml">…</pre></fieldset>`;
+  form.appendChild(box);
+  $("rvYaml").oninput = () => ($("yamlPath").value = $("rvYaml").value);
+  $("rvCase").oninput = () => ($("caseDir").value = $("rvCase").value);
+  $("yamlPath").value = $("rvYaml").value; $("caseDir").value = $("rvCase").value;
+  $("rvSave").onclick = () => $("saveGo").onclick({ preventDefault() {} });
+  $("rvRun").onclick = () => $("runBtn").onclick();
+}
+
+async function updateYaml() {
+  if (S.step !== "review" || !$("yamlView")) return;
+  const r = await api("/api/yaml", { config: config() });
+  if (!$("yamlView")) return;
+  $("yamlView").textContent = r.error ? "Not ready: " + r.error : r.yaml;
+}
 // G.3: boundary condition colours on the drawing
 const BCOL = { wall: "#3a3f45", outlet: "#d62728", inlet: "#1f77b4", symmetry: "#2ca02c",
   free: "#9467bd", none: "#ff9800" };
@@ -35,16 +235,23 @@ function fmtDefault(v) {
 }
 
 function buildForm() {
+  renderNav();
   const sch = S.init.schema[S.template];
   const form = $("form");
   form.innerHTML = "";
-  for (const [sec, entries] of Object.entries(sch)) {
+  const st = STEPS.find((x) => x.id === S.step);
+  if (st.id === "type") { typeStep(form); return; }
+  if (st.id === "review") { reviewStep(form); return; }
+  for (const sec of st.sections || []) {
+    const entries = sch[sec];
+    if (!entries) continue;
     const fs = document.createElement("fieldset");
     fs.innerHTML = `<legend>${sec}</legend><div class="sectext">${S.init.sections[S.template + "." + sec] || S.init.sections[sec] || ""}</div>`;
     const adv = document.createElement("details");
     adv.innerHTML = "<summary>Advanced</summary>";
     let nAdv = 0;
     for (const e of entries) {
+      if (!visible(sec, e)) continue;
       const el = fieldEl(sec, e);
       if (e.level === "advanced") { adv.appendChild(el); nAdv++; } else fs.appendChild(el);
     }
@@ -57,12 +264,12 @@ function buildForm() {
       fs.appendChild(b);
     }
     form.appendChild(fs);
-    if (S.template === "userMesh" && sec === "mesh") {
-      const bs = document.createElement("fieldset");
-      bs.id = "bndSet";
-      form.appendChild(bs);
-      buildBoundaries();
-    }
+  }
+  if (st.boundaries && hasBoundaries()) {
+    const bs = document.createElement("fieldset");
+    bs.id = "bndSet";
+    form.appendChild(bs);
+    buildBoundaries();
   }
 }
 
@@ -96,18 +303,19 @@ function buildBoundaries() {
   if (!bs) return;
   bs.innerHTML = `<legend>boundaries</legend><div class="sectext">A condition for every patch of the mesh. ` +
     `Point at a patch to see it on the drawing.</div>`;
-  if (!S.user) { bs.innerHTML += `<div class="desc">Give the mesh file above and press Load mesh.</div>`; return; }
+  const plist = patchList();
+  if (!plist) { bs.innerHTML += `<div class="desc">Give the mesh file (step Geometry and mesh) and press Load mesh.</div>`; return; }
   const bt = S.init.btypes;
-  for (const p of S.user.patches) {
+  for (const p of plist) {
     const cur = (S.values.boundaries || {})[p.name] || {};
     const div = document.createElement("div");
-    div.className = "field bnd" + (cur.type ? "" : " bad");
+    div.className = "field bnd" + (cur.type || p.dflt ? "" : " bad");
     div.dataset.patch = p.name;
-    const sel = `<select id="b_${p.name}"><option value="">choose…</option>` + Object.keys(bt).map((t) =>
+    const sel = `<select id="b_${p.name}"><option value="">${p.dflt ? "default: " + p.dflt : "choose…"}</option>` + Object.keys(bt).filter((t) => !p.dflt || (t !== "wedge" && t !== "empty")).map((t) =>
       `<option ${cur.type === t ? "selected" : ""}>${t}</option>`).join("") + "</select>";
     div.innerHTML = `<div class="row"><label for="b_${p.name}" title="${p.foamType}, ${p.nFaces} faces">` +
       `<span class="swatch" style="background:${cur.type === "wedge" || cur.type === "empty" ? "transparent" : (BCOL[cur.type] || BCOL.none)}"></span>${p.name}</label>${sel}<span class="unit">${p.nFaces}</span></div>` +
-      `<div class="desc">${cur.type ? bt[cur.type].text : "no condition yet"}</div>`;
+      `<div class="desc">${cur.type ? bt[cur.type].text : (p.dflt ? bt[p.dflt].text : "no condition yet")}</div>`;
     for (const e of (cur.type ? bt[cur.type].entries : [])) {
       const req = e.default === "required";
       const ph = req ? "required" : (e.default === null ? "off" : fmtDefault(e.default));
@@ -135,6 +343,16 @@ function buildBoundaries() {
   }
 }
 
+// the patches that take a condition: the loaded mesh's, or the box sides
+function patchList() {
+  if (S.template === "box") {
+    const split = val("geometry", "splitX");
+    const sides = ["left", "right", "top"].concat(split ? ["bottomLeft", "bottomRight"] : ["bottom"]);
+    return sides.map((n) => ({ name: n, nFaces: "", foamType: "patch", dflt: n === "top" ? "free" : "wall" }));
+  }
+  return S.user ? S.user.patches : null;
+}
+
 function missingBoundaries() {
   if (!S.user) return null;
   return S.user.patches.filter((p) => !((S.values.boundaries || {})[p.name] || {}).type).map((p) => p.name);
@@ -143,7 +361,7 @@ function missingBoundaries() {
 function fieldEl(sec, e) {
   const div = document.createElement("div");
   const given = (S.values[sec] || {})[e.key];
-  const req = e.default === "required";
+  const req = e.default === "required" || requiredNow(sec, e.key);
   div.className = "field" + (req ? " required" : "") + (given !== undefined ? " changed" : "");
   const id = `f_${sec}_${e.key}`;
   let input;
@@ -166,6 +384,11 @@ function fieldEl(sec, e) {
     else S.values[sec][e.key] = v;
     div.classList.toggle("changed", S.values[sec][e.key] !== undefined);
     changed();
+    // a choice (or a switch entry) can show or hide other entries
+    if (e.choices || ["capLambda", "diffusivity", "inflow", "zoneT", "footingWidth", "mirrorTo", "splitX"].includes(e.key)) {
+      clearTimeout(fieldEl.t);
+      fieldEl.t = setTimeout(() => { const f = document.activeElement && document.activeElement.id; buildForm(); if (f && $(f)) $(f).focus(); }, e.choices ? 0 : 600);
+    }
   });
   return div;
 }
@@ -173,7 +396,7 @@ function fieldEl(sec, e) {
 function config() {
   const c = { case: S.values.case || "celCase", template: S.template };
   for (const sec of Object.keys(S.init.schema[S.template])) c[sec] = { ...(S.values[sec] || {}) };
-  if (S.template === "userMesh") c.boundaries = JSON.parse(JSON.stringify(S.values.boundaries || {}));
+  if (hasBoundaries()) c.boundaries = JSON.parse(JSON.stringify(S.values.boundaries || {}));
   return c;
 }
 
@@ -194,6 +417,8 @@ async function updateGeometry() {
   if (id !== S.geomReq) return;
   if (g.error) { showError(g.error); return; }
   S.geom = g;
+  if (S.errStep) { S.errStep = null; renderNav(); }
+  updateYaml();
   $("summary").innerHTML = `<b>${g.summary}</b>` + (g.mass != null ? `; material ${Math.round(g.mass).toLocaleString()} kg` : "");
   if (!S.view) fit();
   draw();
@@ -244,6 +469,9 @@ async function updateCompare() {
 
 function showError(msg) {
   $("busy").hidden = true;
+  const sm = /^(\w+):/.exec(msg);
+  const es = sm ? stepOfSection(sm[1]) : null;
+  if (es !== S.errStep) { S.errStep = es; renderNav(); }
   $("checks").innerHTML = `<div class="error">${msg}</div>`;
   for (const el of document.querySelectorAll(".field")) el.classList.remove("bad");
   const m = /^(\w+): '(\w+)'/.exec(msg) || /^(\w+): unknown entr\w+ (\w+)/.exec(msg)
@@ -257,6 +485,7 @@ function showError(msg) {
 
 function showChecks() {
   const m = S.mesh;
+  if (S.errStep) { S.errStep = null; renderNav(); }
   for (const el of document.querySelectorAll(".field")) el.classList.remove("bad");
   const h4 = m.hours["4"] ?? m.hours[4];
   $("summary").innerHTML = (S.geom ? `<b>${S.geom.summary}</b>; ` : "") +
@@ -374,7 +603,7 @@ function draw() {
     poly(g, S.geom.fill, X, Y); g.fill();
     $("legend").innerHTML = "<div>geometry (mesh building…)</div>";
   }
-  if (S.user) drawPatches(g, X, Y, dark);
+  if (S.user || (S.template === "box" && S.mesh && S.mesh.patches)) drawPatches(g, X, Y, dark);
   if (S.geom) {
     g.strokeStyle = dark ? "#ef6f61" : "#c0392b"; g.lineWidth = 1.5;
     for (const sp of S.geom.solids) { poly(g, sp, X, Y); g.stroke(); }
@@ -387,7 +616,8 @@ function drawPatches(g, X, Y, dark) {
   else for (const p of S.user.patches) segs[p.name] = p.segments;
   const used = new Set();
   for (const [name, list] of Object.entries(segs)) {
-    const t = ((S.values.boundaries || {})[name] || {}).type;
+    const t = ((S.values.boundaries || {})[name] || {}).type
+      || ((patchList() || []).find((p) => p.name === name) || {}).dflt;
     if (t === "wedge" || t === "empty") continue;
     const hl = S.hl === name;
     let col = BCOL[t] || BCOL.none;

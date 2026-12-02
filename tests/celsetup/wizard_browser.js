@@ -1,0 +1,83 @@
+// WP UI.5: drive the setup GUI's wizard in a headless browser (Playwright).
+//   node tests/celsetup/wizard_browser.js http://127.0.0.1:PORT SHOTDIR
+// Prints PASS/FAIL lines; exits non-zero on a failure.
+const { chromium } = require("playwright");
+const url = process.argv[2], shots = process.argv[3];
+const fails = [];
+function check(ok, msg) { console.log((ok ? "PASS  " : "FAIL  ") + msg); if (!ok) fails.push(msg); }
+
+(async () => {
+  const b = await chromium.launch();
+  const p = await b.newPage({ viewport: { width: 1400, height: 900 } });
+  const errs = [];
+  p.on("pageerror", (e) => errs.push(e.message));
+  p.on("console", (m) => { if (m.type() === "error") errs.push(m.text()); });
+  await p.goto(url);
+  await p.waitForFunction(() => typeof S !== "undefined" && S.init && document.querySelector(".stepBtn"));
+  const steps = async () => p.$$eval(".stepBtn", (bs) => bs.map((x) => x.dataset.step));
+  check((await steps()).join(" ") === "type geometry material walls run review",
+    `solid only: steps ${(await steps()).join(", ")}`);
+  if (shots) await p.screenshot({ path: `${shots}/wizard-type.png` });
+
+  // solid, gas and temperature: two more steps, gas and thermal models on
+  await p.click("input[name=cat][value=solidFluidThermal]");
+  check((await steps()).join(" ") === "type geometry material gas thermal walls run review",
+    `solid, gas and temperature: steps ${(await steps()).join(", ")}`);
+  const models = await p.evaluate(() => [val("gas", "model"), val("thermal", "model")]);
+  check(models[0] === "poreGas" && models[1] === "equilibrium", `category sets the models: ${models}`);
+
+  // walk every step with Next; each shows its entries
+  const seen = [];
+  for (let i = 0; i < 7; i++) {
+    await p.click("#nextBtn");
+    const st = await p.evaluate(() => S.step);
+    const n = await p.$$eval("#form .field", (f) => f.length);
+    seen.push(`${st}:${n}`);
+    if (shots && ["gas", "thermal", "review"].includes(st)) {
+      await p.waitForTimeout(st === "review" ? 1500 : 300);
+      await p.screenshot({ path: `${shots}/wizard-${st}.png` });
+    }
+  }
+  check(seen.length === 7 && seen.slice(0, 6).every((x) => +x.split(":")[1] > 0),
+    `Next walks every step: ${seen.join(", ")}`);
+
+  // conditional entries: zehnerSchlunder shows kParticle, hides k
+  await p.click(".stepBtn[data-step=thermal]");
+  const has = async (id) => (await p.$(id)) !== null;
+  const before = [await has("#f_thermal_k"), await has("#f_thermal_kParticle")];
+  await p.selectOption("#f_thermal_conductivity", "zehnerSchlunder");
+  await p.waitForTimeout(100);
+  const after = [await has("#f_thermal_k"), await has("#f_thermal_kParticle")];
+  check(before[0] && !before[1] && !after[0] && after[1], `conductivity choice swaps k and kParticle (${before} -> ${after})`);
+  const req = await p.$eval("#f_thermal_c", (e) => e.placeholder);
+  check(req === "required", `specific heat marked required with temperature on (${req})`);
+
+  // a missing entry marks its step
+  await p.waitForFunction(() => S.errStep === "thermal", null, { timeout: 30000 }).catch(() => {});
+  check(await p.$(".stepBtn.err[data-step=thermal]") !== null, "the missing specific heat marks the Temperature step");
+  await p.fill("#f_thermal_c", "1620");
+  await p.fill("#f_thermal_kParticle", "0.2");
+
+  // review: the YAML has the sections
+  await p.click(".stepBtn[data-step=review]");
+  await p.waitForFunction(() => /thermal:/.test(document.getElementById("yamlView").textContent), null, { timeout: 30000 });
+  const y = await p.textContent("#yamlView");
+  if (process.env.DEBUG) console.log(y);
+  check(/gas:[^\n]*\n\s*model: poreGas/.test(y) && /thermal:[^\n]*\n\s*model: equilibrium/.test(y) && /c: 1620/.test(y),
+    "review: the input file has gas and thermal with the given values");
+
+  // box: sides listed in the boundaries step with their defaults
+  await p.click(".stepBtn[data-step=type]");
+  await p.click("input[name=tpl][value=box]");
+  await p.click(".stepBtn[data-step=walls]");
+  const sides = await p.$$eval("#bndSet .field.bnd", (f) => f.map((x) => x.dataset.patch));
+  check(sides.join(" ") === "left right top bottom", `box sides in the boundaries step: ${sides}`);
+  const dflt = await p.$eval("#b_top option", (o) => o.textContent);
+  check(dflt === "default: free", `box top defaults to free (${dflt})`);
+  if (shots) await p.screenshot({ path: `${shots}/wizard-box-walls.png` });
+
+  check(errs.length === 0, `no script errors (${errs.join("; ")})`);
+  await b.close();
+  console.log(fails.length ? "FAILED: " + fails.join("; ") : "ALL PASS");
+  process.exit(fails.length ? 1 : 0);
+})();

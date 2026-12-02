@@ -33,6 +33,13 @@ YAML file on the command line, without editing a dictionary by hand. Decision 01
 
 ## Log
 
+- 2026-12-02: UI.5 done. `gui/app.js`: STEPS, `visible()` and `requiredNow()` rules,
+  physics categories set gas/thermal models; the server's `/api/yaml` gives the review
+  file without building the case (a build during a mesh preview waited seconds on the
+  GIL). Browser test in Node (`tests/celsetup/wizard_browser.js`, Playwright), skipped
+  when Node/Playwright are missing (CI image). Screenshots in
+  /mnt/project-files/setup-gui/. Next: UI.6 boundaries panel.
+
 - 2026-12-02: UI.4 done. `case.ALLRUN`/`ALLSTOP` (POSIX sh): prepare (mesh, fill,
   decompose), then a watcher loop around celFoam (background with `--background`).
   A stop before the end time restarts from the latest write; a second failure at the

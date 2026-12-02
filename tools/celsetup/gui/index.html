@@ -8,7 +8,7 @@
 </head>
 <body>
 <header>
-  <div class="brand">celSetup <span>case and mesh setup for celFoam</span></div>
+  <div class="brand">celSetup <span>case setup for celFoam</span></div>
   <label class="tpl">Template <select id="template"></select></label>
   <div class="spacer"></div>
   <span id="busy" class="busy" hidden>building mesh…</span>
@@ -17,7 +17,16 @@
   <button id="runBtn">Run</button>
 </header>
 <main>
-  <aside id="form" aria-label="Inputs"></aside>
+  <aside aria-label="Case setup">
+    <nav id="steps" class="steps" aria-label="Steps"></nav>
+    <div id="stepHead" class="stepHead"></div>
+    <div id="form"></div>
+    <div class="stepNav">
+      <button id="backBtn">Back</button>
+      <span id="stepCount" class="note"></span>
+      <button id="nextBtn" class="primary">Next</button>
+    </div>
+  </aside>
   <section class="view">
     <div class="toolbar">
       <label title="the program that builds the mesh">Mesher <select id="mesher">
@@ -45,8 +54,8 @@
     <label>Input file (YAML)<input id="yamlPath" size="60"></label>
     <label>Case folder<input id="caseDir" size="60"></label>
     <p class="note">Writes the YAML file with every entry and its description, then the case:
-      mesh, STL wall, dictionaries, material fill and Allrun. Allrun resumes from the last write
-      when run again.</p>
+      mesh, walls, dictionaries, material fill, Allrun and Allstop. Allrun resumes from the last
+      write when run again and restarts a run that stops before its end.</p>
     <menu><button value="cancel">Cancel</button><button id="saveGo" value="ok" class="primary">Save</button></menu>
   </form>
 </dialog>

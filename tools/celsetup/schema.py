@@ -262,6 +262,12 @@ def template_yaml(name, template_schema, values=None, advanced=True, boundary_ty
     for sec, entries in sections(template_schema).items():
         lines.append(f"{sec + ':':<27}# {section_text(sec, name)}")
         given = values.get(sec) or {}
+        if values.get("template") and sec in ("gas", "thermal") \
+                and str(_word(given.get("model", "none"))) == "none":
+            # an optional physics left off: one line, not every entry
+            lines.append(f"  {'model: none':<24} # off; celSetup --describe {name} lists its entries")
+            lines.append("")
+            continue
         for e in entries:
             v = given.get(e.key, e.default)
             unit = f" [{e.unit}]" if e.unit else ""

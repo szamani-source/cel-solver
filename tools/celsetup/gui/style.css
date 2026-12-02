@@ -95,3 +95,29 @@ table.cmp .badge { display: inline-block; width: 46px; }
 ul.examples { margin: 4px 0 10px; padding-left: 18px; }
 ul.examples li { margin: 3px 0; }
 ul.examples .note { color: var(--muted); font-size: 12px; }
+
+/* UI.5 wizard */
+aside { display: flex; flex-direction: column; padding-bottom: 0; }
+#form { flex: 1; }
+.steps { display: flex; flex-wrap: wrap; gap: 4px; padding: 6px 0 10px; border-bottom: 1px solid var(--line); }
+.stepBtn { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 4px; font-size: 13px;
+  border-radius: 14px; background: var(--bg); }
+.stepBtn .num { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%;
+  background: var(--line); color: var(--text); font-size: 11px; font-weight: 700; }
+.stepBtn.done .num { background: var(--pass); color: #fff; }
+.stepBtn.current { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.stepBtn.current .num { background: var(--accent); color: var(--accent-text); }
+.stepBtn.err { border-color: var(--fail); }
+.stepBtn.err .num { background: var(--fail); color: #fff; }
+.stepHead h2 { font-size: 18px; margin: 12px 0 2px; }
+.stepNav { position: sticky; bottom: 0; display: flex; justify-content: space-between; align-items: center;
+  gap: 8px; padding: 10px 0 12px; background: var(--panel); border-top: 1px solid var(--line); margin-top: 12px; }
+.stepNav button[disabled] { opacity: .4; cursor: default; }
+label.card { display: grid; grid-template-columns: 22px 1fr; gap: 0 6px; align-items: start; padding: 8px 10px;
+  margin: 6px 0; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; }
+label.card input { margin-top: 3px; grid-row: span 2; }
+label.card span { color: var(--muted); font-size: 12px; }
+label.card.sel { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+pre.yaml { background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px;
+  font-size: 12px; line-height: 1.35; overflow: auto; max-height: 60vh; white-space: pre; }
+.rvButtons { padding: 8px 0; }

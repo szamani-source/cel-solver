@@ -213,7 +213,7 @@ def mesh_preview(state, cfg, sub="preview"):
             checks=res["checks"], verdict=worst, nCells=res["nCells"], dt=res["dt"],
             hours=res["hours"], limit=res["limit"], fill=msg, wedge=wedge,
             mesher=c["mesh"].get("mesher", "blockMesh"), nonOrth=res["nonOrth"]["max"],
-            patches=patch_segments(d, wedge) if c["template"] == "userMesh" else None)
+            patches=patch_segments(d, wedge) if c["template"] in ("userMesh", "box") else None)
 
 
 def patch_segments(d, wedge):
@@ -238,6 +238,14 @@ def read_alpha(d, n):
     t = open(os.path.join(d, "0", "alpha")).read()
     i = t.index("(", t.index("nonuniform"))
     return np.array(t[i + 1:t.index(")", i)].split(), float)[:n]
+
+
+def yaml_preview(cfg):
+    """The input file Save would write (UI.5 review step)."""
+    c = case.resolve(cfg)
+    t = case.TEMPLATES[c["template"]]
+    return dict(yaml=schema.template_yaml(c["template"], t.SCHEMA, cfg, advanced=False,
+                                          boundary_types=getattr(t, "BTYPES", None)))
 
 
 def save(state, cfg, yaml_path, case_dir):
@@ -341,6 +349,8 @@ def make_handler(state):
                     return self._send(200, mesh_preview(state, cfg))
                 if self.path == "/api/compare":
                     return self._send(200, mesh_preview(state, other_mesher(cfg), "compare"))
+                if self.path == "/api/yaml":
+                    return self._send(200, yaml_preview(cfg))
                 if self.path == "/api/save":
                     return self._send(200, save(state, cfg, body["yamlPath"], body["caseDir"]))
                 if self.path == "/api/open":
