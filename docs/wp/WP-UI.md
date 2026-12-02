@@ -33,6 +33,13 @@ YAML file on the command line, without editing a dictionary by hand. Decision 01
 
 ## Log
 
+- 2026-12-02: UI.7 done. Run panel on the Review step: start or continue, stop,
+  progress bar with the time left, a plot of mass in/out/fed per write and the log
+  tail; the GUI server reads the log incrementally (restart offsets kept, so the rate
+  and time left include restarts). `tests/test_celsetup_monitor.sh`. The run and
+  monitor tests' cleanup traps no longer fail under `set -e` when nothing is left to
+  kill. Next: UI.8 tutorials round trip.
+
 - 2026-12-02: UI.6 done. `physicsRows()` in app.js edits the gas/thermal text entries
   per patch (parsePV/composePV, parseHeat/composeHeat); `patchList()` now gives every
   template's patches (silo: outlet, bottom, wall, top; hopper: outlet, top, the STL

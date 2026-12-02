@@ -5,5 +5,5 @@
 set -e
 root="$(cd "$(dirname "$0")/.." && pwd)"
 work="$(mktemp -d)"
-trap 'pkill -f "$work" 2>/dev/null; rm -rf "$work"' EXIT
+trap 'rc=$?; set +e; pkill -f "$work/" 2>/dev/null; sleep 1; rm -rf "$work" 2>/dev/null; exit $rc' EXIT
 python3 "$root/tests/celsetup/run_checks.py" "$work"

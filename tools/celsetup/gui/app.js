@@ -191,6 +191,13 @@ function reviewStep(form) {
     `<div class="field"><div class="row"><label for="rvYaml">input file</label><input id="rvYaml" value="${$("yamlPath").value || S.init.yamlPath}"></div></div>` +
     `<div class="field"><div class="row"><label for="rvCase">case folder</label><input id="rvCase" value="${$("caseDir").value || S.init.caseDir}"></div></div>` +
     `<div class="rvButtons"><button id="rvSave" class="primary">Save case</button> <button id="rvRun">Run</button></div></fieldset>` +
+    `<fieldset id="runSet"><legend>Run</legend><div class="sectext">Runs ./Allrun in the background: it restarts ` +
+    `after a crash and continues from the last write. Closing this page does not stop it.</div>` +
+    `<div class="rvButtons"><button id="rvStart" class="primary">Start or continue</button> <button id="rvStop">Stop</button></div>` +
+    `<div id="runState" class="desc">not started from this page</div>` +
+    `<div class="progress"><div id="runBar" style="width:0%"></div></div>` +
+    `<canvas id="runPlot" class="runPlot" width="400" height="160"></canvas>` +
+    `<pre id="runTail" class="yaml tail"></pre></fieldset>` +
     `<fieldset><legend>Input file</legend><div class="sectext">What Save writes (advanced entries at their defaults left out).</div>` +
     `<pre id="yamlView" class="yaml">…</pre></fieldset>`;
   form.appendChild(box);
@@ -199,6 +206,65 @@ function reviewStep(form) {
   $("yamlPath").value = $("rvYaml").value; $("caseDir").value = $("rvCase").value;
   $("rvSave").onclick = () => $("saveGo").onclick({ preventDefault() {} });
   $("rvRun").onclick = () => $("runBtn").onclick();
+  $("rvStart").onclick = () => startRun();
+  $("rvStop").onclick = async () => {
+    const r = await api("/api/stop", { caseDir: runDir() });
+    toast(r.error ? r.error : "Stop requested: the run stops at once; Start or continue resumes from the last write");
+    poll();
+  };
+  if (S.runCase) poll();
+}
+
+function runDir() { return S.runCase || $("caseDir").value || S.init.caseDir; }
+
+async function startRun() {
+  const dir = runDir();
+  const r = await api("/api/run", { caseDir: dir });
+  if (r.error) { toast(r.error); return; }
+  S.runCase = dir;
+  toast("Started: " + dir);
+  setTimeout(poll, 1500);
+}
+
+// ---------- run monitor (UI.7) ------------------------------------------------
+function fmtDur(s) {
+  if (s == null) return "?";
+  if (s < 90) return Math.round(s) + " s";
+  if (s < 5400) return Math.round(s / 60) + " min";
+  return (s / 3600).toFixed(1) + " h";
+}
+
+function showRun(r) {
+  if (!$("runState")) return;
+  const frac = r.time && r.endTime ? Math.min(1, r.time / r.endTime) : 0;
+  $("runState").innerHTML = `<b>${r.running ? "running" : (r.status || "not running").split(";")[0]}</b> · ` +
+    `t = ${r.time != null ? r.time.toPrecision(4) : "0"} of ${r.endTime ?? "?"} s (${(100 * frac).toFixed(1)} %)` +
+    (r.running && r.eta != null ? ` · about ${fmtDur(r.eta)} left` : "") + `<br><span class="note">${runDir()}</span>`;
+  $("runBar").style.width = (100 * frac).toFixed(1) + "%";
+  $("runTail").textContent = r.tail || "";
+  plotRun(r);
+}
+
+function plotRun(r) {
+  const c = $("runPlot"); if (!c) return;
+  const dpr = window.devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight;
+  c.width = w * dpr; c.height = h * dpr;
+  const g = c.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
+  const css = getComputedStyle(document.body);
+  const pts = (r.writes || []);
+  const key = pts.some((p) => p.out > 0) ? "out" : (pts.some((p) => p.fed > 0) ? "fed" : "mass");
+  const label = { out: "discharged mass", fed: "fed mass", mass: "mass in the domain" }[key];
+  g.fillStyle = css.getPropertyValue("--muted"); g.font = "12px system-ui";
+  if (pts.length < 2) { g.fillText("the discharged mass is drawn here from the first writes", 8, 20); return; }
+  const T = r.endTime || pts[pts.length - 1].t, ys = pts.map((p) => p[key]);
+  const y0 = Math.min(0, ...ys), y1 = Math.max(...ys, 1e-12);
+  const L = 48, B = 22, X = (t) => L + (w - L - 8) * t / T, Y = (y) => h - B - (h - B - 8) * (y - y0) / (y1 - y0);
+  g.strokeStyle = css.getPropertyValue("--line"); g.beginPath(); g.moveTo(L, 8); g.lineTo(L, h - B); g.lineTo(w - 8, h - B); g.stroke();
+  g.fillText(label + " (per run units)", L + 6, 18);
+  g.fillText(y1.toPrecision(3), 2, 16); g.fillText(y0.toPrecision(3), 2, h - B);
+  g.fillText("0", L - 4, h - 6); g.fillText(T + " s", w - 50, h - 6);
+  g.strokeStyle = css.getPropertyValue("--accent"); g.lineWidth = 2; g.beginPath();
+  pts.forEach((p, i) => (i ? g.lineTo(X(p.t), Y(p[key])) : g.moveTo(X(p.t), Y(p[key])))); g.stroke();
 }
 
 async function updateYaml() {
@@ -870,12 +936,10 @@ function setupButtons() {
     if (!r.error) { S.runCase = r.case; S.saved = JSON.stringify(config()); }
   };
   $("runBtn").onclick = async () => {
-    const dir = S.runCase || $("caseDir").value || S.init.caseDir;
+    const dir = runDir();
     if (!confirm(`Start ./Allrun in\n${dir}\n?\nIt runs in the background; closing this page does not stop it.`)) return;
-    const r = await api("/api/run", { caseDir: dir });
-    if (r.error) { toast(r.error); return; }
-    S.runCase = dir;
-    poll();
+    goStep("review");
+    await startRun();
   };
   for (const el of document.querySelectorAll("input[name=colour]")) {
     el.onchange = () => { S.colour = el.value; draw(); };
@@ -920,11 +984,12 @@ async function openYaml(body) {
 }
 
 async function poll() {
+  clearTimeout(poll.t);
+  if (!S.runCase) return;
   const r = await api("/api/status?case=" + encodeURIComponent(S.runCase));
-  const frac = r.time && r.endTime ? r.time / r.endTime : 0;
-  toast(`Run ${r.running ? "running" : "stopped"}: t = ${r.time ?? 0} of ${r.endTime ?? "?"} s ` +
-    `(${(100 * frac).toFixed(1)} %)\n${S.runCase}`, 5000);
-  if (r.running) setTimeout(poll, 4000);
+  S.run = r;
+  showRun(r);
+  if (r.running) poll.t = setTimeout(poll, 3000);
 }
 
 // ---------- start ------------------------------------------------------------
