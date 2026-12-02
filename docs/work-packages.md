@@ -411,4 +411,4 @@ GUI stay one tool. Covers all three tutorial categories. Meshing stays open sour
 | UI.6 | Boundaries panel: walls (STL or body-fitted), outlets, inlets, wedge, gas and heat conditions per patch | GUI test sets each condition and the written case has it (`tests/test_celsetup_boundaries.sh`) | Done 2026-12-02 |
 | UI.7 | Run monitor in the GUI: log, time step, discharge, ETA, stop and resume | GUI test starts, stops and resumes a run and reads its progress (`tests/test_celsetup_monitor.sh`) | Done 2026-12-02 |
 | UI.8 | Round trip: every tutorial in the three categories rebuilt from the GUI | `tests/test_celsetup_tutorials.sh`: each rebuilt case runs a short check | Done 2026-12-02 (19 of 22; 3 are not setup-tool cases, decision 0147 addendum) |
-| UI.9 | Manual page, screenshots, hand-over to the v2 release | `tests/test_manual.sh` passes with the new setup pages | 2026-12-19 |
+| UI.9 | Manual page, screenshots, hand-over to the v2 release | `tests/test_manual.sh` passes with the new setup pages | Done 2026-12-02 |

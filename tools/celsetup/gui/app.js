@@ -260,10 +260,12 @@ function plotRun(r) {
   if (pts.length < 2) { g.fillText("the discharged mass is drawn here from the first writes", 8, 20); return; }
   const T = r.endTime || pts[pts.length - 1].t, ys = pts.map((p) => p[key]);
   const y0 = Math.min(0, ...ys), y1 = Math.max(...ys, 1e-12);
-  const L = 48, B = 22, X = (t) => L + (w - L - 8) * t / T, Y = (y) => h - B - (h - B - 8) * (y - y0) / (y1 - y0);
-  g.strokeStyle = css.getPropertyValue("--line"); g.beginPath(); g.moveTo(L, 8); g.lineTo(L, h - B); g.lineTo(w - 8, h - B); g.stroke();
-  g.fillText(label + " (per run units)", L + 6, 18);
-  g.fillText(y1.toPrecision(3), 2, 16); g.fillText(y0.toPrecision(3), 2, h - B);
+  const L = 56, B = 22, Tp = 24, X = (t) => L + (w - L - 8) * t / T,
+    Y = (y) => h - B - (h - B - Tp) * (y - y0) / (y1 - y0);
+  const num = (v) => (v === 0 ? "0" : Math.abs(v) >= 0.01 && Math.abs(v) < 1e4 ? v.toPrecision(3) : v.toExponential(2));
+  g.strokeStyle = css.getPropertyValue("--line"); g.beginPath(); g.moveTo(L, Tp); g.lineTo(L, h - B); g.lineTo(w - 8, h - B); g.stroke();
+  g.fillText(label + ", kg in the meshed part (as the log)", 8, 14);
+  g.textAlign = "right"; g.fillText(num(y1), L - 4, Tp + 4); g.fillText(num(y0), L - 4, h - B); g.textAlign = "left";
   g.fillText("0", L - 4, h - 6); g.fillText(T + " s", w - 50, h - 6);
   g.strokeStyle = css.getPropertyValue("--accent"); g.lineWidth = 2; g.beginPath();
   pts.forEach((p, i) => (i ? g.lineTo(X(p.t), Y(p[key])) : g.moveTo(X(p.t), Y(p[key])))); g.stroke();
@@ -277,7 +279,7 @@ async function updateYaml() {
 }
 // G.3: boundary condition colours on the drawing
 const BCOL = { wall: "#3a3f45", outlet: "#d62728", inlet: "#1f77b4", symmetry: "#2ca02c",
-  free: "#9467bd", none: "#ff9800" };
+  free: "#9467bd", load: "#8c564b", none: "#ff9800" };
 const NAMES = { blockMesh: "blockMesh", gmsh: "Gmsh" };
 
 async function api(path, body) {
@@ -388,7 +390,7 @@ function buildBoundaries() {
       const sel = `<select id="b_${p.name}"><option value="">${p.dflt ? "default: " + p.dflt : "choose…"}</option>` + Object.keys(bt).filter((x) => !p.dflt || (x !== "wedge" && x !== "empty")).map((x) =>
         `<option ${cur.type === x ? "selected" : ""}>${x}</option>`).join("") + "</select>";
       div.innerHTML = `<div class="row"><label for="b_${p.name}" title="${p.foamType}, ${p.nFaces} faces">` +
-        `<span class="swatch" style="background:${cur.type === "wedge" || cur.type === "empty" ? "transparent" : (BCOL[cur.type] || BCOL.none)}"></span>${p.name}</label>${sel}<span class="unit">${p.nFaces}</span></div>` +
+        `<span class="swatch" style="background:${t === "wedge" || t === "empty" ? "transparent" : (BCOL[t] || BCOL.none)}"></span>${p.name}</label>${sel}<span class="unit">${p.nFaces}</span></div>` +
         `<div class="desc">${cur.type ? bt[cur.type].text : (p.dflt ? bt[p.dflt].text : "no condition yet")}</div>`;
       for (const e of (cur.type ? bt[cur.type].entries : [])) {
         const req = e.default === "required";
@@ -543,14 +545,17 @@ function patchList() {
   const bt = (n) => ((S.values.boundaries || {})[n] || {}).type;
   if (S.template === "box") {
     const split = val("geometry", "splitX");
-    const sides = ["left", "right", "top"].concat(split ? ["bottomLeft", "bottomRight"] : ["bottom"]);
+    const has = (k) => { const v = val("geometry", k); return v !== null && v !== undefined && v !== ""; };
+    const sides = ["left", "right", "top"].concat(has("inletWidth") ? ["inlet"] : [],
+      split ? ["bottomLeft", "bottomRight"] : ["bottom"], has("outletWidth") ? ["outlet"] : []);
+    const DFLT = { top: "free", outlet: "outlet", inlet: null };   // an inlet needs its speed
     return sides.map((n) => {
-      const dflt = n === "top" ? "free" : "wall", t = bt(n) || dflt;
-      return { name: n, nFaces: "", foamType: "patch", dflt, autoOpen: t === "free" || t === "outlet" };
+      const dflt = n in DFLT ? DFLT[n] : "wall", t = bt(n) || dflt;
+      return { name: n, nFaces: "", foamType: "patch", dflt, autoOpen: ["free", "outlet", "load"].includes(t) };
     });
   }
   if (S.template === "userMesh") {
-    return S.user ? S.user.patches.map((p) => Object.assign({}, p, { autoOpen: ["free", "outlet"].includes(bt(p.name)) })) : null;
+    return S.user ? S.user.patches.map((p) => Object.assign({}, p, { autoOpen: ["free", "outlet", "load"].includes(bt(p.name)) })) : null;
   }
   const fixed = S.template === "flatBottom"
     ? [["outlet", "outlet", "the opening in the floor (a wall until openTime)", true], ["bottom", "wall", "the floor", false],

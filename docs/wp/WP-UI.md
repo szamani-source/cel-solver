@@ -33,6 +33,12 @@ YAML file on the command line, without editing a dictionary by hand. Decision 01
 
 ## Log
 
+- 2026-12-02: UI.9 done. Manual setup page rewritten for the wizard with three new
+  screenshots taken from the running page (a real 0.1 s run for the run panel). Taking
+  them showed four small GUI faults (box outlet/inlet missing from the boundaries step,
+  default conditions drawn as 'no condition yet', the box borrowing the silo's walls
+  text, plot labels overlapping), fixed. Series complete; hand over to the v2 release.
+
 - 2026-12-02: UI.8 done. `celSetup.yaml` in 19 tutorial folders, round trip through the
   GUI server (`tests/test_celsetup_tutorials.sh`): dictionaries match the tutorials' own
   entry by entry, with the exceptions in decision 0147's addendum. The comparison found
