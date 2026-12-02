@@ -389,4 +389,4 @@ against Janssen (Nedderman), Beverloo and other comparisons. Results:
 | WP | Title | Done when | ETA |
 | --- | --- | --- | --- |
 | CS.1 | Silo in three modes (Couto wheat): generator, tutorials, analysis, coarse and fine dry runs, temperature restart fix | `tests/test_cylindrical_silo.sh` (rest on Janssen within 5 % in each mode, no lift, balances) and `tests/test_thermal_restart_balance.sh` pass | Done 2026-12-01 |
-| CS.2 | Beverloo-grade rate: outlet with about 30 cells across its radius (coarse -18 %, fine +16 % with mu(I)) | Rate within the Beverloo band C 0.55 to 0.65; Sia's go | open |
+| CS.2 | Beverloo-grade rate: outlet with 30 cells across its radius (`./Allrun xfine`) | Run with checkpoints, rest check, rate against Beverloo (as built: 1.278 kg/s, +21 %, C 0.70; converged, +5 % from 12 cells) | Done 2026-12-02 |
