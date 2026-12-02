@@ -86,7 +86,11 @@ chapter `validation-cylindrical-silo.html`.
 
 Sia (2026-12-01): "Do the cylindrical validation": the dry mu(I) run on a third mesh level,
 `xfine` (18,542 cells, 30 columns of 1 mm across the outlet radius, rows 1 mm up to 0.06 m
-growing to 6 mm at the top), about 12 hours on four cores.
+growing to 6 mm at the top), about 14 hours on four cores (run of 2026-12-01/02).
+Result: 1.278 kg/s from 0.7 to 1.4 s, +21 % on Beverloo (C 0.70). With mu(I) the rate
+converges: 0.867, 1.217, 1.278 kg/s with 6, 12, 30 cells across the outlet radius. The
+remaining 21 % is the model's, not the mesh's. Rest state at 0.4 s: fitted K 0.416, 2 to
+7 % under Janssen from 0.12 to 0.35 m (coarse and fine within 4 %); not traced.
 
 ## Consequences
 

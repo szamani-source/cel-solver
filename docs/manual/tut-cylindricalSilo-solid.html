@@ -22,7 +22,7 @@ Beverloo's, on three meshes. The same silo is in the other two categories, with 
 <dt>Category</dt><dd><span class="tag">Solid only</span></dd>
 <dt>Folder</dt><dd><code>tutorials/solid/cylindricalSilo</code></dd>
 <dt>Shows</dt><dd>axisymmetric wedge with a body-fitted blockMesh, flat floor with a central outlet, \(\mu(I)\) with <code>flowImpedance</code>, mesh levels on one case, Janssen and Beverloo checks</dd>
-<dt>Run time</dt><dd>about 22 min on 4 cores (coarse), 4.5 h (fine), about 12 h (xfine)</dd>
+<dt>Run time</dt><dd>about 22 min on 4 cores (coarse), 4.5 h (fine), about 14 h (xfine)</dd>
 <dt>Checked by</dt><dd><code>tests/test_cylindrical_silo.sh</code>; Janssen 1895, Beverloo et al. 1961</dd>
 </dl>
 
@@ -91,7 +91,7 @@ cd tutorials/solid/cylindricalSilo
 ./Allrun mesh     # mesh only: checkMesh and mesh.png (seconds)
 ./Allrun          # coarse mesh on 4 processors, about 22 minutes
 ./Allrun fine     # fine mesh, about 4.5 hours on 4 processors
-./Allrun xfine    # 30 cells across the outlet radius, about 12 hours
+./Allrun xfine    # 30 cells across the outlet radius, about 14 hours
 ./Allrun coarse 1 # on one processor
 python3 plot.py   # wallStress.png, discharge.png, snapshots.png and silo.txt
 ./Allclean</code></pre>
@@ -118,21 +118,22 @@ formed by the dead zone.</p>
 <figcaption>Discharged mass on the fine mesh against Beverloo.</figcaption>
 </figure>
 <table>
-<thead><tr><th>Friction</th><th>Coarse (6 cells across the outlet radius)</th><th>Fine (12 cells)</th></tr></thead>
+<thead><tr><th>Friction</th><th>Coarse (6 cells across the outlet radius)</th><th>Fine (12 cells)</th><th>xfine (30 cells)</th></tr></thead>
 <tbody>
-<tr><td>\(\mu(I)\) (shipped)</td><td class="num">0.867 kg/s (&minus;18 %)</td><td class="num">1.217 kg/s (+16 %)</td></tr>
-<tr><td>Constant</td><td class="num">1.601 kg/s (+52 %)</td><td class="num">1.435 kg/s (+36 %)</td></tr>
+<tr><td>\(\mu(I)\) (shipped)</td><td class="num">0.867 kg/s (&minus;18 %)</td><td class="num">1.217 kg/s (+16 %)</td><td class="num">1.278 kg/s (+21 %)</td></tr>
+<tr><td>Constant</td><td class="num">1.601 kg/s (+52 %)</td><td class="num">1.435 kg/s (+36 %)</td><td>&ndash;</td></tr>
 </tbody>
 </table>
 <p>The rate depends on how many cells span the outlet. With constant friction the cells along the flowing
-channel dilate without limit (a constant dilation angle has no critical state); \(\mu(I)\) limits it. The
-xfine run (30 cells) is in the <a href="validation-cylindrical-silo.html">cylindrical silo validation</a>. Mass is
+channel dilate without limit (a constant dilation angle has no critical state); \(\mu(I)\) limits it. With
+\(\mu(I)\) the rate levels off at about 1.28 kg/s (+5 % from 12 to 30 cells), 21 % above Beverloo with
+\(C\) = 0.58 (\(C\) 0.70); details in the <a href="validation-cylindrical-silo.html">cylindrical silo validation</a>. Mass is
 conserved to \(10^{-13}\) kg.</p>
 
 <h2 id="summary">Summary</h2>
 <ul>
 <li>At rest the wedge silo is on Janssen within 2 % over the lower 60 % of the fill.</li>
-<li>The discharge rate converges with the outlet resolution; read coarse-mesh rates as &plusmn;20 %.</li>
+<li>The \(\mu(I)\) rate converges with the outlet resolution to 21 % above Beverloo; read coarse-mesh rates as &plusmn;20 %.</li>
 <li>Use this case as the template for a round silo: change radius, outlet and fill in
 <code>tests/cylsilo/make_cases.py</code>.</li>
 </ul>

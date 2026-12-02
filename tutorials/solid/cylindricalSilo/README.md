@@ -52,6 +52,7 @@ cd tutorials/solid/cylindricalSilo
 ./Allrun          # coarse mesh on 4 processors, about 22 minutes
 ./Allrun coarse 1 # on one processor
 ./Allrun fine     # fine mesh, about 4.5 hours on 4 processors
+./Allrun xfine    # 30 cells across the outlet radius, about 14 hours
 python3 plot.py   # wallStress.png, discharge.png, snapshots.png and silo.txt
 ./Allclean
 ```
@@ -87,15 +88,15 @@ Higher up it falls below the at-rest curve.
 **Rate against Beverloo** (C 0.58, k 1.5: 1.054 kg/s; usual band C 0.55 to 0.65,
 1.00 to 1.18 kg/s):
 
-| Friction | Coarse (6 cells across the outlet radius) | Fine (12 cells) |
-| --- | --- | --- |
-| mu(I) (shipped) | 0.867 kg/s (-18 %) | 1.217 kg/s (+16 %, C 0.67) |
-| Constant | 1.601 kg/s (+52 %) | 1.435 kg/s (+36 %) |
+| Friction | Coarse (6 cells across the outlet radius) | Fine (12 cells) | xfine (30 cells) |
+| --- | --- | --- | --- |
+| mu(I) (shipped) | 0.867 kg/s (-18 %) | 1.217 kg/s (+16 %, C 0.67) | 1.278 kg/s (+21 %, C 0.70) |
+| Constant | 1.601 kg/s (+52 %) | 1.435 kg/s (+36 %) | |
 
-The rate depends on how many cells span the outlet. The fine mu(I) run is the closest,
-just above the Beverloo band. The flat-bottomed Couto silo with constant friction and
-36 cells across its outlet radius read 104 kg/s against Beverloo's 108 (hopper
-angle series, 2026-11-29), so resolving the outlet with about 30 cells is what a Beverloo-grade rate needs.
+With mu(I) the rate converges with the outlet resolution (+5 % from 12 to 30 cells) to
+about 1.28 kg/s, 21 % above Beverloo with C 0.58 (C 0.70, just above the usual band).
+The flat-bottomed Couto silo with constant friction and 36 cells across its outlet
+radius read 104 kg/s against Beverloo's 108 (hopper angle series, 2026-11-29).
 With constant friction the cells along the flowing channel dilate without limit
 (density 1590 exp(-tr epsP) in the first sand runs, decision 0146): a constant dilation
 angle has no critical state.
