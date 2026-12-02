@@ -79,7 +79,9 @@ def material_text(mat):
                              f"not {mat['model']}")
     elif mat["model"] == "mohrCoulomb":
         st = mat["sigmaT"]
-        if st == "auto":
+        if st == "none":
+            st = None
+        elif st == "auto":
             c = float(mat["c"])
             # phi 0 (Tresca clay): no tension cut-off from the cone apex
             st = 0.0 if c == 0 else (None if phi == 0 else c / math.tan(math.radians(phi)))
@@ -321,14 +323,20 @@ def write_case(cfg, out_dir, src="celSetup"):
     outlets = "".join(outlet(p, f) for p, f in b["outlets"].items())
     inlets = "".join(f"    {p}\n    {{\n" + "".join(f"        {k:<12}{v!r};\n" for k, v in d.items())
                      + "    }\n" for p, d in b.get("inlets", {}).items())
+    loads = "".join(f"    {p + ' ':<10}{{ pressure {d['pressure']!r}; startTime {d['startTime']!r}; }}\n"
+                    for p, d in b.get("loads", {}).items())
     foam.write(f"{out_dir}/constant/materialProperties",
                H("dictionary", "materialProperties")
-               + f"rho             {float(mat['rho'])!r};\nfreeSurface     yes;\n\n"
+               + f"rho             {float(mat['rho'])!r};\n"
+               + ("freeSurface     yes;\n\n" if mat.get("freeSurface", "yes") in ("yes", True)
+                  else "\n")
                + material_text(mat)
                + f"\n// {b.get('wallsNote', 'walls: mesh patches with their friction (deg)')}\n"
                + "walls\n{\n" + walls + "}\n"
                + ("outlets\n{\n" + outlets + "}\n" if outlets else "")
-               + ("inlets\n{\n" + inlets + "}\n" if inlets else ""))
+               + ("inlets\n{\n" + inlets + "}\n" if inlets else "")
+               + ("// loads: surface pressure (Pa) on open patches from startTime (s)\n"
+                  "loads\n{\n" + loads + "}\n" if loads else ""))
     gas = cfg.get("gas") or {"model": "none"}
     if gas["model"] != "none":
         foam.write(f"{out_dir}/constant/gasProperties", H("dictionary", "gasProperties")

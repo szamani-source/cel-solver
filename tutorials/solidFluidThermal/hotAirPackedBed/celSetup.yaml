@@ -1,0 +1,55 @@
+# hotAirPackedBed from celSetup (WP UI.8): open this file in the setup GUI (celSetup --gui,
+# Open...) or write the case with: celSetup celSetup.yaml case
+case: case
+template: box
+
+geometry:
+  width: 0.6              # m, the column (along x)
+  height: 0.002           # m, one cell across (1D)
+
+mesh:
+  nx: 300                 # 2 mm cells
+  ny: 1
+
+boundaries:
+  left:   {type: free}    # the air comes in here (gas inflow)
+  right:  {type: free}    # and leaves here
+  top:    {type: wall, friction: 0}
+  bottom: {type: wall, friction: 0}
+
+material:
+  model: linearElastic
+  rho: 1590               # kg/m^3, gas fraction 0.4
+  E: 1e4                  # Pa
+  nu: 0.3
+  rules: none
+  freeSurface: no         # the column stays full
+
+gas:
+  model: poreGas
+  drag: ergunWenYu
+  coupled: no             # rigid bed
+  rhoP: 2650              # kg/m^3
+  d: 0.02                 # m
+  T: 293.15               # K
+  p0: 101325              # Pa
+  inflow: left=1.0        # m/s superficial
+  openPatches: right
+
+thermal:
+  model: twoTemperature
+  c: 5                    # J/(kg K), small so the front crosses in 2 s
+  conductivity: constant
+  k: 0                    # no conduction
+  kGas: 0.02569           # W/(m K)
+  cGas: 1006              # J/(kg K)
+  T0: 293.15              # K
+  gasFixedT: left=393.15  # K, air in at 120 C
+
+run:
+  openTime: 0
+  endTime: 2.0            # s
+  writeInterval: 0.5      # s
+  gravity: 0
+  gravityRamp: 0
+  damping: 0

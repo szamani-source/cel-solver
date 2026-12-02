@@ -35,6 +35,11 @@ material:
   d: 7.5e-5               # m
   rhoS: 2500              # kg/m^3
   I0: 0.3
+  mu2: 0.6494075931975106 # as the tutorial
+  sigmaT: none            # no tension cut-off, as the tutorial
+  shearCap: no            # as the tutorial
+  normalCap: no
+  spreadLayers: no
   capLambda: 0.0044
   capP0: 1.0
   overfillStress: yes     # expert switches, passed to materialProperties as given

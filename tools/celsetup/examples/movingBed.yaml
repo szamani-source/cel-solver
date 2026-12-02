@@ -15,7 +15,7 @@ mesh:
   ny: 10
 
 boundaries:
-  left:   {type: inlet, speed: 1.0}
+  left:   {type: inlet, speed: 1.0, endTime: 100}
   right:  {type: outlet, friction: 0, openTime: 0}
   bottom: {type: wall, friction: 0}
   top:    {type: wall, friction: 0}

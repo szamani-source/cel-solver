@@ -196,7 +196,7 @@ function reviewStep(form) {
     `<div class="rvButtons"><button id="rvStart" class="primary">Start or continue</button> <button id="rvStop">Stop</button></div>` +
     `<div id="runState" class="desc">not started from this page</div>` +
     `<div class="progress"><div id="runBar" style="width:0%"></div></div>` +
-    `<canvas id="runPlot" class="runPlot" width="400" height="160"></canvas>` +
+    `<canvas id="runPlot" class="runPlot" width="400" height="160" hidden></canvas>` +
     `<pre id="runTail" class="yaml tail"></pre></fieldset>` +
     `<fieldset><legend>Input file</legend><div class="sectext">What Save writes (advanced entries at their defaults left out).</div>` +
     `<pre id="yamlView" class="yaml">…</pre></fieldset>`;
@@ -247,6 +247,8 @@ function showRun(r) {
 
 function plotRun(r) {
   const c = $("runPlot"); if (!c) return;
+  c.hidden = (r.writes || []).length < 1;         // no plot before the first write
+  if (c.hidden) return;
   const dpr = window.devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight;
   c.width = w * dpr; c.height = h * dpr;
   const g = c.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);

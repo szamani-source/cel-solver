@@ -1,0 +1,45 @@
+# fluidisationOnset from celSetup (WP UI.8): open this file in the setup GUI (celSetup --gui,
+# Open...) or write the case with: celSetup celSetup.yaml case
+# The setup tool starts the bed with gravity on (the tutorial's initFields.py
+# writes the at-rest stress instead).
+case: case
+template: box
+
+geometry:
+  width: 0.02             # m
+  height: 0.1             # m
+  fillYMax: 0.05          # m, the bed
+
+walls:
+  friction: 0             # smooth sides and floor
+
+mesh:
+  cellSize: 0.0025        # m: 8 x 40 cells
+
+material:
+  model: mohrCoulomb
+  rho: 1643               # kg/m^3, gas fraction 0.38
+  E: 1e7                  # Pa
+  nu: 0.3
+  phi: 30                 # deg
+  psi: 0
+  c: 0
+  sigmaT: none            # no tension cut-off, as the tutorial
+  rules: none
+
+gas:
+  model: gasFlow          # Darcy in the bed, Navier-Stokes in the void
+  drag: ergunWenYu
+  coupled: yes
+  rhoP: 2650              # kg/m^3
+  d: 0.0002               # m
+  T: 293.15               # K
+  p0: 101325              # Pa
+  inflow: bottom=0.048249359136650245   # m/s, 1.4 U_mf
+  inflowRamp: 0.28        # s, ramped from 0
+  openPatches: top
+
+run:
+  openTime: 0
+  endTime: 0.28           # s
+  writeInterval: 0.005    # s

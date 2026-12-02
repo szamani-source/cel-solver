@@ -98,7 +98,8 @@ ul.examples .note { color: var(--muted); font-size: 12px; }
 
 /* UI.5 wizard */
 aside { display: flex; flex-direction: column; padding-bottom: 0; }
-#form { flex: 1; }
+#form { flex: 1 0 auto; }
+.steps, .stepHead, .stepNav { flex-shrink: 0; }
 .steps { display: flex; flex-wrap: wrap; gap: 4px; padding: 6px 0 10px; border-bottom: 1px solid var(--line); }
 .stepBtn { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 4px; font-size: 13px;
   border-radius: 14px; background: var(--bg); }
@@ -131,5 +132,6 @@ pre.yaml { background: var(--bg); border: 1px solid var(--line); border-radius: 
 .field.bnd > .row > .desc { flex: 1; margin: 0; }
 
 /* UI.7 run monitor */
-canvas.runPlot { width: 100%; height: 160px; border: 1px solid var(--line); border-radius: 6px; margin-top: 8px; display: block; }
+canvas.runPlot { position: static; width: 100%; height: 160px; border: 1px solid var(--line); border-radius: 6px; margin-top: 8px; display: block; }
 pre.tail { max-height: 180px; font-size: 11px; }
+canvas.runPlot[hidden] { display: none; }

@@ -33,6 +33,12 @@ YAML file on the command line, without editing a dictionary by hand. Decision 01
 
 ## Log
 
+- 2026-12-02: UI.8 done. `celSetup.yaml` in 19 tutorial folders, round trip through the
+  GUI server (`tests/test_celsetup_tutorials.sh`): dictionaries match the tutorials' own
+  entry by entry, with the exceptions in decision 0147's addendum. The comparison found
+  two example errors (damBreak wrote the recommended switches and auto mu2, the tutorial
+  has neither; movingBed lacked the inlet endTime), now fixed. Next: UI.9 manual.
+
 - 2026-12-02: UI.7 done. Run panel on the Review step: start or continue, stop,
   progress bar with the time left, a plot of mass in/out/fed per write and the log
   tail; the GUI server reads the log incrementally (restart offsets kept, so the rate

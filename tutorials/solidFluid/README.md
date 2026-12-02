@@ -15,6 +15,11 @@ beds that the gas does not lift or expand (decision 0135); the lift check in
 | [`cylindricalSilo`](cylindricalSilo/README.md) | The small cylindrical silo of `solid/cylindricalSilo` with air in the pores of 4 mm wheat: a small air effect, against Crewdson et al. (1977) (WP CS.1) | about 35 minutes on 4 cores |
 | [`fluidisedDamBreak`](fluidisedDamBreak/README.md) | A fluidised column of glass beads collapsing along a channel against Roche et al. (2008) (WP F.8); fluidised and dry | about 20 minutes (10 mm) |
 
+From the setup GUI: every tutorial folder here has `celSetup.yaml`,
+the same case as a setup-tool input: open it in `celfoam setup --gui`, or write the case
+with `celfoam setup celSetup.yaml case`. `tests/test_celsetup_tutorials.sh` checks that
+it writes the tutorial's dictionaries (decision 0147, UI.8).
+
 The first three are the gas validation pack's cases (`tests/validation/gas`) set up as
 templates, simplest first. Each folder has `Allrun`, `Allclean`, a `README.md` with the
 sections Setup, Numerics, How to run and Expected results, and `plot.py` for its figures

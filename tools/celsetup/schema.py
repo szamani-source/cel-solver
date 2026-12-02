@@ -32,7 +32,7 @@ MATERIAL = [
     E("psi", 1.0, "deg", "dilation angle; keep it low (0.5 to 1 deg) for discharge"),
     E("c", 0.0, "Pa", "cohesion (0 for dry sand and grain)"),
     E("sigmaT", AUTO, "Pa", "tensile strength, Mohr-Coulomb only; auto: 0 without cohesion, "
-      "else c cot(phi)"),
+      "else c cot(phi); none: no tension cut-off (the cone apex limits tension)"),
     E("fit", "plane_strain", "", "how the Drucker-Prager cone matches Mohr-Coulomb; plane_strain "
       "for silos (compression gave far too slow a discharge)",
       ["plane_strain", "compression", "extension"]),
@@ -67,6 +67,8 @@ MATERIAL = [
       "removes speed spikes (auto: follows rules)", ["auto", "yes", "no"], "advanced"),
     E("voidPlasticFlow", "no", "", "plastic expansion of a partly filled cell goes into its void "
       "(needed for strongly dilating materials, decision 0095)", ["yes", "no"], "advanced"),
+    E("freeSurface", "yes", "", "the material has a free surface with void above it; no: "
+      "the domain stays full (a column or bed with no void)", ["yes", "no"], "advanced"),
 ]
 
 SWITCHES = ["shearCap", "normalCap", "spreadLayers", "flowImpedance", "fullBlend"]
@@ -233,9 +235,12 @@ def apply_defaults(given, section, entries):
             if e.default == REQUIRED:
                 raise ValueError(f"{section}: '{e.key}' is required ({describe(e)})")
             d[e.key] = e.default
-        elif e.choices and str(_word(d[e.key])) not in e.choices:
-            raise ValueError(f"{section}: '{e.key}' must be one of {', '.join(e.choices)} "
-                             f"(got {d[e.key]!r})")
+        elif e.choices:
+            if str(_word(d[e.key])) not in e.choices:
+                raise ValueError(f"{section}: '{e.key}' must be one of {', '.join(e.choices)} "
+                                 f"(got {d[e.key]!r})")
+            if isinstance(d[e.key], bool):      # yes/no read by YAML: one spelling
+                d[e.key] = str(_word(d[e.key]))
     return d
 
 
@@ -280,6 +285,12 @@ def template_yaml(name, template_schema, values=None, advanced=True, boundary_ty
                     lines.append(f"  # {(e.key + ': ' + _yaml_value(v)):<22} # {text}")
             else:
                 lines.append(f"  {(e.key + ': ' + _yaml_value(v)):<24} # {text}")
+        if sec == "material":                   # expert entries, passed on as given
+            known = {e.key for e in entries}
+            for k, v in given.items():
+                if k not in known and v is not None:
+                    lines.append(f"  {(k + ': ' + _yaml_value(v)):<24} # expert entry, written "
+                                 "to materialProperties as given")
         lines.append("")
     if boundary_types is not None:
         lines += boundaries_yaml(values.get("boundaries"), boundary_types)

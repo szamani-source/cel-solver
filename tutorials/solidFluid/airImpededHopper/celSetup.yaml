@@ -1,0 +1,47 @@
+# airImpededHopper from celSetup (WP UI.8): open this file in the setup GUI (celSetup --gui,
+# Open...) or write the case with: celSetup celSetup.yaml case
+# The hopper walls are a thin STL shell inside a wall-aligned mesh (the
+# setup tool's hopper), not mesh patches.
+case: case
+template: conicalHopper
+
+geometry:
+  shape: plane
+  diameter: 0.2           # m, bin width
+  cylinderHeight: 0.2     # m
+  hopperAngle: 30         # deg from the vertical
+  outletDiameter: 0.06    # m, slot
+  fillHeight: 0.27124     # m above the outlet: 0.15 m above the transition
+
+walls:
+  friction: 20            # deg
+
+mesh:
+  preset: standard
+
+material:
+  model: mohrCoulomb
+  rho: 1590               # kg/m^3, gas fraction 0.40
+  E: 1e6                  # Pa
+  nu: 0.3
+  phi: 30                 # deg
+  psi: 1                  # deg
+  c: 0
+  d: 0.0002               # m, quartz grains
+  rhoS: 2650              # kg/m^3
+  mu2: 0.8412
+  fullBlend: yes
+
+gas:
+  model: poreGas
+  drag: ergunWenYu
+  coupled: yes
+  rhoP: 2650              # kg/m^3
+  d: 0.0002               # m
+  T: 293.15               # K
+  p0: 101325              # Pa
+
+run:
+  openTime: 0.15          # s
+  endTime: 0.5            # s
+  writeInterval: 0.025    # s

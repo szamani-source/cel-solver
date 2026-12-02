@@ -8,9 +8,11 @@ through the other (movingBedHeatedWall) and a dam break with a reservoir
 patch for the air).
 
 Patches: left, right, bottom, top (bottom split in bottomLeft and
-bottomRight with splitX), frontAndBack (empty). Each side takes the
-userMesh conditions (wall, outlet, inlet, symmetry, free) under
-boundaries:, by default walls with the walls friction and a free top.
+bottomRight with splitX), outlet (a strip of the floor, outletWidth),
+inlet (a strip of the top, inletWidth), frontAndBack (empty). Each side
+takes the userMesh conditions (wall, outlet, inlet, symmetry, free, load)
+under boundaries:, by default walls with the walls friction, a free top
+and an outlet that opens at the run openTime (UI.8: the T0 tanks).
 Uniform cells of about cellSize; blockMesh.
 """
 
@@ -31,6 +33,14 @@ SCHEMA = {
         E("fillYMax", None, "m", "material up to this height (empty: the top)"),
         E("splitX", None, "m", "split the floor at this x into bottomLeft and bottomRight "
           "(e.g. air in under a reservoir only); empty: one bottom patch", level="advanced"),
+        E("outletWidth", None, "m", "an outlet of this width in the floor (patch outlet; "
+          "closed until the run openTime); empty: none"),
+        E("outletX", "centre", "m", "left edge of the outlet; centre: in the middle",
+          level="advanced"),
+        E("inletWidth", None, "m", "an inlet of this width in the top (patch inlet; set its "
+          "speed under boundaries); empty: none"),
+        E("inletX", "centre", "m", "left edge of the inlet; centre: in the middle",
+          level="advanced"),
         E("footingWidth", None, "m", "a rigid strip footing (an STL body) of this width "
           "pushed into the material from its top; empty: none"),
         E("footingX", "centre", "m", "left edge of the footing; centre: in the middle"),
@@ -59,15 +69,28 @@ BOUNDARIES = True
 SIDES = ["left", "right", "bottom", "top"]
 
 
-def default_boundaries(fr, split):
-    b = {"left": {"type": "wall", "friction": fr}, "right": {"type": "wall", "friction": fr},
-         "top": {"type": "free"}}
-    if split:
-        b["bottomLeft"] = {"type": "wall", "friction": fr}
-        b["bottomRight"] = {"type": "wall", "friction": fr}
-    else:
-        b["bottom"] = {"type": "wall", "friction": fr}
+def default_boundaries(fr, names):
+    b = {}
+    for p in names:
+        if p == "top":
+            b[p] = {"type": "free"}
+        elif p == "outlet":
+            b[p] = {"type": "outlet", "friction": fr}
+        elif p != "inlet":                      # an inlet needs its speed: boundaries
+            b[p] = {"type": "wall", "friction": fr}
     return b
+
+
+def strip(g, key, W, h, what):
+    """The x range of the outlet or inlet strip, or None."""
+    if g.get(key + "Width") is None:
+        return None
+    b = float(g[key + "Width"])
+    x = (W - b) / 2 if g.get(key + "X") in ("centre", None) else float(g[key + "X"])
+    if b <= 0 or x < 0 or x + b > W + 1e-12:
+        raise ValueError(f"geometry: the {what} ({key}Width {b:g} m from {x:g} m) must fit "
+                         f"in the box width {W:g} m")
+    return x, x + b
 
 
 def build(cfg, src):
@@ -85,47 +108,66 @@ def build(cfg, src):
         split = float(split)
         if not 0 < split < W:
             raise ValueError(f"geometry: splitX must be inside the box (0 to {W:g} m)")
-    names = ["left", "right", "top"] + (["bottomLeft", "bottomRight"] if split else ["bottom"])
-    bnd = default_boundaries(float(w["friction"]), split)
+    out = strip(g, "outlet", W, h, "outlet")
+    inl = strip(g, "inlet", W, h, "inlet")
+    if out and split is not None and out[0] < split < out[1]:
+        raise ValueError("geometry: splitX falls inside the outlet")
+    names = (["left", "right", "top"] + (["inlet"] if inl else [])
+             + (["bottomLeft", "bottomRight"] if split else ["bottom"])
+             + (["outlet"] if out else []))
+    bnd = default_boundaries(float(w["friction"]), names)
     given = cfg.get("boundaries") or {}
     unknown = set(given) - set(names)
     if unknown:
         raise ValueError(f"boundaries: the box has no patch {', '.join(sorted(unknown))} "
                          f"(its sides: {', '.join(names)})")
     bnd.update(given)
-    walls, outlets, inlets, types = usermesh.parse_boundaries(bnd, run, mat)
+    if inl and "inlet" not in bnd:
+        raise ValueError("boundaries: inlet: give its speed (type inlet, speed in m/s)")
+    bnd = {p: bnd[p] for p in names}
+    loads = {}
+    walls, outlets, inlets, types = usermesh.parse_boundaries(bnd, run, mat, loads)
     for p, d in bnd.items():
         if (d.get("type") if isinstance(d, dict) else d) in ("wedge", "empty"):
             raise ValueError(f"boundaries: {p}: a side of the box cannot be {d['type']}")
-    # blockMesh: one block, or two side by side when the floor is split
+    # blockMesh: a row of blocks side by side, split where a floor or top
+    # patch changes (splitX, the outlet and inlet edges)
     z0, z1 = -0.5 * depth, 0.5 * depth
-    xs = [0.0, W] if split is None else [0.0, split, W]
+    cuts = [split] + [e for r in (out, inl) if r for e in r]
+    xs = [0.0] + sorted({c for c in cuts if c is not None and 1e-9 < c < W - 1e-9}) + [W]
     pts = [(x, y, z) for z in (z0, z1) for y in (0.0, H) for x in xs]
     nxx = len(xs)
 
     def v(i, j, k):                       # x index, y index (0, 1), z index
         return k * 2 * nxx + j * nxx + i
-    if split is None:
-        ncols = [nx]
-    else:
-        n1 = max(1, round(nx * split / W))
-        ncols = [n1, max(1, nx - n1)]
+    edges = [round(nx * x / W) for x in xs]
+    for i in range(1, nxx):               # at least one cell per block
+        edges[i] = max(edges[i], edges[i - 1] + 1)
+    ncols = [edges[i + 1] - edges[i] for i in range(nxx - 1)]
     blocks = "".join(f"    hex ({v(i, 0, 0)} {v(i + 1, 0, 0)} {v(i + 1, 1, 0)} {v(i, 1, 0)} "
                      f"{v(i, 0, 1)} {v(i + 1, 0, 1)} {v(i + 1, 1, 1)} {v(i, 1, 1)}) "
                      f"({n} {ny} 1) simpleGrading (1 1 1)\n" for i, n in enumerate(ncols))
     last = nxx - 1
-    faces = {
-        "left": [f"({v(0, 0, 0)} {v(0, 0, 1)} {v(0, 1, 1)} {v(0, 1, 0)})"],
-        "right": [f"({v(last, 0, 0)} {v(last, 1, 0)} {v(last, 1, 1)} {v(last, 0, 1)})"],
-        "top": [f"({v(i, 1, 0)} {v(i, 1, 1)} {v(i + 1, 1, 1)} {v(i + 1, 1, 0)})"
-                for i in range(len(ncols))],
-    }
-    bottoms = [f"({v(i, 0, 0)} {v(i + 1, 0, 0)} {v(i + 1, 0, 1)} {v(i, 0, 1)})"
-               for i in range(len(ncols))]
-    if split is None:
-        faces["bottom"] = bottoms
-    else:
-        faces["bottomLeft"], faces["bottomRight"] = bottoms[:1], bottoms[1:]
+
+    def inside(r, i):
+        return r is not None and r[0] - 1e-9 <= 0.5 * (xs[i] + xs[i + 1]) <= r[1] + 1e-9
+
+    def floor(i):
+        if inside(out, i):
+            return "outlet"
+        if split is None:
+            return "bottom"
+        return "bottomLeft" if 0.5 * (xs[i] + xs[i + 1]) < split else "bottomRight"
+    faces = {p: [] for p in names}
+    faces["left"] = [f"({v(0, 0, 0)} {v(0, 0, 1)} {v(0, 1, 1)} {v(0, 1, 0)})"]
+    faces["right"] = [f"({v(last, 0, 0)} {v(last, 1, 0)} {v(last, 1, 1)} {v(last, 0, 1)})"]
+    for i in range(len(ncols)):
+        faces["inlet" if inside(inl, i) else "top"].append(
+            f"({v(i, 1, 0)} {v(i, 1, 1)} {v(i + 1, 1, 1)} {v(i + 1, 1, 0)})")
+        faces[floor(i)].append(f"({v(i, 0, 0)} {v(i + 1, 0, 0)} {v(i + 1, 0, 1)} {v(i, 0, 1)})")
+    empty = [p for p in names if not faces[p]]
+    if empty:
+        raise ValueError(f"geometry: no face left for {', '.join(empty)}")
     faces["frontAndBack"] = (
         [f"({v(i, 0, 0)} {v(i, 1, 0)} {v(i + 1, 1, 0)} {v(i + 1, 0, 0)})" for i in range(len(ncols))]
         + [f"({v(i, 0, 1)} {v(i + 1, 0, 1)} {v(i + 1, 1, 1)} {v(i, 1, 1)})" for i in range(len(ncols))])
@@ -160,7 +202,7 @@ def build(cfg, src):
         bodies["footing"] = dict(surface="footing.stl", friction=float(g["footingFriction"]),
                                  velocity=f"constant (0 {-v!r} 0)")
         solids.append(rect)
-    free = [p for p, d in bnd.items() if (d.get("type") if isinstance(d, dict) else d) == "free"]
+    free = usermesh.open_sides(bnd)
     ncell = sum(ncols) * ny
     return dict(
         openPatches=free,
@@ -170,7 +212,7 @@ def build(cfg, src):
         massUnit="kg/m",
         mesher="blockMesh",
         patchTypes=ptype,
-        bodies=bodies, walls=walls, outlets=outlets, inlets=inlets,
+        bodies=bodies, walls=walls, outlets=outlets, inlets=inlets, loads=loads,
         wallsNote="walls: the box sides with their friction (deg), from celSetup boundaries",
         fill=[[x0, y0], [x1, y0], [x1, y1], [x0, y1]],
         solids=solids, volume=(x1 - x0) * (y1 - y0),

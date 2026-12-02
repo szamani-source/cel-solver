@@ -19,6 +19,12 @@ Start with `smokeBox` (seconds), then `siloDischarge`.
 | `stripFooting` | Coupled Eulerian-Lagrangian: a rigid STL footing pushed into undrained clay | 1 min (`--fine`: 9 min) | `tests/test_footing.sh`, Prandtl 2 + pi |
 | `rigidBodyMotion` | Prescribed rigid-body kinematics: a fixed wall, a pushed and a spinning cube | seconds | `tests/test_rigid_body.sh` |
 
+From the setup GUI: every tutorial folder here except `smokeBox` (the install check) and `rigidBodyMotion` (a
+`rigidBodies` demonstration) has `celSetup.yaml`,
+the same case as a setup-tool input: open it in `celfoam setup --gui`, or write the case
+with `celfoam setup celSetup.yaml case`. `tests/test_celsetup_tutorials.sh` checks that
+it writes the tutorial's dictionaries (decision 0147, UI.8).
+
 Features by tutorial: mesh walls and outlets (`siloDischarge`), cohesion and tensile
 strength (`siloCohesion`), solid inlets (`siloFed`), STL walls (`stlSilo`, `stlHopper`,
 `coutoHopper`), axisymmetric wedge and angled hex cells (`coutoHopper`), Drucker-Prager
