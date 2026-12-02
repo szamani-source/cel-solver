@@ -33,6 +33,14 @@ YAML file on the command line, without editing a dictionary by hand. Decision 01
 
 ## Log
 
+- 2026-12-02: UI.4 done. `case.ALLRUN`/`ALLSTOP` (POSIX sh): prepare (mesh, fill,
+  decompose), then a watcher loop around celFoam (background with `--background`).
+  A stop before the end time restarts from the latest write; a second failure at the
+  same latest time moves that time aside (a write cut short by a kill). The watcher
+  only stops on `run.stop` (Allstop) or "End" in the log. Mirroring copies with rsync
+  (cp -a without it). mpirun as root needs OMPI_ALLOW_RUN_AS_ROOT (the test sets it;
+  not needed on Sia's laptop). Next: UI.5 wizard GUI.
+
 - 2026-12-02: UI.3 done. One new template, `box` (tools/celsetup/box.py), covers
   every box-shaped tutorial: sides take the userMesh conditions
   (`usermesh.parse_boundaries`, now shared), `splitX` splits the floor (dam break air

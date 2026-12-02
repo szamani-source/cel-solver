@@ -361,7 +361,7 @@ endTime         {float(run['endTime'])!r};
 deltaT          1e-6;           // celFoam sets the stable step itself
 writeControl    adjustableRunTime;
 writeInterval   {float(run['writeInterval'])!r};
-purgeWrite      0;
+purgeWrite      {int(run['keepWrites'])};
 writeFormat     ascii;
 writePrecision  10;
 timeFormat      general;
@@ -398,34 +398,161 @@ dampingStart    {float(run['dampingStart'])!r};
                 summary=b["summary"])
     foam.write(f"{out_dir}/system/celSetup.json", json.dumps(meta, indent=1))
     setup = os.path.join(TOOLS, "celSetup")
-    foam.write(f"{out_dir}/Allrun", f"""#!/bin/sh
-# Written by celSetup. Runs the case, and resumes from the last write when
-# run again (checkpoints every writeInterval; startFrom latestTime).
-cd "${{0%/*}}" || exit
-CELSETUP="${{CELSETUP:-{setup}}}"
-command -v celSetup >/dev/null 2>&1 && [ ! -x "$CELSETUP" ] && CELSETUP=celSetup
-NP={n}
-if [ ! -f constant/polyMesh/faces ]; then
-{{mesh_step}}
-fi
-if [ ! -f 0/alpha ]; then
-    python3 "$CELSETUP" --fill . || exit 1
-fi
-if [ "$NP" -gt 1 ]; then
-    [ -d processor0 ] || decomposePar -force > log.decomposePar 2>&1 || exit 1
-    mpirun -np "$NP" celFoam -parallel >> log.celFoam 2>&1
-else
-    celFoam >> log.celFoam 2>&1
-fi
-""".replace("{mesh_step}", MESH_STEP[meta["mesher"]]), 0o755)
+    foam.write(f"{out_dir}/Allrun", ALLRUN.replace("@SETUP@", setup).replace("@NP@", str(n))
+               .replace("@ATTEMPTS@", str(int(run["restartAttempts"])))
+               .replace("@MIRROR@", "" if run.get("mirrorTo") in (None, "") else str(run["mirrorTo"]))
+               .replace("@MIRROREVERY@", str(int(float(run["mirrorEvery"]))))
+               .replace("@MESH_STEP@", MESH_STEP[meta["mesher"]]), 0o755)
+    foam.write(f"{out_dir}/Allstop", ALLSTOP, 0o755)
     foam.write(f"{out_dir}/Allclean", """#!/bin/sh
 # Removes the mesh, results and logs; keeps the setup.
 cd "${0%/*}" || exit
 . ${WM_PROJECT_DIR:?}/bin/tools/CleanFunctions
 cleanCase
-rm -rf 0
+rm -rf 0 run.status run.pid run.solverpid run.stop log.Allrun
 """, 0o755)
     return b
+
+
+# The run scripts every case gets (WP UI.4, decision 0147). Allrun prepares
+# the case (mesh, fill, decomposition), then runs celFoam under a watcher:
+# a run that stops before its end time (a crash, a killed process, a
+# container restart followed by ./Allrun) continues from its last write,
+# up to ATTEMPTS times. run.status says where the run stands.
+ALLRUN = """#!/bin/sh
+# Written by celSetup (WP UI.4). Runs the case; resumes from the last write
+# (a checkpoint every writeInterval; startFrom latestTime).
+#   ./Allrun               run here, restarting after a crash
+#   ./Allrun --background  the same, detached: log.Allrun, run.status
+#   ./Allstop              stop; ./Allrun again continues from the last write
+cd "${0%/*}" || exit
+CELSETUP="${CELSETUP:-@SETUP@}"
+command -v celSetup >/dev/null 2>&1 && [ ! -x "$CELSETUP" ] && CELSETUP=celSetup
+NP=@NP@
+ATTEMPTS=@ATTEMPTS@          # restarts after a stop before the end time
+MIRROR="@MIRROR@"            # copy the case here while it runs (empty: off)
+MIRROR_EVERY=@MIRROREVERY@   # s between copies
+
+status() { echo "$*" > run.status; echo "Allrun: $*"; }
+
+prepare() {
+    if [ ! -f constant/polyMesh/faces ]; then
+@MESH_STEP@
+    fi
+    if [ ! -f 0/alpha ]; then
+        python3 "$CELSETUP" --fill . || exit 1
+    fi
+    if [ "$NP" -gt 1 ]; then
+        [ -d processor0 ] || decomposePar -force > log.decomposePar 2>&1 || exit 1
+    fi
+}
+
+latest() {
+    d=.
+    [ "$NP" -gt 1 ] && d=processor0
+    ls -1 "$d" 2>/dev/null | grep -E '^[0-9.eE+-]+$' | sort -g | tail -n 1
+}
+
+mirror() {
+    [ -n "$MIRROR" ] || return 0
+    mkdir -p "$MIRROR" || return 0
+    if command -v rsync >/dev/null 2>&1; then
+        rsync -a --exclude 'run.*' ./ "$MIRROR/" 2>/dev/null
+    else
+        cp -a . "$MIRROR/" 2>/dev/null
+    fi
+}
+
+solve() {
+    if [ "$NP" -gt 1 ]; then
+        mpirun -np "$NP" celFoam -parallel >> log.celFoam 2>&1 &
+    else
+        celFoam >> log.celFoam 2>&1 &
+    fi
+    spid=$!
+    echo "$spid" > run.solverpid
+    if [ -n "$MIRROR" ]; then
+        ( while kill -0 "$spid" 2>/dev/null; do sleep "$MIRROR_EVERY"; mirror; done ) &
+    fi
+    wait "$spid"
+    rc=$?
+    rm -f run.solverpid
+    return $rc
+}
+
+finished() { tail -n 3 log.celFoam 2>/dev/null | grep -q '^End'; }
+
+watch() {
+    echo $$ > run.pid
+    rm -f run.stop
+    n=0
+    failedAt=none
+    while :; do
+        status "running from time $(latest) (attempt $((n + 1)))"
+        solve
+        rc=$?
+        mirror
+        if finished; then
+            status "finished at time $(latest)"
+            break
+        fi
+        if [ -f run.stop ]; then
+            rm -f run.stop
+            status "stopped at time $(latest); ./Allrun continues"
+            rm -f run.pid
+            return 0
+        fi
+        n=$((n + 1))
+        t=$(latest)
+        if [ "$t" = "$failedAt" ] && [ "$t" != 0 ]; then
+            # stopped twice without a new write: the last write may be cut
+            # short (killed while writing); set it aside and use the one before
+            for d in "$t" processor*/"$t"; do
+                [ -d "$d" ] && mv "$d" "$d.incomplete"
+            done
+            echo "Allrun: time $t set aside as $t.incomplete" >> log.Allrun
+        fi
+        failedAt=$t
+        if [ "$n" -gt "$ATTEMPTS" ]; then
+            status "failed: celFoam stopped $n times (exit $rc), last write $(latest); see log.celFoam"
+            rm -f run.pid
+            return 1
+        fi
+        echo "Allrun: celFoam stopped (exit $rc) before the end time; restart $n of $ATTEMPTS" >> log.Allrun
+        sleep 2
+    done
+    if [ "$NP" -gt 1 ]; then
+        reconstructPar -newTimes > log.reconstructPar 2>&1
+    fi
+    rm -f run.pid
+}
+
+case "$1" in
+    --background)
+        prepare
+        nohup "$0" --watch >> log.Allrun 2>&1 &
+        echo "Allrun: running in the background (process $!): log.celFoam, run.status; ./Allstop stops"
+        ;;
+    --watch)
+        watch
+        ;;
+    *)
+        prepare
+        watch
+        ;;
+esac
+"""
+
+ALLSTOP = """#!/bin/sh
+# Written by celSetup (WP UI.4). Stops a run started by Allrun; the last
+# write is kept and ./Allrun continues from it.
+cd "${0%/*}" || exit
+touch run.stop
+if [ -f run.solverpid ]; then
+    kill "$(cat run.solverpid)" 2>/dev/null
+fi
+echo "Allstop: stop requested; run.status shows when it has stopped"
+"""
 
 
 # --- material fill ----------------------------------------------------------

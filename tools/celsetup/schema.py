@@ -161,6 +161,13 @@ RUN = [
     E("dampingStart", 0.0, "s", "damping acts from this time", level="advanced"),
     E("nProcs", 1, "", "processor cores for the run (a few thousand cells per core or more)"),
     E("gravity", 9.81, "m/s^2", "gravity, along -y", level="advanced"),
+    E("restartAttempts", 5, "", "Allrun restarts celFoam from its last write this many times "
+      "if it stops before the end time (a crash, a killed process)", level="advanced"),
+    E("keepWrites", 0, "", "keep only the last this many writes (0: keep all); fewer saves "
+      "disc on long runs", level="advanced"),
+    E("mirrorTo", None, "", "folder the running case is copied to every mirrorEvery seconds "
+      "(a safe place for checkpoints, e.g. a shared drive); empty: off", level="advanced"),
+    E("mirrorEvery", 300, "s", "wall-clock seconds between copies to mirrorTo", level="advanced"),
 ]
 
 SHARED = {"material": MATERIAL, "gas": GAS, "thermal": THERMAL, "run": RUN}
