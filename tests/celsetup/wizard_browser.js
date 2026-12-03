@@ -15,20 +15,25 @@ function check(ok, msg) { console.log((ok ? "PASS  " : "FAIL  ") + msg); if (!ok
   await p.goto(url);
   await p.waitForFunction(() => typeof S !== "undefined" && S.init && document.querySelector(".stepBtn"));
   const steps = async () => p.$$eval(".stepBtn", (bs) => bs.map((x) => x.dataset.step));
-  check((await steps()).join(" ") === "type geometry material walls run review",
-    `solid only: steps ${(await steps()).join(", ")}`);
+  // GT.1 (decision 0148): every page is a tab, always there; gas and thermal say "off"
+  const ALL = "type geometry material gas thermal walls numerics run review";
+  const off = async () => p.$$eval(".stepBtn.off", (bs) => bs.map((x) => x.dataset.step).join(" "));
+  check((await steps()).join(" ") === ALL && (await off()) === "gas thermal",
+    `solid only: tabs ${(await steps()).join(", ")}; off: ${await off()}`);
+  const mapTabs = await p.$$eval(".navmap li.mapTab > a", (a) => a.map((x) => x.dataset.step).join(" "));
+  check(mapTabs === ALL, `navigator map lists every page: ${mapTabs}`);
   if (shots) await p.screenshot({ path: `${shots}/wizard-type.png` });
 
   // solid, gas and temperature: two more steps, gas and thermal models on
   await p.click("input[name=cat][value=solidFluidThermal]");
-  check((await steps()).join(" ") === "type geometry material gas thermal walls run review",
-    `solid, gas and temperature: steps ${(await steps()).join(", ")}`);
+  check((await steps()).join(" ") === ALL && (await off()) === "",
+    `solid, gas and temperature: tabs ${(await steps()).join(", ")}; none off`);
   const models = await p.evaluate(() => [val("gas", "model"), val("thermal", "model")]);
   check(models[0] === "poreGas" && models[1] === "equilibrium", `category sets the models: ${models}`);
 
   // walk every step with Next; each shows its entries
   const seen = [];
-  for (let i = 0; i < 7; i++) {
+  for (let i = 0; i < 8; i++) {
     await p.click("#nextBtn");
     const st = await p.evaluate(() => S.step);
     const n = await p.$$eval("#form .field", (f) => f.length);
@@ -38,8 +43,18 @@ function check(ok, msg) { console.log((ok ? "PASS  " : "FAIL  ") + msg); if (!ok
       await p.screenshot({ path: `${shots}/wizard-${st}.png` });
     }
   }
-  check(seen.length === 7 && seen.slice(0, 6).every((x) => +x.split(":")[1] > 0),
+  check(seen.length === 8 && seen.slice(0, 7).every((x) => +x.split(":")[1] > 0),
     `Next walks every step: ${seen.join(", ")}`);
+
+  // the map jumps to a group on another page
+  await p.click(".navmap a[data-grp=grp-numerics-1]");
+  await p.waitForTimeout(200);
+  const jumped = await p.evaluate(() => [S.step, !!document.getElementById("grp-numerics-1"),
+    document.getElementById("grp-numerics-1").querySelector("legend").textContent]);
+  check(jumped[0] === "numerics" && jumped[1] && /flow rules/.test(jumped[2]),
+    `map jumps to Numerics, ${jumped[2]}`);
+  check(await p.$("#f_material_shearCap") !== null && await p.$("#f_gas_pTolerance") !== null,
+    "Numerics page holds the flow switches (material) and the gas solver (gas)");
 
   // conditional entries: zehnerSchlunder shows kParticle, hides k
   await p.click(".stepBtn[data-step=thermal]");
@@ -55,6 +70,9 @@ function check(ok, msg) { console.log((ok ? "PASS  " : "FAIL  ") + msg); if (!ok
   // a missing entry marks its step
   await p.waitForFunction(() => S.errStep === "thermal", null, { timeout: 30000 }).catch(() => {});
   check(await p.$(".stepBtn.err[data-step=thermal]") !== null, "the missing specific heat marks the Temperature step");
+  const mapErr = await p.$$eval(".navmap li.mapGrp.err a", (a) => a.map((x) => x.textContent));
+  check(mapErr.length === 1 && /Model and properties/.test(mapErr[0]),
+    `the navigator map marks the group with the error: ${mapErr}`);
   await p.fill("#f_thermal_c", "1620");
   await p.fill("#f_thermal_kParticle", "0.2");
 
@@ -62,7 +80,6 @@ function check(ok, msg) { console.log((ok ? "PASS  " : "FAIL  ") + msg); if (!ok
   await p.click(".stepBtn[data-step=review]");
   await p.waitForFunction(() => /thermal:/.test(document.getElementById("yamlView").textContent), null, { timeout: 30000 });
   const y = await p.textContent("#yamlView");
-  if (process.env.DEBUG) console.log(y);
   check(/gas:[^\n]*\n\s*model: poreGas/.test(y) && /thermal:[^\n]*\n\s*model: equilibrium/.test(y) && /c: 1620/.test(y),
     "review: the input file has gas and thermal with the given values");
 

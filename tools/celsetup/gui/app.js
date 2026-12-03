@@ -8,17 +8,72 @@ const S = {
   user: null, hl: null, step: "type", errStep: null,
 };
 
-// ---------- wizard (UI.5) ----------------------------------------------------
+// ---------- tabs (GT.1, decision 0148; wizard UI.5) --------------------------
+// One tab (page) per part of the case. The input file keeps its sections; the
+// tabs only group its entries (GROUPS). An entry no group names lands in its
+// section's default tab, so a new schema entry is never lost.
 const STEPS = [
   { id: "type", title: "Case type", text: "The physics and the shape of the case. Or open an example." },
-  { id: "geometry", title: "Geometry and mesh", sections: ["mesh", "geometry"] },
-  { id: "material", title: "Material", sections: ["material"] },
-  { id: "gas", title: "Gas", sections: ["gas"] },
-  { id: "thermal", title: "Temperature", sections: ["thermal"] },
-  { id: "walls", title: "Walls and boundaries", sections: ["walls"], boundaries: true },
-  { id: "run", title: "Run", sections: ["run"] },
-  { id: "review", title: "Review and save", text: "The input file, the checks, and where to write the case." },
+  { id: "geometry", title: "Geometry & mesh", text: "The shape, where the material starts, and the cells." },
+  { id: "material", title: "Solid model", text: "The material law and its values." },
+  { id: "gas", title: "Gas model", text: "Air in the pores and the void.", model: "gas" },
+  { id: "thermal", title: "Thermal model", text: "Temperature of the grains and the gas.", model: "thermal" },
+  { id: "walls", title: "Boundaries", text: "Wall friction and a condition for every patch.", boundaries: true },
+  { id: "numerics", title: "Numerics", text: "How the equations are solved: time step, flow rules, gas and heat solvers." },
+  { id: "run", title: "Run & output", text: "End time, writes, cores, restarts." },
+  { id: "review", title: "Review & run", text: "The input file, where to write the case, and the run." },
 ];
+const SECTION_TAB = { geometry: "geometry", mesh: "geometry", material: "material", gas: "gas",
+  thermal: "thermal", walls: "walls", run: "run" };
+const GROUPS = [
+  { tab: "geometry", title: "Shape and fill", sec: "geometry", keys: "*" },
+  { tab: "geometry", title: "Mesh", sec: "mesh", keys: "*" },
+  { tab: "material", title: "Model and elasticity", sec: "material", keys: ["model", "rho", "E", "nu"] },
+  { tab: "material", title: "Strength", sec: "material", keys: ["phi", "psi", "c", "sigmaT", "fit", "sigmaY", "H"] },
+  { tab: "material", title: "Granular flow, mu(I)", sec: "material", keys: ["d", "rhoS", "mu2", "I0", "muIAlpha", "nonlocalA"] },
+  { tab: "material", title: "Compaction cap", sec: "material", keys: ["capLambda", "capP0"] },
+  { tab: "gas", title: "Model", sec: "gas", keys: ["model", "drag", "coupled"] },
+  { tab: "gas", title: "Grains and gas", sec: "gas", keys: ["rhoP", "d", "T", "p0", "alphaVoid", "eMin"] },
+  { tab: "gas", title: "Open patches and air in", sec: "gas", keys: ["openPatches", "inflow", "inflowRamp"] },
+  { tab: "gas", title: "Dam-break options (route B) and lift check", sec: "gas", keys: ["diffusivity", "frictionOnly", "liftCheck", "liftWarn", "liftTime"] },
+  { tab: "thermal", title: "Model and properties", sec: "thermal", keys: ["model", "c", "conductivity", "k", "kParticle", "kGas", "rhoP", "cGas", "variableGas"] },
+  { tab: "thermal", title: "Start temperature", sec: "thermal", keys: ["T0", "zoneT", "zoneXMin", "zoneXMax", "zoneYMin", "zoneYMax", "voidT", "TgVoid"] },
+  { tab: "thermal", title: "Heat at the patches", sec: "thermal", keys: ["wallHeat", "fixedT", "gasFixedT"] },
+  { tab: "thermal", title: "Heat sources", sec: "thermal", keys: ["plasticHeating"] },
+  { tab: "walls", title: "Walls", sec: "walls", keys: "*" },
+  { tab: "numerics", title: "Solid: time step and start", sec: "run", keys: ["maxCo", "gravityRamp", "damping", "dampingStart"] },
+  { tab: "numerics", title: "Solid: flow rules", sec: "material", keys: ["rules", "shearCap", "normalCap", "spreadLayers", "flowImpedance", "fullBlend", "voidPlasticFlow", "freeSurface"] },
+  { tab: "numerics", title: "Gas solver", sec: "gas", keys: ["pTolerance", "nOuter", "nAnderson", "poreInertia", "surfaceCarry"], model: "gas" },
+  { tab: "numerics", title: "Thermal solver", sec: "thermal", keys: ["limiter"], model: "thermal" },
+  { tab: "run", title: "Time", sec: "run", keys: ["endTime", "openTime", "gravity"] },
+  { tab: "run", title: "Output", sec: "run", keys: ["writeInterval", "keepWrites"] },
+  { tab: "run", title: "Cores, restarts and a copy", sec: "run", keys: ["nProcs", "restartAttempts", "mirrorTo", "mirrorEvery"] },
+];
+
+// the groups of a tab with their entries (schema order), leftovers in "Other"
+function tabGroups(tab) {
+  const sch = S.init.schema[S.template] || {};
+  const named = {};
+  for (const g of GROUPS) if (Array.isArray(g.keys)) for (const k of g.keys) named[g.sec + "." + k] = true;
+  const out = [];
+  for (const g of GROUPS.filter((x) => x.tab === tab)) {
+    const entries = (sch[g.sec] || []).filter((e) => g.keys === "*" ? true : g.keys.includes(e.key));
+    if (entries.length) out.push({ ...g, entries });
+  }
+  for (const [sec, t] of Object.entries(SECTION_TAB)) {
+    if (t !== tab || !sch[sec]) continue;
+    if (GROUPS.some((g) => g.sec === sec && g.keys === "*")) continue;
+    const rest = sch[sec].filter((e) => !named[sec + "." + e.key]);
+    if (rest.length) out.push({ tab, title: "Other", sec, keys: rest.map((e) => e.key), entries: rest });
+  }
+  return out;
+}
+
+function tabOf(sec, key) {
+  if (sec === "boundaries") return "walls";
+  const g = GROUPS.find((x) => x.sec === sec && (x.keys === "*" || (key && x.keys.includes(key))));
+  return g ? g.tab : (SECTION_TAB[sec] || null);
+}
 const CATEGORIES = [
   { id: "solid", title: "Solid only", text: "granular material without air: silos, hoppers, footings" },
   { id: "solidFluid", title: "Solid and gas", text: "air in the pores and the void: fine powders, packed beds, fluidised flows" },
@@ -111,24 +166,13 @@ function requiredNow(sec, k) {
 }
 
 function stepList() {
-  const secs = Object.keys(S.init.schema[S.template] || {});
-  const cat = category();
-  return STEPS.filter((st) => {
-    if (st.id === "gas" && cat === "solid") return false;
-    if (st.id === "thermal" && cat !== "solidFluidThermal") return false;
-    if (st.sections && !st.boundaries) return st.sections.some((x) => secs.includes(x));
-    if (st.boundaries) return secs.includes("walls") || hasBoundaries();
-    return true;
-  });
+  // every tab is always there; the gas and thermal tabs say when their model is off
+  return STEPS;
 }
 
 function hasBoundaries() { return S.template === "userMesh" || S.template === "box"; }
 
-function stepOfSection(sec) {
-  if (sec === "boundaries") return "walls";
-  const st = STEPS.find((x) => (x.sections || []).includes(sec));
-  return st ? st.id : null;
-}
+function stepOfSection(sec, key) { return tabOf(sec, key); }
 
 function goStep(id) {
   S.step = id;
@@ -137,26 +181,70 @@ function goStep(id) {
   if (id === "review") updateYaml();
 }
 
+function modelOff(st) { return st.model && val(st.model, "model") === "none"; }
+
 function renderNav() {
   const list = stepList();
   if (!list.find((x) => x.id === S.step)) S.step = list[0].id;
   const i = list.findIndex((x) => x.id === S.step);
   $("steps").innerHTML = list.map((st, k) =>
     `<button class="stepBtn${st.id === S.step ? " current" : ""}${st.id === S.errStep ? " err" : ""}` +
-    `${k < i ? " done" : ""}" data-step="${st.id}"><span class="num">${k + 1}</span>${st.title}</button>`).join("");
+    `${modelOff(st) ? " off" : ""}" data-step="${st.id}" title="${st.text || ""}">` +
+    `<span class="num">${k + 1}</span>${st.title}${modelOff(st) ? ' <span class="offTag">off</span>' : ""}</button>`).join("");
   for (const b of $("steps").querySelectorAll("button")) b.onclick = () => goStep(b.dataset.step);
   const st = list[i];
   $("stepHead").innerHTML = `<h2>${st.title}</h2>` + (st.text ? `<div class="sectext">${st.text}</div>` : "");
   $("backBtn").disabled = i === 0;
   $("nextBtn").hidden = i === list.length - 1;
-  $("stepCount").textContent = `step ${i + 1} of ${list.length}`;
+  $("stepCount").textContent = `page ${i + 1} of ${list.length}`;
   $("backBtn").onclick = () => goStep(list[Math.max(0, i - 1)].id);
   $("nextBtn").onclick = () => goStep(list[Math.min(list.length - 1, i + 1)].id);
+  renderMap();
+}
+
+// the navigator map: every tab and its groups; a click jumps there
+function renderMap() {
+  const nav = $("navmap");
+  if (!nav || !S.init) return;
+  const groupState = (g) => {
+    const v = S.values[g.sec] || {};
+    const ch = g.entries.some((e) => v[e.key] !== undefined);
+    const err = S.errField && S.errField[0] === g.sec && g.entries.some((e) => e.key === S.errField[1]);
+    return (err ? " err" : "") + (ch ? " changed" : "");
+  };
+  let html = `<div class="mapHead">Navigator</div><ol>`;
+  for (const st of stepList()) {
+    const groups = (st.id === "type" || st.id === "review") ? [] : tabGroups(st.id);
+    const extra = [];
+    if (st.boundaries) extra.push({ title: "Patches", id: "bndSet" });
+    if (st.id === "type") extra.push({ title: "Physics", id: "grp-type-0" }, { title: "Shape", id: "grp-type-1" }, { title: "Examples", id: "grp-type-2" });
+    if (st.id === "review") extra.push({ title: "Where to write", id: "grp-review-0" }, { title: "Run", id: "runSet" }, { title: "Input file", id: "grp-review-2" });
+    html += `<li class="mapTab${st.id === S.step ? " current" : ""}${st.id === S.errStep ? " err" : ""}${modelOff(st) ? " off" : ""}">` +
+      `<a href="#" data-step="${st.id}">${st.title}</a>${modelOff(st) ? ' <span class="offTag">off</span>' : ""}`;
+    const rows = groups.filter((g) => !modelOff(st) || g.keys.includes("model"))
+      .map((g, j) => `<li class="mapGrp${groupState(g)}"><a href="#" data-step="${st.id}" data-grp="grp-${st.id}-${j}">${g.title}</a></li>`)
+      .concat(extra.map((x) => `<li class="mapGrp"><a href="#" data-step="${st.id}" data-grp="${x.id}">${x.title}</a></li>`));
+    if (rows.length) html += `<ul>${rows.join("")}</ul>`;
+    html += "</li>";
+  }
+  nav.innerHTML = html + "</ol>";
+  for (const a of nav.querySelectorAll("a")) {
+    a.onclick = (ev) => {
+      ev.preventDefault();
+      if (S.step !== a.dataset.step) goStep(a.dataset.step);
+      const el = a.dataset.grp && $(a.dataset.grp);
+      if (el) {
+        el.scrollIntoView({ block: "start" });
+        el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash");
+      }
+    };
+  }
 }
 
 function typeStep(form) {
   const cat = category();
   const cats = document.createElement("fieldset");
+  cats.id = "grp-type-0";
   cats.innerHTML = `<legend>Physics</legend>` + CATEGORIES.map((c) =>
     `<label class="card${c.id === cat ? " sel" : ""}"><input type="radio" name="cat" value="${c.id}" ` +
     `${c.id === cat ? "checked" : ""}><b>${c.title}</b><span>${c.text}</span></label>`).join("");
@@ -165,6 +253,7 @@ function typeStep(form) {
   }
   form.appendChild(cats);
   const tpl = document.createElement("fieldset");
+  tpl.id = "grp-type-1";
   tpl.innerHTML = `<legend>Shape</legend>` + Object.keys(S.init.schema).map((t) => {
     const [title, text] = TEMPLATE_INFO[t] || [t, ""];
     return `<label class="card${t === S.template ? " sel" : ""}"><input type="radio" name="tpl" value="${t}" ` +
@@ -175,6 +264,7 @@ function typeStep(form) {
   }
   form.appendChild(tpl);
   const ex = document.createElement("fieldset");
+  ex.id = "grp-type-2";
   ex.innerHTML = `<legend>Or start from an example</legend><ul class="examples">` +
     (S.init.examples || []).map((e) => `<li><a href="#" data-ex="${e.name}">${e.name.replace(/\.yaml$/, "")}</a> ` +
       `<span class="note">${e.text}</span></li>`).join("") + "</ul>";
@@ -187,7 +277,7 @@ function typeStep(form) {
 function reviewStep(form) {
   const box = document.createElement("div");
   box.innerHTML =
-    `<fieldset><legend>Where to write</legend>` +
+    `<fieldset id="grp-review-0"><legend>Where to write</legend>` +
     `<div class="field"><div class="row"><label for="rvYaml">input file</label><input id="rvYaml" value="${$("yamlPath").value || S.init.yamlPath}"></div></div>` +
     `<div class="field"><div class="row"><label for="rvCase">case folder</label><input id="rvCase" value="${$("caseDir").value || S.init.caseDir}"></div></div>` +
     `<div class="rvButtons"><button id="rvSave" class="primary">Save case</button> <button id="rvRun">Run</button></div></fieldset>` +
@@ -198,7 +288,7 @@ function reviewStep(form) {
     `<div class="progress"><div id="runBar" style="width:0%"></div></div>` +
     `<canvas id="runPlot" class="runPlot" width="400" height="160" hidden></canvas>` +
     `<pre id="runTail" class="yaml tail"></pre></fieldset>` +
-    `<fieldset><legend>Input file</legend><div class="sectext">What Save writes (advanced entries at their defaults left out).</div>` +
+    `<fieldset id="grp-review-2"><legend>Input file</legend><div class="sectext">What Save writes (advanced entries at their defaults left out).</div>` +
     `<pre id="yamlView" class="yaml">…</pre></fieldset>`;
   form.appendChild(box);
   $("rvYaml").oninput = () => ($("yamlPath").value = $("rvYaml").value);
@@ -312,19 +402,35 @@ function buildForm() {
   const st = STEPS.find((x) => x.id === S.step);
   if (st.id === "type") { typeStep(form); return; }
   if (st.id === "review") { reviewStep(form); return; }
-  for (const sec of st.sections || []) {
-    const entries = sch[sec];
-    if (!entries) continue;
+  const groups = tabGroups(st.id);
+  if (st.model && modelOff(st)) {
+    const note = document.createElement("div");
+    note.className = "offNote";
+    note.textContent = `Off for this case. Choose a model to turn it on (or pick the physics on the Case type page).`;
+    form.appendChild(note);
+  }
+  groups.forEach((g, j) => {
+    const sec = g.sec;
+    if (g.model && val(g.model, "model") === "none") return;
+    if (st.model && modelOff(st) && !g.keys.includes("model")) return;
     const fs = document.createElement("fieldset");
-    fs.innerHTML = `<legend>${sec}</legend><div class="sectext">${S.init.sections[S.template + "." + sec] || S.init.sections[sec] || ""}</div>`;
+    fs.id = `grp-${st.id}-${j}`;
+    const text = g.keys === "*" ? (S.init.sections[S.template + "." + sec] || S.init.sections[sec] || "") : "";
+    fs.innerHTML = `<legend>${g.title}</legend>` + (text ? `<div class="sectext">${text}</div>` : "") +
+      `<div class="secTag">${sec}:</div>`;
     const adv = document.createElement("details");
     adv.innerHTML = "<summary>Advanced</summary>";
-    let nAdv = 0;
-    for (const e of entries) {
+    let nAdv = 0, n = 0;
+    for (const e of g.entries) {
       if (!visible(sec, e)) continue;
+      if (st.model && modelOff(st) && e.key !== "model") continue;
       const el = fieldEl(sec, e);
+      n++;
       if (e.level === "advanced") { adv.appendChild(el); nAdv++; } else fs.appendChild(el);
     }
+    if (!n) return;
+    // a group of advanced entries only, or the Numerics page: shown open
+    if (nAdv && (nAdv === n || st.id === "numerics")) adv.open = true;
     if (nAdv) fs.appendChild(adv);
     if (S.template === "userMesh" && sec === "mesh") {
       const b = document.createElement("div");
@@ -334,7 +440,7 @@ function buildForm() {
       fs.appendChild(b);
     }
     form.appendChild(fs);
-  }
+  });
   if (st.boundaries && (hasBoundaries() || val("gas", "model") !== "none" || val("thermal", "model") !== "none")) {
     const bs = document.createElement("fieldset");
     bs.id = "bndSet";
@@ -615,6 +721,7 @@ function config() {
 let tGeom = null, tMesh = null;
 function changed() {
   clearTimeout(tGeom); clearTimeout(tMesh);
+  clearTimeout(changed.tm); changed.tm = setTimeout(renderMap, 200);
   $("mesher").value = mesherNow();
   S.other = null; S.otherReq++;
   tGeom = setTimeout(updateGeometry, 150);
@@ -629,7 +736,7 @@ async function updateGeometry() {
   if (id !== S.geomReq) return;
   if (g.error) { showError(g.error); return; }
   S.geom = g;
-  if (S.errStep) { S.errStep = null; renderNav(); }
+  if (S.errStep) { S.errStep = null; S.errField = null; renderNav(); }
   updateYaml();
   $("summary").innerHTML = `<b>${g.summary}</b>` + (g.mass != null ? `; material ${Math.round(g.mass).toLocaleString()} kg` : "");
   if (!S.view) fit();
@@ -682,12 +789,17 @@ async function updateCompare() {
 function showError(msg) {
   $("busy").hidden = true;
   const sm = /^(\w+):/.exec(msg);
-  const es = sm ? stepOfSection(sm[1]) : null;
-  if (es !== S.errStep) { S.errStep = es; renderNav(); }
+  const fm = /^(\w+): '(\w+)'/.exec(msg) || /^(\w+): unknown entr\w+ (\w+)/.exec(msg)
+    || /^(\w+): (\w+) must be/.exec(msg) || /^(\w+): give (\w+)/.exec(msg) || /^(\w+): (\w+)/.exec(msg);
+  const es = sm ? stepOfSection(sm[1], fm && fm[2]) : null;
+  const ef = fm ? fm[1] + "." + fm[2] : null;
+  if (es !== S.errStep || ef !== (S.errField || []).join(".")) {
+    S.errStep = es; S.errField = fm ? [fm[1], fm[2]] : null; renderNav();
+  }
   $("checks").innerHTML = `<div class="error">${msg}</div>`;
   for (const el of document.querySelectorAll(".field")) el.classList.remove("bad");
   const m = /^(\w+): '(\w+)'/.exec(msg) || /^(\w+): unknown entr\w+ (\w+)/.exec(msg)
-    || /^(\w+): (\w+) must be/.exec(msg);
+    || /^(\w+): (\w+) must be/.exec(msg) || /^(\w+): give (\w+)/.exec(msg);
   if (m) { const el = $(`f_${m[1]}_${m[2]}`); if (el) el.closest(".field").classList.add("bad"); }
   // a boundary condition: "boundaries: patch: ..." or "give a condition for a, b"
   const b = /^boundaries: ([\w.:-]+):/.exec(msg);
@@ -697,7 +809,7 @@ function showError(msg) {
 
 function showChecks() {
   const m = S.mesh;
-  if (S.errStep) { S.errStep = null; renderNav(); }
+  if (S.errStep) { S.errStep = null; S.errField = null; renderNav(); }
   for (const el of document.querySelectorAll(".field")) el.classList.remove("bad");
   const h4 = m.hours["4"] ?? m.hours[4];
   $("summary").innerHTML = (S.geom ? `<b>${S.geom.summary}</b>; ` : "") +
