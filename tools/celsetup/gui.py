@@ -17,6 +17,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 import threading
 import webbrowser
@@ -111,6 +112,16 @@ def abs_mesh_file(state, cfg):
     elif isinstance(f, str):
         cfg["mesh"]["file"] = os.path.expanduser(f)
     return cfg
+
+
+class QuietServer(ThreadingHTTPServer):
+    """A dropped browser connection is not an error worth a traceback."""
+    daemon_threads = True
+
+    def handle_error(self, request, client_address):
+        if isinstance(sys.exc_info()[1], (BrokenPipeError, ConnectionResetError)):
+            return
+        super().handle_error(request, client_address)
 
 
 def geometry(cfg, state=None):
@@ -392,8 +403,13 @@ def make_handler(state):
             self.send_header("Content-Type", ctype)
             self.send_header("Content-Length", str(len(data)))
             self.send_header("Cache-Control", "no-store")
-            self.end_headers()
-            self.wfile.write(data)
+            try:
+                self.end_headers()
+                self.wfile.write(data)
+            except (BrokenPipeError, ConnectionResetError):
+                # the page went away first (reloaded, closed, or a newer request
+                # took its place): nothing to answer, no traceback
+                self.close_connection = True
 
         def do_GET(self):
             path = self.path.split("?")[0]
@@ -458,7 +474,7 @@ def serve(yaml_path=None, port=8765, open_browser=True):
     srv = None
     for p in range(port, port + 20):
         try:
-            srv = ThreadingHTTPServer(("127.0.0.1", p), make_handler(state))
+            srv = QuietServer(("127.0.0.1", p), make_handler(state))
             break
         except OSError:
             continue
