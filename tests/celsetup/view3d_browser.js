@@ -1,7 +1,8 @@
 // WP GT (Sia 2026-12-03): every tutorial and example opens in the GUI, and the
 // small 3D view on the other tabs has the size of its geometry: across, the
 // container's diameter or width (an axisymmetric case revolved, a half-meshed
-// plane case mirrored), and its pixels are drawn.
+// plane case mirrored), the meshed cells are drawn (a wedge at the mesh's own
+// angle inside the whole device), and its pixels are drawn.
 //   node view3d_browser.js URL ROOT FILE...    (prints PASS/FAIL lines)
 const { chromium } = require("playwright");
 const [url, root, ...files] = process.argv.slice(2);
@@ -23,6 +24,10 @@ const check = (ok, msg) => { console.log((ok ? "PASS  " : "FAIL  ") + msg); if (
     await p.click("#openGo");
     await p.waitForFunction(() => !document.getElementById("openDlg").open, null, { timeout: 20000 }).catch(() => {});
     await p.waitForFunction(() => S.geom || (S.template === "userMesh" && S.meshInfo !== "loading…"), null, { timeout: 60000 }).catch(() => {});
+    // the mesh preview (needs OpenFOAM; the outline stands in without it)
+    await p.waitForTimeout(500);
+    await p.waitForFunction(() => (S.mesh && S.mesh.polys) || document.querySelector("#checks .error"),
+      null, { timeout: 180000 }).catch(() => {});
     await p.click(".stepBtn[data-step=material]");
     await p.waitForTimeout(400);
     const r = await p.evaluate(() => {
@@ -32,9 +37,20 @@ const check = (ok, msg) => { console.log((ok ? "PASS  " : "FAIL  ") + msg); if (
       if (!M || !g) return out;
       let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
       // the container and the material; a footing body may stand above the box
-      for (const f of M.faces) if (f.kind !== "body") for (const [x, y, z] of f.v) {
+      // (the device's size: a hopper's mesh reaches a few cells past its STL shell)
+      const dev = M.faces.some((f) => f.kind === "wall" || f.kind === "solid");
+      for (const f of M.faces) if (f.kind !== "body" && f.kind !== "line" && !(dev && f.kind === "cell")) for (const [x, y, z] of f.v) {
         const h = g.wedge ? Math.hypot(x, z) : x;
         x0 = Math.min(x0, g.wedge ? -h : h); x1 = Math.max(x1, h); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+      }
+      // the meshed domain: two faces per cell, a wedge at the mesh's own angle
+      const cf = M.faces.filter((f) => f.kind === "cell" && !f.rim);
+      out.nCells = S.mesh && S.mesh.polys ? S.mesh.polys.length : 0;
+      out.cellFaces = cf.length;
+      if (g.wedge && out.nCells) {
+        let a0 = Infinity, a1 = -Infinity;
+        for (const f of cf) for (const [x, , z] of f.v) if (x > 1e-9) { const a = Math.atan2(z, x); a0 = Math.min(a0, a); a1 = Math.max(a1, a); }
+        out.span = (a1 - a0) * 180 / Math.PI; out.thick = S.mesh.thick;
       }
       out.across = x1 - x0; out.tall = y1 - y0; out.wedge = g.wedge; out.mirror = g.mirror;
       out.D = +(v.diameter ?? v.width ?? NaN); out.H = +(v.height ?? NaN);
@@ -61,6 +77,10 @@ const check = (ok, msg) => { console.log((ok ? "PASS  " : "FAIL  ") + msg); if (
     check(okD && okH, `${name}: 3D view ${r.across.toFixed(3)} m across (geometry ${r.D}), ` +
       `${r.tall.toFixed(3)} m tall (geometry ${Number.isNaN(r.H) ? "-" : r.H})` +
       `${r.wedge ? ", revolved" : r.mirror === 2 ? ", mirrored" : ""}`);
+    if (r.nCells) {
+      check(r.cellFaces === 2 * r.nCells && (r.span === undefined || Math.abs(r.span - r.thick) < 0.01),
+        `${name}: the ${r.nCells} meshed cells drawn` + (r.span === undefined ? "" : ` as a ${r.span.toFixed(2)} deg wedge (mesh ${r.thick.toFixed(2)} deg) in the whole device`));
+    }
     check(r.visible && r.drawn > 0.01, `${name}: drawn (${(100 * r.drawn).toFixed(1)} % of the view)`);
   }
   await b.close();

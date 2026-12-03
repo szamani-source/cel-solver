@@ -492,6 +492,7 @@ async function loadMesh() {
   const r = await api("/api/loadmesh", { config: config() });
   if (r.error) { meshInfo(""); showError(r.error); return; }
   S.user = r; S.mesh = null; S.other = null;
+  v3Draw();
   S.values.boundaries = S.values.boundaries || {};
   for (const p of r.patches) {
     if (!S.values.boundaries[p.name] && p.suggest) S.values.boundaries[p.name] = { type: p.suggest };
@@ -797,6 +798,7 @@ async function updateMesh() {
   S.mesh = m;
   showChecks();
   draw();
+  v3Draw();
   if ($("compare").checked) updateCompare();
 }
 

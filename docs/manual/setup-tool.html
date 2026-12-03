@@ -42,10 +42,13 @@ is switched off. <strong>Back</strong> and <strong>Next</strong> at the bottom m
 <strong>navigator</strong> on the left lists every tab with its groups of entries: click a group
 to jump to it, a dot marks a group with changed entries and red a group with an error (the
 navigator hides on narrow windows). On the Geometry and mesh tab and the Boundaries tab the
-right side draws the real mesh, large; on the other tabs it shows a small 3D view of the
-geometry (the container, the material at the start and any bodies; a wedge case revolved
-three quarters of the way round so the material inside shows): drag to rotate, wheel to
-zoom, double-click to reset. The celCheck verdicts are below either view.</p>
+right side draws the real mesh, large; on the other tabs it shows a small 3D view of what
+is computed: the meshed cells (coloured by the material at the start) as they are, a wedge
+at its own angle for an axisymmetric case, a one-cell slab for a plane case, inside the
+whole device drawn see-through (revolved all the way round, or mirrored for a half-meshed
+plane case). Drag to rotate, wheel to zoom, right or shift drag to move, double-click to
+reset; zoom in to see the cell lines. Until the mesh is built the material outline stands
+in for the cells. The celCheck verdicts are below either view.</p>
 <ol>
 <li><strong>Case type</strong>: the physics (solid only; solid and gas; solid, gas and temperature)
 and the shape: a hopper or conical silo (<code>conicalHopper</code>), a flat-bottomed silo or tank
@@ -81,7 +84,7 @@ example and <strong>Save case</strong> writes the input file (every entry with i
 and the case folder: mesh, dictionaries, the material at the start, Allrun and Allstop.</p>
 
 <figure>
-<img src="figures/setup-gui-casetype.png" alt="The setup page on its first tab: physics and shape chosen as cards on the left, a small 3D view of the cylindrical silo on the right, and the checker's verdicts below">
+<img src="figures/setup-gui-casetype.png" alt="The setup page on its first tab: physics and shape chosen as cards on the left, a small 3D view of the meshed silo wedge inside the see-through silo on the right, and the checker's verdicts below">
 <figcaption>Tab 1, case type: the cylindrical wheat silo of the solid-gas-temperature
 tutorials (<code>tutorials/solidFluidThermal/cylindricalSilo/celSetup.yaml</code>), shown in 3D:
 the wedge revolved about the axis, cut open to show the grain inside.</figcaption>
