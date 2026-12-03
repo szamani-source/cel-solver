@@ -3,6 +3,41 @@
 All notable changes to celFoam. Versions follow semantic versioning: the major number
 changes when case files stop working unchanged.
 
+## 2.0.1 (2026-12-03)
+
+Cylindrical silo validation completed; no change to the solver. Release notes:
+`docs/release-notes/v2.0.1.md`. Case files from 2.0.0 run unchanged.
+
+- Cylindrical silo (decision 0146): constant friction on the 30-cell outlet mesh gives
+  1.202 kg/s, +14 % on Beverloo (C 0.66), still falling with refinement (not converged);
+  mu(I) converged at 1.276 kg/s, +21 % (C 0.70), stays the shipped law. Manual,
+  results page and tutorial README updated.
+- `tests/cylsilo/silo_analysis.py`: a run continued from its checkpoint no longer adds a
+  stale discharged-mass point (mu(I) 30-cell rate 1.278 -> 1.276 kg/s).
+
+## 2.0.0 (2026-12-03)
+
+Gas, temperature, a case-setup GUI, tutorials in three categories and a rebuilt manual.
+Release notes: `docs/release-notes/v2.0.0.md`. Case files from 1.x run unchanged; the
+tutorials moved to `tutorials/solid`, `solidFluid` and `solidFluidThermal`.
+
+- Gas (`celFluid`, `constant/gasProperties`): pore pressure with effective stress, gas in
+  the void (`model gasFlow`), six drag laws (`ergunWenYu` default), lift check, restart
+  and MPI; validation pack of four tests (decisions 0125-0135, 0141). Packed,
+  non-expanding beds only.
+- Temperature (`celThermal`, `constant/thermalProperties`): equilibrium or two
+  temperatures, Zehner-Schluender conduction, Gunn exchange, walls with h or q, gas
+  properties with temperature, plastic heating; validation pack (decision 0136).
+- `celfoam setup --gui` as a step-by-step wizard with gas and heat per patch, run
+  scripts with a restart watcher and Allstop, a run monitor, and every setup-tool
+  tutorial as an input (decision 0147).
+- Tutorials in three categories (decision 0140), including the cylindrical silo in all
+  three modes (decision 0146).
+- Manual rebuilt: a chapter per tutorial, gas and temperature theory, assumptions,
+  validation pages (decision 0145).
+- STL walls on wedges take the wall stress, corner cells get one face per direction
+  (decisions 0142, 0143); Couto tutorial runs constant friction by default (0144).
+
 ## 1.1.0 (2026-11-23)
 
 Case setup tools; compaction cap with STL walls. Release notes:
