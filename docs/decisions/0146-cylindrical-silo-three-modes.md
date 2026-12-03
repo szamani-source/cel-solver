@@ -87,10 +87,18 @@ chapter `validation-cylindrical-silo.html`.
 Sia (2026-12-01): "Do the cylindrical validation": the dry mu(I) run on a third mesh level,
 `xfine` (18,542 cells, 30 columns of 1 mm across the outlet radius, rows 1 mm up to 0.06 m
 growing to 6 mm at the top), about 14 hours on four cores (run of 2026-12-01/02).
-Result: 1.278 kg/s from 0.7 to 1.4 s, +21 % on Beverloo (C 0.70). With mu(I) the rate
-converges: 0.867, 1.217, 1.278 kg/s with 6, 12, 30 cells across the outlet radius. The
+Result: 1.276 kg/s from 0.7 to 1.4 s, +21 % on Beverloo (C 0.70). With mu(I) the rate
+converges: 0.867, 1.217, 1.276 kg/s with 6, 12, 30 cells across the outlet radius. The
 remaining 21 % is the model's, not the mesh's. Rest state at 0.4 s: fitted K 0.416, 2 to
 7 % under Janssen from 0.12 to 0.35 m (coarse and fine within 4 %); not traced.
+
+Sia (2026-12-02): constant friction on the xfine mesh as well (run of 2026-12-02/03, same
+rest state, K 0.417): 1.202 kg/s, +14 % (C 0.66). Constant friction does not converge:
+1.601, 1.435, 1.202 kg/s with 6, 12, 30 cells (-16 % from 12 to 30), falling towards
+Beverloo as the Couto silo did at 36 cells; its channel cells dilate without limit. mu(I)
+is kept as the shipped law because it converges. The analysis now drops the restart
+banner of a continued run from `log.celFoam` (it had added a stale discharged-mass point,
+the step in the first xfine plot; mu(I) 1.278 -> 1.276 kg/s).
 
 ## Consequences
 

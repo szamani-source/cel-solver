@@ -42,21 +42,23 @@ Beverloo (C 0.58, k 1.5): 1.054 kg/s; usual band C 0.55 to 0.65: 1.00 to 1.18 kg
 
 | Friction | Coarse (6 cells across the outlet radius) | Fine (12 cells) | xfine (30 cells) |
 | --- | --- | --- | --- |
-| mu(I) with `flowImpedance` (shipped) | 0.867 kg/s (-18 %) | 1.217 kg/s (+16 %, C 0.67) | 1.278 kg/s (+21 %, C 0.70) |
-| Constant | 1.601 kg/s (+52 %) | 1.435 kg/s (+36 %) | |
+| mu(I) with `flowImpedance` (shipped) | 0.867 kg/s (-18 %) | 1.217 kg/s (+16 %, C 0.67) | 1.276 kg/s (+21 %, C 0.70) |
+| Constant | 1.601 kg/s (+52 %) | 1.435 kg/s (+36 %) | 1.202 kg/s (+14 %, C 0.66) |
 
 **Verdict:** with mu(I) the rate converges with the outlet resolution (+40 % from 6 to
 12 cells, +5 % from 12 to 30) to about 1.28 kg/s, 21 % above Beverloo with C 0.58: a
 Beverloo coefficient of 0.70, just above the usual band. This is the model's answer, not
 a resolution error. The flat-bottomed Couto silo with constant friction and 36 cells
 across its outlet radius read 104 kg/s against Beverloo's 108; constant friction here
-falls towards Beverloo with refinement, but its channel cells dilate without limit (a
+falls towards Beverloo with refinement (1.601, 1.435, 1.202 kg/s; -16 % from 12 to 30 cells, not
+converged; 1.202 kg/s is +14 %, C 0.66), but its channel cells dilate without limit (a
 constant psi has no critical state). The xfine rest state has fitted K 0.416 (2 to 7 %
 under Janssen from 0.12 to 0.35 m).
 
 ![Discharge, dry coarse](cylindrical-silo/discharge-dry.png)
 ![Discharge, dry fine mu(I)](cylindrical-silo/discharge-dry-fine.png)
 ![Discharge, dry xfine mu(I)](cylindrical-silo/discharge-dry-xfine.png)
+![Discharge, dry xfine constant friction](cylindrical-silo/discharge-dry-xfine-const.png)
 ![Grain speed, dry fine mu(I)](cylindrical-silo/snapshots-dry-fine.png)
 
 ## Air in the pores (Crewdson et al. 1977)

@@ -90,11 +90,13 @@ Higher up it falls below the at-rest curve.
 
 | Friction | Coarse (6 cells across the outlet radius) | Fine (12 cells) | xfine (30 cells) |
 | --- | --- | --- | --- |
-| mu(I) (shipped) | 0.867 kg/s (-18 %) | 1.217 kg/s (+16 %, C 0.67) | 1.278 kg/s (+21 %, C 0.70) |
-| Constant | 1.601 kg/s (+52 %) | 1.435 kg/s (+36 %) | |
+| mu(I) (shipped) | 0.867 kg/s (-18 %) | 1.217 kg/s (+16 %, C 0.67) | 1.276 kg/s (+21 %, C 0.70) |
+| Constant | 1.601 kg/s (+52 %) | 1.435 kg/s (+36 %) | 1.202 kg/s (+14 %, C 0.66) |
 
 With mu(I) the rate converges with the outlet resolution (+5 % from 12 to 30 cells) to
 about 1.28 kg/s, 21 % above Beverloo with C 0.58 (C 0.70, just above the usual band).
+Constant friction keeps falling with refinement (1.601, 1.435, 1.202 kg/s; -16 % from
+12 to 30 cells) and has not converged; at 30 cells it is 14 % above Beverloo (C 0.66).
 The flat-bottomed Couto silo with constant friction and 36 cells across its outlet
 radius read 104 kg/s against Beverloo's 108 (hopper angle series, 2026-11-29).
 With constant friction the cells along the flowing channel dilate without limit
