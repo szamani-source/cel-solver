@@ -189,8 +189,18 @@ function hasBoundaries() { return S.template === "userMesh" || S.template === "b
 
 function stepOfSection(sec, key) { return tabOf(sec, key); }
 
+// Geometry & mesh (and Boundaries, which points at patches on it) show the
+// mesh large; the other tabs a small 3D view of the geometry (Sia 2026-12-03)
+const MESH_TABS = ["geometry", "walls"];
+function viewMode() {
+  const three = !MESH_TABS.includes(S.step);
+  document.body.classList.toggle("view3d", three);
+  if (three) v3Draw(); else if (!S.moved) setTimeout(fit, 0); else draw();
+}
+
 function goStep(id) {
   S.step = id;
+  viewMode();
   buildForm();
   $("form").scrollTop = 0;
   if (id === "review") updateYaml();
@@ -756,6 +766,7 @@ async function updateGeometry() {
   $("summary").innerHTML = `<b>${g.summary}</b>` + (g.mass != null ? `; material ${Math.round(g.mass).toLocaleString()} kg` : "");
   if (!S.view) fit();
   draw();
+  v3Draw();
 }
 
 async function updateMesh() {
@@ -1162,10 +1173,12 @@ async function main() {
     if (info && !info.ok) { o.disabled = true; o.textContent += " (not found)"; o.title = info.note; }
   }
   setupCanvas();
+  v3Init();
   setupButtons();
   window.addEventListener("beforeunload", (ev) => {
     if (S.saved !== undefined && S.saved !== JSON.stringify(config())) { ev.preventDefault(); ev.returnValue = ""; }
   });
   await applyConfig(S.init.config);
+  viewMode();
 }
 main();

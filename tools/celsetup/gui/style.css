@@ -263,3 +263,11 @@ aside { padding-bottom: 0; }
 .stepBtn.err::after, .navmap li.mapTab.err > a::after { content: " \26A0\FE0E"; color: var(--fail); }
 .navmap li.mapGrp.err a::after { content: " \26A0\FE0E"; }
 input[type=radio], input[type=checkbox] { accent-color: var(--accent); }
+
+/* small 3D view on the tabs other than Geometry & mesh and Boundaries */
+.view3dWrap { display: none; position: relative; height: 380px; flex: 0 0 auto;
+  background: var(--canvas); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+#canvas3d { width: 100%; height: 100%; display: block; cursor: grab; }
+.hint3d { position: absolute; left: 12px; bottom: 8px; font-size: 12px; color: var(--muted); }
+body.view3d .view3dWrap { display: block; }
+body.view3d .canvasWrap, body.view3d .toolbar { display: none; }

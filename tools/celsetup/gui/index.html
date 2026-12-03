@@ -43,6 +43,9 @@
       <button id="limBtn" class="small" title="zoom to the cell that sets the time step">Zoom to time-step cell</button>
       <span class="hint">wheel: zoom · drag: pan</span>
     </div>
+    <div class="view3dWrap"><canvas id="canvas3d" aria-label="3D view of the geometry"></canvas>
+      <div class="hint3d">3D view · drag: rotate · wheel: zoom · double-click: reset ·
+        the mesh is on the Geometry &amp; mesh tab</div></div>
     <div class="canvasWrap"><canvas id="canvas"></canvas><div id="legend" class="legend"></div>
       <div id="hover" class="hover" hidden></div></div>
     <div class="summary" id="summary"></div>
@@ -70,6 +73,7 @@
   </form>
 </dialog>
 <div id="toast" class="toast" hidden></div>
+<script src="view3d.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

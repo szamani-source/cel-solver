@@ -132,7 +132,8 @@ def geometry(cfg, state=None):
                 else None
     mass = None if b["volume"] is None else b["volume"] * float(c["material"]["rho"])
     return dict(fill=fill, solids=b["solids"], summary=b["summary"],
-                wall=b["notes"].get("wall"), mass=mass)
+                wall=b["notes"].get("wall"), mass=mass, wedge=bool(b.get("wedge")),
+                mirror=(b.get("plane") or {}).get("mirror", 1.0))
 
 
 def load_user_mesh(state, cfg):

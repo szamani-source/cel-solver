@@ -55,6 +55,15 @@ function check(ok, msg) { console.log((ok ? "PASS  " : "FAIL  ") + msg); if (!ok
     `map jumps to Numerics, ${jumped[2]}`);
   check(await p.$("#f_material_shearCap") !== null && await p.$("#f_gas_pTolerance") !== null,
     "Numerics page holds the flow switches (material) and the gas solver (gas)");
+  const vis = (id) => p.evaluate((i) => document.getElementById(i).offsetParent !== null, id);
+  const on3d = [await vis("canvas3d"), await vis("canvas")];
+  const drawn3d = await p.evaluate(() => { v3Draw(); return !S.geom || !!(V3.model && V3.model.faces.length); });
+  await p.click(".stepBtn[data-step=geometry]");
+  await p.waitForTimeout(300);
+  const onMesh = [await vis("canvas3d"), await vis("canvas")];
+  await p.click(".stepBtn[data-step=numerics]");
+  check(on3d[0] && !on3d[1] && drawn3d && !onMesh[0] && onMesh[1],
+    `small 3D geometry view on Numerics (${on3d}, faces ${drawn3d}), the mesh on Geometry & mesh (${onMesh})`);
   const numIds = ["#f_material_limiterU", "#f_material_yieldShearJump", "#f_gas_pSolver",
     "#f_gas_laplacian", "#f_run_secondOrder", "#f_schemes_divSchemes", "#f_schemes_solvers"];
   const numHas = [];

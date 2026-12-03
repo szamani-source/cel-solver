@@ -41,8 +41,11 @@ is complete, a red outline a tab with an error, and <span class="tag">off</span>
 is switched off. <strong>Back</strong> and <strong>Next</strong> at the bottom move one tab. The
 <strong>navigator</strong> on the left lists every tab with its groups of entries: click a group
 to jump to it, a dot marks a group with changed entries and red a group with an error (the
-navigator hides on narrow windows). The right side draws the geometry and then the real
-mesh, with the celCheck verdicts below it.</p>
+navigator hides on narrow windows). On the Geometry and mesh tab and the Boundaries tab the
+right side draws the real mesh, large; on the other tabs it shows a small 3D view of the
+geometry (the container, the material at the start and any bodies; a wedge case revolved
+three quarters of the way round so the material inside shows): drag to rotate, wheel to
+zoom, double-click to reset. The celCheck verdicts are below either view.</p>
 <ol>
 <li><strong>Case type</strong>: the physics (solid only; solid and gas; solid, gas and temperature)
 and the shape: a hopper or conical silo (<code>conicalHopper</code>), a flat-bottomed silo or tank
@@ -78,10 +81,10 @@ example and <strong>Save case</strong> writes the input file (every entry with i
 and the case folder: mesh, dictionaries, the material at the start, Allrun and Allstop.</p>
 
 <figure>
-<img src="figures/setup-gui-casetype.png" alt="The setup page on its first tab: physics and shape chosen as cards on the left, the mesh of a small cylindrical silo coloured by cell size on the right, and the checker's verdicts below">
+<img src="figures/setup-gui-casetype.png" alt="The setup page on its first tab: physics and shape chosen as cards on the left, a small 3D view of the cylindrical silo on the right, and the checker's verdicts below">
 <figcaption>Tab 1, case type: the cylindrical wheat silo of the solid-gas-temperature
-tutorials (<code>tutorials/solidFluidThermal/cylindricalSilo/celSetup.yaml</code>), 1,512 cells
-on the wedge, the time-step cell circled.</figcaption>
+tutorials (<code>tutorials/solidFluidThermal/cylindricalSilo/celSetup.yaml</code>), shown in 3D:
+the wedge revolved about the axis, cut open to show the grain inside.</figcaption>
 </figure>
 
 <h2 id="tutorials">Every tutorial as a starting point</h2>
@@ -168,7 +171,7 @@ of the controlDict (<code>startFrom</code>, <code>startTime</code>, <code>stopAt
 Keep <code>startFrom latestTime</code>: Allrun resumes from the last write with it.</p>
 
 <figure>
-<img src="figures/setup-gui-numerics.png" alt="The Numerics tab of the setup page: the navigator on the left lists every tab and its groups, the solid's time step and flow rule entries in the middle, the silo mesh on the right">
+<img src="figures/setup-gui-numerics.png" alt="The Numerics tab of the setup page: the navigator on the left lists every tab and its groups, the solid's time step and flow rule entries in the middle, a 3D view of the silo on the right">
 <figcaption>The Numerics tab for the cylindrical wheat silo, with the navigator on the left.</figcaption>
 </figure>
 
