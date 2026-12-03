@@ -67,9 +67,14 @@ BTYPES = {
     "wedge": ("a side of an axisymmetric wedge (front or back)", []),
     "empty": ("a side of a 2D mesh (front or back)", []),
     "free": ("open and traction-free: nothing holds the material there", []),
+    "load": ("open, with a pressure pushing on the material there (a surcharge)",
+             [E("pressure", REQUIRED, "Pa", "pressure on the material surface (positive "
+                "pushes in)"),
+              E("startTime", 0.0, "s", "the load is on from this time")]),
 }
 FOAM_TYPE = {"wall": "patch", "outlet": "patch", "inlet": "patch", "symmetry": "symmetryPlane",
-             "wedge": "wedge", "empty": "empty", "free": "patch"}
+             "wedge": "wedge", "empty": "empty", "free": "patch",
+             "load": "patch"}
 CONVERTERS = {"gmsh": "gmshToFoam", "fluent": "fluentMeshToFoam", "unv": "ideasUnvToFoam",
               "gambit": "gambitToFoam", "ansys": "ansysToFoam"}
 
@@ -218,11 +223,16 @@ def describe_mesh(case):
                 patches=patches, kind=kind)
 
 
-def build(cfg, src):
-    """Template build for a user mesh: no mesh files (the import is the mesh
-    step); boundary conditions from cfg['boundaries'], the fill box."""
-    m, g, run, mat = cfg["mesh"], cfg["geometry"], cfg["run"], cfg["material"]
-    bnd = cfg.get("boundaries") or {}
+def open_sides(bnd):
+    """Patches open to the outside (free or loaded): gas leaves there."""
+    return [p for p, d in bnd.items()
+            if (d.get("type") if isinstance(d, dict) else d) in ("free", "load")]
+
+
+def parse_boundaries(bnd, run, mat, loads=None):
+    """{patch: {type: ..., entries}} -> walls, outlets, inlets, OpenFOAM patch
+    types (shared with the box template). Surface loads go into the dict
+    loads when given."""
     walls, outlets, inlets, types = {}, {}, {}, {}
     for p, d in bnd.items():
         d = d if isinstance(d, dict) else {"type": d}
@@ -257,6 +267,20 @@ def build(cfg, src):
             if vals["endTime"] is not None:
                 inl["endTime"] = float(vals["endTime"])
             inlets[p] = inl
+        elif t == "load":
+            if loads is None:
+                raise ValueError(f"boundaries: {p}: this template takes no loads")
+            loads[p] = dict(pressure=float(vals["pressure"]), startTime=float(vals["startTime"]))
+    return walls, outlets, inlets, types
+
+
+def build(cfg, src):
+    """Template build for a user mesh: no mesh files (the import is the mesh
+    step); boundary conditions from cfg['boundaries'], the fill box."""
+    m, g, run, mat = cfg["mesh"], cfg["geometry"], cfg["run"], cfg["material"]
+    bnd = cfg.get("boundaries") or {}
+    loads = {}
+    walls, outlets, inlets, types = parse_boundaries(bnd, run, mat, loads)
     wedge = "wedge" in types.values()
     big = 1e6
 
@@ -273,7 +297,8 @@ def build(cfg, src):
         wedge=wedge, theta=None, mesher="import",
         importSpec=dict(file=m["file"], format=m["format"], scale=m["scale"]),
         patchTypes=types,
-        bodies={}, walls=walls, outlets=outlets, inlets=inlets,
+        bodies={}, walls=walls, outlets=outlets, inlets=inlets, loads=loads,
+        openPatches=open_sides(bnd),
         wallsNote="walls: mesh patches with their friction (deg), from celSetup boundaries",
         fill=fill, solids=[], volume=None,
         decompose="(1 {n} 1)",

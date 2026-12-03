@@ -1,0 +1,37 @@
+# stripFooting from celSetup (WP UI.8): open this file in the setup GUI (celSetup --gui,
+# Open...) or write the case with: celSetup celSetup.yaml case
+case: case
+template: box
+
+geometry:
+  width: 0.6              # m
+  height: 0.34            # m
+  fillYMax: 0.3           # m of clay, void above
+  footingWidth: 0.1       # m, B
+  footingX: 0.2525        # m, left edge
+  footingSpeed: 0.025     # m/s down
+  footingFriction: 0      # smooth
+
+walls:
+  friction: 0             # smooth sides and floor
+
+mesh:
+  cellSize: 0.01          # m
+
+material:
+  model: mohrCoulomb      # phi 0: Tresca, cu = c
+  rho: 1800               # kg/m^3
+  E: 3e6                  # Pa (E/cu 300)
+  nu: 0.3
+  phi: 0
+  c: 1e4                  # Pa, undrained strength cu
+  psi: 0
+  rules: none
+
+run:
+  openTime: 0
+  endTime: 0.775          # s, a settlement of about 0.19 B
+  writeInterval: 0.025    # s
+  gravity: 0              # weightless, as Prandtl
+  gravityRamp: 0
+  damping: 0

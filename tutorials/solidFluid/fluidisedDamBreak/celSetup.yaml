@@ -1,0 +1,56 @@
+# fluidisedDamBreak from celSetup (WP UI.8): open this file in the setup GUI (celSetup --gui,
+# Open...) or write the case with: celSetup celSetup.yaml case
+case: case
+template: box
+
+geometry:
+  width: 3.0              # m, flume length
+  height: 0.45            # m
+  fillXMax: 0.2           # m, reservoir length
+  fillYMax: 0.4           # m, column height h0
+  splitX: 0.2             # m, the floor under the reservoir is its own patch
+
+walls:
+  friction: 22            # deg, the floor
+
+mesh:
+  cellSize: 0.01          # m
+
+boundaries:
+  left:  {type: wall, friction: 0}
+  right: {type: wall, friction: 0}
+
+material:
+  model: mohrCoulomb
+  rho: 1450               # kg/m^3
+  E: 1e6                  # Pa
+  nu: 0.3
+  phi: 24                 # deg
+  psi: 0
+  c: 0
+  d: 7.5e-5               # m
+  rhoS: 2500              # kg/m^3
+  I0: 0.3
+  mu2: 0.6494075931975106 # as the tutorial
+  sigmaT: none            # no tension cut-off, as the tutorial
+  shearCap: no            # as the tutorial
+  normalCap: no
+  spreadLayers: no
+  capLambda: 0.0044
+  capP0: 1.0
+  overfillStress: yes     # expert switches, passed to materialProperties as given
+  yieldShearJump: no
+  slowFlowJump: yes
+
+gas:
+  model: poreGas
+  diffusivity: 0.11       # m^2/s, route B
+  frictionOnly: yes
+  inflow: bottomLeft=0.006478660196634505   # m/s, the fluidising air
+
+run:
+  openTime: 0             # no outlet
+  endTime: 1.82           # s
+  writeInterval: 0.02     # s
+  damping: 0
+  nProcs: 4

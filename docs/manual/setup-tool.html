@@ -15,8 +15,9 @@
 
 <h1>Setup tool: celSetup and celCheck</h1>
 <p class="lead">celSetup writes a complete, runnable case from a short input file or from a
-form in your browser: the mesh (blockMesh or Gmsh, or a mesh you bring), every dictionary,
-the material at the start and an Allrun that resumes. celCheck reads a case and says
+step-by-step page in your browser, for all three kinds of case (solid only, solid and gas,
+solid, gas and temperature): the mesh (blockMesh or Gmsh, or a mesh you bring), every dictionary,
+the material at the start, and an Allrun that resumes and restarts itself, which the page can start, watch and stop. celCheck reads a case and says
 whether its mesh follows the rules of the <a href="meshing.html">meshing guide</a> before
 you spend hours on a run.</p>
 
@@ -34,24 +35,135 @@ needs no internet connection. It needs Python 3 with numpy; meshing needs OpenFO
 (blockMesh, gmshToFoam) and, for the Gmsh mesher, Gmsh (<code>pip install gmsh</code> or
 <code>apt install gmsh</code>). Close it with Ctrl+C in the terminal.</p>
 
-<h2 id="page">The page</h2>
+<h2 id="page">The page: a case in eight steps</h2>
+<p>The left side walks through the case one step at a time; the step buttons at the top
+jump to any step, a green number marks a step that is complete and a red outline a step
+with an error. <strong>Back</strong> and <strong>Next</strong> at the bottom move one step. The right side
+draws the geometry and then the real mesh, with the celCheck verdicts below it.</p>
+<ol>
+<li><strong>Case type</strong>: the physics (solid only; solid and gas; solid, gas and temperature)
+and the shape: a hopper or conical silo (<code>conicalHopper</code>), a flat-bottomed silo or tank
+(<code>flatBottom</code>), a box (<code>box</code>: beds, columns, channels, dam breaks, moving beds,
+tanks with a floor outlet and a lid inlet, a strip footing) or your own mesh
+(<code>userMesh</code>). Or open an example.</li>
+<li><strong>Geometry and mesh</strong>: sizes, the fill, the mesher and the cell sizes.</li>
+<li><strong>Material</strong>: the law (Mohr-Coulomb, Drucker-Prager, von Mises, linear elastic) and
+its values.</li>
+<li><strong>Gas</strong> (when on): pore gas or gas flow, the drag law, grains, open patches and air
+blown in (<a href="#gas-thermal">below</a>).</li>
+<li><strong>Temperature</strong> (when on): one or two temperatures, conductivity, the start
+temperature and a hot zone, heat at the walls.</li>
+<li><strong>Walls and boundaries</strong>: the friction and one row per patch of the mesh with its
+condition, and its gas and heat condition when those are on (<a href="#boundaries">below</a>).</li>
+<li><strong>Run</strong>: end time, outlet opening, writes, cores, restarts and a mirror folder.</li>
+<li><strong>Review and save</strong>: where to write, <strong>Save case</strong>, the run panel
+(<a href="#run">below</a>) and the input file exactly as it will be saved.</li>
+</ol>
+<p>Entries that do not apply to the choices so far are hidden (the yield stress only for
+von Mises, the Drucker-Prager fit only for Drucker-Prager, the gas entries only with gas,
+the inflow ramp only with an inflow); required ones have a star; advanced ones are
+folded under "Advanced". <strong>Open…</strong> reads an input file or an example and
+<strong>Save case</strong> writes the input file (every entry with its description) and the case
+folder: mesh, dictionaries, the material at the start, Allrun and Allstop.</p>
+
+<figure>
+<img src="figures/setup-gui-casetype.png" alt="The setup page on its first step: physics and shape chosen as cards on the left, the mesh of a small cylindrical silo coloured by cell size on the right, and the checker's verdicts below">
+<figcaption>Step 1, case type: the cylindrical wheat silo of the solid-gas-temperature
+tutorials (<code>tutorials/solidFluidThermal/cylindricalSilo/celSetup.yaml</code>), 1,512 cells
+on the wedge, the time-step cell circled.</figcaption>
+</figure>
+
+<h2 id="tutorials">Every tutorial as a starting point</h2>
+<p>Each tutorial folder has <code>celSetup.yaml</code> (<code>setupPlaneTank</code>:
+<code>planeTank.yaml</code>): the same case as an input file for this page. Open it, change what
+you need and save. <code>tests/test_celsetup_tutorials.sh</code> opens and saves each one through
+the page's server, reopens the saved file, and checks that the written material, gas and
+temperature dictionaries carry every entry of the tutorial's own, then runs 20 steps. Where
+the setup tool writes the case differently it says so:</p>
 <ul>
-<li><strong>Template</strong> (top): the kind of case. <code>conicalHopper</code> (a cylinder on a
-conical hopper, axisymmetric, or a plane hopper), <code>flatBottom</code> (a flat-bottomed silo, or a
-plane tank with a small bottom opening) and <code>userMesh</code> (your own mesh).</li>
-<li><strong>Form</strong> (left): every input with its default, unit and a one-line description.
-Entries you change are marked; required ones have a star; advanced ones are folded under
-"Advanced". An entry with an error is outlined in red and the error is shown under the
-drawing.</li>
-<li><strong>Drawing</strong> (right): the geometry as you type, then the real mesh about a second
-later, coloured by cell size or by the material at the start. Wheel to zoom, drag to pan;
-"Zoom to time-step cell" shows the cell that sets the time step (circled).</li>
-<li><strong>Checks</strong> (below the drawing): the celCheck verdicts for this mesh (next section),
-the time step and the run time on 1 to 8 cores.</li>
-<li><strong>Open…</strong> reads an input file or starts from an example. <strong>Save case</strong> writes the
-input file (every entry with its description) and the case folder. <strong>Run</strong> starts
-<code>./Allrun</code> in the background and shows its progress; closing the page does not stop it.</li>
+<li><code>stlSilo</code>, <code>stlHopper</code>, <code>airImpededHopper</code>: body-fitted walls (box sides,
+or the hopper's wall-aligned mesh with a thin STL shell) instead of STL walls on a
+Cartesian mesh or the tutorial's own patch names;</li>
+<li><code>ergunPackedBed</code>, <code>hotAirPackedBed</code>: the box sides are written as walls (the
+tutorial lists none; its bed is held still);</li>
+<li><code>fluidisationOnset</code>: starts with gravity on instead of the at-rest stress its
+<code>initFields.py</code> writes;</li>
+<li>the meshes of the hopper and silo templates follow the template's grading, so the cell
+counts differ from the tutorial's hand-written <code>blockMeshDict</code>; the T0 tanks
+(<code>siloDischarge</code>, <code>siloCohesion</code>, <code>siloFed</code>, <code>hotSiloDischarge</code>)
+get the tutorials' own 10 mm mesh.</li>
 </ul>
+<p>Three tutorials are not setup-tool cases: <code>smokeBox</code> (the install check: a 3D cube
+without gravity, started by setFields), <code>rigidBodyMotion</code> (a demonstration of
+<code>constant/rigidBodies</code>) and <code>heatedAirChannel</code> (air alone, no material, started
+from a developed flow profile).</p>
+
+<h2 id="gas-thermal">Gas and temperature</h2>
+<p>The <code>gas:</code> and <code>thermal:</code> sections are shared by every template and off by
+default (<code>model: none</code>, one line in the saved file). Gas: <code>poreGas</code> (pressure in
+the pores, Darcy/Ergun drag) or <code>gasFlow</code> (also the air in the void), six drag laws
+(Ergun/Wen-Yu for testing), <code>coupled</code> (the gas pushes on the grains), the grain
+density and size (auto: from the material), and the patches. Temperature:
+<code>equilibrium</code> (grains and pore gas share T) or <code>twoTemperature</code> (needs the gas),
+constant or Zehner-Schlünder conductivity, a start temperature with an optional hot zone
+(a box), and heat at the walls. The keywords are those of the <a href="case-setup.html">case
+setup reference</a>, which also gives the range of validity (packed beds, not expanding
+fluidised beds).</p>
+<p>Patch values are short text entries, so the input file stays one list per physics and a
+user mesh with any patch names works: <code>openPatches: auto</code> (the outlets and free or
+loaded patches; <code>none</code> seals every patch; or <code>left=1.7</code> for a gauge pressure),
+<code>inflow: bottom=0.1</code> (m/s superficial, ramped over <code>inflowRamp</code>),
+<code>wallHeat: "wall: h=10 Tinf=293.15; heater: q=1000"</code> (convective or a flux),
+<code>fixedT: left=753.15</code>, <code>gasFixedT: left=393.15</code>. Patches not named are sealed
+and adiabatic.</p>
+
+<h2 id="boundaries">Walls and boundaries</h2>
+<p>The boundaries step lists every patch: the box sides (with <code>outlet</code> and
+<code>inlet</code> when the floor outlet or lid inlet is given), the fixed patches of the silo and
+hopper shapes, or the patches of your mesh. Each takes a mechanical condition:
+<code>wall</code> (Coulomb friction), <code>outlet</code> (a wall until <code>openTime</code>, then open),
+<code>inlet</code> (material fed at a speed), <code>symmetry</code>, <code>free</code>, <code>load</code> (a
+pressure on the surface from <code>startTime</code>, e.g. a consolidation load), and for user
+meshes <code>wedge</code> and <code>empty</code>. With gas on, a patch is sealed, open (with a gauge
+pressure) or has air blown in; with temperature on it is adiabatic, convective (h, Tinf),
+heated (a flux q) or held at a temperature, and with two temperatures the gas temperature
+coming in can be set. The panel writes the text entries above. Point at a row to see the
+patch on the drawing.</p>
+
+<figure>
+<img src="figures/setup-gui-boundaries.png" alt="The walls and boundaries step for a box-shaped tank: each side with its mechanical condition and its heat condition, convective on the left and right walls; the tank drawn with its outlet in red in the floor">
+<figcaption>The hot tank of <code>hotSiloDischarge</code>: left and right walls convective to
+20 °C, floor and lid adiabatic, the 60 mm floor outlet in red.</figcaption>
+</figure>
+
+<h2 id="run">Running and watching a run</h2>
+<p>The saved case runs with <code>./Allrun</code>. It runs celFoam under a watcher: a run that
+stops before its end time (a crash, a killed process, a machine restart) continues from its
+last write, up to <code>restartAttempts</code> times; a last write cut short by the stop is set
+aside as <code>&lt;time&gt;.incomplete</code>; with <code>mirrorTo</code> the case is copied there every
+<code>mirrorEvery</code> seconds while it runs; parallel runs are reconstructed at the end.
+<code>./Allrun --background</code> detaches it, <code>./Allstop</code> stops it and keeps the last write,
+and <code>./Allrun</code> again continues. <code>run.status</code> says where the run stands.</p>
+<p>The run panel on the review step does the same from the page: <strong>Start or
+continue</strong>, <strong>Stop</strong>, the simulated time with a progress bar and the time left
+(from the wall-clock rate so far, restarts included), a plot of the discharged mass (or
+the fed mass, or the mass in the domain) at each write, and the end of the log. Closing the
+page does not stop the run; opening the case again shows its state.</p>
+
+<figure>
+<img src="figures/setup-gui-run.png" alt="The run panel after a short run of the T0 tank: finished at 0.1 s, a full progress bar, the discharged mass rising since the outlet opened, the last lines of the log, and the input file below">
+<figcaption>A 0.1 s run of <code>siloDischarge</code> from the page (outlet opened at 0.01 s for
+the picture): the discharged mass in the meshed slab as the log prints it, and the log tail.
+The red outlet verdict is the tutorial's own 10 mm mesh: 10 grain diameters across a cell,
+coarser than the rule.</figcaption>
+</figure>
+
+<h2 id="drawing">The drawing and the checks</h2>
+<p>The geometry is drawn as you type and the real mesh about a second later, coloured by
+cell size or by the material at the start, with each patch in the colour of its condition.
+Wheel to zoom, drag to pan; "Zoom to time-step cell" shows the cell that sets the time step
+(circled). Below it are the celCheck verdicts for this mesh (<a href="#checks">below</a>), the
+time step and the run time on 1 to 8 cores.</p>
 
 <figure>
 <img src="figures/setup-gui-planetank.png" alt="The setup page with the flatBottom template: a form on the left, the plane tank mesh coloured by the material at the start on the right, and the checker's verdicts below">
@@ -153,8 +265,10 @@ validated yet: whether they change the wall pressures or the discharge has not b
 <ul>
 <li>User meshes: 2D and wedge only for now; 3D meshes are refused with a message.</li>
 <li>Plane cases report masses per metre of the whole tank (both halves).</li>
-<li>Templates write the material and run sections shared by all cases (see the
-<a href="case-setup.html">case setup reference</a> for every keyword they set).</li>
+<li>Templates write the material, gas, thermal and run sections shared by all cases (see
+the <a href="case-setup.html">case setup reference</a> for every keyword they set).</li>
+<li>The box is one cell thick (plane strain); its outlet, inlet and footing are strips across
+the width. 3D boxes come from your own mesh only.</li>
 </ul>
 
 </main>

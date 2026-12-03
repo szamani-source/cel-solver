@@ -1,0 +1,50 @@
+# hotSiloDischarge # from celSetup (WP UI.8): open this file in the setup GUI (celSetup --gui,
+case: case
+template: box
+
+geometry:
+  width: 0.4              # m
+  height: 0.62            # m
+  fillYMax: 0.6           # m
+  outletWidth: 0.06       # m, in the middle of the floor
+
+walls:
+  friction: 20            # deg
+
+mesh:
+  cellSize: 0.01          # m: 40 x 62 cells, as the tutorial
+
+boundaries:
+  top: {type: wall, friction: 0}
+
+material:
+  model: mohrCoulomb
+  rho: 1800               # kg/m^3
+  E: 1e7                  # Pa (T0)
+  nu: 0.3
+  phi: 35                 # deg
+  psi: 0
+  c: 0
+  d: 0.001                # m
+  rhoS: 2650              # kg/m^3
+  mu2: 0.961813           # as the tutorial (auto: tan(phi) + 0.26)
+  fullBlend: no           # as the tutorial (written before fullBlend)
+
+thermal:
+  model: equilibrium
+  c: 800                  # J/(kg K), dry quartz sand
+  conductivity: zehnerSchlunder
+  kParticle: 3            # W/(m K), quartz
+  kGas: 0.02569           # W/(m K), air
+  rhoP: 2650              # kg/m^3
+  T0: 293.15              # K, upper layer
+  zoneT: 423.15           # K, the lower layer (150 C)
+  zoneYMax: 0.3           # m
+  voidT: 293.15           # K
+  limiter: MC
+  wallHeat: "left: h=10 Tinf=293.15; right: h=10 Tinf=293.15"
+
+run:
+  openTime: 0.3           # s
+  endTime: 2.3            # s
+  writeInterval: 0.05     # s

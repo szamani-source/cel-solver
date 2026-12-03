@@ -22,19 +22,24 @@ E = namedtuple("E", "key default unit text choices level")
 E.__new__.__defaults__ = (None, "basic")
 
 MATERIAL = [
-    E("model", "mohrCoulomb", "", "material model", ["mohrCoulomb", "druckerPrager"]),
+    E("model", "mohrCoulomb", "", "material model: mohrCoulomb and druckerPrager for "
+      "granular material; vonMises (metals, clay undrained) and linearElastic for checks",
+      ["mohrCoulomb", "druckerPrager", "vonMises", "linearElastic"]),
     E("rho", REQUIRED, "kg/m^3", "bulk density of the material as placed"),
     E("E", REQUIRED, "Pa", "Young's modulus (sets the time step: stiffer is slower)"),
     E("nu", 0.3, "", "Poisson's ratio"),
-    E("phi", REQUIRED, "deg", "internal friction angle"),
+    E("phi", None, "deg", "internal friction angle (required for mohrCoulomb and druckerPrager)"),
     E("psi", 1.0, "deg", "dilation angle; keep it low (0.5 to 1 deg) for discharge"),
     E("c", 0.0, "Pa", "cohesion (0 for dry sand and grain)"),
     E("sigmaT", AUTO, "Pa", "tensile strength, Mohr-Coulomb only; auto: 0 without cohesion, "
-      "else c cot(phi)"),
+      "else c cot(phi); none: no tension cut-off (the cone apex limits tension)"),
     E("fit", "plane_strain", "", "how the Drucker-Prager cone matches Mohr-Coulomb; plane_strain "
       "for silos (compression gave far too slow a discharge)",
       ["plane_strain", "compression", "extension"]),
-    E("d", REQUIRED, "m", "grain diameter: mu(I) law, flow impedance and the mesh checker's rules"),
+    E("d", None, "m", "grain diameter: mu(I) law, flow impedance, the gas drag and the mesh "
+      "checker's rules (needed with rules: recommended)"),
+    E("sigmaY", None, "Pa", "vonMises: yield stress"),
+    E("H", 0.0, "Pa", "vonMises: linear hardening modulus", level="advanced"),
     E("rhoS", AUTO, "kg/m^3", "density of the grains themselves; auto: rho / 0.62"),
     E("mu2", AUTO, "", "mu(I) friction coefficient at high inertial number, above tan(phi); "
       "auto: tan(phi) + 0.26 (Jop et al. 2005)"),
@@ -62,9 +67,91 @@ MATERIAL = [
       "removes speed spikes (auto: follows rules)", ["auto", "yes", "no"], "advanced"),
     E("voidPlasticFlow", "no", "", "plastic expansion of a partly filled cell goes into its void "
       "(needed for strongly dilating materials, decision 0095)", ["yes", "no"], "advanced"),
+    E("freeSurface", "yes", "", "the material has a free surface with void above it; no: "
+      "the domain stays full (a column or bed with no void)", ["yes", "no"], "advanced"),
 ]
 
 SWITCHES = ["shearCap", "normalCap", "spreadLayers", "flowImpedance", "fullBlend"]
+
+GAS = [
+    E("model", "none", "", "air in the pores (decision 0125): none switches it off (as version 1); "
+      "poreGas solves the pore pressure in the material; gasFlow also gives the gas in the void "
+      "its own velocity Ug", ["none", "poreGas", "gasFlow"]),
+    E("drag", "ergunWenYu", "", "gas-grain drag law (decision 0132): ergunWenYu (Gidaspow: Ergun "
+      "below gas fraction 0.8, Wen and Yu above; all tests use it), ergun, wenYu, diFelice, "
+      "syamlalOBrien, beetstra",
+      ["ergunWenYu", "ergun", "wenYu", "diFelice", "syamlalOBrien", "beetstra"]),
+    E("coupled", "yes", "", "two-way coupling: the gas pressure pushes on the material and the "
+      "grains squeeze the gas; no: the gas sees a frozen solid", ["yes", "no"]),
+    E("rhoP", AUTO, "kg/m^3", "density of the grains themselves; auto: material rhoS"),
+    E("d", AUTO, "m", "grain diameter for the drag law; auto: material d"),
+    E("T", 293.15, "K", "gas temperature (air: ideal gas, Sutherland viscosity)"),
+    E("p0", 101325.0, "Pa", "ambient (atmospheric) pressure; p is the gauge pressure"),
+    E("openPatches", AUTO, "", "patches held at the ambient pressure, as 'top, outlet' or with a "
+      "gauge pressure in Pa as 'left=1.7, right'; auto: the outlets and the top (user mesh: "
+      "outlets and free patches); none: every patch sealed. Other patches are sealed"),
+    E("inflow", None, "", "air blown in through patches at a superficial speed in m/s, as "
+      "'bottom=0.1'; empty: none"),
+    E("inflowRamp", 0.0, "s", "the inflow speed grows from 0 over this time (0: from the start)"),
+    E("alphaVoid", 1e-4, "", "cells with less material than this are void and hold p0",
+      level="advanced"),
+    E("pTolerance", 1e-4, "Pa", "gas pressure convergence (1e-12 for parallel comparisons)",
+      level="advanced"),
+    E("nOuter", 50, "", "most Newton iterations of the gas pressure per step", level="advanced"),
+    E("nAnderson", 5, "", "depth of the Anderson acceleration (0: off)", level="advanced"),
+    E("poreInertia", "yes", "", "gasFlow: the gas in the pores has momentum too",
+      ["yes", "no"], "advanced"),
+    E("surfaceCarry", "no", "", "the moving free surface carries gas to and from the void "
+      "(decision 0133)", ["yes", "no"], "advanced"),
+    E("eMin", 0.2, "", "smallest gas fraction of the filled part of a cell", level="advanced"),
+    E("diffusivity", None, "m^2/s", "poreGas, route B (Gueugneau 2017): the pore pressure is "
+      "carried with the grains and diffuses with this coefficient; empty: off (gas "
+      "compressibility)", level="advanced"),
+    E("frictionOnly", "no", "", "with diffusivity: the pore pressure only lowers the friction "
+      "(fluidised flows, decision 0133)", ["yes", "no"], "advanced"),
+    E("liftCheck", "yes", "", "warn when the gas carries the weight of the grains (outside the "
+      "range of the coupling, decision 0135)", ["yes", "no"], "advanced"),
+    E("liftWarn", 0.01, "", "lift check: warn at this share of the grain mass carried",
+      level="advanced"),
+    E("liftTime", 0.01, "s", "lift check: ... for this long", level="advanced"),
+]
+
+THERMAL = [
+    E("model", "none", "", "temperature (decision 0136): none switches it off; equilibrium "
+      "carries one temperature per cell (the pore gas shares it); twoTemperature gives the "
+      "gas its own temperature Tg (needs the gas)", ["none", "equilibrium", "twoTemperature"]),
+    E("c", None, "J/(kg K)", "specific heat of the grains (required with a model; sand 800)"),
+    E("conductivity", "constant", "", "bed conductivity: constant uses k; zehnerSchlunder "
+      "computes it per cell from the packing, kParticle and kGas",
+      ["constant", "zehnerSchlunder"]),
+    E("k", None, "W/(m K)", "bed (effective) conductivity, for conductivity constant"),
+    E("kParticle", None, "W/(m K)", "conductivity of the grain material, for zehnerSchlunder "
+      "(quartz 3)"),
+    E("kGas", 0.02569, "W/(m K)", "conductivity of the gas in the pores (air at 20 C)"),
+    E("rhoP", AUTO, "kg/m^3", "grain density for zehnerSchlunder; auto: gas rhoP or material rhoS"),
+    E("T0", 293.15, "K", "start temperature of the material (and the gas)"),
+    E("zoneT", None, "K", "start temperature inside the zone box below (a hot layer, a hot "
+      "core); empty: no zone"),
+    E("zoneXMin", None, "m", "zone box: left side (empty: no limit)"),
+    E("zoneXMax", None, "m", "zone box: right side (empty: no limit)"),
+    E("zoneYMin", None, "m", "zone box: bottom (empty: no limit)"),
+    E("zoneYMax", None, "m", "zone box: top (empty: no limit)"),
+    E("wallHeat", None, "", "heated or cooled patches, as 'wall: h=10 Tinf=350; heater: q=1000' "
+      "(h in W/(m^2 K) to the surrounding Tinf in K; q a heat flux into the material in W/m^2). "
+      "Other patches are adiabatic"),
+    E("fixedT", None, "K", "patches held at a temperature, as 'bottom=350' (an inlet brings "
+      "material at this temperature)"),
+    E("gasFixedT", None, "K", "twoTemperature: patches where the gas temperature is held, as "
+      "'left=393.15' (air blown in at this temperature)"),
+    E("variableGas", "no", "", "with the gas: an ideal gas at its own temperature (density, "
+      "viscosity and conductivity follow it)", ["yes", "no"]),
+    E("plasticHeating", 0.0, "", "share (0 to 1) of the plastic work that heats the material"),
+    E("voidT", AUTO, "K", "temperature written in empty cells; auto: T0", level="advanced"),
+    E("limiter", "MC", "", "remap limiter of T: MC keeps smooth profiles smooth, superbee keeps "
+      "sharp fronts", ["MC", "superbee", "minmod", "upwind"], "advanced"),
+    E("cGas", 1006.0, "J/(kg K)", "specific heat of the gas (air)", level="advanced"),
+    E("TgVoid", AUTO, "K", "gas temperature in empty cells; auto: voidT", level="advanced"),
+]
 
 RUN = [
     E("endTime", 2.0, "s", "simulated time"),
@@ -76,17 +163,29 @@ RUN = [
     E("dampingStart", 0.0, "s", "damping acts from this time", level="advanced"),
     E("nProcs", 1, "", "processor cores for the run (a few thousand cells per core or more)"),
     E("gravity", 9.81, "m/s^2", "gravity, along -y", level="advanced"),
+    E("restartAttempts", 5, "", "Allrun restarts celFoam from its last write this many times "
+      "if it stops before the end time (a crash, a killed process)", level="advanced"),
+    E("keepWrites", 0, "", "keep only the last this many writes (0: keep all); fewer saves "
+      "disc on long runs", level="advanced"),
+    E("mirrorTo", None, "", "folder the running case is copied to every mirrorEvery seconds "
+      "(a safe place for checkpoints, e.g. a shared drive); empty: off", level="advanced"),
+    E("mirrorEvery", 300, "s", "wall-clock seconds between copies to mirrorTo", level="advanced"),
 ]
 
-SHARED = {"material": MATERIAL, "run": RUN}
+SHARED = {"material": MATERIAL, "gas": GAS, "thermal": THERMAL, "run": RUN}
 SECTION_TEXT = {
     "geometry": "Shape and size",
     "walls": "Silo wall (an STL shell inside the mesh) and its friction",
     "mesh": "Mesh: cell sizes and grading (the rules of the manual's meshing guide)",
     "material": "Material",
+    "gas": "Gas (air) in the pores and the void: off unless model is set (version 2)",
+    "thermal": "Temperature (energy equation): off unless model is set (version 2)",
     "run": "Run control",
     # template-specific texts: "template.section"
     "flatBottom.walls": "Silo walls (the mesh sides and floor) and their friction",
+    "box.walls": "Friction of the box sides that are walls (each side is set under boundaries)",
+    "box.geometry": "The box, where the material starts, the floor outlet and lid inlet, a footing",
+    "box.mesh": "Mesh: square cells of one size (blockMesh)",
     "flatBottom.mesh": "Mesh: cell sizes and grading (fine at the outlet, growing away from it)",
     "userMesh.mesh": "Your mesh: the file and its format (2D one cell thick, or a wedge about y)",
     "userMesh.geometry": "Where the material starts: the cells inside this box",
@@ -139,9 +238,12 @@ def apply_defaults(given, section, entries):
             if e.default == REQUIRED:
                 raise ValueError(f"{section}: '{e.key}' is required ({describe(e)})")
             d[e.key] = e.default
-        elif e.choices and str(_word(d[e.key])) not in e.choices:
-            raise ValueError(f"{section}: '{e.key}' must be one of {', '.join(e.choices)} "
-                             f"(got {d[e.key]!r})")
+        elif e.choices:
+            if str(_word(d[e.key])) not in e.choices:
+                raise ValueError(f"{section}: '{e.key}' must be one of {', '.join(e.choices)} "
+                                 f"(got {d[e.key]!r})")
+            if isinstance(d[e.key], bool):      # yes/no read by YAML: one spelling
+                d[e.key] = str(_word(d[e.key]))
     return d
 
 
@@ -168,6 +270,12 @@ def template_yaml(name, template_schema, values=None, advanced=True, boundary_ty
     for sec, entries in sections(template_schema).items():
         lines.append(f"{sec + ':':<27}# {section_text(sec, name)}")
         given = values.get(sec) or {}
+        if values.get("template") and sec in ("gas", "thermal") \
+                and str(_word(given.get("model", "none"))) == "none":
+            # an optional physics left off: one line, not every entry
+            lines.append(f"  {'model: none':<24} # off; celSetup --describe {name} lists its entries")
+            lines.append("")
+            continue
         for e in entries:
             v = given.get(e.key, e.default)
             unit = f" [{e.unit}]" if e.unit else ""
@@ -180,6 +288,12 @@ def template_yaml(name, template_schema, values=None, advanced=True, boundary_ty
                     lines.append(f"  # {(e.key + ': ' + _yaml_value(v)):<22} # {text}")
             else:
                 lines.append(f"  {(e.key + ': ' + _yaml_value(v)):<24} # {text}")
+        if sec == "material":                   # expert entries, passed on as given
+            known = {e.key for e in entries}
+            for k, v in given.items():
+                if k not in known and v is not None:
+                    lines.append(f"  {(k + ': ' + _yaml_value(v)):<24} # expert entry, written "
+                                 "to materialProperties as given")
         lines.append("")
     if boundary_types is not None:
         lines += boundaries_yaml(values.get("boundaries"), boundary_types)

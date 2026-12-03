@@ -1,0 +1,44 @@
+# consolidatingColumn from celSetup (WP UI.8): open this file in the setup GUI (celSetup --gui,
+# Open...) or write the case with: celSetup celSetup.yaml case
+case: case
+template: box
+
+geometry:
+  width: 0.0125           # m, one cell (1D)
+  height: 1.0             # m
+
+walls:
+  friction: 0             # smooth sides and base
+
+mesh:
+  nx: 1
+  ny: 80                  # 12.5 mm cells
+
+boundaries:
+  top: {type: load, pressure: 2000, startTime: 0}   # 2 kPa from t = 0, drained
+
+material:
+  model: linearElastic
+  rho: 1590               # kg/m^3, gas fraction 0.40
+  E: 1e6                  # Pa
+  nu: 0.3
+  rules: none
+  freeSurface: no         # the column stays full
+
+gas:
+  model: poreGas
+  drag: ergunWenYu
+  coupled: yes
+  rhoP: 2650              # kg/m^3, quartz
+  d: 0.0001               # m
+  T: 293.15               # K
+  p0: 101325              # Pa
+  openPatches: top        # drained top; sides and base sealed
+
+run:
+  openTime: 0             # no outlet
+  endTime: 7.2            # s, time factor 1
+  writeInterval: 0.18     # s
+  gravity: 0
+  gravityRamp: 0
+  damping: 0

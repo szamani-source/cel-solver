@@ -14,6 +14,7 @@ shows its progress. Only 127.0.0.1 is served.
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -38,6 +39,7 @@ class State:
         self.scratch = tempfile.mkdtemp(prefix="celSetupGui-")
         self.lock = threading.Lock()
         self.runs = {}
+        self.logs = {}
         self.user = None            # the loaded user mesh (G.3): description
 
 
@@ -213,7 +215,7 @@ def mesh_preview(state, cfg, sub="preview"):
             checks=res["checks"], verdict=worst, nCells=res["nCells"], dt=res["dt"],
             hours=res["hours"], limit=res["limit"], fill=msg, wedge=wedge,
             mesher=c["mesh"].get("mesher", "blockMesh"), nonOrth=res["nonOrth"]["max"],
-            patches=patch_segments(d, wedge) if c["template"] == "userMesh" else None)
+            patches=patch_segments(d, wedge) if c["template"] in ("userMesh", "box") else None)
 
 
 def patch_segments(d, wedge):
@@ -240,6 +242,14 @@ def read_alpha(d, n):
     return np.array(t[i + 1:t.index(")", i)].split(), float)[:n]
 
 
+def yaml_preview(cfg):
+    """The input file Save would write (UI.5 review step)."""
+    c = case.resolve(cfg)
+    t = case.TEMPLATES[c["template"]]
+    return dict(yaml=schema.template_yaml(c["template"], t.SCHEMA, cfg, advanced=False,
+                                          boundary_types=getattr(t, "BTYPES", None)))
+
+
 def save(state, cfg, yaml_path, case_dir):
     c = case.resolve(cfg)
     t = case.TEMPLATES[c["template"]]
@@ -254,34 +264,119 @@ def save(state, cfg, yaml_path, case_dir):
     return dict(yaml=yaml_path, case=case_dir, summary=b["summary"], mesh=msg, ok=ok)
 
 
+def _alive(case_dir):
+    """The run's watcher (run.pid, written by Allrun) is still running."""
+    try:
+        pid = int(open(os.path.join(case_dir, "run.pid")).read().split()[0])
+        os.kill(pid, 0)
+        return True
+    except (OSError, ValueError, IndexError):
+        return False
+
+
 def start_run(state, case_dir):
+    """Start (or continue) the case with ./Allrun --background (UI.4 watcher)."""
     case_dir = os.path.abspath(os.path.expanduser(case_dir))
     if not os.path.exists(os.path.join(case_dir, "Allrun")):
         return dict(error=f"no Allrun in {case_dir}: save the case first")
     r = state.runs.get(case_dir)
-    if r and r.poll() is None:
+    if (r and r.poll() is None) or _alive(case_dir):
         return dict(error="already running")
+    if not os.path.exists(os.path.join(case_dir, "Allstop")):      # a case from celSetup 1.1
+        args = ["./Allrun"]
+    else:
+        args = ["./Allrun", "--background"]
     state.runs[case_dir] = subprocess.Popen(
-        ["./Allrun"], cwd=case_dir, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        args, cwd=case_dir, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
         start_new_session=True, env=dict(os.environ, PWD=case_dir))
+    state.logs.pop(case_dir, None)
     return dict(started=case_dir)
+
+
+def stop_run(state, case_dir):
+    case_dir = os.path.abspath(os.path.expanduser(case_dir))
+    if not os.path.exists(os.path.join(case_dir, "Allstop")):
+        return dict(error=f"no Allstop in {case_dir}")
+    subprocess.run(["./Allstop"], cwd=case_dir, capture_output=True,
+                   env=dict(os.environ, PWD=case_dir))
+    return dict(stopping=case_dir)
+
+
+def _read_log(state, case_dir):
+    """Read log.celFoam from where the last call stopped (logs of long runs
+    are large): the times and wall clock of the steps, and at each write the
+    discharged, fed and total mass."""
+    log = os.path.join(case_dir, "log.celFoam")
+    L = state.logs.setdefault(case_dir, dict(pos=0, t=None, clock=0.0, clock0=0.0, writes=[],
+                                              rate=None, last=None, tail=""))
+    if not os.path.exists(log):
+        return L
+    size = os.path.getsize(log)
+    if size < L["pos"]:                                    # a new log
+        L.update(pos=0, writes=[], t=None, clock=0.0, clock0=0.0, rate=None, last=None)
+    with open(log, "rb") as f:
+        f.seek(L["pos"])
+        data = f.read(size - L["pos"])
+    cut = data.rfind(b"\n") + 1
+    L["pos"] += cut
+    cur = {}
+    for line in data[:cut].decode(errors="replace").splitlines():
+        if line.startswith("Time = "):
+            try:
+                L["t"] = float(line.split()[2])
+            except (IndexError, ValueError):
+                pass
+        elif line.startswith("ExecutionTime = "):
+            try:
+                c = float(line.split()[2])
+            except (IndexError, ValueError):
+                continue
+            if c < L["clock"]:                             # a restart: clocks start again
+                L["clock0"] += L["clock"]
+            L["clock"] = c
+            w = L["clock0"] + c
+            if L["t"] is not None:
+                if L["last"] and w - L["last"][1] > 2 and L["t"] > L["last"][0]:
+                    L["rate"] = (w - L["last"][1]) / (L["t"] - L["last"][0])   # wall s per sim s
+                    L["last"] = (L["t"], w)
+                elif not L["last"] or L["t"] < L["last"][0]:
+                    L["last"] = (L["t"], w)
+        else:
+            for key, name in (("Total mass", "mass"), ("Discharged mass", "out"), ("Fed mass", "fed")):
+                if line.startswith(key):
+                    try:
+                        cur[name] = float(line.split("=")[1].split()[0])
+                    except (IndexError, ValueError):
+                        pass
+                    if name == "fed" and L["t"] is not None:
+                        L["writes"].append(dict(t=L["t"], **cur))
+                        cur = {}
+    L["tail"] = (L["tail"] + data[:cut].decode(errors="replace"))[-6000:]
+    return L
 
 
 def run_status(state, case_dir):
     case_dir = os.path.abspath(os.path.expanduser(case_dir))
-    log = os.path.join(case_dir, "log.celFoam")
-    out = dict(running=bool(state.runs.get(case_dir) and state.runs[case_dir].poll() is None))
-    if os.path.exists(log):
-        with open(log, "rb") as f:
-            f.seek(max(0, os.path.getsize(log) - 20000))
-            tail = f.read().decode(errors="replace")
-        times = [l for l in tail.splitlines() if l.startswith("Time = ")]
-        if times:
-            out["time"] = float(times[-1].split()[2])
-        meta = os.path.join(case_dir, "system", "celSetup.json")
-        if os.path.exists(meta):
-            out["endTime"] = json.load(open(meta)).get("endTime")
-        out["tail"] = "\n".join(tail.splitlines()[-12:])
+    r = state.runs.get(case_dir)
+    out = dict(running=bool(r and r.poll() is None) or _alive(case_dir))
+    st = os.path.join(case_dir, "run.status")
+    if os.path.exists(st):
+        out["status"] = open(st).read().strip()
+    meta = os.path.join(case_dir, "system", "celSetup.json")
+    if os.path.exists(meta):
+        out["endTime"] = json.load(open(meta)).get("endTime")
+    ctl = os.path.join(case_dir, "system", "controlDict")
+    if os.path.exists(ctl):
+        m = re.search(r"^endTime\s+([^;]+);", open(ctl).read(), re.M)
+        if m:
+            out["endTime"] = float(m.group(1))
+    L = _read_log(state, case_dir)
+    if L["t"] is not None:
+        out["time"] = L["t"]
+        if L["rate"] and out.get("endTime"):
+            out["eta"] = max(0.0, (out["endTime"] - L["t"]) * L["rate"])
+    out["writes"] = L["writes"][-2000:]
+    out["tail"] = "\n".join(L["tail"].splitlines()[-12:])
     return out
 
 
@@ -341,12 +436,16 @@ def make_handler(state):
                     return self._send(200, mesh_preview(state, cfg))
                 if self.path == "/api/compare":
                     return self._send(200, mesh_preview(state, other_mesher(cfg), "compare"))
+                if self.path == "/api/yaml":
+                    return self._send(200, yaml_preview(cfg))
                 if self.path == "/api/save":
                     return self._send(200, save(state, cfg, body["yamlPath"], body["caseDir"]))
                 if self.path == "/api/open":
                     return self._send(200, open_yaml(state, body))
                 if self.path == "/api/run":
                     return self._send(200, start_run(state, body["caseDir"]))
+                if self.path == "/api/stop":
+                    return self._send(200, stop_run(state, body["caseDir"]))
                 return self._send(404, dict(error="not found"))
             except (ValueError, KeyError, OSError) as e:
                 return self._send(200, dict(error=str(e)))

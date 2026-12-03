@@ -1,0 +1,40 @@
+# stlHopper from celSetup (WP UI.8): open this file in the setup GUI (celSetup --gui,
+# Open...) or write the case with: celSetup celSetup.yaml case
+# The setup tool builds the hopper on a wall-aligned mesh with the walls as a
+# thin STL shell inside it (the validated Couto setup), not STL walls on a
+# Cartesian mesh.
+case: case
+template: conicalHopper
+
+geometry:
+  shape: plane            # plane strain, widths for diameters
+  diameter: 0.4           # m, bin width
+  cylinderHeight: 0.33    # m, bin above the hopper
+  hopperAngle: 30         # deg from the vertical (60 deg to the horizontal)
+  outletDiameter: 0.06    # m, slot width
+  fillHeight: 0.585       # m above the outlet (to y = 0.61 m in the tutorial)
+
+walls:
+  friction: 20            # deg
+
+mesh:
+  preset: standard
+
+material:
+  model: mohrCoulomb
+  rho: 1800               # kg/m^3
+  E: 1e5                  # Pa (the tutorial's default 0.1 MPa)
+  nu: 0.3
+  phi: 35                 # deg
+  psi: 0
+  c: 0
+  d: 0.001                # m
+  rhoS: 2650              # kg/m^3
+  mu2: 0.961813           # as the tutorial (auto: tan(phi) + 0.26)
+  fullBlend: no           # as the tutorial (written before fullBlend)
+  normalCap: no           # as the tutorial
+
+run:
+  openTime: 0.3           # s
+  endTime: 5.8            # s, the hopper empties in about 5 s
+  writeInterval: 0.05     # s

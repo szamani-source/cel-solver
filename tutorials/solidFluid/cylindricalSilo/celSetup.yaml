@@ -1,0 +1,43 @@
+# cylindricalSilo (solidFluid) from celSetup (WP UI.8): open this file in the setup GUI
+# (celSetup --gui, Open...) or write the case with: celSetup celSetup.yaml case
+case: case
+template: flatBottom
+
+geometry:
+  shape: axisymmetric
+  diameter: 0.2           # m
+  height: 0.6             # m, open top
+  outletDiameter: 0.06    # m
+  fillHeight: 0.5         # m
+
+walls:
+  friction: 11.3099       # deg: friction coefficient 0.2
+
+mesh:
+  outletCell: 0.005       # m: 6 columns over the outlet radius (coarse)
+  sideCell: 0.003         # m at the wall
+  topCell: 0.01           # m
+  growthLength: 0.1       # m
+
+material:
+  model: mohrCoulomb
+  rho: 856                # kg/m^3, wheat (Couto et al. 2013)
+  E: 10.674e6             # Pa
+  nu: 0.3
+  phi: 30.17              # deg
+  psi: 1.0                # deg
+  c: 0
+  d: 0.004                # m, kernel
+  rhoS: 1380              # kg/m^3
+  mu2: 0.8412
+
+gas:
+  model: poreGas          # air in the pores; top and outlet open
+  drag: ergunWenYu
+  rhoP: 1380              # kg/m^3
+  d: 0.004                # m
+
+run:
+  openTime: 0.4           # s
+  endTime: 1.4            # s
+  writeInterval: 0.05     # s

@@ -1,0 +1,54 @@
+# celSetup input: the small cylindrical silo of the tutorials
+# */cylindricalSilo (decision 0146) with all three modes on: Couto wheat,
+# air in the pores, hot grain (70 C) losing heat through the wall.
+# Delete the gas: and thermal: sections for the solid-only case, or only
+# thermal: for solid and gas.
+#   tools/celSetup tools/celsetup/examples/hotWheatSilo.yaml /path/to/case
+case: hotWheatSilo
+template: flatBottom
+
+geometry:
+  shape: axisymmetric
+  diameter: 0.2           # m
+  height: 0.55            # m
+  outletDiameter: 0.06    # m
+  fillHeight: 0.5         # m
+
+walls:
+  frictionCoefficient: 0.2
+
+mesh:
+  outletCell: 0.005       # m: 6 cells across the outlet radius (coarse)
+  sideCell: 0.005         # m
+  topCell: 0.01           # m
+  growthLength: 0.1       # m
+
+material:
+  model: mohrCoulomb
+  rho: 856                # kg/m^3, wheat
+  E: 10.674e6             # Pa
+  nu: 0.3
+  phi: 30.17              # deg
+  psi: 1.0                # deg
+  c: 0
+  d: 0.004                # m, kernel
+  rhoS: 1380              # kg/m^3
+  mu2: 0.8412
+
+gas:
+  model: poreGas          # air in the pores; top and outlet open
+
+thermal:
+  model: equilibrium      # kernels and pore air share T
+  c: 1620                 # J/(kg K), wheat at 11.7 % moisture
+  k: 0.16                 # W/(m K), bulk
+  T0: 343.15              # K, 70 C
+  voidT: 293.15           # K, room air
+  variableGas: yes
+  wallHeat: "wall: h=10 Tinf=293.15"
+
+run:
+  openTime: 0.5           # s
+  endTime: 2.0            # s
+  writeInterval: 0.05     # s
+  nProcs: 4

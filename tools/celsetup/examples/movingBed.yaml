@@ -1,0 +1,44 @@
+# celSetup input: a bed of hot particles moving past a heated wall (template
+# box), after the tutorial solidFluidThermal/movingBedHeatedWall (Adapa et
+# al. 2024): material fed in on the left at 1 m/s leaves on the right; the
+# floor heats it with 5 kW/m^2. Linear elastic plug flow, no gravity.
+#   tools/celSetup tools/celsetup/examples/movingBed.yaml /path/to/case
+case: movingBed
+template: box
+
+geometry:
+  width: 0.5              # m
+  height: 0.0025          # m, half the channel (the top is the mid-plane)
+
+mesh:
+  nx: 200
+  ny: 10
+
+boundaries:
+  left:   {type: inlet, speed: 1.0, endTime: 100}
+  right:  {type: outlet, friction: 0, openTime: 0}
+  bottom: {type: wall, friction: 0}
+  top:    {type: wall, friction: 0}
+
+material:
+  model: linearElastic
+  rho: 2090               # kg/m^3
+  E: 1e4                  # Pa
+  nu: 0.3
+  rules: none
+
+thermal:
+  model: equilibrium
+  c: 11                   # J/(kg K), scaled as in the tutorial
+  k: 0.28                 # W/(m K)
+  T0: 753.15              # K
+  fixedT: left=753.15     # K, fed material temperature
+  wallHeat: "bottom: q=5000"
+
+run:
+  openTime: 0
+  endTime: 0.7            # s
+  writeInterval: 0.1      # s
+  gravity: 0
+  gravityRamp: 0
+  damping: 0
