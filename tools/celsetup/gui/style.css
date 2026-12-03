@@ -238,3 +238,28 @@ details > summary { font-size: 14px; font-weight: 600; color: var(--muted); padd
 .stepNav { background: var(--form-bg); border-top: 1px solid var(--card-line); }
 aside { padding-bottom: 0; }
 .stepNav { margin: 0 -18px; padding: 10px 18px 12px; }
+
+/* Soft red theme (Sia 2026-12-03: red shades instead of blue). Errors keep a
+   stronger, brighter red with an amber tint and a warning sign, so they stand
+   apart from the calm red accent. */
+:root {
+  --accent: #a8323e; --accent-text: #ffffff; --label: #7c2f39;
+  --field: #fcf5f5; --field-line: #dcc0c3; --field-focus: #ffffff; --legend-rule: #ecd3d6;
+  --tile: #fbf8f8; --tile-line: #efe1e2; --form-bg: #f3efef; --card-line: #e8dcdd;
+  --fail: #d4111e; --err-bg: #fff6e0;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --accent: #e0848d; --accent-text: #1a0f11; --label: #f0b3b9;
+    --field: #2c2325; --field-line: #5a4246; --field-focus: #33292b; --legend-rule: #4a3538;
+    --tile: #262022; --tile-line: #3a2e31; --form-bg: #161213; --card: #201a1c;
+    --card-line: #3a2e31; --fail: #ff5a5f; --err-bg: #3a2c12;
+  }
+}
+.field.bad { background: var(--err-bg); border: 1px solid var(--fail); border-left-width: 5px; }
+.field.bad label { color: var(--fail); }
+.field.bad label::before { content: "\26A0\FE0E  "; }
+.field.bad input, .field.bad select { border-color: var(--fail); border-width: 2px; }
+.stepBtn.err::after, .navmap li.mapTab.err > a::after { content: " \26A0\FE0E"; color: var(--fail); }
+.navmap li.mapGrp.err a::after { content: " \26A0\FE0E"; }
+input[type=radio], input[type=checkbox] { accent-color: var(--accent); }
