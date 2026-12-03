@@ -8,8 +8,11 @@ LS-DYNA multi-material ALE.
 - Lagrangian side: rigid bodies, then explicit hex8 finite elements.
 - Coupling: penalty contact between Lagrangian surfaces and Eulerian material.
 
-Version 2.0.0 (2026-12-03, adds gas in the pores and the void, temperature, the case-setup GUI
-`celfoam setup --gui`, tutorials in three categories and a rebuilt manual): release notes in
+Version 2.1.0 (the case-setup GUI `celfoam setup --gui` in tabs with every setting editable;
+2.0.0 added gas in the pores and the void, temperature, tutorials in three categories and a
+rebuilt manual): release notes in
+[docs/release-notes/v2.1.0.md](docs/release-notes/v2.1.0.md),
+[docs/release-notes/v2.0.1.md](docs/release-notes/v2.0.1.md) and
 [docs/release-notes/v2.0.0.md](docs/release-notes/v2.0.0.md), changes in
 [CHANGELOG.md](CHANGELOG.md), work status in [docs/STATUS.md](docs/STATUS.md).
 

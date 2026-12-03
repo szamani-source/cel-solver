@@ -76,8 +76,8 @@ $$W = C\,\rho_b\sqrt{g}\,(D_0 - 1.5\,d)^{5/2} = 1.054\ \text{kg/s}\quad (C = 0.5
 <table>
 <thead><tr><th>Friction</th><th>Coarse (6 cells)</th><th>Fine (12 cells)</th><th>xfine (30 cells)</th></tr></thead>
 <tbody>
-<tr><td>\(\mu(I)\) (shipped)</td><td class="num">0.867 kg/s (&minus;18 %)</td><td class="num">1.217 kg/s (+16 %)</td><td class="num" id="xfine-rate">1.278 kg/s (+21 %)</td></tr>
-<tr><td>Constant</td><td class="num">1.601 kg/s (+52 %)</td><td class="num">1.435 kg/s (+36 %)</td><td>&ndash;</td></tr>
+<tr><td>\(\mu(I)\) (shipped)</td><td class="num">0.867 kg/s (&minus;18 %)</td><td class="num">1.217 kg/s (+16 %)</td><td class="num" id="xfine-rate">1.276 kg/s (+21 %)</td></tr>
+<tr><td>Constant</td><td class="num">1.601 kg/s (+52 %)</td><td class="num">1.435 kg/s (+36 %)</td><td class="num">1.202 kg/s (+14 %)</td></tr>
 </tbody>
 </table>
 <figure>
@@ -90,17 +90,23 @@ $$W = C\,\rho_b\sqrt{g}\,(D_0 - 1.5\,d)^{5/2} = 1.054\ \text{kg/s}\quad (C = 0.5
 </figure>
 <figure>
 <img src="figures/tutorials/solid/cylindricalSilo/discharge-xfine.png" alt="Discharged mass on the xfine mesh with mu(I) against the Beverloo band">
-<figcaption>Discharged mass on the xfine mesh (30 cells across the outlet radius, run of 2026-12-02): 1.278 kg/s
-from 0.7 to 1.4 s, steady. The small step at 0.8 s is where the run was continued from its checkpoint.</figcaption>
+<figcaption>Discharged mass on the xfine mesh (30 cells across the outlet radius, run of 2026-12-02): 1.276 kg/s
+from 0.7 to 1.4 s, steady.</figcaption>
 </figure>
-<p>With \(\mu(I)\) the rate rises with the outlet resolution and levels off: 0.867, 1.217 and 1.278 kg/s with 6, 12
+<figure>
+<img src="figures/tutorials/solid/cylindricalSilo/discharge-xfine-const.png" alt="Discharged mass on the xfine mesh with constant friction against the Beverloo band">
+<figcaption>Discharged mass on the xfine mesh with constant friction (run of 2026-12-02/03): 1.202 kg/s
+from 0.7 to 1.4 s, +14 % on Beverloo (\(C\) 0.66).</figcaption>
+</figure>
+<p>With \(\mu(I)\) the rate rises with the outlet resolution and levels off: 0.867, 1.217 and 1.276 kg/s with 6, 12
 and 30 cells across the outlet radius (+40 % from 6 to 12, +5 % from 12 to 30). <strong>Verdict: the converged
 rate is about 21 % above Beverloo with \(C\) = 0.58, a Beverloo coefficient of 0.70, just above the usual band of
 0.55 to 0.65.</strong> It is a mesh-independent model result, not a resolution error. The flat-bottomed Couto silo,
 with constant friction and 36 cells across its outlet radius, read 104 kg/s against Beverloo's 108
 (<a href="validation-couto.html">Couto silo validation</a>); here constant friction falls towards Beverloo as the
-mesh is refined (1.601 and 1.435 kg/s), but its channel cells dilate without limit, because a constant dilation
-angle has no critical state. The xfine rest state is at rest with a fitted \(K\) of 0.416, 2 to 7 % below
+mesh is refined (1.601, 1.435 and 1.202 kg/s with 6, 12 and 30 cells, &minus;16 % from 12 to 30): it has not
+converged, and at 30 cells it is 14 % above Beverloo (\(C\) 0.66). Its channel cells dilate without limit, because a
+constant dilation angle has no critical state, so \(\mu(I)\), which converges, stays the shipped law. The xfine rest state is at rest with a fitted \(K\) of 0.416, 2 to 7 % below
 Janssen from 0.12 to 0.35 m (coarse and fine: within 4 %).</p>
 
 <h2 id="air">Air in the pores (Crewdson)</h2>
