@@ -5,16 +5,19 @@
 // their angle to a light and drawn back to front.
 "use strict";
 
-const V3 = { yaw: -0.6, pitch: 0.38, zoom: 1, drag: null, faces: null, key: "" };
+const V3 = { yaw: 0.55, pitch: 0.38, zoom: 1, drag: null, faces: null, key: "" };
 
 // 2D outlines (x, y) of the case -> 3D faces
-function v3Build(geom, user) {
+function v3Build(geom, user, template) {
   const parts = [];        // {pts, closed, kind}
   const wedge = !!(geom && geom.wedge);
   const mirror = geom && geom.mirror === 2;
   if (geom && geom.fill) parts.push({ pts: geom.fill, closed: true, kind: "fill" });
-  if (geom) for (const s of geom.solids || []) parts.push({ pts: s, closed: true, kind: "solid" });
-  if (geom && geom.wall) parts.push({ pts: geom.wall, closed: false, kind: "wall" });
+  // STL bodies: the wall of a silo or hopper, or a body in the material (a footing)
+  const bodies = template === "box";
+  if (geom) for (const s of geom.solids || []) parts.push({ pts: s, closed: true, kind: bodies ? "body" : "solid" });
+  // the domain outline, unless STL walls already form the container
+  if (geom && geom.wall && (bodies || !(geom.solids || []).length)) parts.push({ pts: geom.wall, closed: false, kind: "wall" });
   else if (user) {
     const [[x0, y0], [x1, y1]] = user.box;
     parts.push({ pts: [[x0, y1], [x0, y0], [x1, y0], [x1, y1]], closed: false, kind: "wall" });
@@ -42,8 +45,9 @@ function v3Build(geom, user) {
       }
     }
     for (const p of parts) if (p.closed) {
-      faces.push({ v: p.pts.map(([x, y]) => [x, y, 0]), kind: p.kind });
-      faces.push({ v: p.pts.map(([x, y]) => [x * Math.cos(SWEEP), y, x * Math.sin(SWEEP)]), kind: p.kind });
+      for (const t of [0, SWEEP]) for (const tri of fan(p.pts)) {
+        faces.push({ v: tri.map(([x, y]) => [x * Math.cos(t), y, x * Math.sin(t)]), kind: p.kind });
+      }
     }
     const r = Math.max(Math.abs(lo[0]), Math.abs(hi[0]));
     lo = [-r, lo[1]]; hi = [r, hi[1]];
@@ -58,9 +62,8 @@ function v3Build(geom, user) {
       for (const [a, b] of segs(p)) {
         faces.push({ v: [[a[0], a[1], z0], [b[0], b[1], z0], [b[0], b[1], z1], [a[0], a[1], z1]], kind: p.kind });
       }
-      if (p.closed) {
-        faces.push({ v: p.pts.map(([x, y]) => [x, y, z1]), kind: p.kind });
-        faces.push({ v: p.pts.map(([x, y]) => [x, y, z0]), kind: p.kind });
+      if (p.closed) for (const z of [z0, z1]) for (const tri of fan(p.pts)) {
+        faces.push({ v: tri.map(([x, y]) => [x, y, z]), kind: p.kind });
       }
     }
   }
@@ -69,17 +72,24 @@ function v3Build(geom, user) {
   return { faces, c, size };
 }
 
+// a closed outline as triangles from its centre (the outlines here are star-shaped
+// about it), so each piece sorts by its own depth
+function fan(pts) {
+  const c = pts.reduce((a, p) => [a[0] + p[0] / pts.length, a[1] + p[1] / pts.length], [0, 0]);
+  return pts.map((p, i) => [c, p, pts[(i + 1) % pts.length]]);
+}
+
 const V3COL = {
-  light: { fill: [205, 150, 70], solid: [120, 120, 128], wall: [150, 140, 142], wallA: 0.28, edge: "rgba(80,60,60,.35)", bg: "#ffffff" },
-  dark: { fill: [214, 165, 85], solid: [150, 150, 160], wall: [160, 150, 152], wallA: 0.22, edge: "rgba(255,230,230,.18)", bg: "#1b1617" },
+  light: { fill: [205, 150, 70], solid: [120, 120, 128], body: [110, 112, 120], wall: [150, 140, 142], wallA: 0.28, solidA: 0.32, edge: "rgba(80,60,60,.25)", bg: "#ffffff" },
+  dark: { fill: [214, 165, 85], solid: [150, 150, 160], body: [150, 152, 162], wall: [160, 150, 152], wallA: 0.22, solidA: 0.3, edge: "rgba(255,230,230,.14)", bg: "#1b1617" },
 };
 
 function v3Draw() {
   const c = document.getElementById("canvas3d");
   if (!c || c.offsetParent === null) return;
-  const key = JSON.stringify([S.geom && [S.geom.fill, S.geom.solids, S.geom.wall, S.geom.wedge, S.geom.mirror],
+  const key = JSON.stringify([S.template, S.geom && [S.geom.fill, S.geom.solids, S.geom.wall, S.geom.wedge, S.geom.mirror],
     S.user && S.user.box]);
-  if (key !== V3.key) { V3.key = key; V3.model = v3Build(S.geom, S.user); }
+  if (key !== V3.key) { V3.key = key; V3.model = v3Build(S.geom, S.user, S.template); }
   const dpr = window.devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight;
   if (c.width !== w * dpr || c.height !== h * dpr) { c.width = w * dpr; c.height = h * dpr; }
   const g = c.getContext("2d");
@@ -111,7 +121,14 @@ function v3Draw() {
     const shade = Math.abs((n[0] * L[0] + n[1] * L[1] + n[2] * L[2]) / (nn * ln));
     const depth = r.reduce((s, p) => s + p[2], 0) / r.length;
     return { p: r.map(proj), depth, shade, kind: f.kind };
-  }).sort((a, b) => b.depth - a.depth);
+  });
+  // the container's far side, then the material, then its near side (see-through)
+  const box = (f) => f.kind === "wall" || f.kind === "solid";
+  const order = (a, b) => b.depth - a.depth;
+  const back = drawn.filter((f) => box(f) && f.depth >= 0).sort(order);
+  const mid = drawn.filter((f) => !box(f)).sort(order);
+  const front = drawn.filter((f) => box(f) && f.depth < 0).sort(order);
+  drawn.length = 0; drawn.push(...back, ...mid, ...front);
   g.lineWidth = 0.6;
   for (const f of drawn) {
     const col = pal[f.kind], k = 0.55 + 0.45 * f.shade;
@@ -119,10 +136,11 @@ function v3Draw() {
     g.moveTo(f.p[0][0], f.p[0][1]);
     for (let i = 1; i < f.p.length; i++) g.lineTo(f.p[i][0], f.p[i][1]);
     g.closePath();
-    const a = f.kind === "wall" ? pal.wallA : f.kind === "solid" ? 0.6 : 1;
+    const a = f.kind === "wall" ? pal.wallA : f.kind === "solid" ? pal.solidA : 1;
     g.fillStyle = `rgba(${Math.round(col[0] * k)},${Math.round(col[1] * k)},${Math.round(col[2] * k)},${a})`;
     g.fill();
     if (f.kind !== "fill") { g.strokeStyle = pal.edge; g.stroke(); }
+    else { g.strokeStyle = g.fillStyle; g.stroke(); }     // no hairline gaps between pieces
   }
 }
 
@@ -143,6 +161,6 @@ function v3Init() {
     V3.zoom = Math.max(0.2, Math.min(12, V3.zoom * Math.exp(-ev.deltaY * 0.0015)));
     v3Draw();
   }, { passive: false });
-  c.addEventListener("dblclick", () => { V3.yaw = -0.6; V3.pitch = 0.38; V3.zoom = 1; v3Draw(); });
+  c.addEventListener("dblclick", () => { V3.yaw = 0.55; V3.pitch = 0.38; V3.zoom = 1; v3Draw(); });
   new ResizeObserver(() => v3Draw()).observe(c);
 }

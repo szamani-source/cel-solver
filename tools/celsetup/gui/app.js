@@ -460,7 +460,7 @@ function buildForm() {
     if (S.template === "userMesh" && sec === "mesh") {
       const b = document.createElement("div");
       b.className = "field";
-      b.innerHTML = `<button id="loadMesh" class="primary">Load mesh</button> <span id="meshInfo" class="desc"></span>`;
+      b.innerHTML = `<button id="loadMesh" class="primary">Load mesh</button> <span id="meshInfo" class="desc">${S.meshInfo || ""}</span>`;
       b.querySelector("button").onclick = loadMesh;
       fs.appendChild(b);
     }
@@ -483,17 +483,21 @@ function meshToolbar() {
 }
 
 // ---------- user mesh (G.3) ------------------------------------------------
+// the mesh line sits on the Geometry & mesh tab; a file opened on another tab
+// loads its mesh too, so keep the text for when that tab is built
+function meshInfo(t) { S.meshInfo = t; const e = $("meshInfo"); if (e) e.textContent = t; }
+
 async function loadMesh() {
-  $("meshInfo").textContent = "loading…";
+  meshInfo("loading…");
   const r = await api("/api/loadmesh", { config: config() });
-  if (r.error) { $("meshInfo").textContent = ""; showError(r.error); return; }
+  if (r.error) { meshInfo(""); showError(r.error); return; }
   S.user = r; S.mesh = null; S.other = null;
   S.values.boundaries = S.values.boundaries || {};
   for (const p of r.patches) {
     if (!S.values.boundaries[p.name] && p.suggest) S.values.boundaries[p.name] = { type: p.suggest };
   }
-  $("meshInfo").textContent = `${r.format}: ${r.nCells.toLocaleString()} cells, ${r.patches.length} patches, ` +
-    (r.kind === "3D" ? "3D (not supported yet: give the front and back patches type empty)" : r.kind);
+  meshInfo(`${r.format}: ${r.nCells.toLocaleString()} cells, ${r.patches.length} patches, ` +
+    (r.kind === "3D" ? "3D (not supported yet: give the front and back patches type empty)" : r.kind));
   buildBoundaries();
   S.moved = false; fit();
   changed();
