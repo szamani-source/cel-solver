@@ -27,6 +27,7 @@ const SECTION_TAB = { geometry: "geometry", mesh: "geometry", material: "materia
   thermal: "thermal", walls: "walls", run: "run", schemes: "numerics" };
 const GROUPS = [
   { tab: "geometry", title: "Shape and fill", sec: "geometry", keys: "*" },
+  { tab: "geometry", title: "Footing body", sec: "geometry", keys: ["footingWidth", "footingX", "footingHeight", "footingSpeed", "footingFriction", "footingAdhesion", "footingMotion", "footingMass", "footingInertia", "footingOmega", "footingDensity", "footingE", "footingNu", "footingCells", "footingHourglass", "footingHourglassType", "footingDamping", "footingDrive"] },
   { tab: "geometry", title: "Mesh", sec: "mesh", keys: "*" },
   { tab: "material", title: "Model and elasticity", sec: "material", keys: ["model", "rho", "E", "nu"] },
   { tab: "material", title: "Strength", sec: "material", keys: ["phi", "psi", "c", "sigmaT", "fit", "sigmaY", "H"] },
@@ -52,8 +53,9 @@ const GROUPS = [
   { tab: "numerics", title: "Thermal solver", sec: "thermal", keys: ["limiter"], model: "thermal" },
   { tab: "numerics", title: "OpenFOAM fvSchemes and fvSolution", sec: "schemes", keys: "*" },
   { tab: "run", title: "Time", sec: "run", keys: ["endTime", "openTime", "gravity"] },
-  { tab: "run", title: "Output", sec: "run", keys: ["writeInterval", "keepWrites"] },
-  { tab: "run", title: "Cores, restarts and a copy", sec: "run", keys: ["nProcs", "restartAttempts", "mirrorTo", "mirrorEvery"] },
+  { tab: "run", title: "Start and stop", sec: "run", keys: ["startFrom", "startTime", "stopAt", "deltaT", "runTimeModifiable"] },
+  { tab: "run", title: "Output", sec: "run", keys: ["writeInterval", "keepWrites", "writeFormat", "writePrecision", "writeCompression", "timeFormat", "timePrecision"] },
+  { tab: "run", title: "Cores, restarts and a copy", sec: "run", keys: ["nProcs", "decomposeMethod", "restartAttempts", "mirrorTo", "mirrorEvery"] },
 ];
 
 // the groups of a tab with their entries (schema order), leftovers in "Other"
@@ -63,7 +65,7 @@ function tabGroups(tab) {
   for (const g of GROUPS) if (Array.isArray(g.keys)) for (const k of g.keys) named[g.sec + "." + k] = true;
   const out = [];
   for (const g of GROUPS.filter((x) => x.tab === tab)) {
-    const entries = (sch[g.sec] || []).filter((e) => g.keys === "*" ? true : g.keys.includes(e.key));
+    const entries = (sch[g.sec] || []).filter((e) => g.keys === "*" ? !named[g.sec + "." + e.key] : g.keys.includes(e.key));
     if (entries.length) out.push({ ...g, entries });
   }
   for (const [sec, t] of Object.entries(SECTION_TAB)) {
@@ -151,6 +153,13 @@ function visible(sec, e) {
   }
   if (sec === "geometry" && S.template === "box" && k.startsWith("footing") && k !== "footingWidth"
       && !val("geometry", "footingWidth")) return false;
+  if (sec === "geometry" && k.startsWith("footing")) {
+    const fm = val("geometry", "footingMotion");
+    if (["footingMass", "footingInertia"].includes(k) && fm !== "free") return false;
+    if (k === "footingOmega" && fm === "deformable") return false;
+    if (["footingDensity", "footingE", "footingNu", "footingCells", "footingHourglass",
+         "footingHourglassType", "footingDamping", "footingDrive"].includes(k) && fm !== "deformable") return false;
+  }
   if (sec === "run" && k === "mirrorEvery" && !val("run", "mirrorTo")) return false;
   return true;
 }

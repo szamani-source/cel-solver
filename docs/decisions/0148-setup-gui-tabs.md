@@ -39,3 +39,18 @@ Only the gas solver uses fvSchemes (one gradient and one face interpolation).
   parallelCheck), rigid and deformable bodies, controlDict (secondOrder, solveMomentum,
   output entries), fvSchemes, fvSolution, decomposition method.
 - Packages GT.0-GT.5 in `docs/work-packages.md`; released as version 2.1.
+
+## Update (GT.2-GT.4, 2026-12-03)
+
+- New entries take the solver's default as their schema default and are written only
+  when changed (material, gas); a case left at the defaults has the same dictionaries,
+  so every tutorial rebuilds unchanged. controlDict entries are always written.
+- Where an entry goes is named in one place: `schema.foam_place(section, key)` for the
+  shared sections, `FOAM_PLACE` in a template module for its own (the footing body).
+  The coverage test reads both; 146 of 146 keys are settable.
+- fvSchemes and fvSolution live in a new input section `schemes:`, shown on the
+  Numerics tab. Sub-dictionaries (remap limiters, gas linear solvers, rest relaxation,
+  the deformable footing) are flat entries in the input file, built into their
+  sub-dictionary when written.
+- Linear solver choices are limited to what the matrix accepts (the gas pressure matrix
+  is symmetric: DIC, FDIC, diagonal, none).

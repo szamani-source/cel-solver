@@ -259,6 +259,27 @@ RUN = [
       "first order (more diffusive, for checks)", ["yes", "no"], "advanced"),
     E("solveMomentum", "yes", "", "no: the material does not move (stress and gas checks)",
       ["yes", "no"], "advanced"),
+    # OpenFOAM's controlDict and decomposeParDict (WP GT.3, decision 0148)
+    E("startFrom", "latestTime", "", "where a run starts; latestTime lets Allrun resume from "
+      "the last write after a stop", ["latestTime", "startTime", "firstTime"], "advanced"),
+    E("startTime", 0.0, "s", "start time, with startFrom startTime", level="advanced"),
+    E("stopAt", "endTime", "", "when the run stops (writeNow and the others are for "
+      "stopping a running case by editing its controlDict)",
+      ["endTime", "writeNow", "noWriteNow", "nextWrite"], "advanced"),
+    E("deltaT", 1e-6, "s", "first time step only: celFoam sets the stable step itself",
+      level="advanced"),
+    E("writeFormat", "ascii", "", "format of the written fields (the setup tool's monitor and "
+      "mesh tools read ascii)", ["ascii", "binary"], "advanced"),
+    E("writePrecision", 10, "", "significant digits of written values", level="advanced"),
+    E("writeCompression", "no", "", "gzip the written fields", ["no", "yes"], "advanced"),
+    E("timeFormat", "general", "", "how time folder names are written",
+      ["general", "fixed", "scientific"], "advanced"),
+    E("timePrecision", 8, "", "digits of time folder names", level="advanced"),
+    E("runTimeModifiable", "no", "", "re-read the dictionaries while running when they "
+      "change", ["no", "yes"], "advanced"),
+    E("decomposeMethod", "simple", "", "how the mesh is split across the cores: simple "
+      "(slabs along the template's long side), hierarchical, scotch (no coefficients)",
+      ["simple", "hierarchical", "scotch"], "advanced"),
 ]
 
 # OpenFOAM's own system files (WP GT.2, decision 0148). celFoam's explicit solid
@@ -291,6 +312,9 @@ def foam_place(sec, key):
         return "materialProperties", "restRelax"
     if sec == "gas" and key in GAS_SOLVERS:
         return "gasProperties", GAS_SOLVERS[key][0]
+    if sec == "run" and key in ("nProcs", "decomposeMethod"):
+        return "decomposeParDict", {"nProcs": "numberOfSubdomains",
+                                    "decomposeMethod": "method"}[key]
     if sec == "run" and key == "keepWrites":
         return "controlDict", "purgeWrite"
     if sec == "schemes" and key == "solvers":

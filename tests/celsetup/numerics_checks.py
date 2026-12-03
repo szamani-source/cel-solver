@@ -8,6 +8,7 @@
   schemes, PISO corrections, linear solvers, parallel check; controlDict
   secondOrder and solveMomentum; fvSchemes and fvSolution.
 - The saved input file holds the edits and opens to the same settings.
+- GT.3: controlDict output entries and the decomposition method.
 - celFoam reads the edited case and runs 20 steps to End.
 - Wrong inputs are refused with a readable message.
 
@@ -68,6 +69,14 @@ def main():
     cd = foamdict.read(f"{c}/system/controlDict")
     check(cd.get("secondOrder") == "yes" and cd.get("solveMomentum") == "yes",
           "defaults: controlDict secondOrder yes, solveMomentum yes")
+    want = {"startFrom": "latestTime", "startTime": "0", "stopAt": "endTime", "deltaT": "1e-6",
+            "writeFormat": "ascii", "writePrecision": "10", "writeCompression": "no",
+            "timeFormat": "general", "timePrecision": "8", "runTimeModifiable": "no"}
+    bad = {k: cd.get(k) for k, v in want.items() if not foamdict.same(cd.get(k), v)}
+    check(not bad, f"defaults: controlDict output entries as before (GT.3) {bad or ''}")
+    dp = foamdict.read(f"{c}/system/decomposeParDict")
+    check(dp.get("method") == "simple" and dp.get("coeffs", {}).get("n") == "(1 1 1)",
+          f"defaults: decomposeParDict simple {dp}")
 
     # 2. edited
     ed = copy.deepcopy(air)
@@ -79,7 +88,9 @@ def main():
     ed["gas"].update(laplacian="Gauss linear limited 0.5", liftRatio=2, parallelCheck="yes",
                      parallelCheckEvery=10, pSolver="PBiCGStab", pPreconditioner="FDIC",
                      pRelTol=1e-4)
-    ed["run"] = dict(ed.get("run") or {}, secondOrder="no")
+    ed["run"] = dict(ed.get("run") or {}, secondOrder="no", writePrecision=12,
+                     writeCompression="yes", timePrecision=10, deltaT=1e-7,
+                     runTimeModifiable="yes", nProcs=2, decomposeMethod="scotch")
     ed["schemes"] = {"divSchemes": "default none; div(phi,U) Gauss linear",
                      "solvers": "p { solver PCG; preconditioner DIC; tolerance 1e-6; relTol 0; }"}
     c = os.path.join(WORK, "edited")
@@ -104,6 +115,20 @@ def main():
           f"gas linear solver: only the changed entries {g.get('solver')}")
     cd = foamdict.read(f"{c}/system/controlDict")
     check(cd.get("secondOrder") == "no", "controlDict secondOrder no")
+    want = {"writePrecision": "12", "writeCompression": "yes", "timePrecision": "10",
+            "deltaT": "1e-7", "runTimeModifiable": "yes"}
+    bad = {k: cd.get(k) for k, v in want.items() if not foamdict.same(cd.get(k), v)}
+    check(not bad, f"controlDict output entries written (GT.3) {bad or ''}")
+    dp = foamdict.read(f"{c}/system/decomposeParDict")
+    check(dp.get("method") == "scotch" and "coeffs" not in dp
+          and dp.get("numberOfSubdomains") == "2", f"decomposeParDict scotch, 2 cores {dp}")
+    h = copy.deepcopy(air)
+    h["run"] = dict(h.get("run") or {}, nProcs=2, decomposeMethod="hierarchical")
+    case.write_case(case.resolve(h), os.path.join(WORK, "hier"))
+    dp = foamdict.read(os.path.join(WORK, "hier", "system", "decomposeParDict"))
+    check(dp.get("method") == "hierarchical" and dp.get("coeffs") == {"n": "(1 2 1)",
+                                                                       "order": "xyz"},
+          f"decomposeParDict hierarchical with its coefficients {dp}")
     s = foamdict.read(f"{c}/system/fvSchemes")
     check(s["divSchemes"] == {"default": "none", "div(phi,U)": "Gauss linear"}
           and s["ddtSchemes"] == {"default": "Euler"}, f"fvSchemes divSchemes {s['divSchemes']}")

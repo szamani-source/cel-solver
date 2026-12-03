@@ -420,27 +420,39 @@ def write_case(cfg, out_dir, src="celSetup"):
         elif gft:
             raise ValueError("thermal: gasFixedT needs model twoTemperature")
     if b["bodies"]:
-        bodies = "".join(f"    {n}\n    {{\n" + "".join(f"        {k:<12}{v};\n" for k, v in d.items())
+        bodies = "".join(f"    {n}\n    {{\n" + "".join(
+            f"        {k + ' ':<12}{v}" + ("\n" if str(v).startswith("{") else ";\n")
+            for k, v in d.items())
                          + "    }\n" for n, d in b["bodies"].items())
         foam.write(f"{out_dir}/constant/rigidBodies",
                    H("dictionary", "rigidBodies") + "bodies\n{\n" + bodies + "}\n")
     foam.write(f"{out_dir}/constant/g", H("uniformDimensionedVectorField", "g")
                + f"dimensions      [0 1 -2 0 0 0 0];\nvalue           (0 {-float(run['gravity'])!r} 0);\n")
+    rdef = {e.key: e.default for e in schema.RUN}
+
+    def rv(k, conv=str):
+        v = run.get(k)
+        v = rdef[k] if v is None else schema._word(v)
+        try:
+            return conv(float(v)) if conv is int else conv(v)
+        except ValueError:
+            raise ValueError(f"run: {k}: {v!r} is not a number")
     foam.write(f"{out_dir}/system/controlDict", H("dictionary", "controlDict") + f"""
 application     celFoam;
-startFrom       latestTime;     // a second Allrun resumes from the last write
-startTime       0;
-stopAt          endTime;
+startFrom       {rv('startFrom')};     // latestTime: a second Allrun resumes from the last write
+startTime       {rv('startTime', float)!r};
+stopAt          {rv('stopAt')};
 endTime         {float(run['endTime'])!r};
-deltaT          1e-6;           // celFoam sets the stable step itself
+deltaT          {rv('deltaT', float)!r};           // celFoam sets the stable step itself
 writeControl    adjustableRunTime;
 writeInterval   {float(run['writeInterval'])!r};
 purgeWrite      {int(run['keepWrites'])};
-writeFormat     ascii;
-writePrecision  10;
-timeFormat      general;
-timePrecision   8;
-runTimeModifiable false;
+writeFormat     {rv('writeFormat')};
+writePrecision  {rv('writePrecision', int)};
+writeCompression {rv('writeCompression')};
+timeFormat      {rv('timeFormat')};
+timePrecision   {rv('timePrecision', int)};
+runTimeModifiable {rv('runTimeModifiable')};
 maxCo           {float(run['maxCo'])!r};
 gravityRamp     {float(run['gravityRamp'])!r};
 damping         {float(run['damping'])!r};
@@ -456,7 +468,10 @@ solveMomentum   {yesno(run.get('solveMomentum', 'yes'))};
                + (foam_dict("solvers", sch["solvers"]) if sch.get("solvers") else ""))
     n = int(run["nProcs"])
     foam.write(f"{out_dir}/system/decomposeParDict", H("dictionary", "decomposeParDict")
-               + f"numberOfSubdomains {n};\nmethod simple;\ncoeffs {{ n {b['decompose'].format(n=n)}; }}\n")
+               + f"numberOfSubdomains {n};\nmethod {rv('decomposeMethod')};\n"
+               + ("" if rv('decomposeMethod') == "scotch"
+                  else f"coeffs {{ n {b['decompose'].format(n=n)};"
+                  + (" order xyz;" if rv('decomposeMethod') == "hierarchical" else "") + " }\n"))
     for f in ("alpha", "rho"):
         foam.write(f"{out_dir}/0.orig/{f}", H("volScalarField", f)
                    + "dimensions      " + ("[0 0 0 0 0 0 0]" if f == "alpha" else "[1 -3 0 0 0 0 0]")

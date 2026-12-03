@@ -423,6 +423,6 @@ defaults, a navigator map. Brief: `docs/wp/WP-GT.md`.
 | GT.0 | Inventory of every input key celFoam reads, coverage test | `tests/test_celsetup_coverage.sh` lists the gaps; keys still to come are in its PENDING list, empty at GT.4 | Done 2026-12-03 |
 | GT.1 | Tab layout and navigator map | browser test: every tab reachable from the tab bar and the map, map marks errors | Done 2026-12-03 |
 | GT.2 | Numerics tab: solid scheme, gas solver, thermal, fvSchemes, fvSolution | `tests/test_celsetup_numerics.sh`: written case carries each edited entry, defaults write nothing new, the edited case runs | Done 2026-12-03 |
-| GT.3 | Run & output tab: full controlDict, decomposition | written controlDict and decomposeParDict carry each edited entry | 2026-12-05 |
-| GT.4 | Remaining keys: bodies, expert switches | `tests/test_celsetup_coverage.sh` passes | 2026-12-06 |
-| GT.5 | Manual, screenshots, merge, v2.1 | `tests/test_manual.sh` passes, PR merged | 2026-12-07 |
+| GT.3 | Run & output tab: full controlDict, decomposition | written controlDict and decomposeParDict carry each edited entry (in `tests/test_celsetup_numerics.sh`) | Done 2026-12-03 |
+| GT.4 | Remaining keys: bodies, expert switches | `tests/test_celsetup_coverage.sh` passes (146 of 146); `tests/test_celsetup_bodies.sh` | Done 2026-12-03 |
+| GT.5 | Manual, screenshots, merge, v2.1 | `tests/test_manual.sh` passes, PR merged | manual and screenshots done 2026-12-03; merge when CI is green |

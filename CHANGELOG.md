@@ -3,6 +3,22 @@
 All notable changes to celFoam. Versions follow semantic versioning: the major number
 changes when case files stop working unchanged.
 
+## 2.1.0 (unreleased)
+
+The setup GUI in tabs, with every setting editable (decision 0148). Input files from 2.0
+open unchanged; a case left at the defaults writes the same dictionaries.
+
+- Nine tabs (case type, geometry and mesh, solid, gas and thermal models, boundaries,
+  numerics, run and output, review) and a navigator to jump to any group of entries.
+- Numerics tab: solid face-solver switches and remap limiters, gas schemes, linear
+  solvers and PISO corrections, `secondOrder`, `solveMomentum`, and a `schemes:` section
+  for fvSchemes and fvSolution.
+- Run and output: the rest of the controlDict and the decomposition method.
+- Footing body: adhesion, free (mass, inertia, omega) or deformable (hex8); hopper wall
+  adhesion.
+- `tests/test_celsetup_coverage.sh`: every key celFoam reads, and OpenFOAM's own case
+  entries, can be set from the setup tool (146 of 146).
+
 ## 2.0.0 (2026-12-03)
 
 Gas, temperature, a case-setup GUI, tutorials in three categories and a rebuilt manual.

@@ -48,6 +48,31 @@ SCHEMA = {
           level="advanced"),
         E("footingSpeed", 0.01, "m/s", "the footing moves down at this speed"),
         E("footingFriction", 0.0, "deg", "friction between footing and material (0: smooth)"),
+        # the footing body (WP GT.4, decision 0148): constant/rigidBodies footing
+        E("footingAdhesion", 0.0, "Pa", "footing: shear strength at zero pressure added to the "
+          "friction (a rough footing in clay: the undrained strength cu)", level="advanced"),
+        E("footingMotion", "prescribed", "", "footing: prescribed moves at footingSpeed; free "
+          "is pushed by gravity and the material (give footingMass); deformable is a box of "
+          "elastic hex8 elements", ["prescribed", "free", "deformable"], "advanced"),
+        E("footingMass", None, "kg", "free footing: mass of the part the mesh holds (the "
+          "mesh depth)", level="advanced"),
+        E("footingInertia", None, "kg m^2", "free footing: inertia about its centre, as "
+          "'(xx xy xz yy yz zz)'; empty: it does not rotate", level="advanced"),
+        E("footingOmega", None, "rad/s", "footing: angular velocity as '(0 0 w)' (free: the "
+          "start value); empty: none", level="advanced"),
+        E("footingDensity", 7800.0, "kg/m^3", "deformable footing: density", level="advanced"),
+        E("footingE", 2e11, "Pa", "deformable footing: Young's modulus", level="advanced"),
+        E("footingNu", 0.3, "", "deformable footing: Poisson's ratio", level="advanced"),
+        E("footingCells", AUTO, "", "deformable footing: elements across and up, as '10 5'; "
+          "auto: about the mesh cell size", level="advanced"),
+        E("footingHourglass", 0.05, "", "deformable footing: hourglass control (0.3 for a "
+          "body about as soft as the material)", level="advanced"),
+        E("footingHourglassType", "stiffness", "", "deformable footing: hourglass control type",
+          ["stiffness", "viscous"], "advanced"),
+        E("footingDamping", 0.0, "", "deformable footing: damping ratio of its elements",
+          level="advanced"),
+        E("footingDrive", "top", "", "deformable footing: top: its top face moves at "
+          "footingSpeed; none: free, starting at that speed", ["top", "none"], "advanced"),
         E("depth", "auto", "m", "thickness of the plane mesh (one cell); auto: cellSize; "
           "results are per metre", level="advanced"),
     ],
@@ -198,9 +223,7 @@ def build(cfg, src):
         rect = [[fx, y1], [fx + B, y1], [fx + B, y1 + fh], [fx, y1 + fh]]
         files["constant/triSurface/footing.stl"] = extruded_stl("footing", rect, None,
                                                                wedge=False, depth=depth)
-        v = float(g["footingSpeed"])
-        bodies["footing"] = dict(surface="footing.stl", friction=float(g["footingFriction"]),
-                                 velocity=f"constant (0 {-v!r} 0)")
+        bodies["footing"] = footing(g, rect, depth, min(W / nx, H / ny))
         solids.append(rect)
     free = usermesh.open_sides(bnd)
     ncell = sum(ncols) * ny
@@ -227,3 +250,84 @@ def build(cfg, src):
                     if bodies else "")),
     )
 BTYPES = usermesh.BTYPES
+# where the footing entries are written (coverage test, decision 0148)
+FOAM_PLACE = {
+    ("geometry", "footingAdhesion"): ("rigidBodies", ["adhesion"]),
+    ("geometry", "footingMass"): ("rigidBodies", ["mass"]),
+    ("geometry", "footingInertia"): ("rigidBodies", ["inertia"]),
+    ("geometry", "footingOmega"): ("rigidBodies", ["omega"]),
+    ("geometry", "footingMotion"): ("rigidBodies", ["deformable", "min", "max", "planeStrain"]),
+    ("geometry", "footingDensity"): ("rigidBodies", ["density"]),
+    ("geometry", "footingE"): ("rigidBodies", ["material"]),
+    ("geometry", "footingCells"): ("rigidBodies", ["cells"]),
+    ("geometry", "footingHourglass"): ("rigidBodies", ["hourglass"]),
+    ("geometry", "footingHourglassType"): ("rigidBodies", ["hourglassType"]),
+    ("geometry", "footingDamping"): ("rigidBodies", ["damping"]),
+    ("geometry", "footingDrive"): ("rigidBodies", ["drive"]),
+}
+
+
+def footing(g, rect, depth, h):
+    """constant/rigidBodies entries of the footing."""
+    v = float(g["footingSpeed"])
+    motion = str(g.get("footingMotion") or "prescribed")
+    d = dict(surface="footing.stl", friction=float(g["footingFriction"]))
+    if float(g.get("footingAdhesion") or 0) != 0:
+        if float(g["footingAdhesion"]) < 0:
+            raise ValueError("geometry: footingAdhesion must not be negative")
+        d["adhesion"] = repr(float(g["footingAdhesion"]))
+    omega = g.get("footingOmega")
+    if motion == "free":
+        if g.get("footingMass") is None or float(g["footingMass"]) <= 0:
+            raise ValueError("geometry: a free footing needs footingMass (kg, > 0)")
+        d["mass"] = repr(float(g["footingMass"]))
+        d["velocity"] = f"(0 {-v!r} 0)"
+        if g.get("footingInertia") not in (None, ""):
+            d["inertia"] = vec(g["footingInertia"], 6, "footingInertia")
+        if omega not in (None, ""):
+            d["omega"] = vec(omega, 3, "footingOmega")
+        return d
+    for k in ("footingMass", "footingInertia"):
+        if g.get(k) not in (None, ""):
+            raise ValueError(f"geometry: {k} is for footingMotion free")
+    if motion == "deformable":
+        if omega not in (None, ""):
+            raise ValueError("geometry: footingOmega is not for a deformable footing")
+        (x0, y0), (x1, _), _, (_, y1) = rect
+        cells = g.get("footingCells", AUTO)
+        if cells in (AUTO, None):
+            n = [max(1, round((x1 - x0) / h)), max(1, round((y1 - y0) / h))]
+        else:
+            try:
+                n = [int(c) for c in str(cells).replace(",", " ").split()]
+            except ValueError:
+                n = []
+            if len(n) != 2 or min(n) < 1:
+                raise ValueError("geometry: footingCells is two whole numbers, as '10 5'")
+        z0, z1 = -0.5 * depth, 0.5 * depth
+        e = 1e-6 * (y1 - y0)
+        drive = ("" if g.get("footingDrive", "top") == "none" else
+                 f" drive ({x0 - e!r} {y1 - e!r} {z0 - 1!r}) ({x1 + e!r} {y1 + e!r} {z1 + 1!r});")
+        d.pop("surface")
+        d["deformable"] = (
+            f"{{ min ({x0!r} {y0!r} {z0!r}); max ({x1!r} {y1!r} {z1!r}); "
+            f"cells ({n[0]} {n[1]} 1); density {float(g['footingDensity'])!r}; "
+            f"planeStrain yes; hourglass {float(g['footingHourglass'])!r}; "
+            f"hourglassType {g['footingHourglassType']}; "
+            f"damping {float(g['footingDamping'])!r}; material {{ type linearElastic; "
+            f"E {float(g['footingE'])!r}; nu {float(g['footingNu'])!r}; }}{drive} }}")
+    d["velocity"] = f"constant (0 {-v!r} 0)"
+    if omega not in (None, ""):
+        d["omega"] = "constant " + vec(omega, 3, "footingOmega")
+    return d
+
+
+def vec(text, n, what):
+    """'(a b c)' or 'a b c' -> '(a b c)' with n numbers."""
+    try:
+        x = [float(t) for t in str(text).strip("() ").replace(",", " ").split()]
+    except ValueError:
+        x = []
+    if len(x) != n:
+        raise ValueError(f"geometry: {what} is {n} numbers, as '({' '.join(['0'] * n)})'")
+    return "(" + " ".join(repr(t) for t in x) + ")"

@@ -44,3 +44,38 @@ off. GT.4 is done when PENDING is empty.
 - `schema.foam_place(section, key)` names where each entry is written; the coverage
   test reads it. 121 of 146 keys settable; 25 pending (GT.3, GT.4).
 - Test `tests/test_celsetup_numerics.sh`: ALL PASS (edited case runs 21 steps to End).
+
+## GT.3 (2026-12-03): controlDict and decomposition
+
+- Run (advanced): startFrom, startTime, stopAt, deltaT, writeFormat, writePrecision,
+  writeCompression, timeFormat, timePrecision, runTimeModifiable, decomposeMethod
+  (simple, hierarchical with `order xyz`, scotch without coefficients). Defaults write
+  the controlDict as before. On the Run & output tab: groups "Start and stop", "Output",
+  "Cores, restarts and a copy".
+- writeCompression yes gzips the mesh too: the setup tool's mesh reader now reads
+  `points.gz` and the others (`foam.read_text`).
+- Checked in `tests/test_celsetup_numerics.sh`.
+
+## GT.4 (2026-12-03): bodies
+
+- Box template, footing (advanced, "Footing body" group on Geometry & mesh):
+  footingAdhesion; footingMotion prescribed (as before), free (footingMass,
+  footingInertia, footingOmega: velocity and omega are start values) or deformable
+  (a box of hex8 elements in place of the STL: footingDensity, footingE, footingNu,
+  footingCells, footingHourglass, footingHourglassType, footingDamping, footingDrive top
+  or none; plane strain).
+- Conical hopper: walls adhesion goes to the shell body.
+- Templates name where these go in `FOAM_PLACE`; the coverage test reads it.
+  146 of 146 keys settable; PENDING is empty.
+- Test `tests/test_celsetup_bodies.sh`: free and deformable footings run 21 steps.
+
+## GT.5 (2026-12-03): manual
+
+- `docs/manual/setup-tool.html`: the page in nine tabs with the navigator, new sections
+  "Numerics: every solver setting" (table of groups, entries and where they are written)
+  and "Bodies". Screenshots made by `tests/celsetup/manual_shots.js`: casetype,
+  numerics, planetank, boundaries, footing. setup-gui-usermesh, -compare and -run keep
+  their 2.0 images (the first needs the gmsh Python module, the run panel a finished
+  run); their content is unchanged.
+- CHANGELOG: 2.1.0 (unreleased). The release itself (VERSION, release notes) is left
+  to the hand-over.

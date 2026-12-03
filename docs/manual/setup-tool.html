@@ -15,7 +15,7 @@
 
 <h1>Setup tool: celSetup and celCheck</h1>
 <p class="lead">celSetup writes a complete, runnable case from a short input file or from a
-step-by-step page in your browser, for all three kinds of case (solid only, solid and gas,
+page of tabs in your browser, for all three kinds of case (solid only, solid and gas,
 solid, gas and temperature): the mesh (blockMesh or Gmsh, or a mesh you bring), every dictionary,
 the material at the start, and an Allrun that resumes and restarts itself, which the page can start, watch and stop. celCheck reads a case and says
 whether its mesh follows the rules of the <a href="meshing.html">meshing guide</a> before
@@ -35,40 +35,51 @@ needs no internet connection. It needs Python 3 with numpy; meshing needs OpenFO
 (blockMesh, gmshToFoam) and, for the Gmsh mesher, Gmsh (<code>pip install gmsh</code> or
 <code>apt install gmsh</code>). Close it with Ctrl+C in the terminal.</p>
 
-<h2 id="page">The page: a case in eight steps</h2>
-<p>The left side walks through the case one step at a time; the step buttons at the top
-jump to any step, a green number marks a step that is complete and a red outline a step
-with an error. <strong>Back</strong> and <strong>Next</strong> at the bottom move one step. The right side
-draws the geometry and then the real mesh, with the celCheck verdicts below it.</p>
+<h2 id="page">The page: a case in nine tabs</h2>
+<p>The tabs along the top hold one part of the case each; a green number marks a tab that
+is complete, a red outline a tab with an error, and <span class="tag">off</span> a model that
+is switched off. <strong>Back</strong> and <strong>Next</strong> at the bottom move one tab. The
+<strong>navigator</strong> on the left lists every tab with its groups of entries: click a group
+to jump to it, a dot marks a group with changed entries and red a group with an error (the
+navigator hides on narrow windows). The right side draws the geometry and then the real
+mesh, with the celCheck verdicts below it.</p>
 <ol>
 <li><strong>Case type</strong>: the physics (solid only; solid and gas; solid, gas and temperature)
 and the shape: a hopper or conical silo (<code>conicalHopper</code>), a flat-bottomed silo or tank
 (<code>flatBottom</code>), a box (<code>box</code>: beds, columns, channels, dam breaks, moving beds,
 tanks with a floor outlet and a lid inlet, a strip footing) or your own mesh
 (<code>userMesh</code>). Or open an example.</li>
-<li><strong>Geometry and mesh</strong>: sizes, the fill, the mesher and the cell sizes.</li>
-<li><strong>Material</strong>: the law (Mohr-Coulomb, Drucker-Prager, von Mises, linear elastic) and
-its values.</li>
-<li><strong>Gas</strong> (when on): pore gas or gas flow, the drag law, grains, open patches and air
-blown in (<a href="#gas-thermal">below</a>).</li>
-<li><strong>Temperature</strong> (when on): one or two temperatures, conductivity, the start
+<li><strong>Geometry and mesh</strong>: sizes, the fill, the footing body of a box (rigid, free or
+deformable, <a href="#bodies">below</a>), the mesher and the cell sizes.</li>
+<li><strong>Solid model</strong>: the law (Mohr-Coulomb, Drucker-Prager, von Mises, linear elastic),
+its strength, the mu(I) flow law, the compaction cap, the Princeton packing pressure and
+mu(I) dilatancy, and the rest relaxation.</li>
+<li><strong>Gas model</strong> (when on): pore gas or gas flow, the drag law, grains, open patches and
+air blown in (<a href="#gas-thermal">below</a>).</li>
+<li><strong>Thermal model</strong> (when on): one or two temperatures, conductivity, the start
 temperature and a hot zone, heat at the walls.</li>
-<li><strong>Walls and boundaries</strong>: the friction and one row per patch of the mesh with its
+<li><strong>Boundaries</strong>: the friction and one row per patch of the mesh with its
 condition, and its gas and heat condition when those are on (<a href="#boundaries">below</a>).</li>
-<li><strong>Run</strong>: end time, outlet opening, writes, cores, restarts and a mirror folder.</li>
-<li><strong>Review and save</strong>: where to write, <strong>Save case</strong>, the run panel
+<li><strong>Numerics</strong>: how the equations are solved (<a href="#numerics">below</a>).</li>
+<li><strong>Run and output</strong>: end time, outlet opening, start and stop, writes and their
+format, cores and how the mesh is split, restarts and a mirror folder.</li>
+<li><strong>Review and run</strong>: where to write, <strong>Save case</strong>, the run panel
 (<a href="#run">below</a>) and the input file exactly as it will be saved.</li>
 </ol>
-<p>Entries that do not apply to the choices so far are hidden (the yield stress only for
-von Mises, the Drucker-Prager fit only for Drucker-Prager, the gas entries only with gas,
-the inflow ramp only with an inflow); required ones have a star; advanced ones are
-folded under "Advanced". <strong>Open…</strong> reads an input file or an example and
-<strong>Save case</strong> writes the input file (every entry with its description) and the case
-folder: mesh, dictionaries, the material at the start, Allrun and Allstop.</p>
+<p>The tabs are a view only: the input file keeps its sections (<code>geometry</code>,
+<code>mesh</code>, <code>material</code>, <code>gas</code>, <code>thermal</code>, <code>walls</code>,
+<code>boundaries</code>, <code>run</code>, <code>schemes</code>), so files from version 2.0 open
+unchanged (decision 0148). Entries that do not apply to the choices so far are hidden (the
+yield stress only for von Mises, the Drucker-Prager fit only for Drucker-Prager, the gas
+entries only with gas, the inflow ramp only with an inflow); required ones have a star;
+advanced ones are folded under "Advanced". An empty field shows its default in grey and
+writes nothing; a changed field is marked. <strong>Open…</strong> reads an input file or an
+example and <strong>Save case</strong> writes the input file (every entry with its description)
+and the case folder: mesh, dictionaries, the material at the start, Allrun and Allstop.</p>
 
 <figure>
-<img src="figures/setup-gui-casetype.png" alt="The setup page on its first step: physics and shape chosen as cards on the left, the mesh of a small cylindrical silo coloured by cell size on the right, and the checker's verdicts below">
-<figcaption>Step 1, case type: the cylindrical wheat silo of the solid-gas-temperature
+<img src="figures/setup-gui-casetype.png" alt="The setup page on its first tab: physics and shape chosen as cards on the left, the mesh of a small cylindrical silo coloured by cell size on the right, and the checker's verdicts below">
+<figcaption>Tab 1, case type: the cylindrical wheat silo of the solid-gas-temperature
 tutorials (<code>tutorials/solidFluidThermal/cylindricalSilo/celSetup.yaml</code>), 1,512 cells
 on the wedge, the time-step cell circled.</figcaption>
 </figure>
@@ -117,8 +128,70 @@ loaded patches; <code>none</code> seals every patch; or <code>left=1.7</code> fo
 <code>fixedT: left=753.15</code>, <code>gasFixedT: left=393.15</code>. Patches not named are sealed
 and adiabatic.</p>
 
+<h2 id="numerics">Numerics: every solver setting</h2>
+<p>Every entry celFoam reads, and every entry of OpenFOAM's own case files, can be set from
+the page; a test finds the entries in the solver's source and fails if one cannot
+(<code>tests/test_celsetup_coverage.sh</code>: 146 of 146). The Numerics tab holds the ones
+that say how the equations are solved, each pre-filled with the solver's default:</p>
+<table>
+<tr><th>Group</th><th>Entries</th><th>Written to</th></tr>
+<tr><td>Solid: time step and start</td><td><code>maxCo</code>, <code>gravityRamp</code>, <code>damping</code>,
+<code>dampingStart</code>, <code>secondOrder</code>, <code>solveMomentum</code></td><td>controlDict</td></tr>
+<tr><td>Solid: flow rules</td><td><code>rules</code> and the five switches, <code>voidPlasticFlow</code>,
+<code>freeSurface</code></td><td>materialProperties</td></tr>
+<tr><td>Solid: face solver and overfill</td><td><code>yieldShearJump</code>, <code>slowFlowJump</code>,
+<code>slowFlowMin</code>, <code>overfillStress</code>, <code>wallCornerFaces</code></td><td>materialProperties</td></tr>
+<tr><td>Solid: remap limiters</td><td><code>limiterRho</code>, <code>limiterU</code>, <code>limiterSigma</code>,
+<code>limiterEpsP</code>, <code>limiterEpsPEq</code> (MC, superbee, minmod, upwind)</td>
+<td>materialProperties <code>remapLimiters</code></td></tr>
+<tr><td>Gas solver</td><td><code>pTolerance</code>, <code>nOuter</code>, <code>nAnderson</code>, <code>nCorr</code>,
+<code>poreInertia</code>, <code>inertiaForce</code>, <code>surfaceCarry</code>, <code>laplacian</code>,
+<code>divUg</code></td><td>gasProperties</td></tr>
+<tr><td>Gas linear solvers</td><td><code>pSolver</code>, <code>pPreconditioner</code>, <code>pRelTol</code>,
+<code>pMaxIter</code>, <code>USolver</code>, <code>UPreconditioner</code>, <code>URelTol</code>,
+<code>UMaxIter</code>, <code>parallelCheck</code>, <code>parallelCheckEvery</code></td>
+<td>gasProperties <code>solver</code>, <code>USolver</code></td></tr>
+<tr><td>Thermal solver</td><td><code>limiter</code></td><td>thermalProperties</td></tr>
+<tr><td>OpenFOAM fvSchemes and fvSolution</td><td><code>ddtSchemes</code>, <code>gradSchemes</code>,
+<code>divSchemes</code>, <code>laplacianSchemes</code>, <code>interpolationSchemes</code>,
+<code>snGradSchemes</code> (entries separated by <code>;</code>), <code>solvers</code></td>
+<td>system/fvSchemes, system/fvSolution</td></tr>
+</table>
+<p>The material and gas entries are written only when they differ from the solver's
+default, so a case left at the defaults has the same dictionaries as before. celFoam's
+explicit solid uses neither fvSchemes nor fvSolution (it has its own face solver and remap);
+the gas uses the gradient and interpolation schemes. The Run and output tab holds the rest
+of the controlDict (<code>startFrom</code>, <code>startTime</code>, <code>stopAt</code>,
+<code>deltaT</code>, <code>writeFormat</code>, <code>writePrecision</code>,
+<code>writeCompression</code>, <code>timeFormat</code>, <code>timePrecision</code>,
+<code>runTimeModifiable</code>) and the decomposition method (simple, hierarchical, scotch).
+Keep <code>startFrom latestTime</code>: Allrun resumes from the last write with it.</p>
+
+<figure>
+<img src="figures/setup-gui-numerics.png" alt="The Numerics tab of the setup page: the navigator on the left lists every tab and its groups, the solid's time step and flow rule entries in the middle, the silo mesh on the right">
+<figcaption>The Numerics tab for the cylindrical wheat silo, with the navigator on the left.</figcaption>
+</figure>
+
+<h2 id="bodies">Bodies</h2>
+<p>A box can hold a strip footing pushed into the material. <code>footingMotion</code> sets how it
+moves: <code>prescribed</code> (down at <code>footingSpeed</code>), <code>free</code> (pushed by
+gravity and the material: give <code>footingMass</code>, optionally <code>footingInertia</code>
+and <code>footingOmega</code>) or <code>deformable</code> (a box of elastic hex8 elements in place
+of the rigid block: <code>footingDensity</code>, <code>footingE</code>, <code>footingNu</code>,
+<code>footingCells</code>, <code>footingHourglass</code>, <code>footingHourglassType</code>,
+<code>footingDamping</code>; <code>footingDrive top</code> moves its top face at the footing
+speed, <code>none</code> leaves it free). <code>footingAdhesion</code>, and <code>adhesion</code>
+under the hopper's walls, add a shear strength at zero pressure to the friction (a rough
+wall in clay: the undrained strength). These go to <code>constant/rigidBodies</code>, as
+<a href="theory-bodies.html">the bodies chapter</a> describes.</p>
+
+<figure>
+<img src="figures/setup-gui-footing.png" alt="The Geometry and mesh tab of a box with a strip footing: the footing body group with the deformable footing's density, Young's modulus and Poisson's ratio, and the box mesh with the footing outlined in red">
+<figcaption>A deformable footing on the strip footing example (<code>examples/footing.yaml</code>).</figcaption>
+</figure>
+
 <h2 id="boundaries">Walls and boundaries</h2>
-<p>The boundaries step lists every patch: the box sides (with <code>outlet</code> and
+<p>The Boundaries tab lists every patch: the box sides (with <code>outlet</code> and
 <code>inlet</code> when the floor outlet or lid inlet is given), the fixed patches of the silo and
 hopper shapes, or the patches of your mesh. Each takes a mechanical condition:
 <code>wall</code> (Coulomb friction), <code>outlet</code> (a wall until <code>openTime</code>, then open),
@@ -131,7 +204,7 @@ coming in can be set. The panel writes the text entries above. Point at a row to
 patch on the drawing.</p>
 
 <figure>
-<img src="figures/setup-gui-boundaries.png" alt="The walls and boundaries step for a box-shaped tank: each side with its mechanical condition and its heat condition, convective on the left and right walls; the tank drawn with its outlet in red in the floor">
+<img src="figures/setup-gui-boundaries.png" alt="The Boundaries tab for a box-shaped tank: each side with its mechanical condition and its heat condition, convective on the left and right walls; the tank drawn with its outlet in red in the floor">
 <figcaption>The hot tank of <code>hotSiloDischarge</code>: left and right walls convective to
 20 °C, floor and lid adiabatic, the 60 mm floor outlet in red.</figcaption>
 </figure>
@@ -144,7 +217,7 @@ aside as <code>&lt;time&gt;.incomplete</code>; with <code>mirrorTo</code> the ca
 <code>mirrorEvery</code> seconds while it runs; parallel runs are reconstructed at the end.
 <code>./Allrun --background</code> detaches it, <code>./Allstop</code> stops it and keeps the last write,
 and <code>./Allrun</code> again continues. <code>run.status</code> says where the run stands.</p>
-<p>The run panel on the review step does the same from the page: <strong>Start or
+<p>The run panel on the Review and run tab does the same from the page: <strong>Start or
 continue</strong>, <strong>Stop</strong>, the simulated time with a progress bar and the time left
 (from the wall-clock rate so far, restarts included), a plot of the discharged mass (or
 the fed mass, or the mass in the domain) at each write, and the end of the log. Closing the

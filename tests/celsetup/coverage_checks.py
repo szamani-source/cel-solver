@@ -77,15 +77,7 @@ FOAM_KEYS = {
 
 # Keys still to be added by GT.2-GT.4 (decision 0148). Each package removes its
 # keys from here; GT.4 is done when this is empty. Any other missing key fails.
-PENDING = {
-    "rigidBodies": {"adhesion", "damping", "deformable", "density", "drive", "hourglass",
-                    "hourglassType", "inertia", "mass", "material", "max", "min", "omega",
-                    "planeStrain"},
-    "controlDict": {"deltaT", "runTimeModifiable", "startFrom", "startTime", "stopAt",
-                    "timeFormat", "timePrecision", "writeCompression", "writeFormat",
-                    "writePrecision"},
-    "decomposeParDict": {"method"},
-}
+PENDING = {}   # empty since GT.4 (2026-12-03)
 
 
 def read_keys():
@@ -120,6 +112,9 @@ def schema_keys():
         for e in entries:
             d, k = schema.foam_place(sec, e.key)
             out.setdefault(d, set()).add(k)
+    for mod in case.TEMPLATES.values():           # template entries (bodies)
+        for (_, _), (d, ks) in getattr(mod, "FOAM_PLACE", {}).items():
+            out.setdefault(d, set()).update(ks)
     for t, (_, entries) in usermesh.BTYPES.items():
         for e in entries:
             out["materialProperties"].add(e.key)
