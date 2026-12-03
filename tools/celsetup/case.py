@@ -116,7 +116,59 @@ def material_text(mat):
                          "law: give the grain diameter d, or set rules: none")
     if mat["voidPlasticFlow"] in (True, "yes"):
         lines.append(("voidPlasticFlow", True))
-    return "".join(f"{k:<16}{foam.fmt(v)};\n" for k, v in lines)
+    defaults = {e.key: e.default for e in schema.MATERIAL}
+    for k in schema.MATERIAL_NUMERICS:              # Numerics tab, only when changed
+        v = changed(mat.get(k, defaults[k]), defaults[k])
+        if v is not None:
+            lines.append((k, v))
+    dil = [k for k in schema.DILATANCY if mat.get(k) is not None]
+    if dil:
+        if len(dil) != len(schema.DILATANCY) or not granular:
+            raise ValueError("material: mu(I) dilatancy needs all of phi0, phiC, bPhi and "
+                             "KDil, with a granular model")
+        lines += [(k, float(mat[k])) for k in schema.DILATANCY]
+    txt = "".join(f"{k + " ":<16}{foam.fmt(v)};\n" for k, v in lines)
+    lim = {f: mat[k] for k, f in schema.REMAP_LIMITERS.items()
+           if mat.get(k, defaults[k]) != defaults[k]}
+    if lim:
+        txt += "remapLimiters { " + " ".join(f"{f} {v};" for f, v in lim.items()) + " }\n"
+    if mat.get("restRelaxTime") is not None:
+        k0 = mat.get("restRelaxK0", schema.AUTO)
+        txt += (f"restRelax {{ time {float(mat['restRelaxTime'])!r}; "
+                f"speed {float(mat['restRelaxSpeed'])!r};"
+                + ("" if k0 in (schema.AUTO, None) else f" K0 {float(k0)!r};") + " }\n")
+    return txt
+
+
+def yesno(v):
+    return "yes" if schema._word(v) in ("yes", True) else "no"
+
+
+def foam_dict(name, body):
+    """name { entries } from 'a b; c d' (the ';' may be left off the last one)."""
+    body = str(body).strip()
+    if body.count("{") != body.count("}"):
+        raise ValueError(f"schemes: {name}: unbalanced braces in {body!r}")
+    if body and not body.endswith((";", "}")):
+        body += ";"
+    return f"{name}\n{{\n    {body}\n}}\n"
+
+
+def changed(v, default):
+    """v as written (bool, int, float or word) when it differs from the solver's
+    default, else None."""
+    v, default = schema._word(v), schema._word(default)
+    if str(default) in ("yes", "no"):
+        return None if str(v) == str(default) else v in (True, "yes")
+    if isinstance(default, (int, float)) and not isinstance(default, bool):
+        try:
+            f = float(v)
+        except (TypeError, ValueError):
+            raise ValueError(f"{v!r} is not a number")
+        if f == float(default):
+            return None
+        return int(f) if isinstance(default, int) else f
+    return None if str(v).strip() == str(default) else str(v).strip()
 
 
 def patch_values(text, default=0.0, what="patches"):
@@ -176,13 +228,25 @@ def gas_text(gas, mat, b):
     for k in ("poreInertia", "surfaceCarry", "frictionOnly", "liftCheck"):
         if str(schema._word(gas[k])) != defaults[k]:
             lines.append((k, gas[k] in (True, "yes")))
+    for k in ("liftRatio", "nCorr", "inertiaForce", "laplacian", "divUg", "parallelCheck",
+              "parallelCheckEvery"):
+        v = changed(gas.get(k, defaults[k]), defaults[k])
+        if v is not None:
+            lines.append((k, f'"{v}"' if k in ("laplacian", "divUg") else v))
+    subs = {}
+    for k, (sub, kw) in schema.GAS_SOLVERS.items():
+        v = changed(gas.get(k, defaults[k]), defaults[k])
+        if v is not None:
+            subs.setdefault(sub, []).append((kw, v))
     if gas.get("diffusivity") is not None:
         if gas["model"] != "poreGas":
             raise ValueError("gas: diffusivity (route B) works with model poreGas only")
         lines.append(("diffusivity", float(gas["diffusivity"])))
     elif gas["frictionOnly"] in (True, "yes"):
         raise ValueError("gas: frictionOnly needs a diffusivity")
-    txt = "".join(f"{k:<16}{foam.fmt(v)};\n" for k, v in lines)
+    txt = "".join(f"{k + " ":<16}{foam.fmt(v)};\n" for k, v in lines)
+    for sub, kv in subs.items():                # linear solvers, only what changed
+        txt += f"{sub:<16}{{ " + " ".join(f"{kw} {foam.fmt(v)};" for kw, v in kv) + " }\n"
     _, inflow = gas_patches(gas, b)
     if inflow:
         ramp = float(gas["inflowRamp"])
@@ -266,7 +330,7 @@ def thermal_text(th, gas, mat):
         if not 0 <= b <= 1:
             raise ValueError("thermal: plasticHeating is a share, 0 to 1")
         lines.append(("plasticHeating", b))
-    txt = "".join(f"{k:<16}{foam.fmt(v)};\n" for k, v in lines)
+    txt = "".join(f"{k + " ":<16}{foam.fmt(v)};\n" for k, v in lines)
     wh = wall_heat(th.get("wallHeat"))
     if wh:
         txt += "\nwalls\n{\n" + "".join(
@@ -381,12 +445,15 @@ maxCo           {float(run['maxCo'])!r};
 gravityRamp     {float(run['gravityRamp'])!r};
 damping         {float(run['damping'])!r};
 dampingStart    {float(run['dampingStart'])!r};
+secondOrder     {yesno(run.get('secondOrder', 'yes'))};
+solveMomentum   {yesno(run.get('solveMomentum', 'yes'))};
 """ + b.get("controlExtra", ""))
+    sch = cfg.get("schemes") or schema.apply_defaults({}, "schemes", schema.SCHEMES)
     foam.write(f"{out_dir}/system/fvSchemes", H("dictionary", "fvSchemes")
-               + "ddtSchemes { default Euler; }\ngradSchemes { default Gauss linear; }\n"
-               "divSchemes { default none; }\nlaplacianSchemes { default none; }\n"
-               "interpolationSchemes { default linear; }\nsnGradSchemes { default corrected; }\n")
-    foam.write(f"{out_dir}/system/fvSolution", H("dictionary", "fvSolution"))
+               + "".join(foam_dict(e.key, sch.get(e.key) or e.default) for e in schema.SCHEMES
+                         if e.key != "solvers"))
+    foam.write(f"{out_dir}/system/fvSolution", H("dictionary", "fvSolution")
+               + (foam_dict("solvers", sch["solvers"]) if sch.get("solvers") else ""))
     n = int(run["nProcs"])
     foam.write(f"{out_dir}/system/decomposeParDict", H("dictionary", "decomposeParDict")
                + f"numberOfSubdomains {n};\nmethod simple;\ncoeffs {{ n {b['decompose'].format(n=n)}; }}\n")

@@ -78,21 +78,12 @@ FOAM_KEYS = {
 # Keys still to be added by GT.2-GT.4 (decision 0148). Each package removes its
 # keys from here; GT.4 is done when this is empty. Any other missing key fails.
 PENDING = {
-    "materialProperties": {"KDil", "bPhi", "overfillStress", "phi0", "phiC", "princetonFr",
-                           "princetonMax", "princetonMin", "princetonR", "princetonS",
-                           "remapLimiters", "restRelax", "slowFlowJump", "slowFlowMin",
-                           "wallCornerFaces", "yieldShearJump"},
-    "gasProperties": {"USolver", "divUg", "inertiaForce", "laplacian", "liftRatio", "nCorr",
-                      "parallelCheck", "parallelCheckEvery", "solver"},
     "rigidBodies": {"adhesion", "damping", "deformable", "density", "drive", "hourglass",
                     "hourglassType", "inertia", "mass", "material", "max", "min", "omega",
                     "planeStrain"},
-    "controlDict": {"deltaT", "purgeWrite", "runTimeModifiable", "secondOrder",
-                    "solveMomentum", "startFrom", "startTime", "stopAt", "timeFormat",
-                    "timePrecision", "writeCompression", "writeFormat", "writePrecision"},
-    "fvSchemes": {"ddtSchemes", "gradSchemes", "divSchemes", "laplacianSchemes",
-                  "interpolationSchemes", "snGradSchemes"},
-    "fvSolution": {"solvers"},
+    "controlDict": {"deltaT", "runTimeModifiable", "startFrom", "startTime", "stopAt",
+                    "timeFormat", "timePrecision", "writeCompression", "writeFormat",
+                    "writePrecision"},
     "decomposeParDict": {"method"},
 }
 
@@ -123,22 +114,12 @@ def read_keys():
 
 
 def schema_keys():
-    """Keys the schema writes, by dictionary."""
+    """Keys the schema writes, by dictionary (schema.foam_place)."""
     out = {d: set() for d in WRITTEN}
-    secmap = {"material": "materialProperties", "gas": "gasProperties",
-              "thermal": "thermalProperties", "run": "controlDict"}
-    for sec, entries in (("material", schema.MATERIAL), ("gas", schema.GAS),
-                         ("thermal", schema.THERMAL), ("run", schema.RUN)):
+    for sec, entries in schema.SHARED.items():
         for e in entries:
-            foam = getattr(e, "foam", None) or e.key
-            d = getattr(e, "dict", None) or secmap[sec]
-            out.setdefault(d, set()).update(foam if isinstance(foam, (list, tuple)) else [foam])
-    for extra in getattr(schema, "EXTRA_SECTIONS", {}).values():
-        for e in extra:
-            foam = getattr(e, "foam", None) or e.key
-            d = getattr(e, "dict", None)
-            if d:
-                out.setdefault(d, set()).update(foam if isinstance(foam, (list, tuple)) else [foam])
+            d, k = schema.foam_place(sec, e.key)
+            out.setdefault(d, set()).add(k)
     for t, (_, entries) in usermesh.BTYPES.items():
         for e in entries:
             out["materialProperties"].add(e.key)

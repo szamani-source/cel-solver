@@ -21,6 +21,8 @@ AUTO = "auto"
 E = namedtuple("E", "key default unit text choices level")
 E.__new__.__defaults__ = (None, "basic")
 
+LIMITERS = ["MC", "superbee", "minmod", "upwind"]
+
 MATERIAL = [
     E("model", "mohrCoulomb", "", "material model: mohrCoulomb and druckerPrager for "
       "granular material; vonMises (metals, clay undrained) and linearElastic for checks",
@@ -69,7 +71,59 @@ MATERIAL = [
       "(needed for strongly dilating materials, decision 0095)", ["yes", "no"], "advanced"),
     E("freeSurface", "yes", "", "the material has a free surface with void above it; no: "
       "the domain stays full (a column or bed with no void)", ["yes", "no"], "advanced"),
+    # Numerics tab (WP GT.2, decision 0148): the solver's defaults; written only when changed
+    E("yieldShearJump", "yes", "", "no: drops the elastic shear damping of the face solver "
+      "beside yielding cells (decision 0137, under test)", ["yes", "no"], "advanced"),
+    E("slowFlowJump", "no", "", "with yieldShearJump no: scale the normal damping between "
+      "yielding cells by the flow's Mach number (decision 0138, under test)", ["yes", "no"],
+      "advanced"),
+    E("slowFlowMin", 0.01, "", "smallest scale factor of slowFlowJump, in (0, 1]",
+      level="advanced"),
+    E("overfillStress", "no", "", "a cell the remap overfills takes the excess as an elastic "
+      "volume strain and pushes it back out (fluidised dam break, decision 0133)",
+      ["yes", "no"], "advanced"),
+    E("wallCornerFaces", "yes", "", "STL walls: a cell at an inward corner (wall meeting "
+      "floor) gets one wall face per surface direction (decision 0143)", ["yes", "no"],
+      "advanced"),
+    E("limiterRho", "MC", "", "remap slope limiter of the density", LIMITERS, "advanced"),
+    E("limiterU", "MC", "", "remap slope limiter of the velocity", LIMITERS, "advanced"),
+    E("limiterSigma", "MC", "", "remap slope limiter of the stress", LIMITERS, "advanced"),
+    E("limiterEpsP", "superbee", "", "remap slope limiter of the plastic strain", LIMITERS,
+      "advanced"),
+    E("limiterEpsPEq", "superbee", "", "remap slope limiter of the equivalent plastic strain",
+      LIMITERS, "advanced"),
+    E("restRelaxTime", None, "s", "rest relaxation (decision 0114): full cells slower than "
+      "restRelaxSpeed relax their sideways stress towards K0 over this time; empty: off",
+      level="advanced"),
+    E("restRelaxSpeed", 0.01, "m/s", "rest relaxation: cells slower than this relax",
+      level="advanced"),
+    E("restRelaxK0", AUTO, "", "rest relaxation: target ratio of sideways to vertical stress; "
+      "auto: 1 - sin(phi) (Jaky)", level="advanced"),
+    E("princetonFr", 0.0, "Pa", "packing-dependent frictional pressure, Princeton law (Breard "
+      "et al. 2019, decision 0133): coefficient Fr; 0: off", level="advanced"),
+    E("princetonR", 2.0, "", "Princeton law: exponent r", level="advanced"),
+    E("princetonS", 5.0, "", "Princeton law: exponent s", level="advanced"),
+    E("princetonMin", 0.49, "", "Princeton law: solid fraction with no frictional stress below",
+      level="advanced"),
+    E("princetonMax", 0.64, "", "Princeton law: solid fraction at random close packing",
+      level="advanced"),
+    E("phi0", None, "", "mu(I) dilatancy (all four or none): solid fraction phi0; empty: off",
+      level="advanced"),
+    E("phiC", None, "", "mu(I) dilatancy: critical solid fraction phiC", level="advanced"),
+    E("bPhi", None, "", "mu(I) dilatancy: coefficient b of the steady packing phi0 - b I",
+      level="advanced"),
+    E("KDil", None, "", "mu(I) dilatancy: coefficient K of the dilation angle",
+      level="advanced"),
 ]
+
+# Material entries of the Numerics tab: written only when they differ from the
+# solver's default (key -> materialProperties keyword or sub-dictionary)
+MATERIAL_NUMERICS = ["yieldShearJump", "slowFlowJump", "slowFlowMin", "overfillStress",
+                     "wallCornerFaces", "princetonFr", "princetonR", "princetonS",
+                     "princetonMin", "princetonMax"]
+REMAP_LIMITERS = {"limiterRho": "rho", "limiterU": "U", "limiterSigma": "sigma",
+                  "limiterEpsP": "epsP", "limiterEpsPEq": "epsPEq"}
+DILATANCY = ["phi0", "phiC", "bPhi", "KDil"]
 
 SWITCHES = ["shearCap", "normalCap", "spreadLayers", "flowImpedance", "fullBlend"]
 
@@ -114,7 +168,38 @@ GAS = [
     E("liftWarn", 0.01, "", "lift check: warn at this share of the grain mass carried",
       level="advanced"),
     E("liftTime", 0.01, "s", "lift check: ... for this long", level="advanced"),
+    E("liftRatio", 1.0, "", "lift check: a cell is carried when the upward gas force is this "
+      "many times its weight", level="advanced"),
+    E("nCorr", 1, "", "gasFlow: pressure corrections per step (PISO), at least 1",
+      level="advanced"),
+    E("inertiaForce", "no", "", "gasFlow: the reaction of the pore gas inertia on the grains",
+      ["yes", "no"], "advanced"),
+    E("laplacian", "Gauss linear corrected", "", "scheme of the gas pressure Laplacian "
+      "(OpenFOAM laplacian scheme)", level="advanced"),
+    E("divUg", "Gauss upwind", "", "gasFlow: scheme of the gas momentum convection "
+      "(OpenFOAM div scheme)", level="advanced"),
+    E("pSolver", "PCG", "", "linear solver of each gas pressure correction (a symmetric "
+      "matrix)", ["PCG", "PBiCGStab"], "advanced"),
+    E("pPreconditioner", "DIC", "", "its preconditioner (symmetric)",
+      ["DIC", "FDIC", "diagonal", "none"], "advanced"),
+    E("pRelTol", 1e-3, "", "its relative tolerance per Newton correction", level="advanced"),
+    E("pMaxIter", 1000, "", "its most iterations", level="advanced"),
+    E("USolver", "PBiCGStab", "", "gasFlow: linear solver of the gas velocity",
+      ["PBiCGStab", "PBiCG"], "advanced"),
+    E("UPreconditioner", "DILU", "", "gasFlow: its preconditioner",
+      ["DILU", "diagonal", "none"], "advanced"),
+    E("URelTol", 1e-10, "", "gasFlow: its relative tolerance", level="advanced"),
+    E("UMaxIter", 1000, "", "gasFlow: its most iterations", level="advanced"),
+    E("parallelCheck", "no", "", "compare the gas solution across processors each step "
+      "(decision 0134, for testing)", ["yes", "no"], "advanced"),
+    E("parallelCheckEvery", 1, "", "parallel check: every this many steps", level="advanced"),
 ]
+
+# gas linear solver entries -> (gasProperties sub-dictionary, keyword)
+GAS_SOLVERS = {"pSolver": ("solver", "solver"), "pPreconditioner": ("solver", "preconditioner"),
+               "pRelTol": ("solver", "relTol"), "pMaxIter": ("solver", "maxIter"),
+               "USolver": ("USolver", "solver"), "UPreconditioner": ("USolver", "preconditioner"),
+               "URelTol": ("USolver", "relTol"), "UMaxIter": ("USolver", "maxIter")}
 
 THERMAL = [
     E("model", "none", "", "temperature (decision 0136): none switches it off; equilibrium "
@@ -170,9 +255,47 @@ RUN = [
     E("mirrorTo", None, "", "folder the running case is copied to every mirrorEvery seconds "
       "(a safe place for checkpoints, e.g. a shared drive); empty: off", level="advanced"),
     E("mirrorEvery", 300, "s", "wall-clock seconds between copies to mirrorTo", level="advanced"),
+    E("secondOrder", "yes", "", "second-order reconstruction in the solid's face solver; no: "
+      "first order (more diffusive, for checks)", ["yes", "no"], "advanced"),
+    E("solveMomentum", "yes", "", "no: the material does not move (stress and gas checks)",
+      ["yes", "no"], "advanced"),
 ]
 
-SHARED = {"material": MATERIAL, "gas": GAS, "thermal": THERMAL, "run": RUN}
+# OpenFOAM's own system files (WP GT.2, decision 0148). celFoam's explicit solid
+# uses none of them; the gas uses grad and interpolate.
+SCHEMES = [
+    E("ddtSchemes", "default Euler", "", "fvSchemes ddtSchemes: entries separated by ';'",
+      level="advanced"),
+    E("gradSchemes", "default Gauss linear", "", "fvSchemes gradSchemes", level="advanced"),
+    E("divSchemes", "default none", "", "fvSchemes divSchemes", level="advanced"),
+    E("laplacianSchemes", "default none", "", "fvSchemes laplacianSchemes", level="advanced"),
+    E("interpolationSchemes", "default linear", "", "fvSchemes interpolationSchemes",
+      level="advanced"),
+    E("snGradSchemes", "default corrected", "", "fvSchemes snGradSchemes", level="advanced"),
+    E("solvers", None, "", "fvSolution solvers, as 'p { solver PCG; preconditioner DIC; "
+      "tolerance 1e-6; relTol 0; }' (celFoam sets its own; empty: none)", level="advanced"),
+]
+
+SHARED = {"material": MATERIAL, "gas": GAS, "thermal": THERMAL, "run": RUN,
+          "schemes": SCHEMES}
+# Where each shared section is written
+SECTION_DICT = {"material": "materialProperties", "gas": "gasProperties",
+                "thermal": "thermalProperties", "run": "controlDict", "schemes": "fvSchemes"}
+
+
+def foam_place(sec, key):
+    """(dictionary, keyword) a setup-tool entry is written to (coverage test)."""
+    if sec == "material" and key in REMAP_LIMITERS:
+        return "materialProperties", "remapLimiters"
+    if sec == "material" and key.startswith("restRelax"):
+        return "materialProperties", "restRelax"
+    if sec == "gas" and key in GAS_SOLVERS:
+        return "gasProperties", GAS_SOLVERS[key][0]
+    if sec == "run" and key == "keepWrites":
+        return "controlDict", "purgeWrite"
+    if sec == "schemes" and key == "solvers":
+        return "fvSolution", "solvers"
+    return SECTION_DICT.get(sec), key
 SECTION_TEXT = {
     "geometry": "Shape and size",
     "walls": "Silo wall (an STL shell inside the mesh) and its friction",
@@ -181,6 +304,7 @@ SECTION_TEXT = {
     "gas": "Gas (air) in the pores and the void: off unless model is set (version 2)",
     "thermal": "Temperature (energy equation): off unless model is set (version 2)",
     "run": "Run control",
+    "schemes": "OpenFOAM's own fvSchemes and fvSolution (celFoam's solid uses neither)",
     # template-specific texts: "template.section"
     "flatBottom.walls": "Silo walls (the mesh sides and floor) and their friction",
     "box.walls": "Friction of the box sides that are walls (each side is set under boundaries)",

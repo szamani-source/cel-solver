@@ -55,6 +55,17 @@ function check(ok, msg) { console.log((ok ? "PASS  " : "FAIL  ") + msg); if (!ok
     `map jumps to Numerics, ${jumped[2]}`);
   check(await p.$("#f_material_shearCap") !== null && await p.$("#f_gas_pTolerance") !== null,
     "Numerics page holds the flow switches (material) and the gas solver (gas)");
+  const numIds = ["#f_material_limiterU", "#f_material_yieldShearJump", "#f_gas_pSolver",
+    "#f_gas_laplacian", "#f_run_secondOrder", "#f_schemes_divSchemes", "#f_schemes_solvers"];
+  const numHas = [];
+  for (const id of numIds) numHas.push(await p.$(id) !== null);
+  const preset = await p.evaluate(() => document.getElementById("f_schemes_ddtSchemes").placeholder);
+  check(numHas.every(Boolean) && preset === "default Euler",
+    `Numerics page holds the remap limiters, gas linear solver and schemes, fvSchemes and ` +
+    `fvSolution, pre-filled with defaults (ddtSchemes: ${preset}; ${numHas})`);
+  const other = await p.evaluate(() => STEPS.map((s) => s.id).filter((t) =>
+    tabGroups(t).some((g) => g.title === "Other")));
+  check(other.length === 0, `every entry sits in a named group (Other on: ${other.join(", ") || "none"})`);
 
   // conditional entries: zehnerSchlunder shows kParticle, hides k
   await p.click(".stepBtn[data-step=thermal]");
