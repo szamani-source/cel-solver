@@ -99,6 +99,8 @@ def log_series(case, key):
     out = {}
     log = open(f"{case}/log.celFoam").read()
     for chunk in log.split("\nTime = ")[1:]:
+        # a run killed and continued from its checkpoint: drop the new banner
+        chunk = chunk.split("/*-----")[0]
         m = re.search(rf"^{re.escape(key)}\s*=\s*(\S+)", chunk, re.M)
         if m:
             out[float(chunk.split()[0])] = float(m.group(1))
