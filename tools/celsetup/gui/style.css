@@ -170,3 +170,26 @@ fieldset.flash { animation: flash 1.2s ease-out; }
 @keyframes flash { 0% { background: color-mix(in srgb, var(--accent) 18%, transparent); } 100% { background: transparent; } }
 @media (max-width: 1100px) { .navmap { display: none; } }
 @media (max-width: 820px) { nav.tabs { overflow-x: auto; flex-wrap: nowrap; } }
+
+/* GT: field names and their boxes in two calm, distinct colours (Sia 2026-12-03):
+   names slate blue on the panel, boxes a light blue-grey fill with a firmer border,
+   descriptions grey; group titles with a coloured rule. */
+:root {
+  --label: #2c4a6e; --field: #f1f5fa; --field-line: #b4c2d3; --field-focus: #ffffff;
+  --legend-rule: #c9d6e6;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --label: #9fc3e8; --field: #262e38; --field-line: #4a5666; --field-focus: #2d3642;
+    --legend-rule: #3a4a5e;
+  }
+}
+select, input { background: var(--field); border-color: var(--field-line); }
+select:focus, input:focus { outline: 2px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  outline-offset: 0; border-color: var(--accent); background: var(--field-focus); }
+input::placeholder { color: var(--muted); opacity: 0.85; }
+.field label { color: var(--label); font-weight: 600; }
+.field.changed label { color: var(--accent); }
+.field.changed input, .field.changed select { border-color: var(--accent); }
+fieldset > legend { color: var(--text); border-bottom: 2px solid var(--legend-rule);
+  padding-bottom: 3px; width: 100%; }
