@@ -96,8 +96,8 @@ that runs in it, with the current folder mounted:</p>
 <pre><code>./install.sh --container
 celfoam test</code></pre>
 <p>Steps 3 to 5 are then done; use <code>celfoam</code> as in <a href="#install-sh">step 4</a>.
-By hand: <code>docker build -t celfoam:2.1.0 .</code> and
-<code>docker run --rm -it -v "$PWD":/work celfoam:2.1.0</code>.</p>
+By hand: <code>docker build -t celfoam:2.2.0 .</code> and
+<code>docker run --rm -it -v "$PWD":/work celfoam:2.2.0</code>.</p>
 
 <div class="note">
 <p><strong>No root access?</strong> Build OpenFOAM v2512 from source in your home folder,
@@ -125,7 +125,7 @@ Mixing them gives errors such as missing libraries or the wrong <code>blockMesh<
 <h2 id="build">4. Build celFoam</h2>
 
 <h3 id="install-sh">Installed copy with <code>install.sh</code> (recommended for users)</h3>
-<pre><code>./install.sh                  # as root: /opt/celfoam-2.1.0; as a user: ~/celfoam-2.1.0
+<pre><code>./install.sh                  # as root: /opt/celfoam-2.2.0; as a user: ~/celfoam-2.2.0
 ./install.sh --openfoam DIR   # OpenFOAM v2512 in another place (the folder with etc/bashrc)
 ./install.sh --get-openfoam   # Ubuntu 24.04 family: also installs OpenFOAM (Method A)</code></pre>
 <p>It finds OpenFOAM v2512, checks the compiler and numpy, copies the source to the prefix,
@@ -136,7 +136,7 @@ tutorial), writes the environment file <code>&lt;prefix&gt;/etc/celfoam.sh</code
 celfoam ./Allrun              # one command with the environment loaded
 celfoam tutorials ~/cases     # copy the tutorials
 celfoam test                  # smoke test
-source /opt/celfoam-2.1.0/etc/celfoam.sh   # the environment in the current shell</code></pre>
+source /opt/celfoam-2.2.0/etc/celfoam.sh   # the environment in the current shell</code></pre>
 
 <h3 id="allwmake">In the source folder (developers)</h3>
 <pre><code>./Allwmake</code></pre>
@@ -169,6 +169,23 @@ bash tests/test_discharge.sh &amp;&amp; echo OK</code></pre>
 <p>It runs every <code>tests/test_*.sh</code>, prints <code>PASS</code> or <code>FAIL</code> for each, and
 writes each test's output to <code>tests/&lt;name&gt;.log</code>. It takes about three hours on two
 cores, so it is mainly for developers; the automated checks on GitHub run it for every change.</p>
+
+<h2 id="cluster">HPC clusters (modules, no root, SLURM)</h2>
+
+<p>On a cluster, OpenFOAM, the compiler and MPI come from environment modules, there is no
+root, and runs go through SLURM. Three routes, all into your home folder
+(<code>INSTALL.md</code>, section "HPC clusters", has the details):</p>
+<table>
+<tr><th>Route</th><th>Load first</th><th>Command</th><th>Parallel runs</th></tr>
+<tr><td>The cluster's OpenFOAM (v2512, v2412 or v2406 from openfoam.com)</td><td>the OpenFOAM module, a Python with numpy</td><td><code>./install.sh</code></td><td>any number of nodes</td></tr>
+<tr><td>Bundled OpenFOAM v2512, built once (1 to 2 hours)</td><td>GCC 9 or newer, an Open MPI built with it, a Python with numpy</td><td><code>./install.sh --build-openfoam</code></td><td>any number of nodes</td></tr>
+<tr><td>Apptainer image of the release</td><td>apptainer or singularity</td><td><code>./install.sh --apptainer</code></td><td>one node per run</td></tr>
+</table>
+<p>The modules loaded during the install are recorded and loaded again by
+<code>celfoam</code> and by job scripts. <code>celfoam slurm -n 8 -t 02:00:00 -- ./Allrun 10 8</code>
+writes <code>job.slurm</code> for the case in the current folder; submit it with
+<code>sbatch job.slurm</code>. Without a command, the job decomposes the case, runs
+<code>celFoam -parallel</code> and reconstructs.</p>
 
 <h2 id="paraview">6. Viewing results</h2>
 

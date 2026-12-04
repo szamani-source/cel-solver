@@ -1,26 +1,30 @@
-# Installing celFoam 1.0 on Linux
+# Installing celFoam on Linux
 
 celFoam is a set of libraries and programs built on top of **OpenFOAM v2512 from
-openfoam.com**. Installing it means three things: get OpenFOAM v2512, load its
-environment, and build celFoam against it. This page does that by hand on any Linux
-distribution. Two shortcuts follow the same steps for you:
+openfoam.com** (v2412 and v2406 work too). Installing it means three things: get
+OpenFOAM, load its environment, and build celFoam against it. This page does that by hand
+on any Linux distribution. Shortcuts follow the same steps for you. **On an HPC cluster**
+(modules, no root, SLURM), go to [HPC clusters](#hpc-clusters-modules-no-root-slurm).
 
 | Route | Works on | What you do |
 | --- | --- | --- |
 | A. By hand (this page) | any Linux, x86-64 | steps 1 to 5 below |
 | B. `./install.sh` | any Linux that has OpenFOAM v2512 (step 1); with `--get-openfoam` it also installs OpenFOAM on Ubuntu 24.04 and its derivatives | `./install.sh` |
 | C. Container | any Linux with Docker or Podman | `./install.sh --container` |
+| D. Bundled OpenFOAM | any Linux with g++ 9+ and an MPI, no root | `./install.sh --build-openfoam` |
+| E. Apptainer image | HPC clusters with Apptainer or Singularity | `./install.sh --apptainer` |
 
-All three give the same `celfoam` command (step 4). Tested in CI on every change: route B
-on a clean Ubuntu 24.04, as root and as a normal user, and route C with Docker
-(`.github/workflows/install.yml`).
+All of them give the same `celfoam` command (step 4). Tested in CI on every change to the
+installer: route B on a clean Ubuntu 24.04, as root and as a normal user; route C with
+Docker; route E with Apptainer; and route D plus route B from a site module on Rocky
+Linux 9 as a normal user (`.github/workflows/install.yml`).
 
 ## What you need
 
 | Item | Version | Needed for | Notes |
 | --- | --- | --- | --- |
 | Linux | x86-64 | everything | Ubuntu 24.04 is what CI uses. Any distribution that can run OpenFOAM v2512 works. |
-| **OpenFOAM** | **v2512 (openfoam.com)** | building and running | Exactly this release. OpenFOAM 11, 12, 13 from **openfoam.org** are a different code line and will not build celFoam. Both can be installed side by side (step 2). |
+| **OpenFOAM** | **v2512 (openfoam.com)**; v2412 and v2406 also build and pass the checks | building and running | v2312 and older do not build. OpenFOAM 8 to 13 from **openfoam.org** are a different code line and will not build celFoam. Both can be installed side by side (step 2). Without a suitable one, route D builds v2512 for you. |
 | C++ compiler | g++ 9 or newer (C++17) | building | The one OpenFOAM was built with. |
 | make | any | building | |
 | MPI | Open MPI (the one OpenFOAM uses) | parallel runs | Serial runs need no MPI. |
@@ -73,7 +77,7 @@ If `openfoam2512-devel` is not offered for your Leap release yet, build from sou
 ### Fedora, RHEL, Rocky, AlmaLinux, CentOS Stream
 
 No OpenCFD package is maintained for these at the moment; build OpenFOAM from source
-(below) or use route C. The system packages for the source build:
+(below; `./install.sh --build-openfoam` does it for you, without root) or use route C. The system packages for the source build:
 
 ```bash
 sudo dnf install gcc-c++ make cmake flex bison zlib-devel boost-devel fftw-devel \
@@ -136,7 +140,7 @@ for you.
 ## Step 3. Get and build celFoam
 
 ```bash
-git clone https://github.com/szamani-source/cel-solver.git   # or unpack celfoam-2.1.0.tar.gz
+git clone https://github.com/szamani-source/cel-solver.git   # or unpack celfoam-2.2.0.tar.gz
 cd cel-solver
 ```
 
@@ -144,8 +148,8 @@ cd cel-solver
 environment file, the `celfoam` command and a smoke test:
 
 ```bash
-./install.sh                       # as root: /opt/celfoam-2.1.0, celfoam in /usr/local/bin
-                                   # as a user: ~/celfoam-2.1.0, celfoam in ~/.local/bin
+./install.sh                       # as root: /opt/celfoam-2.2.0, celfoam in /usr/local/bin
+                                   # as a user: ~/celfoam-2.2.0, celfoam in ~/.local/bin
 ./install.sh --openfoam DIR        # OpenFOAM v2512 somewhere it does not look
 ./install.sh --prefix DIR          # install somewhere else
 ./install.sh --help
@@ -173,7 +177,7 @@ After route B or C:
 ```bash
 celfoam                            # a shell with OpenFOAM v2512 and celFoam loaded
 celfoam <command>                  # one command, e.g. celfoam ./Allrun
-source /opt/celfoam-2.1.0/etc/celfoam.sh    # the same in the current shell (your prefix)
+source /opt/celfoam-2.2.0/etc/celfoam.sh    # the same in the current shell (your prefix)
 celfoam test                       # smoke test, under a second
 celfoam version
 celfoam manual                     # path of the HTML manual (opens it on a desktop)
@@ -218,12 +222,111 @@ Parallel runs: `celfoam mpirun -np 4 celFoam -parallel` after `decomposePar`, as
 OpenFOAM case. As root, Open MPI needs `OMPI_ALLOW_RUN_AS_ROOT=1
 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1`; with more ranks than cores add `--oversubscribe`.
 
+## HPC clusters (modules, no root, SLURM)
+
+On a cluster (Rocky Linux, RHEL, AlmaLinux, any distribution) software comes from
+environment modules (`module avail`, `module load`), you have no root, and runs go
+through a scheduler such as SLURM. Pick one of three routes; all install into your home
+folder and give the `celfoam` command.
+
+| Route | When | Modules to load first | Install time | Parallel runs |
+| --- | --- | --- | --- | --- |
+| 1. The cluster's OpenFOAM | `module avail openfoam` lists **OpenFOAM v2512, v2412 or v2406** (openfoam.com; names like `OpenFOAM/v2412-foss-2023a`) | that OpenFOAM module (it brings its compiler and MPI), and a Python with numpy | 3 minutes | full speed, any number of nodes |
+| 2. Bundled OpenFOAM v2512 | no suitable OpenFOAM module | a GCC compiler (9 or newer) and an Open MPI built with it, and a Python with numpy | 1 to 2 hours once (best as a batch job) | full speed, any number of nodes |
+| 3. Apptainer image | `module avail apptainer singularity` lists one; nothing to compile | apptainer (or singularity) | minutes (1 GB download) | one node per run |
+
+Not needed on any route: CMake, Boost, CGAL, FFTW, Scotch or METIS (celFoam's cases use
+the `simple` decomposition). Module names differ between clusters; `module avail gcc
+openmpi python` shows yours. numpy is often in a `Python` or `SciPy-bundle` module; if
+there is none, `python3 -m pip install --user numpy`.
+
+### Route 1. The cluster's OpenFOAM
+
+```bash
+git clone https://github.com/szamani-source/cel-solver.git && cd cel-solver
+module load OpenFOAM/v2412-foss-2023a        # your cluster's name for it
+module load Python                           # or SciPy-bundle: anything that has numpy
+source $FOAM_BASH                            # only if your OpenFOAM module asks for it
+./install.sh                                 # ~/celfoam-<version>, celfoam in ~/.local/bin
+```
+
+`install.sh` uses the OpenFOAM that is loaded, wherever it lives (or `--openfoam DIR`), and
+**records the modules you had loaded** in `~/celfoam-<version>/etc/celfoam.sh`. `celfoam`,
+`source .../etc/celfoam.sh` and job scripts load exactly those modules again, so later
+you need no `module load` of your own. To record other modules: `--modules "A B C"`;
+none: `--modules none`; or edit `CELFOAM_MODULES` in that file.
+
+### Route 2. Bundled OpenFOAM v2512
+
+```bash
+module load GCC/12.3.0 OpenMPI/4.1.5 Python  # your cluster's names (module avail gcc openmpi)
+./install.sh --build-openfoam --jobs 8
+```
+
+This downloads the OpenFOAM v2512 source (55 MB, checked against its sha256), builds it
+into `~/celfoam-<version>/OpenFOAM-v2512` with the loaded compiler and MPI, then builds
+celFoam against it. Login nodes often limit long jobs, so run it as a batch job:
+
+```bash
+sbatch -c 8 -t 03:00:00 --wrap "module load GCC/12.3.0 OpenMPI/4.1.5 Python && ./install.sh --build-openfoam --jobs 8"
+```
+
+If it stops, run the same command again; a finished OpenFOAM build is reused. Notes:
+- No internet on the cluster: download `celfoam-<version>-with-openfoam.tar.gz` from the
+  [releases page](https://github.com/szamani-source/cel-solver/releases), copy it over,
+  unpack it and run `./install.sh --build-openfoam` inside (the OpenFOAM source is in
+  its `thirdparty/` folder). Or `--openfoam-source FILE`.
+- Intel MPI or MPICH instead of Open MPI: add `--mpi SYSTEMMPI` (and set `MPI_ROOT`, see
+  OpenFOAM's `etc/config.sh/mpi`).
+- The build also needs `flex` and the zlib headers. Rocky has both (`flex`,
+  `zlib-devel`); if they are missing, the installer says so: ask the admins or load
+  modules that provide them.
+
+### Route 3. Apptainer image
+
+```bash
+module load apptainer                        # or singularity
+./install.sh --apptainer                     # pulls ghcr.io/szamani-source/celfoam:<version>
+```
+
+It saves the image as `~/celfoam-<version>/celfoam-<version>.sif` and installs a
+`celfoam` command that runs everything inside it. Your home, the current folder and /tmp
+are visible inside. No internet on the cluster: `apptainer pull celfoam.sif
+docker://ghcr.io/szamani-source/celfoam:<version>` on another machine, copy the file, then
+`./install.sh --sif celfoam.sif`. MPI runs inside the image, so a run uses **one node**
+(as many ranks as that node has cores); for more nodes use route 1 or 2.
+
+### Running with SLURM
+
+`celfoam slurm` writes a job script for the case in the current folder:
+
+```bash
+celfoam tutorials ~/cases && cd ~/cases/solid/siloDischarge
+celfoam slurm -n 8 -t 02:00:00 -p compute -A myproject -- ./Allrun 10 8
+sbatch job.slurm
+```
+
+With `-- COMMAND` the job runs that command (a tutorial's `Allrun`; `CEL_NPROCS` is set
+to the rank count for the tutorials that read it). Without it, the job runs a case that
+is already meshed and initialised: `decomposePar`, `celFoam -parallel` on all ranks,
+`reconstructPar`, setting `numberOfSubdomains` (and, for `simple`, the split, along x
+unless `--split y|z`). Other options: `-N` nodes, `--mem`, `--solver celVoidCheck`,
+`--srun` (start ranks with `srun` instead of `mpirun`; some clusters require it, maybe
+with `--sbatch "--mpi=pmix"`), `--sbatch "LINE"` for any other `#SBATCH` line, `-o FILE`.
+`celfoam slurm -h` lists them. The job script loads the recorded modules and celFoam
+itself, so it works from a plain login shell. Interactive tests on a compute node:
+`srun -n 4 --pty bash`, then `celfoam`.
+
+Long runs: the tutorials that checkpoint (coutoHopper, cylindricalSilo) resume from the
+latest checkpoint when the same job is submitted again, so a job that hits its time
+limit can simply be resubmitted.
+
 ## Route C: the container
 
 Any Linux with Docker or Podman (no OpenFOAM on the host):
 
 ```bash
-./install.sh --container           # builds image celfoam:2.1.0, installs a celfoam command
+./install.sh --container           # builds image celfoam:2.2.0, installs a celfoam command
 celfoam tutorials cases            # same commands as above
 cd cases/solid/coutoHopper && celfoam ./Allrun mc mesh
 ```
@@ -235,18 +338,22 @@ id, so results land in your folder. Paths outside the current folder are not vis
 inside; run from the case folder or a parent of it. By hand:
 
 ```bash
-docker build -t celfoam:2.1.0 .
-docker run --rm -it -u "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD":/work celfoam:2.1.0
+docker build -t celfoam:2.2.0 .
+docker run --rm -it -u "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD":/work celfoam:2.2.0
 ```
 
-Apptainer / Singularity (HPC clusters): `apptainer build celfoam.sif docker-daemon://celfoam:2.1.0`
-on a machine with Docker, then `apptainer exec celfoam.sif /opt/celfoam/bin/celfoam ./Allrun`.
+Apptainer / Singularity (HPC clusters): see [HPC clusters](#hpc-clusters-modules-no-root-slurm),
+route 3. The same image is published with each release as
+`ghcr.io/szamani-source/celfoam:<version>`.
 
 ## Troubleshooting
 
 | Message | Cause and fix |
 | --- | --- |
-| `OpenFOAM v2512 (openfoam.com) not found` (install.sh) | Install it (step 1), or pass `--openfoam DIR` (the folder holding `etc/bashrc`). |
+| `OpenFOAM (openfoam.com ...) not found` (install.sh) | Load it (`module load ...`, step 2), or pass `--openfoam DIR` (the folder holding `etc/bashrc`), or use `--build-openfoam`. |
+| `... is OpenFOAM v2312; ... do not build` | Use v2512, v2412 or v2406, or `--build-openfoam` (v2512 inside the prefix). |
+| `celfoam: no module command` | The modules recorded at install could not be loaded in this shell. Load them yourself, or set `CELFOAM_MODULES` in `etc/celfoam.sh`. |
+| `--build-openfoam needs: ...` | Load a compiler and MPI module (HPC clusters, route 2); `flex` and `zlib-devel` come from the system. |
 | `wmake: command not found`, `WM_PROJECT_DIR: parameter null or not set` | OpenFOAM is not loaded in this terminal (step 2). |
 | Build errors about unknown OpenFOAM classes | The loaded OpenFOAM is not v2512 (`echo $WM_PROJECT_VERSION`), often openfoam.org's. |
 | `celFoam: command not found` | Load the environment (`celfoam`, or step 2 after a by-hand build). |

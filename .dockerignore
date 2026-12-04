@@ -8,3 +8,4 @@ tutorials/**/run
 tutorials/**/processor*
 tutorials/**/log.*
 platforms
+thirdparty

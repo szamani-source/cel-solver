@@ -3,6 +3,10 @@ name: release
 # Publishes a GitHub release when VERSION on main names a version that has no tag yet
 # (decision 0118): tag v<VERSION> on that commit, the source tarball
 # celfoam-<VERSION>.tar.gz, and docs/release-notes/v<VERSION>.md as the notes.
+# Since 2.2.0 (decision 0149) also, for HPC clusters: celfoam-<VERSION>-with-openfoam.tar.gz
+# (the same source plus OpenFOAM-v2512.tgz, for install.sh --build-openfoam without
+# internet) and the container image ghcr.io/szamani-source/celfoam:<VERSION> (and
+# :latest), which install.sh --apptainer pulls.
 on:
   push:
     branches: [main]
@@ -11,6 +15,7 @@ on:
 
 permissions:
   contents: write
+  packages: write
 
 jobs:
   release:
@@ -30,6 +35,21 @@ jobs:
           notes="docs/release-notes/v$v.md"
           test -f "$notes"
           git archive --format=tar.gz --prefix="celfoam-$v/" -o "celfoam-$v.tar.gz" HEAD
-          sha256sum "celfoam-$v.tar.gz" > "celfoam-$v.tar.gz.sha256"
-          gh release create "v$v" "celfoam-$v.tar.gz" "celfoam-$v.tar.gz.sha256" \
+          # the cluster bundle: source plus the checked OpenFOAM v2512 source tarball
+          sha=$(sed -n 's/^foamTgzSha=//p' install.sh)
+          url=$(sed -n 's/^foamTgzUrl=//p' install.sh)
+          mkdir -p bundle && git archive --prefix="celfoam-$v/" HEAD | tar -xf - -C bundle
+          mkdir -p "bundle/celfoam-$v/thirdparty"
+          curl -fL --retry 3 -o "bundle/celfoam-$v/thirdparty/OpenFOAM-v2512.tgz" "$url"
+          echo "$sha  bundle/celfoam-$v/thirdparty/OpenFOAM-v2512.tgz" | sha256sum -c
+          tar -czf "celfoam-$v-with-openfoam.tar.gz" -C bundle "celfoam-$v"
+          sha256sum "celfoam-$v.tar.gz" "celfoam-$v-with-openfoam.tar.gz" > "celfoam-$v.sha256"
+          # the image for Docker, Podman and Apptainer
+          img=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/celfoam
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker build -t "$img:$v" -t "$img:latest" .
+          docker push "$img:$v"
+          docker push "$img:latest"
+          gh release create "v$v" "celfoam-$v.tar.gz" "celfoam-$v-with-openfoam.tar.gz" \
+              "celfoam-$v.sha256" \
               --target "$GITHUB_SHA" --title "celFoam $v" --notes-file "$notes"
