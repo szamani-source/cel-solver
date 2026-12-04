@@ -163,7 +163,7 @@ def import_mesh(case, spec):
 
 def read_boundary(case):
     """[(name, type, nFaces, startFace)] from constant/polyMesh/boundary."""
-    txt = open(os.path.join(case, "constant", "polyMesh", "boundary")).read()
+    txt = foam.read_text(os.path.join(case, "constant", "polyMesh", "boundary"))
     out = []
     for name, body in re.findall(r"\n\s*([\w.:-]+)\s*\{([^}]*)\}", txt):
         t = re.search(r"\btype\s+(\w+);", body)

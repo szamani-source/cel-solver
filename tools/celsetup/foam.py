@@ -47,9 +47,18 @@ def fmt(v):
 
 # --- polyMesh reader ------------------------------------------------------
 
-def _body(path):
+def read_text(path):
+    """A file OpenFOAM wrote, plain or gzipped (writeCompression yes: path.gz)."""
+    if not os.path.exists(path) and os.path.exists(path + ".gz"):
+        import gzip
+        with gzip.open(path + ".gz", "rt") as f:
+            return f.read()
     with open(path) as f:
-        txt = f.read()
+        return f.read()
+
+
+def _body(path):
+    txt = read_text(path)
     if "format      binary" in txt[:2000] or "format binary" in txt[:2000]:
         raise ValueError(f"{path} is binary; set writeFormat ascii in system/controlDict "
                          "and run blockMesh again")

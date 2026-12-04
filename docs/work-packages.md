@@ -412,3 +412,17 @@ GUI stay one tool. Covers all three tutorial categories. Meshing stays open sour
 | UI.7 | Run monitor in the GUI: log, time step, discharge, ETA, stop and resume | GUI test starts, stops and resumes a run and reads its progress (`tests/test_celsetup_monitor.sh`) | Done 2026-12-02 |
 | UI.8 | Round trip: every tutorial in the three categories rebuilt from the GUI | `tests/test_celsetup_tutorials.sh`: each rebuilt case runs a short check | Done 2026-12-02 (19 of 22; 3 are not setup-tool cases, decision 0147 addendum) |
 | UI.9 | Manual page, screenshots, hand-over to the v2 release | `tests/test_manual.sh` passes with the new setup pages | Done 2026-12-02 |
+
+## Setup GUI in tabs, every setting editable (GT series, decision 0148, version 2.1)
+
+Sia (2026-12-03): tabs or pages per section, every OpenFOAM case setting editable with
+defaults, a navigator map. Brief: `docs/wp/WP-GT.md`.
+
+| WP | What | Done when | ETA |
+| --- | --- | --- | --- |
+| GT.0 | Inventory of every input key celFoam reads, coverage test | `tests/test_celsetup_coverage.sh` lists the gaps; keys still to come are in its PENDING list, empty at GT.4 | Done 2026-12-03 |
+| GT.1 | Tab layout and navigator map | browser test: every tab reachable from the tab bar and the map, map marks errors | Done 2026-12-03 |
+| GT.2 | Numerics tab: solid scheme, gas solver, thermal, fvSchemes, fvSolution | `tests/test_celsetup_numerics.sh`: written case carries each edited entry, defaults write nothing new, the edited case runs | Done 2026-12-03 |
+| GT.3 | Run & output tab: full controlDict, decomposition | written controlDict and decomposeParDict carry each edited entry (in `tests/test_celsetup_numerics.sh`) | Done 2026-12-03 |
+| GT.4 | Remaining keys: bodies, expert switches | `tests/test_celsetup_coverage.sh` passes (146 of 146); `tests/test_celsetup_bodies.sh` | Done 2026-12-03 |
+| GT.5 | Manual, screenshots, merge, v2.1 | `tests/test_manual.sh` passes, PR merged | manual and screenshots done 2026-12-03; merge when CI is green |

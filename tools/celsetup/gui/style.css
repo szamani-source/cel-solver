@@ -135,3 +135,139 @@ pre.yaml { background: var(--bg); border: 1px solid var(--line); border-radius: 
 canvas.runPlot { position: static; width: 100%; height: 160px; border: 1px solid var(--line); border-radius: 6px; margin-top: 8px; display: block; }
 pre.tail { max-height: 180px; font-size: 11px; }
 canvas.runPlot[hidden] { display: none; }
+
+/* GT.1 tabs and navigator map (decision 0148) */
+nav.tabs { display: flex; flex-wrap: wrap; gap: 2px; padding: 6px 12px 0; background: var(--panel);
+  border-bottom: 1px solid var(--line); }
+nav.tabs .stepBtn { border-radius: 8px 8px 0 0; border-bottom: none; background: var(--bg); margin-bottom: -1px;
+  padding: 6px 12px 6px 6px; }
+nav.tabs .stepBtn.current { background: var(--panel); border-color: var(--line); border-top: 2px solid var(--accent);
+  box-shadow: 0 1px 0 var(--panel); }
+nav.tabs .stepBtn.off { color: var(--muted); }
+.offTag { font-size: 10px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted);
+  border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; margin-left: 4px; font-weight: 400; }
+.navmap { width: 210px; flex-shrink: 0; overflow-y: auto; padding: 10px 8px 30px 12px; font-size: 13px;
+  background: var(--panel); border-right: 1px solid var(--line); }
+.navmap .mapHead { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted);
+  margin-bottom: 6px; }
+.navmap ol { list-style: none; padding: 0; margin: 0; counter-reset: tab; }
+.navmap li.mapTab { margin: 0 0 8px; counter-increment: tab; }
+.navmap li.mapTab > a { font-weight: 600; color: var(--text); text-decoration: none; }
+.navmap li.mapTab > a::before { content: counter(tab) ". "; color: var(--muted); font-weight: 400; }
+.navmap li.mapTab.current > a { color: var(--accent); }
+.navmap li.mapTab.err > a { color: var(--fail); }
+.navmap li.mapTab.off > a { color: var(--muted); font-weight: 400; }
+.navmap ul { list-style: none; margin: 2px 0 0; padding: 0 0 0 14px; border-left: 1px solid var(--line); }
+.navmap li.mapGrp { margin: 1px 0; }
+.navmap li.mapGrp a { color: var(--muted); text-decoration: none; display: block; padding: 1px 4px; border-radius: 4px; }
+.navmap li.mapGrp a:hover, .navmap li.mapTab > a:hover { color: var(--accent); }
+.navmap li.mapGrp.changed a::after { content: " \25CF"; color: var(--accent); font-size: 9px; }
+.navmap li.mapGrp.err a { color: var(--fail); font-weight: 600; }
+.navmap li.mapGrp.err a::after { content: " !"; }
+.secTag { font: 11px ui-monospace, monospace; color: var(--muted); margin-bottom: 4px; }
+.offNote { margin: 12px 0; padding: 8px 10px; border: 1px dashed var(--line); border-radius: 6px; color: var(--muted); }
+fieldset.flash { animation: flash 1.2s ease-out; }
+@keyframes flash { 0% { background: color-mix(in srgb, var(--accent) 18%, transparent); } 100% { background: transparent; } }
+@media (max-width: 1100px) { .navmap { display: none; } }
+@media (max-width: 820px) { nav.tabs { overflow-x: auto; flex-wrap: nowrap; } }
+
+/* GT: field names and their boxes in two calm, distinct colours (Sia 2026-12-03):
+   names slate blue on the panel, boxes a light blue-grey fill with a firmer border,
+   descriptions grey; group titles with a coloured rule. */
+:root {
+  --label: #2c4a6e; --field: #f1f5fa; --field-line: #b4c2d3; --field-focus: #ffffff;
+  --legend-rule: #c9d6e6;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --label: #9fc3e8; --field: #262e38; --field-line: #4a5666; --field-focus: #2d3642;
+    --legend-rule: #3a4a5e;
+  }
+}
+select, input { background: var(--field); border-color: var(--field-line); }
+select:focus, input:focus { outline: 2px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  outline-offset: 0; border-color: var(--accent); background: var(--field-focus); }
+input::placeholder { color: var(--muted); opacity: 0.85; }
+.field label { color: var(--label); font-weight: 600; }
+.field.changed label { color: var(--accent); }
+.field.changed input, .field.changed select { border-color: var(--accent); }
+fieldset > legend { color: var(--text); border-bottom: 2px solid var(--legend-rule);
+  padding-bottom: 3px; width: 100%; }
+
+/* GT: grouped cards (Sia 2026-12-03: every field in its own box, larger names,
+   easy to use). Each group is a rounded card on a soft grey panel; each entry is
+   its own rounded tile inside it, with the name in a larger plain font. */
+:root {
+  --form-bg: #eef0f3; --card: #ffffff; --card-line: #e1e5ea; --tile: #f7f9fb;
+  --tile-line: #e6eaef; --shadow: 0 1px 2px rgba(20, 30, 45, 0.06), 0 2px 8px rgba(20, 30, 45, 0.04);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --form-bg: #15191e; --card: #1f252d; --card-line: #2d353f; --tile: #252c35;
+    --tile-line: #323b46; --shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  }
+}
+body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, Roboto, sans-serif; }
+aside { width: 520px; background: var(--form-bg); padding: 12px 18px 48px; }
+#form > h2, #form h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; margin: 6px 0 2px; }
+fieldset { background: var(--card); border: 1px solid var(--card-line); border-radius: 14px;
+  box-shadow: var(--shadow); padding: 4px 14px 12px; margin: 16px 0; }
+fieldset > legend { float: left; width: 100%; font-size: 17px; font-weight: 650;
+  border-bottom: none; padding: 12px 2px 2px; margin: 0; }
+fieldset > legend + * { clear: both; }
+.sectext { clear: both; font-size: 13px; padding: 0 2px; }
+.secTag { padding: 0 2px; margin-bottom: 8px; }
+.field { background: var(--tile); border: 1px solid var(--tile-line); border-radius: 10px;
+  padding: 10px 12px; margin: 8px 0 0; border-top: 1px solid var(--tile-line); }
+.field .row { gap: 10px; }
+.field label { flex: 0 0 168px; font-family: inherit; font-size: 15px; font-weight: 600;
+  white-space: normal; overflow-wrap: anywhere; }
+.field input, .field select { font-size: 15px; padding: 7px 10px; border-radius: 8px; min-height: 36px; }
+.field .unit { font-size: 13px; }
+.field .desc { font-size: 12.5px; line-height: 1.45; margin-top: 6px; }
+.field.changed { border-color: color-mix(in srgb, var(--accent) 40%, var(--tile-line)); }
+details { margin-top: 10px; }
+details > summary { font-size: 14px; font-weight: 600; color: var(--muted); padding: 6px 2px;
+  list-style-position: inside; }
+.field.bnd .row.sub label { font-size: 13px; font-weight: 500; }
+.offNote { border-radius: 10px; }
+@media (max-width: 820px) {
+  aside { width: 100%; }
+  .field label { flex-basis: 120px; }
+}
+.stepNav { background: var(--form-bg); border-top: 1px solid var(--card-line); }
+aside { padding-bottom: 0; }
+.stepNav { margin: 0 -18px; padding: 10px 18px 12px; }
+
+/* Soft red theme (Sia 2026-12-03: red shades instead of blue). Errors keep a
+   stronger, brighter red with an amber tint and a warning sign, so they stand
+   apart from the calm red accent. */
+:root {
+  --accent: #a8323e; --accent-text: #ffffff; --label: #7c2f39;
+  --field: #fcf5f5; --field-line: #dcc0c3; --field-focus: #ffffff; --legend-rule: #ecd3d6;
+  --tile: #fbf8f8; --tile-line: #efe1e2; --form-bg: #f3efef; --card-line: #e8dcdd;
+  --fail: #d4111e; --err-bg: #fff6e0;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --accent: #e0848d; --accent-text: #1a0f11; --label: #f0b3b9;
+    --field: #2c2325; --field-line: #5a4246; --field-focus: #33292b; --legend-rule: #4a3538;
+    --tile: #262022; --tile-line: #3a2e31; --form-bg: #161213; --card: #201a1c;
+    --card-line: #3a2e31; --fail: #ff5a5f; --err-bg: #3a2c12;
+  }
+}
+.field.bad { background: var(--err-bg); border: 1px solid var(--fail); border-left-width: 5px; }
+.field.bad label { color: var(--fail); }
+.field.bad label::before { content: "\26A0\FE0E  "; }
+.field.bad input, .field.bad select { border-color: var(--fail); border-width: 2px; }
+.stepBtn.err::after, .navmap li.mapTab.err > a::after { content: " \26A0\FE0E"; color: var(--fail); }
+.navmap li.mapGrp.err a::after { content: " \26A0\FE0E"; }
+input[type=radio], input[type=checkbox] { accent-color: var(--accent); }
+
+/* small 3D view on the tabs other than Geometry & mesh and Boundaries */
+.view3dWrap { display: none; position: relative; height: 380px; flex: 0 0 auto;
+  background: var(--canvas); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+#canvas3d { width: 100%; height: 100%; display: block; cursor: grab; }
+.hint3d { position: absolute; left: 12px; bottom: 8px; font-size: 12px; color: var(--muted); }
+body.view3d .view3dWrap { display: block; }
+body.view3d .canvasWrap, body.view3d .toolbar { display: none; }

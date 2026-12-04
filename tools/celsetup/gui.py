@@ -17,6 +17,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 import threading
 import webbrowser
@@ -113,6 +114,16 @@ def abs_mesh_file(state, cfg):
     return cfg
 
 
+class QuietServer(ThreadingHTTPServer):
+    """A dropped browser connection is not an error worth a traceback."""
+    daemon_threads = True
+
+    def handle_error(self, request, client_address):
+        if isinstance(sys.exc_info()[1], (BrokenPipeError, ConnectionResetError)):
+            return
+        super().handle_error(request, client_address)
+
+
 def geometry(cfg, state=None):
     """Fast outline (no mesh): fill, walls, domain."""
     c = case.resolve(cfg)
@@ -132,7 +143,20 @@ def geometry(cfg, state=None):
                 else None
     mass = None if b["volume"] is None else b["volume"] * float(c["material"]["rho"])
     return dict(fill=fill, solids=b["solids"], summary=b["summary"],
-                wall=b["notes"].get("wall"), mass=mass)
+                wall=b["notes"].get("wall"), mass=mass, wedge=bool(b.get("wedge")),
+                mirror=(b.get("plane") or {}).get("mirror", 1.0),
+                wedgeAngle=float(c["geometry"].get("wedgeAngle", 5.0) or 5.0))
+
+
+def thickness(m, wedge):
+    """The one-cell direction of a 2D or wedge mesh, for the 3D view: the
+    whole wedge angle in degrees, or the plane mesh's z thickness in m."""
+    p = m.points
+    if wedge:
+        q = p[p[:, 0] > 1e-6 * max(p[:, 0].max(), 1e-300)]    # off the axis
+        phi = np.arctan2(q[:, 2], q[:, 0])
+        return float(np.degrees(phi.max() - phi.min()))
+    return float(p[:, 2].max() - p[:, 2].min())
 
 
 def load_user_mesh(state, cfg):
@@ -160,7 +184,7 @@ def load_user_mesh(state, cfg):
     else:
         lo, hi = desc["bounds"]
         box = [lo[:2], hi[:2]]
-    desc.update(format=fmt, file=c["mesh"]["file"], box=box, wedge=wedge,
+    desc.update(format=fmt, file=c["mesh"]["file"], box=box, wedge=wedge, thick=thickness(m, wedge),
                 polys=[np.round(q, 6).tolist() for q in polys])
     state.user = desc
     return desc
@@ -213,7 +237,7 @@ def mesh_preview(state, cfg, sub="preview"):
             alpha=np.round(a[cells], 4).tolist(),
             solids=res.get("solids", []),
             checks=res["checks"], verdict=worst, nCells=res["nCells"], dt=res["dt"],
-            hours=res["hours"], limit=res["limit"], fill=msg, wedge=wedge,
+            hours=res["hours"], limit=res["limit"], fill=msg, wedge=wedge, thick=thickness(m, wedge),
             mesher=c["mesh"].get("mesher", "blockMesh"), nonOrth=res["nonOrth"]["max"],
             patches=patch_segments(d, wedge) if c["template"] in ("userMesh", "box") else None)
 
@@ -391,8 +415,13 @@ def make_handler(state):
             self.send_header("Content-Type", ctype)
             self.send_header("Content-Length", str(len(data)))
             self.send_header("Cache-Control", "no-store")
-            self.end_headers()
-            self.wfile.write(data)
+            try:
+                self.end_headers()
+                self.wfile.write(data)
+            except (BrokenPipeError, ConnectionResetError):
+                # the page went away first (reloaded, closed, or a newer request
+                # took its place): nothing to answer, no traceback
+                self.close_connection = True
 
         def do_GET(self):
             path = self.path.split("?")[0]
@@ -457,7 +486,7 @@ def serve(yaml_path=None, port=8765, open_browser=True):
     srv = None
     for p in range(port, port + 20):
         try:
-            srv = ThreadingHTTPServer(("127.0.0.1", p), make_handler(state))
+            srv = QuietServer(("127.0.0.1", p), make_handler(state))
             break
         except OSError:
             continue

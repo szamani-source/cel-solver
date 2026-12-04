@@ -42,6 +42,9 @@ SCHEMA = {
     "walls": [
         E("frictionCoefficient", None, "", "wall friction coefficient mu_w (or give friction)"),
         E("friction", None, "deg", "wall friction angle, instead of frictionCoefficient"),
+        E("adhesion", 0.0, "Pa", "wall shear strength at zero pressure added to the friction "
+          "(a rough wall in clay: the undrained strength cu); 0: friction only",
+          level="advanced"),
         E("thickness", 0.02, "m", "thickness of the STL shell that forms the wall"),
         E("filletTransition", 0.05, "m", "radius of the rounded cylinder-hopper corner "
           "(rounded corners raised the rate without changing wall pressures)"),
@@ -194,6 +197,9 @@ class Geometry:
         f = 2 * r if plane else math.pi * r ** 2
         return float(np.sum(0.5 * (f[1:] + f[:-1]) * np.diff(ys)))
 
+
+# where template entries are written beyond the shared ones (coverage test, decision 0148)
+FOAM_PLACE = {("walls", "adhesion"): ("rigidBodies", ["adhesion"])}
 
 def _densify(pts, step=0.005):
     dense = []
@@ -452,7 +458,9 @@ def build(cfg, src):
         mesher=m.get("mesher", "blockMesh"),
         patchTypes=({"front": "empty", "back": "empty", "axis": "symmetryPlane"} if plane
                     else {"front": "wedge", "back": "wedge"}),
-        bodies={"shell": dict(surface="shell.stl", friction=float(w["friction"]))},
+        bodies={"shell": dict(surface="shell.stl", friction=float(w["friction"]),
+                              **({"adhesion": repr(float(w["adhesion"]))}
+                                 if float(w.get("adhesion") or 0) > 0 else {}))},
         walls={"outer": 0.0, "bottom": 0.0, "top": 0.0},
         wallsNote="domain sides outside the STL wall: frictionless",
         outlets={"outlet": float(w["friction"])},

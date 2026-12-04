@@ -3,6 +3,30 @@
 All notable changes to celFoam. Versions follow semantic versioning: the major number
 changes when case files stop working unchanged.
 
+## 2.1.0 (unreleased)
+
+The setup GUI in tabs, with every setting editable (decision 0148). Input files from 2.0
+open unchanged; a case left at the defaults writes the same dictionaries.
+
+- Nine tabs (case type, geometry and mesh, solid, gas and thermal models, boundaries,
+  numerics, run and output, review) and a navigator to jump to any group of entries.
+- Numerics tab: solid face-solver switches and remap limiters, gas schemes, linear
+  solvers and PISO corrections, `secondOrder`, `solveMomentum`, and a `schemes:` section
+  for fvSchemes and fvSolution.
+- Run and output: the rest of the controlDict and the decomposition method.
+- Footing body: adhesion, free (mass, inertia, omega) or deformable (hex8); hopper wall
+  adhesion.
+- `tests/test_celsetup_coverage.sh`: every key celFoam reads, and OpenFOAM's own case
+  entries, can be set from the setup tool (146 of 146).
+- Look: each entry in its own card with a larger name, a soft red theme, errors in amber
+  with a warning sign; light and dark.
+- 3D view on every tab but Geometry & mesh and Boundaries: the meshed cells (a wedge at
+  its own angle, a one-cell plane slab) inside the whole device drawn see-through; drag,
+  zoom, move. `tests/test_celsetup_view3d.sh` opens every tutorial and checks it.
+- Fixed: opening a case with its own mesh away from the Geometry tab stopped the page; a
+  browser that drops its connection no longer prints a traceback in the terminal.
+- Release notes: `docs/release-notes/v2.1.0.md`.
+
 ## 2.0.1 (2026-12-03)
 
 Cylindrical silo validation completed; no change to the solver. Release notes:
