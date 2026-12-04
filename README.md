@@ -8,9 +8,10 @@ LS-DYNA multi-material ALE.
 - Lagrangian side: rigid bodies, then explicit hex8 finite elements.
 - Coupling: penalty contact between Lagrangian surfaces and Eulerian material.
 
-Version 2.1.0 (the case-setup GUI `celfoam setup --gui` in tabs with every setting editable;
-2.0.0 added gas in the pores and the void, temperature, tutorials in three categories and a
+Version 2.2.0 (installs on HPC clusters: OpenFOAM from modules, bundled OpenFOAM v2512,
+an Apptainer image and SLURM job scripts; 2.1.0 put the case-setup GUI in tabs; 2.0.0 added gas in the pores and the void, temperature, tutorials in three categories and a
 rebuilt manual): release notes in
+[docs/release-notes/v2.2.0.md](docs/release-notes/v2.2.0.md),
 [docs/release-notes/v2.1.0.md](docs/release-notes/v2.1.0.md),
 [docs/release-notes/v2.0.1.md](docs/release-notes/v2.0.1.md) and
 [docs/release-notes/v2.0.0.md](docs/release-notes/v2.0.0.md), changes in
@@ -18,7 +19,10 @@ rebuilt manual): release notes in
 
 ## Install
 
-Any Linux with OpenFOAM v2512 (openfoam.com), or any Linux with Docker or Podman.
+Any Linux with OpenFOAM v2512 (openfoam.com; v2412 and v2406 work too), any Linux with a
+compiler and MPI (`./install.sh --build-openfoam` builds OpenFOAM v2512 for you), or any
+Linux with Docker, Podman or Apptainer. HPC clusters with modules and SLURM: see
+[INSTALL.md, HPC clusters](INSTALL.md#hpc-clusters-modules-no-root-slurm).
 Step by step, with the packages per distribution: **[INSTALL.md](INSTALL.md)**. Short form:
 
 ```bash

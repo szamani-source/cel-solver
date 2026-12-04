@@ -1,25 +1,42 @@
 #!/bin/bash
 # celFoam installer: an optional shortcut for the steps in INSTALL.md.
 #
-#   ./install.sh                      # find OpenFOAM v2512, build, install to the prefix
+#   ./install.sh                      # find OpenFOAM, build, install to the prefix
 #   ./install.sh --prefix ~/celfoam   # install somewhere else (no root needed)
-#   ./install.sh --openfoam DIR       # use the OpenFOAM v2512 in DIR (holds etc/bashrc)
+#   ./install.sh --openfoam DIR       # use the OpenFOAM in DIR (holds etc/bashrc)
+#   ./install.sh --build-openfoam     # bundled OpenFOAM: build OpenFOAM v2512 from source
+#                                     #   into the prefix first (1 to 2 hours, no root;
+#                                     #   needs g++ 9+, an MPI, make, flex, zlib headers)
 #   ./install.sh --get-openfoam       # Ubuntu 24.04 family only: install OpenFOAM v2512 first
 #                                     #   (tools/setup_openfoam.sh, needs root)
-#   ./install.sh --container          # any Linux: build the celfoam image with Docker or
-#                                     #   Podman and install a `celfoam` command that runs it
+#   ./install.sh --container          # Docker or Podman: build the celfoam image and
+#                                     #   install a `celfoam` command that runs it
+#   ./install.sh --apptainer [--sif FILE]
+#                                     # Apptainer/Singularity (HPC clusters): pull the
+#                                     #   released image (or use FILE) and install a
+#                                     #   `celfoam` command that runs it
 #
-# Other options: --jobs N (parallel build), --no-link (do not put `celfoam` on the PATH),
+# Clusters (INSTALL.md, "HPC clusters"): load the modules first (`module load ...`), then
+# run ./install.sh. The modules loaded at install time are recorded in etc/celfoam.sh and
+# loaded again by `celfoam` and by job scripts; --modules "A B" names them instead,
+# --modules none records none.
+#
+# Other options: --jobs N (parallel build), --mpi WM_MPLIB (with --build-openfoam;
+# default SYSTEMOPENMPI, SYSTEMMPI for MPICH or Intel MPI), --openfoam-source FILE (the
+# OpenFOAM-v2512.tgz to build, for machines without internet), --any-version (try an
+# untested openfoam.com release), --no-link (do not put `celfoam` on the PATH),
 # --no-test (skip the smoke test), --help.
 #
-# What it does (native route, decision 0118):
-#   1. finds OpenFOAM v2512 (openfoam.com): --openfoam, the loaded environment, or the
-#      usual install paths; stops with a pointer to INSTALL.md if there is none
+# What it does (native route, decisions 0118, 0149):
+#   1. finds OpenFOAM (openfoam.com v2512, v2412 or v2406): --openfoam, the loaded
+#      environment (module or bashrc), the usual install paths, or builds v2512 into
+#      the prefix (--build-openfoam); stops with a pointer to INSTALL.md otherwise
 #   2. copies this source tree to the prefix (default /opt/celfoam-<version> as root,
 #      ~/celfoam-<version> otherwise)
 #   3. builds the libraries, celFoam, celBodyCells and celVoidCheck into <prefix>/platforms
-#   4. writes <prefix>/etc/celfoam.sh (the environment) and <prefix>/bin/celfoam (the
-#      command), links `celfoam` into /usr/local/bin (root) or ~/.local/bin
+#   4. writes <prefix>/etc/celfoam.sh (the environment, with the modules to load) and
+#      <prefix>/bin/celfoam (the command), links `celfoam` into /usr/local/bin (root) or
+#      ~/.local/bin
 #   5. runs the smoke test (tests/test_smokeBox.sh, under a second)
 set -euo pipefail
 
@@ -28,12 +45,26 @@ version="$(cat "$src/VERSION" 2>/dev/null || echo dev)"
 prefix=""
 foam=""
 getFoam=no
+buildFoam=no
+foamSource=""
+mplib="SYSTEMOPENMPI"
+anyVersion=no
 container=no
+apptainer=no
+sif=""
+modules="auto"
 link=yes
 smoke=yes
 jobs="$(nproc 2>/dev/null || echo 2)"
 
-usage() { sed -n '2,24p' "$0" | sed 's/^# \{0,1\}//'; }
+# openfoam.com releases celFoam builds with and is tested on (decision 0149). v2312 and
+# older lack an API celFoam uses; --build-openfoam gives v2512 where only those exist.
+supported="2512 2412 2406"
+image="ghcr.io/szamani-source/celfoam:$version"
+foamTgzSha=ae9a0a133a2e996b88bd1d0f3cc229e3c49968c368feae61bd3ec63deaf337aa
+foamTgzUrl=https://sourceforge.net/projects/openfoam/files/v2512/OpenFOAM-v2512.tgz/download
+
+usage() { sed -n '2,42p' "$0" | sed 's/^# \{0,1\}//'; }
 log() { echo "[celfoam-install] $*"; }
 die() { echo "[celfoam-install] ERROR: $*" >&2; exit 1; }
 
@@ -42,7 +73,14 @@ while [ $# -gt 0 ]; do
         --prefix) prefix="$2"; shift 2 ;;
         --openfoam) foam="$2"; shift 2 ;;
         --get-openfoam) getFoam=yes; shift ;;
+        --build-openfoam) buildFoam=yes; shift ;;
+        --openfoam-source) foamSource="$2"; buildFoam=yes; shift 2 ;;
+        --mpi) mplib="$2"; shift 2 ;;
+        --any-version) anyVersion=yes; shift ;;
+        --modules) modules="$2"; shift 2 ;;
         --container) container=yes; shift ;;
+        --apptainer|--singularity) apptainer=yes; shift ;;
+        --sif) sif="$2"; apptainer=yes; shift 2 ;;
         --jobs) jobs="$2"; shift 2 ;;
         --no-link) link=no; shift ;;
         --no-test) smoke=no; shift ;;
@@ -54,6 +92,9 @@ done
 SUDO=""
 isRoot=no
 [ "$(id -u)" -eq 0 ] && isRoot=yes
+if [ "$isRoot" = yes ]; then bindir=/usr/local/bin; else bindir="$HOME/.local/bin"; fi
+
+onPath() { case ":$PATH:" in *":$1:"*) ;; *) log "add $1 to your PATH (in ~/.bashrc: export PATH=\"$1:\$PATH\")" ;; esac; }
 
 # ---------------------------------------------------------------- container route
 if [ "$container" = yes ]; then
@@ -65,7 +106,6 @@ if [ "$container" = yes ]; then
     image="celfoam:$version"
     log "building image $image with $engine (downloads the OpenFOAM v2512 image, about 1 GB)"
     "$engine" build -t "$image" -t celfoam:latest "$src"
-    if [ "$isRoot" = yes ]; then bindir=/usr/local/bin; else bindir="$HOME/.local/bin"; fi
     mkdir -p "$bindir"
     cat > "$bindir/celfoam" <<EOF
 #!/bin/sh
@@ -77,7 +117,53 @@ exec $engine run --rm -i \$tty -u "\$(id -u):\$(id -g)" -e HOME=/tmp \\
 EOF
     chmod +x "$bindir/celfoam"
     log "installed $bindir/celfoam (runs $image)"
-    case ":$PATH:" in *":$bindir:"*) ;; *) log "add $bindir to your PATH" ;; esac
+    onPath "$bindir"
+    if [ "$smoke" = yes ]; then
+        "$bindir/celfoam" test
+    fi
+    exit 0
+fi
+
+# ---------------------------------------------------------------- apptainer route
+# The released image (ghcr.io, published by release.yml with each version) holds
+# OpenFOAM v2512 and celFoam; Apptainer runs it without root. The wrapper runs the
+# image's own celfoam command with the host's current folder, home and /tmp visible.
+if [ "$apptainer" = yes ]; then
+    engine=""
+    for e in apptainer singularity; do
+        if command -v "$e" > /dev/null; then engine=$e; break; fi
+    done
+    [ -n "$engine" ] || die "--apptainer needs apptainer or singularity on the PATH (on a
+    cluster: module load apptainer, or module avail apptainer singularity)"
+    if [ -z "$sif" ]; then
+        [ -n "$prefix" ] || prefix="$HOME/celfoam-$version"
+        mkdir -p "$prefix"
+        sif="$prefix/celfoam-$version.sif"
+        if [ ! -f "$sif" ]; then
+            log "pulling docker://$image with $engine (about 1 GB, a few minutes)"
+            "$engine" pull "$sif" "docker://$image" \
+                || die "pull failed. Without internet on this machine: pull on another one
+    ($engine pull celfoam.sif docker://$image), copy the .sif here, then --sif FILE"
+        fi
+    fi
+    [ -f "$sif" ] || die "image $sif not found"
+    sif="$(cd "$(dirname "$sif")" && pwd)/$(basename "$sif")"
+    mkdir -p "$bindir"
+    cat > "$bindir/celfoam" <<EOF
+#!/bin/sh
+# celfoam $version, Apptainer route (install.sh --apptainer). Runs the celfoam command
+# inside $sif. The current folder, home and /tmp are visible inside.
+# MPI runs inside the image: use it within one node (INSTALL.md, HPC clusters).
+# The host environment is not passed in (--cleanenv), except the CEL_* case settings.
+for v in \$(env | sed -n 's/^\\(CEL_[A-Za-z0-9_]*\\)=.*/\\1/p'); do
+    eval "export APPTAINERENV_\$v=\\"\\\$\$v\\" SINGULARITYENV_\$v=\\"\\\$\$v\\""
+done
+export APPTAINERENV_CELFOAM_HOST_CMD="$bindir/celfoam" SINGULARITYENV_CELFOAM_HOST_CMD="$bindir/celfoam"
+exec $engine exec --cleanenv "$sif" /opt/celfoam/bin/celfoam "\$@"
+EOF
+    chmod +x "$bindir/celfoam"
+    log "installed $bindir/celfoam (runs $sif with $engine)"
+    onPath "$bindir"
     if [ "$smoke" = yes ]; then
         "$bindir/celfoam" test
     fi
@@ -85,52 +171,7 @@ EOF
 fi
 
 # ---------------------------------------------------------------- native route
-# 1. OpenFOAM v2512
-isFoam() { [ -f "$1/etc/bashrc" ] && grep -qE "api=2512|WM_PROJECT_VERSION=v2512" "$1/META-INFO/api-info" "$1/etc/bashrc" 2>/dev/null; }
-
-findFoam()
-{
-    local d
-    for d in "${WM_PROJECT_DIR:-}" \
-             /usr/lib/openfoam/openfoam2512 /usr/lib64/openfoam/openfoam2512 \
-             /opt/openfoam2512 /opt/OpenFOAM/OpenFOAM-v2512 /opt/OpenFOAM-v2512 \
-             "$HOME/OpenFOAM/OpenFOAM-v2512" "$HOME/openfoam/OpenFOAM-v2512"; do
-        if [ -n "$d" ] && isFoam "$d"; then echo "$d"; return 0; fi
-    done
-    return 1
-}
-
-if [ -z "$foam" ]; then
-    foam="$(findFoam || true)"
-fi
-if [ -z "$foam" ] && [ "$getFoam" = yes ]; then
-    . /etc/os-release 2>/dev/null || true
-    if [ "${UBUNTU_CODENAME:-${VERSION_CODENAME:-}}" != noble ]; then
-        die "--get-openfoam installs the Ubuntu 24.04 build and needs Ubuntu 24.04 (or a
-    derivative such as Mint 22). On this system install OpenFOAM v2512 as INSTALL.md
-    describes for your distribution, or use --container."
-    fi
-    log "installing OpenFOAM v2512 with tools/setup_openfoam.sh"
-    "$src/tools/setup_openfoam.sh"
-    foam=/usr/lib/openfoam/openfoam2512
-fi
-if [ -z "$foam" ]; then
-    die "OpenFOAM v2512 (openfoam.com) not found. Install it first (INSTALL.md, step 1),
-    then run again, with --openfoam DIR if it is not in a standard place.
-    Shortcuts: --get-openfoam (Ubuntu 24.04 family) or --container (any Linux)."
-fi
-isFoam "$foam" || die "$foam does not look like OpenFOAM v2512 (no etc/bashrc for v2512)"
-log "OpenFOAM v2512: $foam"
-
-# 2. prerequisites that the build and the scripts need
-missing=""
-command -v python3 > /dev/null || missing="$missing python3"
-python3 -c 'import numpy' 2>/dev/null || missing="$missing python3-numpy"
-for t in g++ make; do command -v "$t" > /dev/null || missing="$missing $t"; done
-[ -z "$missing" ] || die "missing:$missing (INSTALL.md, step 1 lists the packages per distribution)"
-command -v mpirun > /dev/null || log "note: mpirun not on the PATH yet; OpenFOAM's environment may add it. Parallel runs need MPI."
-
-# 3. copy the source tree to the prefix
+# The prefix comes first: --build-openfoam puts OpenFOAM inside it.
 if [ -z "$prefix" ]; then
     if [ "$isRoot" = yes ]; then prefix="/opt/celfoam-$version"; else prefix="$HOME/celfoam-$version"; fi
 fi
@@ -139,22 +180,192 @@ if [ ! -w "$(dirname "$prefix")" ] && [ ! -w "$prefix" ]; then
     command -v sudo > /dev/null || die "cannot write $prefix; choose another --prefix"
     SUDO=sudo
 fi
+
+# 1. OpenFOAM
+# The openfoam.com API number of the tree in $1 (2512, 2412, ...), or nothing.
+foamApi()
+{
+    [ -f "$1/etc/bashrc" ] || return 1
+    local api
+    api="$(sed -n 's/^api=//p' "$1/META-INFO/api-info" 2>/dev/null | head -1)"
+    [ -n "$api" ] || api="$(sed -n 's/^export WM_PROJECT_VERSION=v\([0-9]\{4\}\).*/\1/p' "$1/etc/bashrc" | head -1)"
+    [ -n "$api" ] || return 1
+    echo "$api"
+}
+isSupported() { case " $supported " in *" $1 "*) return 0 ;; esac; return 1; }
+same() { [ -n "$1" ] && [ -n "$2" ] && [ "$(cd "$1" 2>/dev/null && pwd -P)" = "$(cd "$2" 2>/dev/null && pwd -P)" ]; }
+# Is this OpenFOAM already loaded in the current environment (module or bashrc)?
+loaded() { same "${WM_PROJECT_DIR:-}" "$1" && [ -n "${FOAM_LIBBIN:-}" ]; }
+
+findFoam()
+{
+    local d v
+    # the loaded environment first: a module or a sourced bashrc. EasyBuild modules set
+    # FOAM_BASH (the bashrc) before it is sourced.
+    for d in "${WM_PROJECT_DIR:-}" "$(dirname "$(dirname "${FOAM_BASH:-/x/x/x}")")"; do
+        if [ -n "$d" ] && foamApi "$d" > /dev/null; then echo "$d"; return 0; fi
+    done
+    for v in $supported; do
+        for d in "$prefix/OpenFOAM-v$v" \
+                 /usr/lib/openfoam/openfoam$v /usr/lib64/openfoam/openfoam$v \
+                 /opt/openfoam$v /opt/OpenFOAM/OpenFOAM-v$v /opt/OpenFOAM-v$v \
+                 "$HOME/OpenFOAM/OpenFOAM-v$v" "$HOME/openfoam/OpenFOAM-v$v"; do
+            if foamApi "$d" > /dev/null; then echo "$d"; return 0; fi
+        done
+    done
+    return 1
+}
+
+# Build OpenFOAM v2512 from the source tarball into <prefix>/OpenFOAM-v2512 (bundled
+# OpenFOAM, decision 0149). Uses the compiler and MPI on the PATH (the loaded modules).
+buildOpenFOAM()
+{
+    local ofDir="$prefix/OpenFOAM-v2512" tgz miss=""
+    if [ -f "$ofDir/platforms/linux64GccDPInt32Opt/lib/libOpenFOAM.so" ] \
+       && [ -f "$ofDir/platforms/linux64GccDPInt32Opt/bin/blockMesh" ]; then
+        log "OpenFOAM v2512 already built in $ofDir"
+        foam="$ofDir"
+        return 0
+    fi
+    command -v g++ > /dev/null || miss="$miss g++(9+)"
+    command -v make > /dev/null || miss="$miss make"
+    command -v flex > /dev/null || miss="$miss flex"
+    command -v mpicc > /dev/null || miss="$miss mpicc(an-MPI-module)"
+    echo '#include <zlib.h>' | g++ -E -x c++ - > /dev/null 2>&1 || miss="$miss zlib-headers(zlib-devel)"
+    if command -v g++ > /dev/null; then
+        local gv
+        gv="$(g++ -dumpversion | cut -d. -f1)"
+        [ "$gv" -ge 9 ] 2>/dev/null || miss="$miss g++(9+,found-$gv)"
+    fi
+    [ -z "$miss" ] || die "--build-openfoam needs:$miss
+    On a cluster load a compiler and an MPI built with it, for example
+        module load GCC/12.3.0 OpenMPI/4.1.5     (names differ: module avail gcc openmpi)
+    flex and zlib headers are Rocky packages (flex, zlib-devel); without them ask the
+    admins, or load modules that provide them (module avail flex zlib)."
+
+    tgz="$foamSource"
+    [ -n "$tgz" ] || [ ! -f "$src/thirdparty/OpenFOAM-v2512.tgz" ] || tgz="$src/thirdparty/OpenFOAM-v2512.tgz"
+    if [ -z "$tgz" ]; then
+        tgz="$prefix/OpenFOAM-v2512.tgz"
+        if [ ! -f "$tgz" ]; then
+            log "downloading OpenFOAM-v2512.tgz (55 MB) from SourceForge"
+            curl -fL --retry 3 -o "$tgz.part" "$foamTgzUrl" && mv "$tgz.part" "$tgz" \
+                || die "download failed. Without internet: use the release file
+    celfoam-$version-with-openfoam.tar.gz, or --openfoam-source FILE"
+        fi
+    fi
+    [ -f "$tgz" ] || die "$tgz not found"
+    echo "$foamTgzSha  $tgz" | sha256sum -c --quiet \
+        || die "$tgz is not the OpenFOAM-v2512.tgz celFoam is tested with (sha256 differs)"
+
+    log "unpacking OpenFOAM v2512 into $ofDir"
+    $SUDO tar -xzf "$tgz" -C "$prefix"
+    # WM_MPLIB for this tree; OpenFOAM's etc/bashrc reads etc/prefs.sh
+    echo "export WM_MPLIB=$mplib" | $SUDO tee "$ofDir/etc/prefs.sh" > /dev/null
+    log "building OpenFOAM v2512 with $jobs cores and $(command -v mpicc) ($mplib):"
+    log "  1 to 2 hours on 8 cores; log in $ofDir/log.Allwmake. Running it again resumes."
+    $SUDO bash -c "
+        set +eu
+        cd '$ofDir'
+        source etc/bashrc
+        set -e
+        ./Allwmake -j '$jobs' -s -q -k
+    " > "$ofDir/log.Allwmake.part" 2>&1 || true
+    $SUDO mv "$ofDir/log.Allwmake.part" "$ofDir/log.Allwmake"
+    [ -f "$ofDir/platforms/linux64GccDPInt32Opt/lib/libOpenFOAM.so" ] \
+        && [ -f "$ofDir/platforms/linux64GccDPInt32Opt/bin/blockMesh" ] \
+        && [ -f "$ofDir/platforms/linux64GccDPInt32Opt/bin/decomposePar" ] \
+        || { grep -n -m 20 -i " error" "$ofDir/log.Allwmake" || tail -30 "$ofDir/log.Allwmake"
+             die "the OpenFOAM build did not finish (log $ofDir/log.Allwmake)"; }
+    [ -n "$(ls "$ofDir"/platforms/linux64GccDPInt32Opt/lib/*/libPstream.so 2>/dev/null | grep -v /dummy/)" ] \
+        || log "WARNING: OpenFOAM was built without MPI (only the dummy Pstream); parallel runs will not work. Check --mpi and the MPI module."
+    foam="$ofDir"
+}
+
+if [ "$buildFoam" = yes ]; then
+    [ -z "$foam" ] || die "--build-openfoam and --openfoam exclude each other"
+    buildOpenFOAM
+fi
+if [ -z "$foam" ]; then
+    foam="$(findFoam || true)"
+fi
+if [ -z "$foam" ] && [ "$getFoam" = yes ]; then
+    . /etc/os-release 2>/dev/null || true
+    if [ "${UBUNTU_CODENAME:-${VERSION_CODENAME:-}}" != noble ]; then
+        die "--get-openfoam installs the Ubuntu 24.04 build and needs Ubuntu 24.04 (or a
+    derivative such as Mint 22). On this system use --build-openfoam (any Linux, no
+    root), install OpenFOAM as INSTALL.md describes, or use --container or --apptainer."
+    fi
+    log "installing OpenFOAM v2512 with tools/setup_openfoam.sh"
+    "$src/tools/setup_openfoam.sh"
+    foam=/usr/lib/openfoam/openfoam2512
+fi
+if [ -z "$foam" ]; then
+    die "OpenFOAM (openfoam.com v${supported// /, v}) not found. Load it first (module load ...,
+    or source .../etc/bashrc), or pass --openfoam DIR. Without a suitable OpenFOAM:
+    --build-openfoam (builds v2512 into the prefix, no root), --get-openfoam (Ubuntu
+    24.04), --apptainer (HPC clusters) or --container. See INSTALL.md."
+fi
+foam="$(cd "$foam" && pwd)"
+api="$(foamApi "$foam" || true)"
+if [ -z "$api" ]; then
+    if [ -f "$foam/etc/bashrc" ] && grep -q "openfoam.org\|WM_PROJECT_VERSION=[0-9]\{1,2\}$" "$foam/etc/bashrc" 2>/dev/null; then
+        die "$foam is OpenFOAM from openfoam.org (versions 8 to 13), a different code line
+    that celFoam does not build with. Use openfoam.com v${supported// /, v} or --build-openfoam."
+    fi
+    die "$foam does not look like OpenFOAM from openfoam.com (no etc/bashrc with a vNNNN version)"
+fi
+if ! isSupported "$api"; then
+    [ "$anyVersion" = yes ] || die "$foam is OpenFOAM v$api; celFoam is tested with v${supported// /, v}.
+    v2312 and older do not build. Use --build-openfoam (v2512 in the prefix), --apptainer,
+    or --any-version to try v$api anyway."
+    log "WARNING: OpenFOAM v$api is not tested with celFoam (--any-version)"
+fi
+log "OpenFOAM v$api: $foam"
+
+# Modules to load again at run time: the ones loaded now (Lmod or Environment Modules
+# set LOADEDMODULES), unless --modules names them or is none.
+modhome="${MODULESHOME:-}"
+case "$modules" in
+    auto) modules="$(echo "${LOADEDMODULES:-}" | tr ':' ' ' | sed 's/^ *//;s/ *$//')" ;;
+    none) modules="" ;;
+esac
+if [ -n "$modules" ]; then
+    log "modules recorded for celfoam and job scripts: $modules"
+    log "  (change with --modules \"A B\" or --modules none, or edit $prefix/etc/celfoam.sh)"
+fi
+
+# 2. prerequisites that the build and the scripts need
+missing=""
+command -v python3 > /dev/null || missing="$missing python3"
+python3 -c 'import numpy' 2>/dev/null || missing="$missing python3-numpy"
+for t in g++ make; do command -v "$t" > /dev/null || missing="$missing $t"; done
+[ -z "$missing" ] || die "missing:$missing. INSTALL.md, step 1 lists the packages per distribution.
+    On a cluster: load a Python module that has numpy (module avail python scipy), or
+    python3 -m pip install --user numpy; g++ comes with the compiler module."
+command -v mpirun > /dev/null || log "note: mpirun not on the PATH yet; OpenFOAM's environment may add it. Parallel runs need MPI."
+
+# 3. copy the source tree to the prefix
 log "installing celFoam $version to $prefix"
 $SUDO mkdir -p "$prefix"
 if [ "$src" != "$prefix" ]; then
     (cd "$src" && tar -cf - \
         --exclude=.git --exclude='*/Make/linux64*' --exclude=lnInclude --exclude='*.o' \
         --exclude='*.dep' --exclude='tests/*.log' --exclude=__pycache__ --exclude=platforms \
+        --exclude=thirdparty \
         --exclude='tutorials/*/log.*' --exclude='tutorials/*/processor*' --exclude='tutorials/*/run' \
         --exclude='tutorials/*/*/log.*' --exclude='tutorials/*/*/processor*' --exclude='tutorials/*/*/run' \
         .) | $SUDO tar -xf - -C "$prefix"
 fi
 
-# 4. build into <prefix>/platforms
+# 4. build into <prefix>/platforms. An OpenFOAM that is already loaded (a module) is
+# used as it is; otherwise its etc/bashrc is sourced.
+if loaded "$foam"; then loadFoam=":"; else loadFoam="source '$foam/etc/bashrc'"; fi
 log "building (about 2 to 4 minutes; log in $prefix/log.build)"
+buildLog="$(mktemp "${TMPDIR:-/tmp}/celfoam-build.XXXXXX")"
 $SUDO bash -c "
     set +eu
-    source '$foam/etc/bashrc'
+    $loadFoam
     set -e
     export FOAM_USER_APPBIN='$prefix/platforms/bin' FOAM_USER_LIBBIN='$prefix/platforms/lib'
     export WM_NCOMPPROCS='$jobs'
@@ -163,9 +374,9 @@ $SUDO bash -c "
     cd '$prefix'
     ./Allwmake
     wmake tests/void/voidCheck
-" > /tmp/celfoam-build.$$.log 2>&1 || { tail -40 /tmp/celfoam-build.$$.log; die "build failed (full log /tmp/celfoam-build.$$.log)"; }
-$SUDO cp /tmp/celfoam-build.$$.log "$prefix/log.build"
-rm -f /tmp/celfoam-build.$$.log
+" > "$buildLog" 2>&1 || { tail -40 "$buildLog"; die "build failed (full log $buildLog)"; }
+$SUDO cp "$buildLog" "$prefix/log.build"
+rm -f "$buildLog"
 for b in celFoam celBodyCells celVoidCheck; do
     [ -x "$prefix/platforms/bin/$b" ] || die "build did not produce $b (see $prefix/log.build)"
 done
@@ -175,12 +386,34 @@ tmp="$(mktemp -d)"
 cat > "$tmp/celfoam.sh" <<EOF
 # celFoam $version environment (written by install.sh). Load it with
 #     source $prefix/etc/celfoam.sh
-# It loads OpenFOAM v2512 and puts the celFoam programs and libraries first.
+# It loads the modules recorded at install time (CELFOAM_MODULES; edit to change),
+# then OpenFOAM v$api if those did not load it, and puts the celFoam programs and
+# libraries first.
 CELFOAM_DIR='$prefix'
 CELFOAM_VERSION='$version'
 CELFOAM_OPENFOAM='$foam'
-export CELFOAM_DIR CELFOAM_VERSION CELFOAM_OPENFOAM
-if [ "\${WM_PROJECT_DIR:-}" != "\$CELFOAM_OPENFOAM" ]; then
+CELFOAM_MODULES='$modules'
+CELFOAM_MODULESHOME='$modhome'
+CELFOAM_MODULEPATH='${MODULEPATH:-}'
+export CELFOAM_DIR CELFOAM_VERSION CELFOAM_OPENFOAM CELFOAM_MODULES
+if [ -n "\$CELFOAM_MODULES" ]; then
+    if ! type module > /dev/null 2>&1; then
+        # job scripts and non-interactive shells may not have the module command yet
+        for f in "\${MODULESHOME:-\$CELFOAM_MODULESHOME}/init/bash" "\${LMOD_PKG:-/none}/init/bash" \\
+                 /usr/share/lmod/lmod/init/bash /etc/profile.d/lmod.sh \\
+                 /usr/share/Modules/init/bash /etc/profile.d/modules.sh; do
+            if [ -f "\$f" ]; then . "\$f"; break; fi
+        done
+    fi
+    [ -n "\${MODULEPATH:-}" ] || export MODULEPATH="\$CELFOAM_MODULEPATH"
+    if type module > /dev/null 2>&1; then
+        module load \$CELFOAM_MODULES
+    else
+        echo "celfoam: no module command; load these yourself: \$CELFOAM_MODULES" >&2
+    fi
+fi
+if [ "\$(cd "\${WM_PROJECT_DIR:-/none}" 2>/dev/null && pwd -P)" != "\$(cd "\$CELFOAM_OPENFOAM" && pwd -P)" ] \\
+   || [ -z "\${FOAM_LIBBIN:-}" ]; then
     . "\$CELFOAM_OPENFOAM/etc/bashrc" || true
 fi
 export PATH="\$CELFOAM_DIR/platforms/bin:\$PATH"
@@ -201,7 +434,7 @@ if [ "$link" = yes ]; then
         bindir="$HOME/.local/bin"
     fi
     log "linked $bindir/celfoam"
-    case ":$PATH:" in *":$bindir:"*) ;; *) log "add $bindir to your PATH" ;; esac
+    onPath "$bindir"
 fi
 
 # 6. smoke test
@@ -211,10 +444,11 @@ fi
 
 cat <<EOF
 
-celFoam $version is installed in $prefix.
+celFoam $version is installed in $prefix (OpenFOAM v$api: $foam).
 
-  celfoam                      a shell with OpenFOAM v2512 and celFoam loaded
+  celfoam                      a shell with OpenFOAM and celFoam loaded
   celfoam tutorials [DIR]      copy the tutorials to DIR (default ./celfoam-tutorials)
+  celfoam slurm -n N -- CMD    write a SLURM job script that runs CMD on N MPI ranks
   celfoam manual               where the HTML manual is
   source $prefix/etc/celfoam.sh   the same environment in the current shell
 

@@ -1,0 +1,126 @@
+#!/bin/bash
+# celfoam slurm: write a SLURM job script for a celFoam case (decision 0149).
+# Called by `celfoam slurm` as: celfoam-slurm <prefix> [options] [-- COMMAND ...]
+#
+#   celfoam slurm -n 16 -t 12:00:00 -p compute
+#       job.slurm: decomposePar, celFoam -parallel on 16 MPI ranks, reconstructPar,
+#       for a case that is already meshed and initialised (the current folder)
+#   celfoam slurm -n 8 -- ./Allrun 10 8
+#       job.slurm: runs the tutorial's own Allrun (CEL_NPROCS is set to the rank count)
+#
+# Options:
+#   -n, --ntasks N       MPI ranks (default 4)
+#   -N, --nodes N        nodes (default 1)
+#   -t, --time T         wall time, HH:MM:SS or D-HH:MM:SS (default 24:00:00)
+#   -p, --partition P    partition (queue); default: the cluster's default
+#   -A, --account A      account to charge; default: yours
+#   -J, --job-name J     job name (default: the folder name)
+#   --mem M              memory per node, e.g. 16G (default: the cluster's default)
+#   --solver S           solver for the default run (default celFoam; celVoidCheck also works)
+#   --split x|y|z        if the case's decomposition (method simple or hierarchical) does
+#                        not give N pieces, split along this direction (default x)
+#   --srun               start MPI with srun instead of mpirun
+#   --sbatch "LINE"      extra #SBATCH line, e.g. --sbatch "--qos=long" (repeatable)
+#   -o FILE              write the script to FILE (default job.slurm; - prints it)
+# Then: sbatch job.slurm. Output goes to slurm-<jobid>.out and the usual log.* files.
+set -eo pipefail
+prefix="$1"; shift
+
+ntasks=4; nodes=1; time=24:00:00; partition=""; account=""; name="$(basename "$PWD")"
+mem=""; solver=celFoam; split=x; launcher=mpirun; extra=(); out=job.slurm; cmd=()
+die() { echo "celfoam slurm: $*" >&2; exit 1; }
+while [ $# -gt 0 ]; do
+    case "$1" in
+        -n|--ntasks) ntasks="$2"; shift 2 ;;
+        -N|--nodes) nodes="$2"; shift 2 ;;
+        -t|--time) time="$2"; shift 2 ;;
+        -p|--partition) partition="$2"; shift 2 ;;
+        -A|--account) account="$2"; shift 2 ;;
+        -J|--job-name) name="$2"; shift 2 ;;
+        --mem) mem="$2"; shift 2 ;;
+        --solver) solver="$2"; shift 2 ;;
+        --split) split="$2"; shift 2 ;;
+        --srun) launcher=srun; shift ;;
+        --sbatch) extra+=("$2"); shift 2 ;;
+        -o) out="$2"; shift 2 ;;
+        -h|--help) sed -n '2,29p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        --) shift; cmd=("$@"); break ;;
+        *) die "unknown option $1 (celfoam slurm -h)" ;;
+    esac
+done
+[ "$ntasks" -ge 1 ] 2>/dev/null || die "-n must be a positive number"
+case "$split" in x|y|z) ;; *) die "--split must be x, y or z" ;; esac
+
+# Apptainer route: the host's `celfoam` wrapper runs everything inside the image, and
+# MPI runs inside it too, so the job stays on one node with mpirun.
+host="${CELFOAM_HOST_CMD:-}"
+if [ -n "$host" ]; then
+    [ "$nodes" -eq 1 ] || die "the Apptainer route runs MPI inside the image: use -N 1
+    (multi-node runs need the native install, INSTALL.md, HPC clusters)"
+    [ "$launcher" = mpirun ] || die "--srun needs the native install; the Apptainer route uses mpirun inside the image"
+    run="'$host' "
+    envLine="# Apptainer route: every command runs inside the image through $host"
+else
+    run=""
+    envLine="set +eu; source '$prefix/etc/celfoam.sh'; set -e    # modules recorded at install, OpenFOAM, celFoam"
+fi
+if [ "$launcher" = srun ]; then
+    mpi='srun'
+else
+    mpi="${run}mpirun -np \"\$SLURM_NTASKS\""
+fi
+
+q() { printf '%q ' "$@"; }
+
+{
+    echo "#!/bin/bash"
+    echo "# celFoam job for $PWD, written by celfoam slurm. Submit with: sbatch $out"
+    echo "#SBATCH --job-name=$name"
+    echo "#SBATCH --nodes=$nodes"
+    echo "#SBATCH --ntasks=$ntasks"
+    echo "#SBATCH --time=$time"
+    [ -z "$partition" ] || echo "#SBATCH --partition=$partition"
+    [ -z "$account" ] || echo "#SBATCH --account=$account"
+    [ -z "$mem" ] || echo "#SBATCH --mem=$mem"
+    for e in "${extra[@]}"; do echo "#SBATCH $e"; done
+    echo "#SBATCH --output=slurm-%j.out"
+    echo
+    echo "set -e"
+    echo "cd \"\$SLURM_SUBMIT_DIR\""
+    echo "$envLine"
+    echo "export CEL_NPROCS=\"\$SLURM_NTASKS\""
+    echo "echo \"celFoam job \$SLURM_JOB_ID: \$SLURM_NTASKS ranks on \$SLURM_JOB_NODELIST\""
+    echo
+    if [ ${#cmd[@]} -gt 0 ]; then
+        echo "${run}$(q "${cmd[@]}")"
+    else
+        cat <<EOF
+# Decomposition: numberOfSubdomains = ranks; for method simple or hierarchical the
+# pieces (coeffs.n) must multiply to the rank count, else they split along $split.
+d=system/decomposeParDict
+${run}foamDictionary -entry numberOfSubdomains -set "\$SLURM_NTASKS" \$d > /dev/null
+if ${run}foamDictionary -entry method -value \$d | grep -qE 'simple|hierarchical'; then
+    n=\$(${run}foamDictionary -entry coeffs.n -value \$d 2>/dev/null | tr -d '()' || true)
+    set -- \$n
+    if [ "\$((\${1:-0} * \${2:-0} * \${3:-0}))" != "\$SLURM_NTASKS" ]; then
+        case $split in
+            x) n="(\$SLURM_NTASKS 1 1)" ;; y) n="(1 \$SLURM_NTASKS 1)" ;; z) n="(1 1 \$SLURM_NTASKS)" ;;
+        esac
+        ${run}foamDictionary -entry coeffs.n -set "\$n" \$d > /dev/null
+    fi
+fi
+${run}decomposePar -force > log.decomposePar 2>&1
+$mpi ${solver} -parallel > log.${solver} 2>&1
+${run}reconstructPar -newTimes > log.reconstructPar 2>&1
+EOF
+    fi
+    echo "echo \"celFoam job \$SLURM_JOB_ID done\""
+} > "$( [ "$out" = - ] && echo /dev/stdout || echo "$out")"
+
+if [ "$out" != - ]; then
+    chmod +x "$out"
+    echo "wrote $out ($ntasks ranks, $nodes node(s), $time). Submit with: sbatch $out"
+    if [ ${#cmd[@]} -eq 0 ] && [ ! -f system/decomposeParDict ]; then
+        echo "note: no system/decomposeParDict here; run this in a case folder" >&2
+    fi
+fi

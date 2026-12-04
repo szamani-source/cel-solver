@@ -3,7 +3,24 @@
 All notable changes to celFoam. Versions follow semantic versioning: the major number
 changes when case files stop working unchanged.
 
-## 2.1.0 (unreleased)
+## 2.2.0 (unreleased)
+
+Installs on HPC clusters (decision 0149). The solver is unchanged.
+
+- `install.sh` uses an OpenFOAM loaded from a module (WM_PROJECT_DIR or FOAM_BASH) and
+  records the loaded modules in `etc/celfoam.sh`; `--modules` chooses them.
+- OpenFOAM v2412 and v2406 accepted besides v2512; v2312 and openfoam.org refused with a
+  clear message (`--any-version` to try another openfoam.com release).
+- `--build-openfoam`: OpenFOAM v2512 built from source into the prefix, no root
+  (`--mpi`, `--openfoam-source`); release asset `celfoam-<v>-with-openfoam.tar.gz`.
+- `--apptainer` / `--sif`: the release image `ghcr.io/szamani-source/celfoam:<v>`, now
+  pushed by the release workflow.
+- `celfoam slurm`: SLURM job scripts (`tools/celfoam-slurm`).
+- Tests: `tests/test_cluster_install.sh`; Rocky Linux 9 and Apptainer jobs in
+  `install.yml`.
+- Release notes: `docs/release-notes/v2.2.0.md`.
+
+## 2.1.0 (2026-12-04)
 
 The setup GUI in tabs, with every setting editable (decision 0148). Input files from 2.0
 open unchanged; a case left at the defaults writes the same dictionaries.

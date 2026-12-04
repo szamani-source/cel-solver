@@ -284,6 +284,7 @@ read-me listing what is needed and how to source OpenFOAM. One thread, one PR.
 | L.3 | Install tests | `tests/test_install.sh` passes; `.github/workflows/install.yml` passes on a clean Ubuntu 24.04 and with Docker |
 | L.4 | Version 1.0.0: VERSION, LICENSE, CHANGELOG, release notes, release workflow | merging to main publishes the v1.0.0 release |
 | L.5 | Decision, STATUS, manual page | `tests/test_manual.sh` passes |
+| L.6 | HPC clusters (decision 0149): OpenFOAM from modules, `--build-openfoam`, `--apptainer`, `celfoam slurm`, version 2.2.0 | `tests/test_cluster_install.sh` passes; `install.yml` passes the Rocky Linux 9 job and the Apptainer step |
 
 ## Case setup tools (S series, decision 0119)
 

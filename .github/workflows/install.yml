@@ -64,3 +64,89 @@ jobs:
           mkdir -p /tmp/c && cd /tmp/c
           celfoam tutorials t
           cd t/solid/coutoHopper && celfoam ./Allrun mc mesh | tee mesh.log && grep -q "Mesh OK" mesh.log
+      - name: Apptainer image from the Docker image, and the --apptainer route
+        run: |
+          set -e
+          v="$(cat VERSION)"
+          curl -fsSL -o /tmp/apptainer.deb \
+              https://github.com/apptainer/apptainer/releases/download/v1.3.6/apptainer_1.3.6_amd64.deb
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq /tmp/apptainer.deb
+          # Ubuntu 24.04 restricts unprivileged user namespaces, which Apptainer uses
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
+          docker save "celfoam:$v" -o /tmp/celfoam.tar
+          apptainer build /tmp/celfoam.sif docker-archive:///tmp/celfoam.tar
+          rm -f /tmp/celfoam.tar "$HOME/.local/bin/celfoam"
+          ./install.sh --sif /tmp/celfoam.sif
+          export PATH="$HOME/.local/bin:$PATH"
+          celfoam version
+          mkdir -p /tmp/a && cd /tmp/a
+          celfoam tutorials t
+          cd t/solid/smokeBox
+          celfoam blockMesh > /dev/null
+          celfoam slurm -n 2 -t 00:10:00
+          SLURM_SUBMIT_DIR=$PWD SLURM_NTASKS=2 SLURM_JOB_ID=1 SLURM_JOB_NODELIST=local bash ./job.slurm
+          grep -q "^End" log.celFoam && test -d processor1 && ls -d 0.00* | head -1
+
+  # A Rocky Linux 9 "cluster": compiler and MPI from modules, no root, OpenFOAM built
+  # into the prefix (--build-openfoam), then a second install that takes that OpenFOAM
+  # from a site module in a non-standard path, as on an HPC cluster (decision 0149).
+  # Building OpenFOAM takes 1 to 2 hours.
+  rocky-cluster:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 330
+    container:
+      image: rockylinux:9
+    steps:
+      - name: Rocky packages (compiler, Open MPI, Lmod, python3-numpy)
+        run: |
+          dnf install -y -q epel-release
+          dnf install -y -q --allowerasing gcc-c++ make flex zlib-devel openmpi-devel \
+              python3 python3-numpy Lmod tar gzip curl which procps-ng findutils diffutils \
+              sudo git
+      - uses: actions/checkout@v4
+      - name: Bundled OpenFOAM v2512 as a normal user (--build-openfoam)
+        shell: bash
+        run: |
+          useradd -m tester
+          cp -r "$GITHUB_WORKSPACE" /home/tester/src && chown -R tester /home/tester/src
+          sudo -u tester -H bash -lc '
+              module load mpi/openmpi-x86_64
+              cd ~/src && ./install.sh --build-openfoam --prefix ~/cf --jobs "$(nproc)"'
+          sudo -u tester -H bash -lc '~/.local/bin/celfoam version'
+      - name: Run a job script made by celfoam slurm (2 ranks, outside SLURM)
+        shell: bash
+        run: |
+          sudo -u tester -H bash -lc '
+              set -e
+              cd ~ && ~/.local/bin/celfoam tutorials t > /dev/null
+              cd t/solid/smokeBox && ~/.local/bin/celfoam blockMesh > /dev/null
+              ~/.local/bin/celfoam slurm -n 2 -t 00:10:00
+              env -i HOME=$HOME PATH=/usr/bin:/bin SLURM_SUBMIT_DIR=$PWD SLURM_NTASKS=2 \
+                  SLURM_JOB_ID=1 SLURM_JOB_NODELIST=local bash ./job.slurm
+              grep -q "^End" log.celFoam && test -d processor1'
+      - name: Site module for that OpenFOAM in /apps, second install from the module
+        shell: bash
+        run: |
+          mkdir -p /apps/modulefiles/OpenFOAM
+          ln -s /home/tester/cf/OpenFOAM-v2512 /apps/OpenFOAM-v2512
+          chmod a+rx /home/tester /home/tester/cf
+          # like an EasyBuild module: it names the bashrc; the user (or celfoam) sources it
+          cat > /apps/modulefiles/OpenFOAM/v2512.lua <<'EOM'
+          depends_on("mpi/openmpi-x86_64")
+          setenv("FOAM_BASH", "/apps/OpenFOAM-v2512/etc/bashrc")
+          EOM
+          useradd -m user2
+          cp -r "$GITHUB_WORKSPACE" /home/user2/src && chown -R user2 /home/user2/src
+          sudo -u user2 -H bash -lc '
+              set -e
+              export MODULEPATH=/apps/modulefiles:$MODULEPATH
+              module load OpenFOAM/v2512
+              cd ~/src && ./install.sh
+              grep -q "OpenFOAM/v2512" ~/celfoam-*/etc/celfoam.sh'
+          # a fresh login shell without the module: celfoam loads it again
+          sudo -u user2 -H bash -lc '
+              set -e
+              export MODULEPATH=/apps/modulefiles:$MODULEPATH
+              ~/.local/bin/celfoam test
+              ~/.local/bin/celfoam which mpirun | grep -q openmpi'

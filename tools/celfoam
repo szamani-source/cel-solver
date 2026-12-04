@@ -8,6 +8,10 @@
 #   celfoam manual                 print where the HTML manual is (opens it if it can)
 #   celfoam setup [args]           case setup: celSetup, e.g. `celfoam setup --gui`
 #   celfoam check CASE [args]      mesh and time-step checks: celCheck
+#   celfoam slurm [options] [-- COMMAND ...]
+#                                  write a SLURM job script (job.slurm) that runs COMMAND,
+#                                  or decomposePar, celFoam -parallel and reconstructPar
+#                                  (`celfoam slurm -h` lists the options)
 #   celfoam test                   smoke test: a 10x10x10 box, checks the time step
 #   celfoam version                print the version
 #   celfoam help                   this text
@@ -28,10 +32,11 @@ loadEnv()
 
 case "${1:-}" in
     help|-h|--help)
-        sed -n '2,14p' "$self" | sed 's/^# \{0,1\}//'
+        sed -n '2,18p' "$self" | sed 's/^# \{0,1\}//'
         ;;
     version|--version)
-        echo "celFoam $(cat "$prefix/VERSION") (OpenFOAM v2512) in $prefix"
+        loadEnv > /dev/null 2>&1 || true
+        echo "celFoam $(cat "$prefix/VERSION") (OpenFOAM ${WM_PROJECT_VERSION:-?}) in $prefix"
         ;;
     tutorials)
         dest="${2:-celfoam-tutorials}"
@@ -56,6 +61,10 @@ case "${1:-}" in
         loadEnv
         shift
         exec python3 "$prefix/tools/celCheck" "$@"
+        ;;
+    slurm)
+        shift
+        exec bash "$prefix/tools/celfoam-slurm" "$prefix" "$@"
         ;;
     test)
         loadEnv
