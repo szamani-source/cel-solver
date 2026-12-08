@@ -3,7 +3,18 @@
 All notable changes to celFoam. Versions follow semantic versioning: the major number
 changes when case files stop working unchanged.
 
-## 2.2.0 (unreleased)
+## 2.2.1 (unreleased)
+
+Installs on clusters without internet (decision 0150). The solver is unchanged.
+
+- `tools/make_offline_bundle.sh`: one file with the source, OpenFOAM v2512's source,
+  Python wheels and optionally the image, made on a machine with internet.
+- `install.sh` uses the bundle's `thirdparty/` (wheels into `<prefix>/python`, no pip
+  needed; the image for `--apptainer`); `--wheels DIR`; `--sif` takes a docker-archive.
+- OpenFOAM found from `FOAM_ETC` or from `blockMesh` on the PATH (odd module paths).
+- Tests: `tests/test_offline_install.sh`. Release notes: `docs/release-notes/v2.2.1.md`.
+
+## 2.2.0 (2026-12-04)
 
 Installs on HPC clusters (decision 0149). The solver is unchanged.
 

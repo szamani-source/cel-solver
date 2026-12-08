@@ -4,7 +4,8 @@ celFoam is a set of libraries and programs built on top of **OpenFOAM v2512 from
 openfoam.com** (v2412 and v2406 work too). Installing it means three things: get
 OpenFOAM, load its environment, and build celFoam against it. This page does that by hand
 on any Linux distribution. Shortcuts follow the same steps for you. **On an HPC cluster**
-(modules, no root, SLURM), go to [HPC clusters](#hpc-clusters-modules-no-root-slurm).
+(modules, no root, SLURM), go to [HPC clusters](#hpc-clusters-modules-no-root-slurm); **without
+internet** there, [Clusters without internet](#clusters-without-internet).
 
 | Route | Works on | What you do |
 | --- | --- | --- |
@@ -140,7 +141,7 @@ for you.
 ## Step 3. Get and build celFoam
 
 ```bash
-git clone https://github.com/szamani-source/cel-solver.git   # or unpack celfoam-2.2.0.tar.gz
+git clone https://github.com/szamani-source/cel-solver.git   # or unpack celfoam-2.2.1.tar.gz
 cd cel-solver
 ```
 
@@ -148,8 +149,8 @@ cd cel-solver
 environment file, the `celfoam` command and a smoke test:
 
 ```bash
-./install.sh                       # as root: /opt/celfoam-2.2.0, celfoam in /usr/local/bin
-                                   # as a user: ~/celfoam-2.2.0, celfoam in ~/.local/bin
+./install.sh                       # as root: /opt/celfoam-2.2.1, celfoam in /usr/local/bin
+                                   # as a user: ~/celfoam-2.2.1, celfoam in ~/.local/bin
 ./install.sh --openfoam DIR        # OpenFOAM v2512 somewhere it does not look
 ./install.sh --prefix DIR          # install somewhere else
 ./install.sh --help
@@ -177,7 +178,7 @@ After route B or C:
 ```bash
 celfoam                            # a shell with OpenFOAM v2512 and celFoam loaded
 celfoam <command>                  # one command, e.g. celfoam ./Allrun
-source /opt/celfoam-2.2.0/etc/celfoam.sh    # the same in the current shell (your prefix)
+source /opt/celfoam-2.2.1/etc/celfoam.sh    # the same in the current shell (your prefix)
 celfoam test                       # smoke test, under a second
 celfoam version
 celfoam manual                     # path of the HTML manual (opens it on a desktop)
@@ -272,7 +273,8 @@ sbatch -c 8 -t 03:00:00 --wrap "module load GCC/12.3.0 OpenMPI/4.1.5 Python && .
 ```
 
 If it stops, run the same command again; a finished OpenFOAM build is reused. Notes:
-- No internet on the cluster: download `celfoam-<version>-with-openfoam.tar.gz` from the
+- No internet on the cluster: see [Clusters without internet](#clusters-without-internet)
+  (one file with everything), or download `celfoam-<version>-with-openfoam.tar.gz` from the
   [releases page](https://github.com/szamani-source/cel-solver/releases), copy it over,
   unpack it and run `./install.sh --build-openfoam` inside (the OpenFOAM source is in
   its `thirdparty/` folder). Or `--openfoam-source FILE`.
@@ -295,6 +297,80 @@ are visible inside. No internet on the cluster: `apptainer pull celfoam.sif
 docker://ghcr.io/szamani-source/celfoam:<version>` on another machine, copy the file, then
 `./install.sh --sif celfoam.sif`. MPI runs inside the image, so a run uses **one node**
 (as many ranks as that node has cores); for more nodes use route 1 or 2.
+
+### Clusters without internet
+
+Everything is prepared on a machine that has internet (your laptop), packed into **one
+file**, copied over and installed there. Nothing on the cluster goes online. Module
+paths can be anywhere: `install.sh` finds OpenFOAM from what the loaded modules set
+(`WM_PROJECT_DIR`, `FOAM_BASH`, `FOAM_ETC`, or just `blockMesh` on the `PATH`, links
+followed) and Python from the `python3` on the `PATH`, and records the module names, not
+their paths.
+
+**On the cluster, first (2 minutes):** find out what you have.
+
+```bash
+module avail 2>&1 | grep -i -E "openfoam|gcc|openmpi|mpi|python|apptainer|singularity"
+module load <your python module>; python3 -V    # e.g. Python 3.11.5: note 3.11
+```
+
+Pick the route: an OpenFOAM v2512, v2412 or v2406 module means route 1; otherwise a
+GCC (9 or newer) plus an Open MPI module means route 2; only apptainer means route 3.
+
+**On the laptop (5 minutes):**
+
+```bash
+cd ~/Claude/cel-solver && git pull
+tools/make_offline_bundle.sh --python 3.11            # the cluster's Python version(s)
+# route 3 also needs the image (needs apptainer or docker on the laptop):
+# tools/make_offline_bundle.sh --python 3.11 --image
+```
+
+This writes `celfoam-<version>-offline.tar.gz` and its `.sha256` in the current folder:
+the source, OpenFOAM v2512's source (sha256 checked), and Python wheels for Linux
+(numpy; matplotlib and gmsh optional), plus the image with `--image`. Several versions:
+`--python "3.9 3.11"`. Copy both files over (`scp`, `rsync`, or a USB disk via the
+cluster's transfer node).
+
+**On the cluster:**
+
+```bash
+sha256sum -c celfoam-<version>-offline.tar.gz.sha256
+tar -xzf celfoam-<version>-offline.tar.gz && cd celfoam-<version>
+
+# route 1: the cluster's OpenFOAM
+module load <openfoam module> <python module>
+./install.sh
+
+# route 2: bundled OpenFOAM, built here (1 to 2 hours, as a batch job)
+sbatch -c 8 -t 03:00:00 --wrap "module load <gcc> <openmpi> <python> && ./install.sh --build-openfoam --jobs 8"
+
+# route 3: the image in the bundle
+module load apptainer
+./install.sh --apptainer
+```
+
+When the loaded Python lacks numpy, `install.sh` installs it from the bundle's wheels
+into `~/celfoam-<version>/python` (pip not needed) and `celfoam` puts that folder on the
+`PYTHONPATH`. If it says numpy for your Python is missing, make the bundle again with
+that version. A module that needs a `source $FOAM_BASH` after loading still works; or
+pass the folder that holds `etc/bashrc` with `--openfoam DIR`.
+
+**Check it:** in a new login shell, with no modules loaded,
+
+```bash
+~/.local/bin/celfoam test                       # PASS in a few seconds
+celfoam tutorials ~/cases && cd ~/cases/solid/smokeBox
+celfoam slurm -n 2 -t 00:10:00 -p <partition> -- ./Allrun && sbatch job.slurm
+```
+
+`celfoam` loads the recorded modules itself, so job scripts need nothing else.
+
+**Case setup:** the setup GUI (`celfoam setup --gui`) is a local web page. Easiest is to
+set cases up on the laptop and copy the case folder over. On the cluster it works through
+an SSH tunnel: `ssh -L 8765:127.0.0.1:8765 cluster`, then `celfoam setup --gui
+--no-browser` there, and open http://127.0.0.1:8765 on the laptop. Gmsh meshes need the
+gmsh wheel and, on some clusters, OpenGL libraries; blockMesh meshes need nothing extra.
 
 ### Running with SLURM
 
@@ -326,7 +402,7 @@ limit can simply be resubmitted.
 Any Linux with Docker or Podman (no OpenFOAM on the host):
 
 ```bash
-./install.sh --container           # builds image celfoam:2.2.0, installs a celfoam command
+./install.sh --container           # builds image celfoam:2.2.1, installs a celfoam command
 celfoam tutorials cases            # same commands as above
 cd cases/solid/coutoHopper && celfoam ./Allrun mc mesh
 ```
@@ -338,8 +414,8 @@ id, so results land in your folder. Paths outside the current folder are not vis
 inside; run from the case folder or a parent of it. By hand:
 
 ```bash
-docker build -t celfoam:2.2.0 .
-docker run --rm -it -u "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD":/work celfoam:2.2.0
+docker build -t celfoam:2.2.1 .
+docker run --rm -it -u "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD":/work celfoam:2.2.1
 ```
 
 Apptainer / Singularity (HPC clusters): see [HPC clusters](#hpc-clusters-modules-no-root-slurm),
@@ -360,6 +436,8 @@ route 3. The same image is published with each release as
 | `celVoidCheck not found` (coutoHopper) | By-hand builds: `wmake tests/void/voidCheck`. Route B builds it. |
 | `No module named 'numpy'` | Install python3-numpy (step 1 for your distribution). |
 | MPI error about slots, or about running as root | See Parallel runs in step 5. |
+| `numpy for Python X.Y ... is not in .../wheels` | The offline bundle has no numpy for the cluster's Python: `tools/make_offline_bundle.sh --python X.Y` on the laptop. |
+| `OpenFOAM ... not found` with an OpenFOAM module loaded | The module sets nothing `install.sh` recognises: `--openfoam DIR` (the folder with `etc/bashrc`; `which blockMesh` shows a path inside it). |
 | `--get-openfoam ... needs Ubuntu 24.04` | That shortcut installs the Ubuntu 24.04 build only; elsewhere use step 1. |
 
 The HTML manual (`docs/manual/index.html`, also `celfoam manual`) has the case setup

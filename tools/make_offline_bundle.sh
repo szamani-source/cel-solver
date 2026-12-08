@@ -1,0 +1,213 @@
+#!/bin/bash
+# make_offline_bundle.sh: pack everything celFoam needs into ONE file for a machine
+# without internet (an HPC cluster), on a machine that has internet (decision 0150).
+#
+#   tools/make_offline_bundle.sh                       # source + OpenFOAM source + wheels
+#   tools/make_offline_bundle.sh --python "3.9 3.11"   # the cluster's Python versions
+#   tools/make_offline_bundle.sh --image               # also the container image (route 3)
+#
+# The result, celfoam-<version>-offline.tar.gz (about 80 MB plus about 60 MB per Python
+# version; 1.1 GB more with --image), holds
+#   celfoam-<version>/                     the source tree (git HEAD), with install.sh
+#   celfoam-<version>/thirdparty/OpenFOAM-v2512.tgz   OpenFOAM's source, sha256 checked
+#                                          (for install.sh --build-openfoam, route 2)
+#   celfoam-<version>/thirdparty/wheels/   numpy (needed), matplotlib and gmsh (optional)
+#                                          for Linux x86_64, each Python version asked for
+#   celfoam-<version>/thirdparty/celfoam-<version>.sif  or  ...-image.tar  (--image)
+#   celfoam-<version>/OFFLINE.txt          what to do on the cluster
+# On the cluster: tar -xzf the file, cd into it, load modules, ./install.sh (with
+# --build-openfoam or --apptainer as INSTALL.md says). install.sh uses thirdparty/ by
+# itself and never goes online.
+#
+# Options:
+#   --out DIR               where to write the file (default: the current folder)
+#   --python "X.Y ..."      Python versions to fetch wheels for (default "3.9 3.10 3.11
+#                           3.12"; on the cluster `python3 -V` after loading modules)
+#   --openfoam-source FILE  use this OpenFOAM-v2512.tgz instead of downloading it
+#   --no-openfoam           leave OpenFOAM's source out (route 1: the cluster has one)
+#   --no-python             leave the wheels out (the cluster's Python has numpy)
+#   --no-gmsh, --no-matplotlib   leave these optional packages out
+#   --image                 add the container image: apptainer/singularity pull, or
+#                           docker/podman pull and save (needs one of them here)
+#   --source DIR            the source tree to pack (default: this repository)
+set -euo pipefail
+
+src="$(cd "$(dirname "$0")/.." && pwd)"
+out="$PWD"
+pythons="3.9 3.10 3.11 3.12"
+foamTgz=""
+withFoam=yes
+withPython=yes
+withGmsh=yes
+withMpl=yes
+withImage=no
+
+log() { echo "[celfoam-bundle] $*"; }
+die() { echo "[celfoam-bundle] ERROR: $*" >&2; exit 1; }
+
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --out) out="$2"; shift 2 ;;
+        --python) pythons="$2"; shift 2 ;;
+        --openfoam-source) foamTgz="$2"; shift 2 ;;
+        --no-openfoam) withFoam=no; shift ;;
+        --no-python) withPython=no; shift ;;
+        --no-gmsh) withGmsh=no; shift ;;
+        --no-matplotlib) withMpl=no; shift ;;
+        --image) withImage=yes; shift ;;
+        --source) src="$(cd "$2" && pwd)"; shift 2 ;;
+        -h|--help) awk 'NR > 1 && /^#/ { sub(/^# ?/, ""); print; next } NR > 1 { exit }' "$0"; exit 0 ;;
+        *) die "unknown option $1 (see --help)" ;;
+    esac
+done
+
+version="$(cat "$src/VERSION")"
+name="celfoam-$version"
+foamTgzSha="$(sed -n 's/^foamTgzSha=//p' "$src/install.sh")"
+foamTgzUrl="$(sed -n 's/^foamTgzUrl=//p' "$src/install.sh")"
+image="ghcr.io/szamani-source/celfoam:$version"
+mkdir -p "$out"
+out="$(cd "$out" && pwd)"
+work="$(mktemp -d "${TMPDIR:-/tmp}/celfoam-bundle.XXXXXX")"
+trap 'rm -rf "$work"' EXIT
+tree="$work/$name"
+mkdir -p "$tree"
+
+# 1. the source tree: git HEAD if this is a clone (clean, no build files), else a copy
+if git -C "$src" rev-parse --git-dir > /dev/null 2>&1; then
+    if [ -n "$(git -C "$src" status --porcelain --untracked-files=no 2>/dev/null)" ]; then
+        log "WARNING: $src has uncommitted changes; the bundle holds the last commit only"
+    fi
+    log "source: git HEAD $(git -C "$src" rev-parse --short HEAD) of $src (version $version)"
+    git -C "$src" archive HEAD | tar -xf - -C "$tree"
+else
+    log "source: copy of $src (version $version)"
+    (cd "$src" && tar -cf - --exclude=.git --exclude=platforms --exclude=lnInclude \
+        --exclude='*/Make/linux64*' --exclude='*.o' --exclude='*.dep' --exclude=thirdparty \
+        --exclude=__pycache__ .) | tar -xf - -C "$tree"
+fi
+mkdir -p "$tree/thirdparty"
+
+# 2. OpenFOAM v2512 source, checked against the sha256 install.sh pins
+if [ "$withFoam" = yes ]; then
+    dest="$tree/thirdparty/OpenFOAM-v2512.tgz"
+    if [ -z "$foamTgz" ] && [ -f "$src/thirdparty/OpenFOAM-v2512.tgz" ]; then
+        foamTgz="$src/thirdparty/OpenFOAM-v2512.tgz"
+    fi
+    if [ -n "$foamTgz" ]; then
+        cp "$foamTgz" "$dest"
+    else
+        log "downloading OpenFOAM-v2512.tgz (55 MB)"
+        curl -fL --retry 3 -o "$dest" "$foamTgzUrl" || die "download of $foamTgzUrl failed"
+    fi
+    echo "$foamTgzSha  $dest" | sha256sum -c --quiet \
+        || die "OpenFOAM-v2512.tgz has the wrong sha256 (not the release install.sh expects)"
+    log "OpenFOAM-v2512.tgz: sha256 ok"
+fi
+
+# 3. Python wheels for Linux x86_64 (glibc 2.17 to 2.28: Rocky/RHEL 8 and newer)
+fetchPip()
+{
+    # $1 = X.Y, $2 = package; pip resolves the dependencies (matplotlib needs some)
+    python3 -m pip download -q --only-binary=:all: --implementation cp \
+        --python-version "$1" --platform manylinux2014_x86_64 \
+        --platform manylinux_2_17_x86_64 --platform manylinux_2_24_x86_64 \
+        --platform manylinux_2_28_x86_64 -d "$tree/thirdparty/wheels" "$2" > /dev/null 2>&1
+}
+fetchJson()
+{
+    # without pip: newest wheel of $2 for Python $1 from PyPI's JSON (no dependencies;
+    # enough for numpy and gmsh)
+    python3 -I - "$1" "$2" "$tree/thirdparty/wheels" <<'EOF'
+import json, re, sys, urllib.request
+py, pkg, dest = sys.argv[1:]
+tag = "cp" + py.replace(".", "")
+data = json.load(urllib.request.urlopen("https://pypi.org/pypi/%s/json" % pkg))
+def ok(fn):
+    m = re.match(r".+-([^-]+)-([^-]+)-([^-]+)\.whl$", fn)
+    if not m:
+        return False
+    pys, abi, plats = m.groups()
+    if not (tag in pys.split(".") or "py3" in pys.split(".")):
+        return False
+    for p in plats.split("."):
+        if p in ("manylinux1_x86_64", "manylinux2010_x86_64", "manylinux2014_x86_64"):
+            return True
+        g = re.match(r"manylinux_2_(\d+)_x86_64$", p)
+        if g and int(g.group(1)) <= 28:
+            return True
+    return False
+def key(v):
+    return [int(x) if x.isdigit() else -1 for x in re.split(r"[.]", v)]
+for v in sorted(data["releases"], key=key, reverse=True):
+    if re.search(r"[a-z]", v):
+        continue
+    files = [f for f in data["releases"][v] if f["filename"].endswith(".whl") and ok(f["filename"])]
+    if files:
+        f = files[0]
+        urllib.request.urlretrieve(f["url"], dest + "/" + f["filename"])
+        sys.exit(0)
+sys.exit(1)
+EOF
+}
+if [ "$withPython" = yes ]; then
+    mkdir -p "$tree/thirdparty/wheels"
+    pkgs="numpy"
+    [ "$withMpl" = yes ] && pkgs="$pkgs matplotlib"
+    [ "$withGmsh" = yes ] && pkgs="$pkgs gmsh"
+    havePip=no
+    python3 -m pip --version > /dev/null 2>&1 && havePip=yes
+    [ "$havePip" = yes ] || log "no pip here (sudo apt install python3-pip adds it); numpy and gmsh only"
+    for py in $pythons; do
+        for p in $pkgs; do
+            if [ "$havePip" = yes ] && fetchPip "$py" "$p"; then got=yes
+            elif [ "$p" != matplotlib ] && fetchJson "$py" "$p"; then got=yes
+            else got=no
+            fi
+            if [ "$got" = no ] && [ "$p" = numpy ]; then
+                die "could not fetch numpy for Python $py (internet? the version?)"
+            fi
+            [ "$got" = yes ] || log "  $p for Python $py: not fetched (optional)"
+        done
+        log "wheels for Python $py: done"
+    done
+    log "wheels: $(ls "$tree/thirdparty/wheels" | wc -l) files, $(du -sh "$tree/thirdparty/wheels" | cut -f1)"
+fi
+
+# 4. the container image (route 3)
+if [ "$withImage" = yes ]; then
+    engine=""
+    for e in apptainer singularity docker podman; do
+        if command -v "$e" > /dev/null; then engine=$e; break; fi
+    done
+    case "$engine" in
+        apptainer|singularity)
+            log "pulling $image as a .sif with $engine (about 1 GB)"
+            "$engine" pull "$tree/thirdparty/$name.sif" "docker://$image" ;;
+        docker|podman)
+            log "pulling $image with $engine and saving it (about 1 GB)"
+            "$engine" pull "$image"
+            "$engine" save -o "$tree/thirdparty/$name-image.tar" "$image" ;;
+        *) die "--image needs apptainer, singularity, docker or podman on this machine" ;;
+    esac
+fi
+
+# 5. instructions and the file
+cat > "$tree/OFFLINE.txt" <<EOF
+celFoam $version offline bundle, made $(date -u +%Y-%m-%d) by tools/make_offline_bundle.sh.
+Contents of thirdparty/:
+$(cd "$tree/thirdparty" && { ls -1 | sed 's/^/  /'; [ -d wheels ] && ls -1 wheels | sed 's/^/    wheels\//'; } )
+
+On the cluster (full guide: INSTALL.md, "Clusters without internet"):
+  tar -xzf $name-offline.tar.gz && cd $name
+  module load ...                 # compiler + MPI (+ Python), or OpenFOAM, or apptainer
+  ./install.sh --build-openfoam   # route 2: builds OpenFOAM v2512 here (1-2 h)
+  ./install.sh                    # route 1: uses the loaded OpenFOAM module
+  ./install.sh --apptainer        # route 3: the image in thirdparty/ (bundle made with --image)
+  celfoam test                    # checks the install
+EOF
+log "packing $out/$name-offline.tar.gz"
+tar -czf "$out/$name-offline.tar.gz" -C "$work" "$name"
+(cd "$out" && sha256sum "$name-offline.tar.gz" > "$name-offline.tar.gz.sha256")
+log "done: $out/$name-offline.tar.gz ($(du -h "$out/$name-offline.tar.gz" | cut -f1))"
+log "copy it and its .sha256 to the cluster; check with: sha256sum -c $name-offline.tar.gz.sha256"

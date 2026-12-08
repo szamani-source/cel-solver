@@ -24,8 +24,14 @@
 # Other options: --jobs N (parallel build), --mpi WM_MPLIB (with --build-openfoam;
 # default SYSTEMOPENMPI, SYSTEMMPI for MPICH or Intel MPI), --openfoam-source FILE (the
 # OpenFOAM-v2512.tgz to build, for machines without internet), --any-version (try an
-# untested openfoam.com release), --no-link (do not put `celfoam` on the PATH),
-# --no-test (skip the smoke test), --help.
+# untested openfoam.com release), --wheels DIR (Python packages from local wheel files,
+# for machines without internet; thirdparty/wheels is used by itself), --no-link (do
+# not put `celfoam` on the PATH), --no-test (skip the smoke test), --help.
+#
+# No internet (INSTALL.md, "Clusters without internet"): on a connected machine,
+# tools/make_offline_bundle.sh packs the source, OpenFOAM's source, Python wheels and
+# optionally the image into one file; unpack it on the cluster and run ./install.sh
+# there. --sif also takes the image as a docker-archive .tar (docker save).
 #
 # What it does (native route, decisions 0118, 0149):
 #   1. finds OpenFOAM (openfoam.com v2512, v2412 or v2406): --openfoam, the loaded
@@ -47,6 +53,7 @@ foam=""
 getFoam=no
 buildFoam=no
 foamSource=""
+wheels=""
 mplib="SYSTEMOPENMPI"
 anyVersion=no
 container=no
@@ -64,7 +71,7 @@ image="ghcr.io/szamani-source/celfoam:$version"
 foamTgzSha=ae9a0a133a2e996b88bd1d0f3cc229e3c49968c368feae61bd3ec63deaf337aa
 foamTgzUrl=https://sourceforge.net/projects/openfoam/files/v2512/OpenFOAM-v2512.tgz/download
 
-usage() { sed -n '2,42p' "$0" | sed 's/^# \{0,1\}//'; }
+usage() { awk 'NR > 1 && /^#/ { sub(/^# ?/, ""); print; next } NR > 1 { exit }' "$0"; }
 log() { echo "[celfoam-install] $*"; }
 die() { echo "[celfoam-install] ERROR: $*" >&2; exit 1; }
 
@@ -75,6 +82,7 @@ while [ $# -gt 0 ]; do
         --get-openfoam) getFoam=yes; shift ;;
         --build-openfoam) buildFoam=yes; shift ;;
         --openfoam-source) foamSource="$2"; buildFoam=yes; shift 2 ;;
+        --wheels) wheels="$2"; shift 2 ;;
         --mpi) mplib="$2"; shift 2 ;;
         --any-version) anyVersion=yes; shift ;;
         --modules) modules="$2"; shift 2 ;;
@@ -135,8 +143,31 @@ if [ "$apptainer" = yes ]; then
     done
     [ -n "$engine" ] || die "--apptainer needs apptainer or singularity on the PATH (on a
     cluster: module load apptainer, or module avail apptainer singularity)"
+    # an offline bundle carries the image in thirdparty/ (tools/make_offline_bundle.sh)
     if [ -z "$sif" ]; then
-        [ -n "$prefix" ] || prefix="$HOME/celfoam-$version"
+        for f in "$src/thirdparty/celfoam-$version.sif" "$src/thirdparty/celfoam-$version-image.tar"; do
+            if [ -f "$f" ]; then sif="$f"; break; fi
+        done
+    fi
+    [ -n "$prefix" ] || prefix="$HOME/celfoam-$version"
+    if [ "$sif" = "$src/thirdparty/celfoam-$version.sif" ]; then
+        # keep the image with the install, so the unpacked bundle can be deleted
+        mkdir -p "$prefix"
+        cp "$sif" "$prefix/celfoam-$version.sif"
+        sif="$prefix/celfoam-$version.sif"
+    fi
+    # a docker-archive (docker save) becomes a .sif first; apptainer needs no internet
+    case "$sif" in
+        *.tar|*.tar.gz)
+            [ -f "$sif" ] || die "image $sif not found"
+            mkdir -p "$prefix"
+            log "building $prefix/celfoam-$version.sif from $sif (a few minutes)"
+            "$engine" build --force "$prefix/celfoam-$version.sif" "docker-archive://$sif" \
+                || die "$engine could not build an image from $sif"
+            sif="$prefix/celfoam-$version.sif"
+            ;;
+    esac
+    if [ -z "$sif" ]; then
         mkdir -p "$prefix"
         sif="$prefix/celfoam-$version.sif"
         if [ ! -f "$sif" ]; then
@@ -202,8 +233,23 @@ findFoam()
     local d v
     # the loaded environment first: a module or a sourced bashrc. EasyBuild modules set
     # FOAM_BASH (the bashrc) before it is sourced.
-    for d in "${WM_PROJECT_DIR:-}" "$(dirname "$(dirname "${FOAM_BASH:-/x/x/x}")")"; do
+    for d in "${WM_PROJECT_DIR:-}" "$(dirname "$(dirname "${FOAM_BASH:-/x/x/x}")")" \
+             "$(dirname "${FOAM_ETC:-/x/x}")" \
+             "${WM_PROJECT_INST_DIR:-/none}/OpenFOAM-${WM_PROJECT_VERSION:-none}"; do
         if [ -n "$d" ] && foamApi "$d" > /dev/null; then echo "$d"; return 0; fi
+    done
+    # modules that only put OpenFOAM's programs on the PATH (any folder layout): walk up
+    # from blockMesh or foamEtcFile, as found and with links resolved, to etc/bashrc
+    local p
+    for p in blockMesh foamEtcFile foamVersion; do
+        p="$(command -v "$p" 2>/dev/null)" || continue
+        for d in "$p" "$(readlink -f "$p" 2>/dev/null)"; do
+            d="$(dirname "$d")"
+            while [ "$d" != / ] && [ -n "$d" ] && [ "$d" != . ]; do
+                if foamApi "$d" > /dev/null; then echo "$d"; return 0; fi
+                d="$(dirname "$d")"
+            done
+        done
     done
     for v in $supported; do
         for d in "$prefix/OpenFOAM-v$v" \
@@ -336,6 +382,47 @@ if [ -n "$modules" ]; then
 fi
 
 # 2. prerequisites that the build and the scripts need
+# Python packages without internet (decision 0150): numpy (needed), matplotlib and gmsh
+# (optional) from the wheels in thirdparty/wheels (tools/make_offline_bundle.sh) or
+# --wheels DIR, installed into <prefix>/python only when the loaded Python lacks them.
+[ -n "$wheels" ] || [ ! -d "$src/thirdparty/wheels" ] || wheels="$src/thirdparty/wheels"
+pyDir="$prefix/python"
+if [ -d "$pyDir" ]; then export PYTHONPATH="$pyDir${PYTHONPATH:+:$PYTHONPATH}"; fi
+if [ -n "$wheels" ] && command -v python3 > /dev/null; then
+    [ -d "$wheels" ] || die "--wheels $wheels: no such folder"
+    wheels="$(cd "$wheels" && pwd)"
+    pyTag="cp$(python3 -c 'import sys; print("%d%d" % sys.version_info[:2])')"
+    want=""
+    for m in numpy matplotlib gmsh; do
+        python3 -c "import $m" 2>/dev/null || want="$want $m"
+    done
+    if [ -n "$want" ]; then
+        log "installing Python packages from $wheels into $pyDir:$want"
+        $SUDO mkdir -p "$pyDir"
+        for m in $want; do
+            if python3 -m pip --version > /dev/null 2>&1; then
+                $SUDO python3 -m pip install -q --no-index --find-links "$wheels" \
+                    --target "$pyDir" --upgrade "$m" > /dev/null 2>&1 && continue
+            fi
+            # no pip (or pip failed): unpack the wheel itself; enough for numpy and gmsh,
+            # which need no other package
+            w="$(ls "$wheels"/"$m"-*-"$pyTag"-*.whl "$wheels"/"$m"-*-py2.py3-*.whl \
+                    "$wheels"/"$m"-*-py3-*.whl 2>/dev/null | head -1 || true)"
+            if [ -n "$w" ] && [ "$m" != matplotlib ]; then
+                $SUDO python3 -c 'import sys, zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])' "$w" "$pyDir"
+            fi
+        done
+        export PYTHONPATH="$pyDir${PYTHONPATH:+:$PYTHONPATH}"
+        for m in $want; do
+            if python3 -c "import $m" 2>/dev/null; then log "  $m: ok"
+            elif [ "$m" = numpy ]; then
+                die "numpy for Python $(python3 -V 2>&1 | cut -d' ' -f2) ($pyTag) is not in $wheels.
+    Make the bundle again with this Python version: tools/make_offline_bundle.sh --python X.Y"
+            else log "  $m: not installed (optional; ${m} wheels for $pyTag missing or need more packages)"
+            fi
+        done
+    fi
+fi
 missing=""
 command -v python3 > /dev/null || missing="$missing python3"
 python3 -c 'import numpy' 2>/dev/null || missing="$missing python3-numpy"
@@ -417,6 +504,9 @@ if [ "\$(cd "\${WM_PROJECT_DIR:-/none}" 2>/dev/null && pwd -P)" != "\$(cd "\$CEL
     . "\$CELFOAM_OPENFOAM/etc/bashrc" || true
 fi
 export PATH="\$CELFOAM_DIR/platforms/bin:\$PATH"
+if [ -d "\$CELFOAM_DIR/python" ]; then
+    export PYTHONPATH="\$CELFOAM_DIR/python\${PYTHONPATH:+:\$PYTHONPATH}"
+fi
 export LD_LIBRARY_PATH="\$CELFOAM_DIR/platforms/lib\${LD_LIBRARY_PATH:+:\$LD_LIBRARY_PATH}"
 EOF
 $SUDO mkdir -p "$prefix/etc" "$prefix/bin"
