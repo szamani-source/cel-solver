@@ -285,6 +285,7 @@ read-me listing what is needed and how to source OpenFOAM. One thread, one PR.
 | L.4 | Version 1.0.0: VERSION, LICENSE, CHANGELOG, release notes, release workflow | merging to main publishes the v1.0.0 release |
 | L.5 | Decision, STATUS, manual page | `tests/test_manual.sh` passes |
 | L.6 | HPC clusters (decision 0149): OpenFOAM from modules, `--build-openfoam`, `--apptainer`, `celfoam slurm`, version 2.2.0 | `tests/test_cluster_install.sh` passes; `install.yml` passes the Rocky Linux 9 job and the Apptainer step |
+| L.7 | Clusters without internet (decision 0150): `tools/make_offline_bundle.sh`, install from the bundle, Python wheels into the prefix, OpenFOAM found from the PATH, version 2.2.1 | `tests/test_offline_install.sh` passes |
 
 ## Case setup tools (S series, decision 0119)
 
