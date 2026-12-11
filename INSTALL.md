@@ -6,6 +6,8 @@ OpenFOAM, load its environment, and build celFoam against it. This page does tha
 on any Linux distribution. Shortcuts follow the same steps for you. **On an HPC cluster**
 (modules, no root, SLURM), go to [HPC clusters](#hpc-clusters-modules-no-root-slurm); **without
 internet** there, [Clusters without internet](#clusters-without-internet).
+Want an AI assistant on the cluster to walk you through it? Give it
+[docs/CLUSTER_AGENT_INSTALL.md](docs/CLUSTER_AGENT_INSTALL.md).
 
 | Route | Works on | What you do |
 | --- | --- | --- |
@@ -229,6 +231,8 @@ On a cluster (Rocky Linux, RHEL, AlmaLinux, any distribution) software comes fro
 environment modules (`module avail`, `module load`), you have no root, and runs go
 through a scheduler such as SLURM. Pick one of three routes; all install into your home
 folder and give the `celfoam` command.
+A step-by-step version written for an AI assistant on the cluster (checks, route choice,
+verification job, troubleshooting) is [docs/CLUSTER_AGENT_INSTALL.md](docs/CLUSTER_AGENT_INSTALL.md).
 
 | Route | When | Modules to load first | Install time | Parallel runs |
 | --- | --- | --- | --- | --- |
