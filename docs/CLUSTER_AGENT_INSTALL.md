@@ -33,6 +33,12 @@ code line and never work). What each download contains:
 So: the bundles carry the correct OpenFOAM (v2512), either as source the installer
 builds or as a ready image. The plain source does not.
 
+**Which file to take to a cluster without internet:** the offline bundle,
+`celfoam-<version>-offline.tar.gz` (section 3B). It has everything in one file: celFoam,
+the OpenFOAM v2512 source, numpy for the cluster's Python, and with `--image` the
+Apptainer image too. Make it with `--image` when unsure of the route; then any of the
+three routes works from the same file.
+
 ## 1. Checks (5 minutes, on the login node)
 
 Run these and keep the output; every later choice comes from it.
