@@ -1,0 +1,215 @@
+#!/bin/bash
+# WP L.9 (decision 0151): the fixes from the first real offline cluster install
+# (Rocky 9, EasyBuild toolchains as modules, Python modules without numpy or pip).
+#   1. the offline bundle fetches wheels for Python 3.9 to 3.14 by default, and pip's
+#      own wheel; --build-image needs docker or podman
+#   2. install.sh with a Python that has no pip: pip runs from the bundled wheel and
+#      installs a package with a dependency (a stand-in for matplotlib); gmsh's library
+#      from the wheel's data/lib lands in <prefix>/python/lib, where gmsh.py looks
+#   3. --build-openfoam refuses an mpicc whose programs do not build or link (a broken
+#      system /usr/bin/mpicc), before unpacking anything
+#   4. celfoam slurm: login-shell job scripts, `module reset` before the recorded
+#      modules (--no-reset), srun with --mpi=pmix (--srun-mpi), Apptainer route on
+#      several nodes only with --srun
+#   5. the Apptainer wrapper passes SLURM and PMIx variables into the image only in a
+#      task started by srun
+# About 3 minutes (one native install).
+set -eu
+root="$(cd "$(dirname "$0")/.." && pwd)"
+work="$(mktemp -d)"
+trap 'rm -rf "$work"' EXIT
+sysPy="$(command -v python3)"
+mkdir -p "$work/home"
+fail() { echo "FAIL: $*"; exit 1; }
+
+clean()
+{
+    env -i HOME="$work/home" PATH="${CEL_CLEAN_PATH:-/usr/local/bin:/usr/bin:/bin}" TMPDIR="${TMPDIR:-/tmp}" \
+        ${CEL_CLEAN_LD_LIBRARY_PATH:+LD_LIBRARY_PATH="$CEL_CLEAN_LD_LIBRARY_PATH"} \
+        ${CEL_CLEAN_PYTHONPATH:+PYTHONPATH="$CEL_CLEAN_PYTHONPATH"} \
+        http_proxy=http://127.0.0.1:9 https_proxy=http://127.0.0.1:9 \
+        HTTP_PROXY=http://127.0.0.1:9 HTTPS_PROXY=http://127.0.0.1:9 \
+        OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1 "$@"
+}
+
+# 1. bundle defaults
+grep -q '^pythons="3.9 3.10 3.11 3.12 3.13 3.14"$' "$root/tools/make_offline_bundle.sh" \
+    || fail "offline bundle no longer defaults to Python 3.9 to 3.14"
+grep -q 'download .*-d "$tree/thirdparty/wheels" pip' "$root/tools/make_offline_bundle.sh" \
+    || fail "offline bundle no longer fetches the pip wheel"
+if ! command -v docker > /dev/null && ! command -v podman > /dev/null; then
+    if "$root/tools/make_offline_bundle.sh" --no-openfoam --no-python --build-image \
+        --out "$work/b" > "$work/b.log" 2>&1; then fail "--build-image without docker succeeded"; fi
+    grep -q "needs docker or podman" "$work/b.log" || { cat "$work/b.log"; fail "--build-image message"; }
+fi
+
+# 2. wheels: pip (from the installed one), numpy (from the local one), a package with a
+# dependency, and a gmsh stand-in whose library is in data/lib as in the real wheel
+W="$work/wheels"
+mkdir -p "$W"
+# the pip wheel is made from this machine's pip; without one, that part is skipped
+havePip=yes
+"$sysPy" -c 'import pip' 2> /dev/null || { havePip=no; echo "note: no pip here; the pip-from-wheel check is skipped"; }
+"$sysPy" -I - "$W" <<'EOF'
+import os, sys, zipfile
+import numpy
+W = sys.argv[1]
+tag = "cp%d%d" % sys.version_info[:2]
+
+def wheel(name, ver, files, tag="py3-none-any", requires=(), data=None, tree=None):
+    fn = "%s/%s-%s-%s.whl" % (W, name, ver, tag)
+    di = "%s-%s.dist-info" % (name, ver)
+    z = zipfile.ZipFile(fn, "w")
+    for path, text in files.items():
+        z.writestr(path, text)
+    if tree:
+        top = os.path.dirname(tree)
+        for d, _, fs in os.walk(tree):
+            if "__pycache__" in d:
+                continue
+            for f in fs:
+                p = os.path.join(d, f)
+                z.write(p, os.path.relpath(p, top))
+    for path, text in (data or {}).items():
+        z.writestr("%s-%s.data/data/%s" % (name, ver, path), text)
+    meta = "Metadata-Version: 2.1\nName: %s\nVersion: %s\n" % (name, ver)
+    meta += "".join("Requires-Dist: %s\n" % r for r in requires)
+    py, abi, plat = tag.split("-")
+    z.writestr(di + "/METADATA", meta)
+    z.writestr(di + "/WHEEL", "Wheel-Version: 1.0\nRoot-Is-Purelib: %s\nTag: %s\n"
+               % ("true" if plat == "any" else "false", tag))
+    z.writestr(di + "/RECORD", "")
+    z.close()
+
+try:
+    import pip
+    wheel("pip", pip.__version__, {}, tree=os.path.dirname(pip.__file__))
+except ImportError:
+    pass
+npdir = os.path.dirname(numpy.__file__)
+extra = npdir + ".libs"
+wheel("numpy", numpy.__version__, {}, tag="%s-%s-manylinux_2_17_x86_64" % (tag, tag), tree=npdir)
+if os.path.isdir(extra):
+    z = zipfile.ZipFile("%s/numpy-%s-%s-%s-manylinux_2_17_x86_64.whl" % (W, numpy.__version__, tag, tag), "a")
+    for d, _, fs in os.walk(extra):
+        for f in fs:
+            p = os.path.join(d, f)
+            z.write(p, os.path.relpath(p, os.path.dirname(extra)))
+    z.close()
+wheel("celfakedep", "1.0", {"celfakedep.py": "OK = 1\n"})
+wheel("matplotlib", "0.0.1", {"matplotlib/__init__.py": "import celfakedep\n"},
+      requires=["celfakedep"])
+gmshPy = '''import os
+moduledir = os.path.dirname(os.path.realpath(__file__))
+libpath = os.path.join(moduledir, "lib", "libgmsh.so.4.15")
+if not os.path.exists(libpath):
+    raise ImportError("libgmsh.so.4.15: cannot open shared object file")
+'''
+wheel("gmsh", "4.15.0", {"gmsh.py": gmshPy}, tag="py2.py3-none-manylinux_2_24_x86_64",
+      data={"lib/libgmsh.so.4.15": "stand-in", "share/doc/gmsh/README": "doc"})
+EOF
+
+# a Python module without pip or numpy (python3 -S: no site-packages)
+mkdir -p "$work/py/bin"
+printf '#!/bin/sh\nexec %s -S "$@"\n' "$sysPy" > "$work/py/bin/python3"
+chmod +x "$work/py/bin/python3"
+if clean env PATH="$work/py/bin:/usr/bin:/bin" python3 -c 'import numpy' 2> /dev/null; then
+    fail "setup: the stand-in Python still sees numpy"
+fi
+if clean env PATH="$work/py/bin:/usr/bin:/bin" python3 -m pip --version > /dev/null 2>&1; then
+    fail "setup: the stand-in Python still has pip"
+fi
+
+foam="${WM_PROJECT_DIR:-/usr/lib/openfoam/openfoam2512}"
+clean bash -c "set -e; export PATH='$work/py/bin':\$PATH; source '$foam/etc/bashrc' || true; set -e
+    '$root/install.sh' --prefix '$work/cf' --wheels '$W' --modules none --no-link --no-test" \
+    > "$work/install.log" 2>&1 || { tail -40 "$work/install.log"; fail "install"; }
+mods="numpy gmsh"
+if [ "$havePip" = yes ]; then
+    grep -q "this Python has no pip; using pip-" "$work/install.log" || fail "pip wheel not used"
+    test -f "$work/cf/python/celfakedep.py" || fail "dependency of the matplotlib stand-in not installed"
+    mods="numpy matplotlib gmsh"
+fi
+for m in $mods; do
+    grep -q "  $m: ok" "$work/install.log" || { grep "celfoam-install" "$work/install.log"; fail "$m not installed"; }
+done
+test -f "$work/cf/python/lib/libgmsh.so.4.15" || fail "libgmsh not in <prefix>/python/lib"
+if ls -d "$work/cf/python"/gmsh-*.data > /dev/null 2>&1; then fail "gmsh-*.data left behind"; fi
+imports="$(echo $mods | tr ' ' ',')"
+clean "$work/cf/bin/celfoam" bash -c "PATH='$work/py/bin':\$PATH python3 -c 'import $imports'" \
+    || fail "packages do not import in the celfoam environment"
+
+# 3. a broken mpicc
+mkdir -p "$work/badmpi"
+cat > "$work/badmpi/mpicc" <<'EOF'
+#!/bin/sh
+echo "/usr/bin/ld: warning: libpmix.so.2, needed by libmpi.so, not found" >&2
+echo "collect2: error: ld returned 1 exit status" >&2
+exit 1
+EOF
+chmod +x "$work/badmpi/mpicc"
+if clean bash -c "export PATH='$work/badmpi':\$PATH; '$root/install.sh' --build-openfoam \
+        --openfoam-source /nonexistent.tgz --prefix '$work/bad' --no-link --no-test" \
+        > "$work/bad.log" 2>&1; then fail "a broken mpicc was accepted"; fi
+grep -q "does not build a working MPI program" "$work/bad.log" || { cat "$work/bad.log"; fail "broken mpicc message"; }
+grep -q "libpmix.so.2" "$work/bad.log" || fail "the linker error is not shown"
+if [ -e "$work/bad/OpenFOAM-v2512" ]; then fail "OpenFOAM unpacked despite the broken MPI"; fi
+
+# 4. job scripts
+slurm="$root/tools/celfoam-slurm"
+mkdir -p "$work/case" && cd "$work/case"
+mkdir -p system && : > system/decomposeParDict
+bash "$slurm" "$work/cf" -n 4 -o a.slurm > /dev/null
+head -1 a.slurm | grep -qx '#!/bin/bash -l' || fail "job script is not a login shell"
+grep -q "module reset" a.slurm || fail "no module reset"
+[ "$(grep -n 'module reset' a.slurm | cut -d: -f1)" -lt "$(grep -n 'etc/celfoam.sh' a.slurm | cut -d: -f1)" ] \
+    || fail "module reset comes after celfoam.sh"
+grep -q '^mpirun -np "$SLURM_NTASKS" celFoam -parallel' a.slurm || fail "default launcher"
+bash "$slurm" "$work/cf" -n 4 --no-reset -o b.slurm > /dev/null
+if grep -q "module reset" b.slurm; then fail "--no-reset ignored"; fi
+bash "$slurm" "$work/cf" -n 80 -N 2 --srun -o c.slurm > /dev/null
+grep -q '^srun --mpi=pmix celFoam -parallel' c.slurm || fail "--srun is not srun --mpi=pmix"
+bash "$slurm" "$work/cf" -n 4 --srun-mpi none -o d.slurm > /dev/null
+grep -q '^srun celFoam -parallel' d.slurm || fail "--srun-mpi none"
+# the reset really runs before the recorded modules are loaded
+eval "module() { echo \"module \$*\" >> '$work/case/calls'; }"
+export -f module
+SLURM_SUBMIT_DIR="$work/case" SLURM_NTASKS=1 SLURM_JOB_ID=1 SLURM_JOB_NODELIST=local \
+    bash "$slurm" "$work/cf" -n 1 -o e.slurm -- true > /dev/null
+SLURM_SUBMIT_DIR="$work/case" SLURM_NTASKS=1 SLURM_JOB_ID=1 SLURM_JOB_NODELIST=local \
+    bash ./e.slurm > e.out 2>&1 || { cat e.out; fail "job script with module reset"; }
+unset -f module
+grep -qx "module reset" calls || fail "module reset not called in the job"
+# Apptainer route
+if CELFOAM_HOST_CMD=/x/celfoam bash "$slurm" "$work/cf" -n 80 -N 2 -o f.slurm > f.log 2>&1; then
+    fail "Apptainer route on 2 nodes without --srun accepted"
+fi
+grep -q "needs --srun" f.log || fail "Apptainer multi-node message"
+CELFOAM_HOST_CMD=/x/celfoam bash "$slurm" "$work/cf" -n 80 -N 2 --srun -o g.slurm > /dev/null
+grep -q "^srun --mpi=pmix '/x/celfoam' celFoam -parallel" g.slurm || fail "Apptainer srun line"
+if grep -q "module reset" g.slurm; then fail "module reset in the Apptainer route"; fi
+
+# 5. the Apptainer wrapper and the srun variables (a stand-in apptainer prints them)
+mkdir -p "$work/fakeapp"
+cat > "$work/fakeapp/apptainer" <<'EOF'
+#!/bin/sh
+env | grep '^APPTAINERENV_' | sort
+echo "args: $*"
+EOF
+chmod +x "$work/fakeapp/apptainer"
+: > "$work/x.sif"
+clean bash -c "export PATH='$work/fakeapp':\$PATH; '$root/install.sh' --apptainer --sif '$work/x.sif' \
+    --prefix '$work/app' --no-link --no-test" > "$work/app.log" 2>&1 || { cat "$work/app.log"; fail "apptainer install"; }
+wrap="$work/app/bin/celfoam"
+test -x "$wrap" || fail "no wrapper"
+clean env PATH="$work/fakeapp:/usr/bin:/bin" CEL_X=1 SLURM_JOB_ID=7 "$wrap" version > w1.log
+grep -q "^APPTAINERENV_CEL_X=1" w1.log || fail "CEL_ variable not passed"
+if grep -q "SLURM_JOB_ID" w1.log; then fail "SLURM variables passed outside an srun task"; fi
+clean env PATH="$work/fakeapp:/usr/bin:/bin" PMIX_RANK=3 PMIX_NAMESPACE=ns SLURM_JOB_ID=7 \
+    "$wrap" celFoam -parallel > w2.log
+grep -q "^APPTAINERENV_PMIX_RANK=3" w2.log || fail "PMIX_RANK not passed in an srun task"
+grep -q "^APPTAINERENV_PMIX_NAMESPACE=ns" w2.log || fail "PMIX_NAMESPACE not passed"
+grep -q "^APPTAINERENV_SLURM_JOB_ID=7" w2.log || fail "SLURM_JOB_ID not passed in an srun task"
+grep -q "args: exec --cleanenv $work/x.sif /opt/celfoam/bin/celfoam celFoam -parallel" w2.log \
+    || { cat w2.log; fail "wrapper command line"; }
+echo "cluster toolchain test: PASS"

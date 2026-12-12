@@ -19,7 +19,11 @@
 #   --solver S           solver for the default run (default celFoam; celVoidCheck also works)
 #   --split x|y|z        if the case's decomposition (method simple or hierarchical) does
 #                        not give N pieces, split along this direction (default x)
-#   --srun               start MPI with srun instead of mpirun
+#   --srun               start MPI with srun instead of mpirun (needed for several
+#                        nodes with the Apptainer route)
+#   --srun-mpi TYPE      srun's --mpi plugin (default pmix; none: leave it to the
+#                        cluster's MpiDefault)
+#   --no-reset           do not run `module reset` before loading the recorded modules
 #   --sbatch "LINE"      extra #SBATCH line, e.g. --sbatch "--qos=long" (repeatable)
 #   -o FILE              write the script to FILE (default job.slurm; - prints it)
 # Then: sbatch job.slurm. Output goes to slurm-<jobid>.out and the usual log.* files.
@@ -28,6 +32,7 @@ prefix="$1"; shift
 
 ntasks=4; nodes=1; time=24:00:00; partition=""; account=""; name="$(basename "$PWD")"
 mem=""; solver=celFoam; split=x; launcher=mpirun; extra=(); out=job.slurm; cmd=()
+srunMpi=pmix; reset=yes
 die() { echo "celfoam slurm: $*" >&2; exit 1; }
 while [ $# -gt 0 ]; do
     case "$1" in
@@ -41,9 +46,11 @@ while [ $# -gt 0 ]; do
         --solver) solver="$2"; shift 2 ;;
         --split) split="$2"; shift 2 ;;
         --srun) launcher=srun; shift ;;
+        --srun-mpi) srunMpi="$2"; launcher=srun; shift 2 ;;
+        --no-reset) reset=no; shift ;;
         --sbatch) extra+=("$2"); shift 2 ;;
         -o) out="$2"; shift 2 ;;
-        -h|--help) sed -n '2,29p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        -h|--help) sed -n '2,34p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
         --) shift; cmd=("$@"); break ;;
         *) die "unknown option $1 (celfoam slurm -h)" ;;
     esac
@@ -51,29 +58,38 @@ done
 [ "$ntasks" -ge 1 ] 2>/dev/null || die "-n must be a positive number"
 case "$split" in x|y|z) ;; *) die "--split must be x, y or z" ;; esac
 
-# Apptainer route: the host's `celfoam` wrapper runs everything inside the image, and
-# MPI runs inside it too, so the job stays on one node with mpirun.
+# Apptainer route: the host's `celfoam` wrapper runs everything inside the image. On
+# one node mpirun runs inside the image; across nodes srun starts one image per rank
+# and the image's Open MPI joins them through PMIx (decision 0151).
 host="${CELFOAM_HOST_CMD:-}"
 if [ -n "$host" ]; then
-    [ "$nodes" -eq 1 ] || die "the Apptainer route runs MPI inside the image: use -N 1
-    (multi-node runs need the native install, INSTALL.md, HPC clusters)"
-    [ "$launcher" = mpirun ] || die "--srun needs the native install; the Apptainer route uses mpirun inside the image"
+    [ "$nodes" -eq 1 ] || [ "$launcher" = srun ] || die "the Apptainer route on several nodes
+    needs --srun (srun --mpi=pmix starts the image on every rank)"
     run="'$host' "
     envLine="# Apptainer route: every command runs inside the image through $host"
 else
     run=""
     envLine="set +eu; source '$prefix/etc/celfoam.sh'; set -e    # modules recorded at install, OpenFOAM, celFoam"
+    if [ "$reset" = yes ]; then
+        # the job may inherit the submitting shell's modules and PATH (sbatch exports
+        # them): start from the cluster's default modules, then load the recorded ones
+        envLine="type module > /dev/null 2>&1 && { module reset > /dev/null 2>&1 || true; }
+$envLine"
+    fi
 fi
 if [ "$launcher" = srun ]; then
-    mpi='srun'
+    case "$srunMpi" in
+        none|default|"") mpi="srun ${run}" ;;
+        *) mpi="srun --mpi=$srunMpi ${run}" ;;
+    esac
 else
-    mpi="${run}mpirun -np \"\$SLURM_NTASKS\""
+    mpi="${run}mpirun -np \"\$SLURM_NTASKS\" "
 fi
 
 q() { printf '%q ' "$@"; }
 
 {
-    echo "#!/bin/bash"
+    echo "#!/bin/bash -l"
     echo "# celFoam job for $PWD, written by celfoam slurm. Submit with: sbatch $out"
     echo "#SBATCH --job-name=$name"
     echo "#SBATCH --nodes=$nodes"
@@ -110,7 +126,7 @@ if ${run}foamDictionary -entry method -value \$d | grep -qE 'simple|hierarchical
     fi
 fi
 ${run}decomposePar -force > log.decomposePar 2>&1
-$mpi ${solver} -parallel > log.${solver} 2>&1
+${mpi}${solver} -parallel > log.${solver} 2>&1
 ${run}reconstructPar -newTimes > log.reconstructPar 2>&1
 EOF
     fi

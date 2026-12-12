@@ -18,9 +18,13 @@ work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 sysPy="$(command -v python3)"
 
+# a fresh shell; CEL_CLEAN_PATH, CEL_CLEAN_LD_LIBRARY_PATH and CEL_CLEAN_PYTHONPATH add
+# module-only compiler, MPI and Python folders on clusters (decision 0151)
 clean()
 {
-    env -i HOME="$work/home" PATH=/usr/local/bin:/usr/bin:/bin TMPDIR="${TMPDIR:-/tmp}" \
+    env -i HOME="$work/home" PATH="${CEL_CLEAN_PATH:-/usr/local/bin:/usr/bin:/bin}" TMPDIR="${TMPDIR:-/tmp}" \
+        ${CEL_CLEAN_LD_LIBRARY_PATH:+LD_LIBRARY_PATH="$CEL_CLEAN_LD_LIBRARY_PATH"} \
+        ${CEL_CLEAN_PYTHONPATH:+PYTHONPATH="$CEL_CLEAN_PYTHONPATH"} \
         http_proxy=http://127.0.0.1:9 https_proxy=http://127.0.0.1:9 \
         HTTP_PROXY=http://127.0.0.1:9 HTTPS_PROXY=http://127.0.0.1:9 \
         OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1 "$@"

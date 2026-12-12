@@ -3,16 +3,19 @@
 # without internet (an HPC cluster), on a machine that has internet (decision 0150).
 #
 #   tools/make_offline_bundle.sh                       # source + OpenFOAM source + wheels
-#   tools/make_offline_bundle.sh --python "3.9 3.11"   # the cluster's Python versions
 #   tools/make_offline_bundle.sh --image               # also the container image (route 3)
+#   tools/make_offline_bundle.sh --python "3.11"       # only these Python versions
 #
-# The result, celfoam-<version>-offline.tar.gz (about 80 MB plus about 60 MB per Python
-# version; 1.1 GB more with --image), holds
+# Wheels are fetched for Python 3.9 to 3.14 by default, so whatever Python module the
+# cluster user loads later finds numpy (decision 0151). The result,
+# celfoam-<version>-offline.tar.gz (about 80 MB plus about 50 MB per Python version;
+# 1.1 GB more with --image), holds
 #   celfoam-<version>/                     the source tree (git HEAD), with install.sh
 #   celfoam-<version>/thirdparty/OpenFOAM-v2512.tgz   OpenFOAM's source, sha256 checked
 #                                          (for install.sh --build-openfoam, route 2)
 #   celfoam-<version>/thirdparty/wheels/   numpy (needed), matplotlib and gmsh (optional)
-#                                          for Linux x86_64, each Python version asked for
+#                                          for Linux x86_64, each Python version, and pip
+#                                          itself (for Pythons that come without pip)
 #   celfoam-<version>/thirdparty/celfoam-<version>.sif  or  ...-image.tar  (--image)
 #   celfoam-<version>/OFFLINE.txt          what to do on the cluster
 # On the cluster: tar -xzf the file, cd into it, load modules, ./install.sh (with
@@ -22,25 +25,31 @@
 # Options:
 #   --out DIR               where to write the file (default: the current folder)
 #   --python "X.Y ..."      Python versions to fetch wheels for (default "3.9 3.10 3.11
-#                           3.12"; on the cluster `python3 -V` after loading modules)
+#                           3.12 3.13 3.14"; keep the default unless space matters)
 #   --openfoam-source FILE  use this OpenFOAM-v2512.tgz instead of downloading it
 #   --no-openfoam           leave OpenFOAM's source out (route 1: the cluster has one)
 #   --no-python             leave the wheels out (the cluster's Python has numpy)
 #   --no-gmsh, --no-matplotlib   leave these optional packages out
 #   --image                 add the container image: apptainer/singularity pull, or
-#                           docker/podman pull and save (needs one of them here)
+#                           docker/podman pull and save (needs one of them here); if
+#                           this version is not published yet, docker/podman build it
+#                           from the source tree instead
+#   --build-image           always build the image here from the source tree (docker or
+#                           podman), never pull it
 #   --source DIR            the source tree to pack (default: this repository)
 set -euo pipefail
 
 src="$(cd "$(dirname "$0")/.." && pwd)"
 out="$PWD"
-pythons="3.9 3.10 3.11 3.12"
+pythons="3.9 3.10 3.11 3.12 3.13 3.14"
+pyUser=no
 foamTgz=""
 withFoam=yes
 withPython=yes
 withGmsh=yes
 withMpl=yes
 withImage=no
+buildImage=no
 
 log() { echo "[celfoam-bundle] $*"; }
 die() { echo "[celfoam-bundle] ERROR: $*" >&2; exit 1; }
@@ -48,13 +57,14 @@ die() { echo "[celfoam-bundle] ERROR: $*" >&2; exit 1; }
 while [ $# -gt 0 ]; do
     case "$1" in
         --out) out="$2"; shift 2 ;;
-        --python) pythons="$2"; shift 2 ;;
+        --python) pythons="$2"; pyUser=yes; shift 2 ;;
         --openfoam-source) foamTgz="$2"; shift 2 ;;
         --no-openfoam) withFoam=no; shift ;;
         --no-python) withPython=no; shift ;;
         --no-gmsh) withGmsh=no; shift ;;
         --no-matplotlib) withMpl=no; shift ;;
         --image) withImage=yes; shift ;;
+        --build-image) withImage=yes; buildImage=yes; shift ;;
         --source) src="$(cd "$2" && pwd)"; shift 2 ;;
         -h|--help) awk 'NR > 1 && /^#/ { sub(/^# ?/, ""); print; next } NR > 1 { exit }' "$0"; exit 0 ;;
         *) die "unknown option $1 (see --help)" ;;
@@ -131,6 +141,8 @@ def ok(fn):
     if not (tag in pys.split(".") or "py3" in pys.split(".")):
         return False
     for p in plats.split("."):
+        if p == "any":
+            return True
         if p in ("manylinux1_x86_64", "manylinux2010_x86_64", "manylinux2014_x86_64"):
             return True
         g = re.match(r"manylinux_2_(\d+)_x86_64$", p)
@@ -165,31 +177,66 @@ if [ "$withPython" = yes ]; then
             else got=no
             fi
             if [ "$got" = no ] && [ "$p" = numpy ]; then
-                die "could not fetch numpy for Python $py (internet? the version?)"
+                # a version asked for must work; a default one may not exist yet
+                [ "$pyUser" = no ] || die "could not fetch numpy for Python $py (internet? the version?)"
+                log "  numpy for Python $py: not available, skipped"
+                break
             fi
             [ "$got" = yes ] || log "  $p for Python $py: not fetched (optional)"
         done
         log "wheels for Python $py: done"
     done
+    # pip itself (one py3 wheel): install.sh runs it from the wheel when the cluster's
+    # Python has no pip, so matplotlib and its dependencies install too
+    if [ "$havePip" = yes ]; then
+        python3 -m pip download -q --only-binary=:all: --no-deps -d "$tree/thirdparty/wheels" pip \
+            > /dev/null 2>&1 || log "  pip wheel: not fetched (optional)"
+    else
+        fetchJson 3.9 pip || log "  pip wheel: not fetched (optional)"
+    fi
     log "wheels: $(ls "$tree/thirdparty/wheels" | wc -l) files, $(du -sh "$tree/thirdparty/wheels" | cut -f1)"
 fi
 
 # 4. the container image (route 3)
 if [ "$withImage" = yes ]; then
     engine=""
+    builder=""
     for e in apptainer singularity docker podman; do
         if command -v "$e" > /dev/null; then engine=$e; break; fi
     done
-    case "$engine" in
-        apptainer|singularity)
-            log "pulling $image as a .sif with $engine (about 1 GB)"
-            "$engine" pull "$tree/thirdparty/$name.sif" "docker://$image" ;;
-        docker|podman)
-            log "pulling $image with $engine and saving it (about 1 GB)"
-            "$engine" pull "$image"
-            "$engine" save -o "$tree/thirdparty/$name-image.tar" "$image" ;;
-        *) die "--image needs apptainer, singularity, docker or podman on this machine" ;;
-    esac
+    for e in docker podman; do
+        if command -v "$e" > /dev/null; then builder=$e; break; fi
+    done
+    # the image built here from the packed source tree (its Dockerfile), saved as a tar
+    buildHere()
+    {
+        [ -n "$builder" ] || die "building the image needs docker or podman on this machine"
+        log "building $image with $builder from the source tree (10 to 20 minutes, needs internet)"
+        "$builder" build -t "$image" "$tree" || die "$builder build failed"
+        "$builder" save -o "$tree/thirdparty/$name-image.tar" "$image"
+    }
+    if [ "$buildImage" = yes ]; then
+        buildHere
+    else
+        case "$engine" in
+            apptainer|singularity)
+                log "pulling $image as a .sif with $engine (about 1 GB)"
+                if ! "$engine" pull "$tree/thirdparty/$name.sif" "docker://$image"; then
+                    rm -f "$tree/thirdparty/$name.sif"
+                    log "pull failed (version $version not published yet?)"
+                    buildHere
+                fi ;;
+            docker|podman)
+                log "pulling $image with $engine and saving it (about 1 GB)"
+                if "$engine" pull "$image"; then
+                    "$engine" save -o "$tree/thirdparty/$name-image.tar" "$image"
+                else
+                    log "pull failed (version $version not published yet?)"
+                    buildHere
+                fi ;;
+            *) die "--image needs apptainer, singularity, docker or podman on this machine" ;;
+        esac
+    fi
 fi
 
 # 5. instructions and the file
@@ -200,7 +247,7 @@ $(cd "$tree/thirdparty" && { ls -1 | sed 's/^/  /'; [ -d wheels ] && ls -1 wheel
 
 On the cluster (full guide: INSTALL.md, "Clusters without internet"):
   tar -xzf $name-offline.tar.gz && cd $name
-  module load ...                 # compiler + MPI (+ Python), or OpenFOAM, or apptainer
+  module reset (or purge); module load ...   # compiler + MPI + Python, or OpenFOAM, or apptainer
   ./install.sh --build-openfoam   # route 2: builds OpenFOAM v2512 here (1-2 h)
   ./install.sh                    # route 1: uses the loaded OpenFOAM module
   ./install.sh --apptainer        # route 3: the image in thirdparty/ (bundle made with --image)
