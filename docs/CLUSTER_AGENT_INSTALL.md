@@ -15,7 +15,7 @@ checks in step 1; the route depends on them. The full reference is
 - When a step fails, match the message in the [Troubleshooting](#7-troubleshooting)
   table before trying anything else. Show the person the exact error.
 - `<version>` below means the celFoam version being installed (the `VERSION` file in the
-  source folder, e.g. `2.2.1`).
+  source folder, e.g. `2.2.2`).
 
 ## Does the package include the right OpenFOAM?
 
@@ -102,15 +102,21 @@ Continue at section 4.
 
 ## 3B. Get the files (cluster has no internet)
 
-**On the laptop** (needs internet and Python 3; route 3 also needs apptainer or docker
-there). Use the cluster's Python version from step 1:
+**On the laptop** (needs internet, Python 3 with pip; route 3 also needs apptainer,
+docker or podman there):
 
 ```bash
 git clone https://github.com/szamani-source/cel-solver.git   # or: cd cel-solver && git pull
 cd cel-solver
-tools/make_offline_bundle.sh --python 3.11            # routes 1 and 2
-tools/make_offline_bundle.sh --python 3.11 --image    # route 3 (adds the image, ~1 GB)
+tools/make_offline_bundle.sh            # routes 1 and 2
+tools/make_offline_bundle.sh --image    # all three routes (adds the image, ~1 GB)
 ```
+
+Keep the default Python list (wheels for Python 3.9 to 3.14, about 50 MB each, plus pip
+itself): the person may load a different Python module on the cluster later, and a
+narrow `--python` list is the most common reason an offline install stops. If the
+version being bundled has no published image yet, `--image` builds it on the laptop with
+docker or podman (10 to 20 minutes).
 
 It writes `celfoam-<version>-offline.tar.gz` and `celfoam-<version>-offline.tar.gz.sha256`.
 Copy **both** to the cluster (`scp`, `rsync`, or the cluster's transfer node).
@@ -129,12 +135,15 @@ never goes online. Continue at section 4.
 
 ## 4. Install (in the source folder from section 3)
 
-Start each route from a clean shell: `module purge` first.
+Start each route from a clean shell: `module reset` first (Lmod; on Environment
+Modules without `reset`, `module purge`). On clusters whose module tree is itself a
+module (EasyBuild sites such as `module load el9`), `module purge` drops that tree;
+use `module reset`.
 
 **Route 1. Cluster's OpenFOAM**
 
 ```bash
-module purge
+module reset
 module load <openfoam module> <python module>
 source "$FOAM_BASH" 2>/dev/null || true      # only some modules need this
 ./install.sh
@@ -147,13 +156,19 @@ it, e.g. `.../OpenFOAM-v2412/platforms/.../bin/blockMesh` means DIR is `.../Open
 **Route 2. Bundled OpenFOAM v2512** (as a batch job; adjust partition, account, time)
 
 ```bash
-module purge
-sbatch -c 8 -t 03:00:00 -p <partition> -A <account> -o build-%j.log --wrap \
-  "module load <gcc module> <openmpi module> <python module> && ./install.sh --build-openfoam --jobs 8"
+module reset
+sbatch -c 16 -t 03:00:00 -p <partition> -A <account> -o build-%j.log --wrap \
+  "module load <gcc module> <openmpi module> <python module> && ./install.sh --build-openfoam --jobs 16"
 squeue -u $USER                 # wait until it is gone
 tail -30 build-*.log            # must end with the smoke test PASS
 ```
 
+- Pick the compiler and the MPI **built with it** from the same toolchain. On EasyBuild
+  clusters that is e.g. `GCC/15.2.0 OpenMPI/5.0.10-GCC-15.2.0` (or the toolchain module
+  `gompi/2026.1`); `OpenMPI/...` only appears after the `GCC/...` module is loaded.
+- Never build with the system `/usr/bin/mpicc` unless `module avail` offers nothing else:
+  on some clusters it is broken (no libpmix). The installer test-links an MPI program
+  first and stops with `does not build a working MPI program` if the MPI is unusable.
 - Intel MPI or MPICH instead of Open MPI: add `--mpi SYSTEMMPI` (and `MPI_ROOT` must be set).
 - The build needs `flex` and zlib headers; the installer checks and names anything missing.
 - If the job hits its time limit, submit the same command again: finished parts are reused.
@@ -161,8 +176,8 @@ tail -30 build-*.log            # must end with the smoke test PASS
 **Route 3. Apptainer image**
 
 ```bash
-module purge
-module load apptainer           # or singularity
+module reset
+module load apptainer           # or singularity (skip if `command -v apptainer` finds it)
 ./install.sh --apptainer        # internet: pulls the image; offline bundle: uses thirdparty/
 ```
 
@@ -209,10 +224,18 @@ sbatch job.slurm
 
 - `-- COMMAND` runs that command (a tutorial's `Allrun`). Without it the job runs a case
   already meshed: `decomposePar`, `celFoam -parallel`, `reconstructPar`.
-- Other options: `-N` nodes, `--mem`, `--srun` (start ranks with `srun`; some clusters
-  require it, perhaps with `--sbatch "--mpi=pmix"`), `--sbatch "LINE"` for any other
-  `#SBATCH` line. `celfoam slurm -h` lists them all.
-- Route 3 (Apptainer) runs on one node per job: keep `-N 1`.
+- Other options: `-N` nodes, `--mem`, `--srun` (start ranks with `srun --mpi=pmix`; the
+  plugin can be changed with `--srun-mpi`, e.g. `pmi2`, or `none` for the cluster's
+  default), `--sbatch "LINE"` for any other `#SBATCH` line. `celfoam slurm -h` lists
+  them all.
+- Job scripts start as login shells (`#!/bin/bash -l`) and run `module reset` before
+  loading the modules recorded at install, so a job does not inherit whatever the
+  submitting shell had loaded (sbatch exports it by default). The option that skips the
+  reset is in `celfoam slurm -h`.
+- Route 3 (Apptainer): one node with the default `mpirun` inside the image; several nodes
+  with `-N 2 --srun` (srun starts the image on every rank, the image's Open MPI joins
+  them through PMIx and uses InfiniBand through UCX). Check a 2-node run once before
+  long jobs (section 8).
 - Long runs (coutoHopper, cylindricalSilo) checkpoint; if a job hits its time limit,
   `sbatch job.slurm` again resumes it.
 - Case setup GUI: easiest on the laptop, then copy the case folder over. On the cluster:
@@ -230,12 +253,59 @@ sbatch job.slurm
 | Route 2 build stopped half way | Submit the same job again; it continues. Look at the end of `build-*.log` for the first `Error`. |
 | `numpy for Python X.Y ... is not in .../wheels` | The bundle was made for another Python. On the laptop: `tools/make_offline_bundle.sh --python X.Y` (several: `--python "3.9 3.11"`), copy again. |
 | `No module named 'numpy'` (internet available) | `module load` a SciPy-bundle module, or `python3 -m pip install --user numpy`. |
+| `... does not build a working MPI program` | The MPI on the PATH is broken or does not match the compiler. Load the compiler and the MPI built with it from one toolchain (`module avail gompi foss OpenMPI`). |
+| `gmsh: installed, but its library does not load on this node` | gmsh needs libGLU and X11 libraries, often missing on compute nodes. Mesh on a login or visualisation node, or use blockMesh; the solver does not need gmsh. |
+| `numpy ... not in .../wheels` although the bundle has wheels | The Python loaded now is not one the bundle was made for. Make the bundle again without `--python` (3.9 to 3.14), or load one of the bundled versions. |
+| Exactly `test_inlet`, `test_deformable_push` and `test_mpi_bodies` fail, everything else passes | Known on older glibc (section 8). Not an install fault. |
 | `celfoam: no module command` | The job or shell has no `module` function. Add `source /etc/profile.d/modules.sh` (or the cluster's equivalent) to `~/.bashrc`, or set `CELFOAM_MODULES` in `~/celfoam-<version>/etc/celfoam.sh`. |
 | Recorded modules wrong or renamed later | Edit `CELFOAM_MODULES` in `~/celfoam-<version>/etc/celfoam.sh`, or install again with `--modules "A B C"`. |
 | `sha256sum -c` says FAILED | The copy is damaged. Copy the file again. |
 | MPI errors about slots, PMI or PMIx in a job | Try `celfoam slurm ... --srun`, and with it `--sbatch "--mpi=pmix"`; ask the admins which launcher the cluster wants. |
 | Apptainer: `FATAL ... permission denied` or no user namespaces | Ask the admins whether Apptainer is allowed on login and compute nodes; else route 1 or 2. |
 | Apptainer run cannot see a folder | Only home, the current folder and /tmp are visible: run from the case folder. |
+
+## 8. Module-toolchain clusters (Rocky 9, EasyBuild, Lmod): what to expect
+
+Found on the first real offline cluster install (decision 0151):
+
+- **Python.** Site Python modules often have neither numpy nor pip. The installer puts
+  numpy, matplotlib and gmsh from the bundle into `~/celfoam-<version>/python`, running
+  pip from the bundled pip wheel if needed. The Python module loaded at install time is
+  recorded and loaded again by `celfoam` and job scripts; scripts use that Python.
+- **gmsh** loads only where libGLU and X11 libraries exist (usually login and
+  visualisation nodes, not compute nodes). Only the case-setup tool's gmsh mesher
+  needs it.
+- **Mixed CPU generations.** OpenFOAM's default flags (`-O3`, no `-march=native`) give
+  binaries that run on every node; do not add `-march=native`. Choose a node type with
+  `--sbatch "--constraint=..."` if needed.
+- **Nodes without modules or Apptainer** (for example Ubuntu workbench or VS Code
+  nodes): celFoam cannot run there. Submit jobs from a login node; job scripts reset
+  the modules anyway.
+- **Running the test suite on such a cluster.** `tests/test_cluster_install.sh`,
+  `tests/test_offline_install.sh` and `tests/test_cluster_toolchain.sh` start "clean"
+  shells with only `/usr/local/bin:/usr/bin:/bin`. Where the compiler, MPI and a Python
+  with numpy exist only as modules, set `CEL_CLEAN_PATH`, `CEL_CLEAN_LD_LIBRARY_PATH` and
+  `CEL_CLEAN_PYTHONPATH` to their folders (no OpenFOAM or celFoam folders) before
+  running them.
+- **Three reproducibility tests fail on glibc older than Ubuntu 24.04's (Rocky 9 has
+  2.34): `test_inlet` (check 6), `test_deformable_push` and the `drop` case of
+  `test_mpi_bodies`.** Measured on the cluster: the same binaries pass inside the image
+  (glibc 2.39) and fail outside it, with GCC 11 and GCC 15 alike, so the cause is the last
+  bit of some math-library functions, on cases that sit on a round-off edge. The physics
+  validation tests (Couto, Terzaghi, Ergun, Taylor bar and the rest) pass. Report these
+  three as known; do not loosen them. The Apptainer route passes all tests.
+- **Multi-node check** (once, about 5 minutes):
+
+```bash
+cd ~/cases/solid/smokeBox
+celfoam bash -c "cp -r 0.orig 0 && blockMesh > log.blockMesh && setFields > log.setFields"
+celfoam slurm -N 2 -n 4 -t 00:10:00 -p <partition> --sbatch "--ntasks-per-node=2" --srun
+sbatch job.slurm        # then: grep "nProcs\|^End" log.celFoam (nProcs : 4, End);
+                        # slurm-*.out shows two node names and no MPI errors
+```
+
+Native route: the same job without `--srun` (mpirun from the MPI module) should also
+work across nodes.
 
 Still stuck: collect the command, the full error, `module list`, `echo
 $WM_PROJECT_VERSION` and `cat ~/celfoam-<version>/etc/celfoam.sh`, and report them

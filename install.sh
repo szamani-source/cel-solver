@@ -179,14 +179,21 @@ if [ "$apptainer" = yes ]; then
     fi
     [ -f "$sif" ] || die "image $sif not found"
     sif="$(cd "$(dirname "$sif")" && pwd)/$(basename "$sif")"
+    # --no-link: the command stays in <prefix>/bin, off the PATH
+    [ "$link" = yes ] || bindir="$prefix/bin"
     mkdir -p "$bindir"
     cat > "$bindir/celfoam" <<EOF
 #!/bin/sh
 # celfoam $version, Apptainer route (install.sh --apptainer). Runs the celfoam command
 # inside $sif. The current folder, home and /tmp are visible inside.
-# MPI runs inside the image: use it within one node (INSTALL.md, HPC clusters).
-# The host environment is not passed in (--cleanenv), except the CEL_* case settings.
-for v in \$(env | sed -n 's/^\\(CEL_[A-Za-z0-9_]*\\)=.*/\\1/p'); do
+# MPI: mpirun inside the image on one node, or across nodes with
+#   srun --mpi=pmix celfoam celFoam -parallel
+# (the image's Open MPI has PMIx, UCX and InfiniBand verbs; decision 0151).
+# The host environment is not passed in (--cleanenv), except the CEL_* case settings
+# and, in a task started by srun (PMIX_RANK or PMI_RANK set), the SLURM and PMI ones.
+pat='CEL_'
+if [ -n "\${PMIX_RANK:-}\${PMI_RANK:-}" ]; then pat='CEL_\\|SLURM_\\|PMIX_\\|PMI_'; fi
+for v in \$(env | sed -n "s/^\\(\\(\$pat\\)[A-Za-z0-9_]*\\)=.*/\\1/p"); do
     eval "export APPTAINERENV_\$v=\\"\\\$\$v\\" SINGULARITYENV_\$v=\\"\\\$\$v\\""
 done
 export APPTAINERENV_CELFOAM_HOST_CMD="$bindir/celfoam" SINGULARITYENV_CELFOAM_HOST_CMD="$bindir/celfoam"
@@ -288,6 +295,22 @@ buildOpenFOAM()
         module load GCC/12.3.0 OpenMPI/4.1.5     (names differ: module avail gcc openmpi)
     flex and zlib headers are Rocky packages (flex, zlib-devel); without them ask the
     admins, or load modules that provide them (module avail flex zlib)."
+    # The MPI must build a program that can run: some clusters have a broken system
+    # /usr/bin/mpicc (its Open MPI lacks libpmix); OpenFOAM's Pstream would fail the same
+    # way, only much later (decision 0151)
+    local mt
+    mt="$(mktemp -d "${TMPDIR:-/tmp}/celfoam-mpi.XXXXXX")"
+    printf '#include <mpi.h>\nint main(int c, char **v) { MPI_Init(&c, &v); MPI_Finalize(); return 0; }\n' > "$mt/t.c"
+    if ! mpicc "$mt/t.c" -o "$mt/t" > "$mt/log" 2>&1 || ldd "$mt/t" 2>&1 | grep -q "not found"; then
+        { grep -i -m 5 "error\|not found\|cannot" "$mt/log"; ldd "$mt/t" 2>/dev/null | grep "not found"; } >&2 || true
+        rm -rf "$mt"
+        die "$(command -v mpicc) does not build a working MPI program (above). Load an MPI
+    module built with the loaded compiler, for example
+        module load GCC/15.2.0 OpenMPI/5.0.10-GCC-15.2.0   (or a toolchain such as gompi/2026.1)
+    (names differ: module avail openmpi gompi). Do not use a broken system /usr/bin/mpicc."
+    fi
+    rm -rf "$mt"
+    log "MPI: $(command -v mpicc) builds and links ($(mpicc --version 2>/dev/null | head -1))"
 
     tgz="$foamSource"
     [ -n "$tgz" ] || [ ! -f "$src/thirdparty/OpenFOAM-v2512.tgz" ] || tgz="$src/thirdparty/OpenFOAM-v2512.tgz"
@@ -399,9 +422,20 @@ if [ -n "$wheels" ] && command -v python3 > /dev/null; then
     if [ -n "$want" ]; then
         log "installing Python packages from $wheels into $pyDir:$want"
         $SUDO mkdir -p "$pyDir"
+        # pip: the Python's own, else pip run from its wheel in the bundle (decision 0151)
+        pipCmd=()
+        if python3 -m pip --version > /dev/null 2>&1; then
+            pipCmd=(python3 -m pip)
+        else
+            pw="$(ls "$wheels"/pip-*-py3-none-any.whl 2>/dev/null | sort -V | tail -1 || true)"
+            if [ -n "$pw" ] && python3 "$pw/pip" --version > /dev/null 2>&1; then
+                pipCmd=(python3 "$pw/pip")
+                log "  this Python has no pip; using $(basename "$pw") from the bundle"
+            fi
+        fi
         for m in $want; do
-            if python3 -m pip --version > /dev/null 2>&1; then
-                $SUDO python3 -m pip install -q --no-index --find-links "$wheels" \
+            if [ ${#pipCmd[@]} -gt 0 ]; then
+                $SUDO "${pipCmd[@]}" install -q --no-index --find-links "$wheels" \
                     --target "$pyDir" --upgrade "$m" > /dev/null 2>&1 && continue
             fi
             # no pip (or pip failed): unpack the wheel itself; enough for numpy and gmsh,
@@ -412,12 +446,33 @@ if [ -n "$wheels" ] && command -v python3 > /dev/null; then
                 $SUDO python3 -c 'import sys, zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])' "$w" "$pyDir"
             fi
         done
+        # gmsh: its library sits in the wheel's data/lib, which pip --target leaves out
+        # and a plain unpack puts in gmsh-<v>.data; gmsh.py looks for it in <dir>/lib
+        if [ -f "$pyDir/gmsh.py" ]; then
+            gw="$(ls "$wheels"/gmsh-*.whl 2>/dev/null | sort -V | tail -1 || true)"
+            if [ -n "$gw" ]; then
+                $SUDO python3 -c 'import os, sys, zipfile
+z = zipfile.ZipFile(sys.argv[1])
+os.makedirs(sys.argv[2], exist_ok=True)
+for n in z.namelist():
+    if "/data/lib/libgmsh" in n:
+        with open(os.path.join(sys.argv[2], os.path.basename(n)), "wb") as f:
+            f.write(z.read(n))' "$gw" "$pyDir/lib"
+            fi
+            $SUDO rm -rf "$pyDir"/gmsh-*.data
+        fi
         export PYTHONPATH="$pyDir${PYTHONPATH:+:$PYTHONPATH}"
         for m in $want; do
             if python3 -c "import $m" 2>/dev/null; then log "  $m: ok"
             elif [ "$m" = numpy ]; then
                 die "numpy for Python $(python3 -V 2>&1 | cut -d' ' -f2) ($pyTag) is not in $wheels.
-    Make the bundle again with this Python version: tools/make_offline_bundle.sh --python X.Y"
+    Make the bundle again with the default Python list (3.9 to 3.14):
+    tools/make_offline_bundle.sh (without --python), or add this version: --python X.Y"
+            elif [ "$m" = gmsh ] && ls "$pyDir"/lib/libgmsh.so* > /dev/null 2>&1; then
+                why="$(python3 -c 'import gmsh' 2>&1 || true)"
+                why="$(echo "$why" | grep -o 'lib[A-Za-z0-9_.+-]*\.so[0-9.]*: [a-z ]*' | head -1 || true)"
+                log "  gmsh: installed, but its library does not load on this node (${why:-see python3 -c \"import gmsh\"})."
+                log "    gmsh needs libGLU and X11 libraries: mesh on a login/visualisation node that has them, or use blockMesh"
             else log "  $m: not installed (optional; ${m} wheels for $pyTag missing or need more packages)"
             fi
         done

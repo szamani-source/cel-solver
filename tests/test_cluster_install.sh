@@ -34,10 +34,15 @@ cat > "$work/apps/modulefiles/OpenFOAM/v2512.sh" <<EOF
 export FOAM_BASH="$work/apps/OpenFOAM-v2512/etc/bashrc" SITE_OPENFOAM_MODULE=loaded
 EOF
 
-# a shell with no OpenFOAM loaded, only PATH basics, like a fresh login on a cluster
+# a shell with no OpenFOAM loaded, only PATH basics, like a fresh login on a cluster.
+# On clusters where the compiler, MPI and a Python with numpy exist only as modules,
+# CEL_CLEAN_PATH, CEL_CLEAN_LD_LIBRARY_PATH and CEL_CLEAN_PYTHONPATH give their folders
+# (no OpenFOAM or celFoam folders) for this shell (decision 0151)
 clean()
 {
-    env -i HOME="$work/home" PATH=/usr/local/bin:/usr/bin:/bin TMPDIR="${TMPDIR:-/tmp}" \
+    env -i HOME="$work/home" PATH="${CEL_CLEAN_PATH:-/usr/local/bin:/usr/bin:/bin}" TMPDIR="${TMPDIR:-/tmp}" \
+        ${CEL_CLEAN_LD_LIBRARY_PATH:+LD_LIBRARY_PATH="$CEL_CLEAN_LD_LIBRARY_PATH"} \
+        ${CEL_CLEAN_PYTHONPATH:+PYTHONPATH="$CEL_CLEAN_PYTHONPATH"} \
         OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1 "$@"
 }
 

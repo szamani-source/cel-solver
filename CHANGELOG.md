@@ -3,7 +3,26 @@
 All notable changes to celFoam. Versions follow semantic versioning: the major number
 changes when case files stop working unchanged.
 
-## 2.2.1 (unreleased)
+## 2.2.2 (unreleased)
+
+Installs and runs on module-based HPC clusters such as Rocky 9 with EasyBuild toolchains
+(decision 0151), from a cluster report. The solver is unchanged.
+
+- `tools/make_offline_bundle.sh`: wheels for Python 3.9 to 3.14 by default and pip's own
+  wheel; `--image` builds the image locally when the version is not published yet;
+  `--build-image`.
+- `install.sh`: pip run from the bundled wheel when the Python has none; gmsh's library
+  put where `gmsh.py` looks; `--build-openfoam` refuses an MPI whose programs do not link
+  (broken system `/usr/bin/mpicc`); the Apptainer wrapper passes SLURM and PMIx variables
+  to tasks started by `srun`.
+- `celfoam slurm`: `#!/bin/bash -l`, `module reset` before the recorded modules
+  (`--no-reset`), `--srun` uses `--mpi=pmix` (`--srun-mpi`), Apptainer route on several
+  nodes with `--srun`.
+- Image: InfiniBand, UCX and PMIx libraries named in the Dockerfile.
+- Tests: `tests/test_cluster_toolchain.sh`; `CEL_CLEAN_PATH` and friends in the cluster
+  tests. Release notes: `docs/release-notes/v2.2.2.md`.
+
+## 2.2.1 (2026-12-08)
 
 Installs on clusters without internet (decision 0150). The solver is unchanged.
 

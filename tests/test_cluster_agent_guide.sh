@@ -24,13 +24,13 @@ for sub in $(grep -o -E 'celfoam (tutorials|manual|setup|check|slurm|test|versio
 done
 
 # celfoam slurm options
-for opt in $(grep -E 'celfoam slurm|`-N`|`--srun`|`--mem`|`--sbatch' "$guide" | grep -o -E '(^| |`)(-N|-n|-t|-p|-A|--[a-z]+)\b' | tr -d ' `' | sort -u); do
+for opt in $(grep -E 'celfoam slurm|`-N`|`--srun`|`--mem`|`--sbatch' "$guide" | grep -o -E '(^| |`)(-N|-n|-t|-p|-A|--[a-z][a-z-]*[a-z])\b' | tr -d ' `' | sort -u); do
     case "$opt" in --python|--image|--gui|--no-browser|--mpi|--build-openfoam|--jobs) continue ;; esac
     grep -q -E -- "(^|[ |])$opt(\||\))" "$root/tools/celfoam-slurm" || bad "celfoam slurm has no option $opt"
 done
 
 # make_offline_bundle.sh options
-for opt in $(grep -o -E 'make_offline_bundle\.sh( --[a-z]+( "[^"]+"| [^ `]+)?)+' "$guide" | grep -o -E -- '--[a-z]+' | sort -u); do
+for opt in $(grep -o -E 'make_offline_bundle\.sh( --[a-z-]+( "[^"]+"| [^ `-][^ `]*)?)+' "$guide" | grep -o -E -- '--[a-z][a-z-]*' | sort -u); do
     grep -q -E -- "$opt\)" "$root/tools/make_offline_bundle.sh" || bad "make_offline_bundle.sh has no option $opt"
 done
 
