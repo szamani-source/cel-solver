@@ -56,8 +56,22 @@ Tried and dropped (each broke `test_angled_free_surface`, lean left: front 0.42 
 - holding every stuck sliver, not only alone ones: slivers next to material take part
   in the collapse front on leaning cells.
 
-The footing and drop checks are not changed here: how to judge them against the
-measured spread is Sia's decision.
+The footing and drop checks are judged against the measured spread (Sia, 2026-12-13,
+two choices on decision cards):
+
+- `test_mpi_bodies` drop: the 2 processors - serial block height must be within
+  max(0.2 mm, 1.5 x the round-off band), the band being the range of the final height
+  over 7 serial runs with maxCo changed by 0, +-1, +-2, +-3 parts in 1e12; the band
+  itself at most 1 mm. The factor 1.5 lets a new sample fall a little outside the range
+  of seven. Measured: band 0.497 mm (2.39) and 0.591 mm (2.34 `hypot`); 0.185 and
+  0.561 mm pass. The force check (2 %) and the exact phase are unchanged.
+- `test_deformable_push`: the 1.02 rho0 limit stays but applies to the largest cell
+  density of each step averaged over the push (0.06 to 0.19 s), not to the single
+  largest instant, which is one cell at the footing corner overpacking for a few steps
+  (1.007 to 1.051 over the eight nudged runs, 2 of 8 above 1.02). The window average
+  is 1.0038 to 1.0045 over those runs and 1.0051 with 2.34's `hypot`. The single
+  largest value is still printed. The mean-force check (5 %) is unchanged: all ten
+  measured runs are inside it (-4.88 % to +0.56 %).
 
 ## Consequences
 
@@ -66,7 +80,7 @@ measured spread is Sia's decision.
 | inlet, largest speed at 1.2 s | 0.0102 / 7.08 m/s | 0.0095 / 0.0116 m/s |
 | inlet, deposit density | +0.82 / +0.84 % | +0.87 / +0.67 % (limit 1 %) |
 | angled collapse lean left, front | 0.282 m | 0.282 m |
-| footing, drop | fail on 2.34 | unchanged (no alone slivers) |
+| footing, drop solver results | fail on 2.34 | unchanged (no alone slivers); pass with the checks above on both |
 
 - Mass is untouched (mass balance 1e-14 in test_inlet).
 - The inlet's deposit density moved within 0.46 to 0.94 % across the variants tried,

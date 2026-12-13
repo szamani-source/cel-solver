@@ -24,7 +24,9 @@ Cases (10 mm cells, T0 rule set, all short):
   drop     free steel block dropped onto a T0 layer (WP 4.3d), 2 processors
            split at x = 0.15 m through the block, 0.3 s: mean force of the
            material on the block over the last 0.05 s within 2 % of serial,
-           block height within 0.2 mm, mass to 1e-10, no hand-over loss.
+           block height within max(0.2 mm, 1.5 x the round-off band: the
+           range of 7 serial runs with maxCo changed by 0 to 3 parts in 1e12,
+           at most 1 mm; decision 0152), mass to 1e-10, no hand-over loss.
   deform   steel footing as hex8 elements pushed into T0 (WP 5.3a), 2
            processors through the footing, push phase 0.2 s: mean force over
            0.06 to 0.19 s within 5 % of serial (the WP 5.3a
@@ -60,6 +62,13 @@ import stl_silo_checks as ss  # noqa: E402
 STEPS_EXACT = 100
 EXACT_TOL = 1e-12
 PERTURB = 1 + 1e-12
+# drop outcome (decision 0152): 2 processors - serial height within
+# max(DROP_DY, DROP_BAND_FACTOR x the range of the serial runs with maxCo
+# changed by k parts in 1e12); the band itself at most DROP_BAND_MAX
+DROP_DY = 2e-4
+DROP_BAND_K = (-1, 2, -2, 3, -3)
+DROP_BAND_FACTOR = 1.5
+DROP_BAND_MAX = 1e-3
 
 
 def decompose(path, n):
@@ -137,6 +146,20 @@ def drop_result(h):
                 dm=abs(h[-1, sp.MASS] / h[0, sp.MASS] - 1), lost=h[:, sp.LOST].max())
 
 
+def drop_band(work, s, e):
+    """Block heights of serial runs with maxCo changed by k parts in 1e12
+    (decision 0152): the round-off band of the final height. The drop
+    amplifies round-off exponentially from the impact (1e-12 at 0.04 s to
+    0.1-0.5 mm by 0.08 s), so one perturbed run does not show the band."""
+    ys = [s["y"], e["y"]]
+    for k in DROP_BAND_K:
+        p = drop_case(f"{work}/drop_band{k:+d}")
+        set_maxco(p, 1 + k * 1e-12)
+        vc.run(p)
+        ys.append(drop_result(np.loadtxt(f"{p}/history.dat"))["y"])
+    return max(ys) - min(ys)
+
+
 def check_drop(work):
     print("[1] Free block dropped onto T0, serial against 2 processors (split through it)")
     r, t = run_three(work, "drop", drop_case, 2)
@@ -144,14 +167,17 @@ def check_drop(work):
     s, q, e = (drop_result(r[k][1]) for k in ("ser", "par", "pert"))
     df = abs(q["force"] / s["force"] - 1)
     dy = abs(q["y"] - s["y"])
-    ok = (ex[2] and df <= 0.02 and dy <= 2e-4 and q["dm"] <= 1e-10
-          and q["lost"] == 0)
+    band = drop_band(work, s, e)
+    lim = max(DROP_DY, DROP_BAND_FACTOR * band)
+    ok = (ex[2] and df <= 0.02 and dy <= lim and band <= DROP_BAND_MAX
+          and q["dm"] <= 1e-10 and q["lost"] == 0)
     return report("drop", ok, [
         exact_line(ex),
         f"force / weight over the last 0.05 s: serial {s['force']:.4f}, 2 processors "
         f"{q['force']:.4f} ({100 * df:.2f} %, <= 2 %), perturbed serial {e['force']:.4f}",
-        f"block centre height: 2 processors - serial {1000 * dy:.3f} mm (<= 0.2), "
-        f"perturbed serial - serial {1000 * abs(e['y'] - s['y']):.3f} mm",
+        f"block centre height: 2 processors - serial {1000 * dy:.3f} mm (<= max(0.2, "
+        f"{DROP_BAND_FACTOR} x band) = {1000 * lim:.3f}); round-off band of "
+        f"{len(DROP_BAND_K) + 2} serial runs {1000 * band:.3f} mm (<= {1000 * DROP_BAND_MAX:.0f})",
         f"2 processors: mass change {q['dm']:.0e} (<= 1e-10), lost in hand-overs "
         f"{q['lost']:.0e} (0)",
         f"wall time serial {t['ser']:.0f} s, 2 processors {t['par']:.0f} s"])
