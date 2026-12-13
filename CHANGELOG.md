@@ -3,6 +3,14 @@
 All notable changes to celFoam. Versions follow semantic versioning: the major number
 changes when case files stop working unchanged.
 
+## 2.2.3 (unreleased)
+
+- Remap: an isolated sliver that cannot move (its fluxes below the 1e-9 floor, no
+  material around it) is inert like dust, instead of being accelerated in place by
+  gravity (decision 0152). Root cause of the glibc 2.34 cluster failures: glibc 2.35
+  changed `hypot`, which OpenFOAM's cubic eigenvalue solver calls for the principal
+  stresses. Case files unchanged.
+
 ## 2.2.2 (unreleased)
 
 Installs and runs on module-based HPC clusters such as Rocky 9 with EasyBuild toolchains
