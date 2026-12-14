@@ -10,7 +10,8 @@
 #      system /usr/bin/mpicc), before unpacking anything
 #   4. celfoam slurm: login-shell job scripts, `module reset` before the recorded
 #      modules (--no-reset), srun with --mpi=pmix (--srun-mpi), Apptainer route on
-#      several nodes only with --srun
+#      several nodes with the ssh launcher (default) or --launch srun
+#   6. celfoam-mpirun-ssh: installed with the image filled in, hostfiles, mpirun line
 #   5. the Apptainer wrapper passes SLURM and PMIx variables into the image only in a
 #      task started by srun
 # About 3 minutes (one native install).
@@ -22,11 +23,12 @@ sysPy="$(command -v python3)"
 mkdir -p "$work/home"
 fail() { echo "FAIL: $*"; exit 1; }
 
+# a fresh shell; not CEL_CLEAN_PYTHONPATH: the stand-in Python below must not see numpy
+# (python3 -S still reads PYTHONPATH), the test brings its own wheels
 clean()
 {
     env -i HOME="$work/home" PATH="${CEL_CLEAN_PATH:-/usr/local/bin:/usr/bin:/bin}" TMPDIR="${TMPDIR:-/tmp}" \
         ${CEL_CLEAN_LD_LIBRARY_PATH:+LD_LIBRARY_PATH="$CEL_CLEAN_LD_LIBRARY_PATH"} \
-        ${CEL_CLEAN_PYTHONPATH:+PYTHONPATH="$CEL_CLEAN_PYTHONPATH"} \
         http_proxy=http://127.0.0.1:9 https_proxy=http://127.0.0.1:9 \
         HTTP_PROXY=http://127.0.0.1:9 HTTPS_PROXY=http://127.0.0.1:9 \
         OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1 "$@"
@@ -50,7 +52,9 @@ mkdir -p "$W"
 # the pip wheel is made from this machine's pip; without one, that part is skipped
 havePip=yes
 "$sysPy" -c 'import pip' 2> /dev/null || { havePip=no; echo "note: no pip here; the pip-from-wheel check is skipped"; }
-"$sysPy" -I - "$W" <<'EOF'
+# -s, not -I: numpy may come from PYTHONPATH (a SciPy-bundle module, or <prefix>/python
+# for a Python module without numpy)
+"$sysPy" -s - "$W" <<'EOF'
 import os, sys, zipfile
 import numpy
 W = sys.argv[1]
@@ -121,7 +125,10 @@ if clean env PATH="$work/py/bin:/usr/bin:/bin" python3 -m pip --version > /dev/n
 fi
 
 foam="${WM_PROJECT_DIR:-/usr/lib/openfoam/openfoam2512}"
-clean bash -c "set -e; export PATH='$work/py/bin':\$PATH; source '$foam/etc/bashrc' || true; set -e
+# stand-ins for the bundle's thirdparty/gl (decision 0154)
+mkdir -p "$work/gl"
+for l in libGLU.so.1 libOpenGL.so.0 README; do echo "stand-in $l" > "$work/gl/$l"; done
+clean bash -c "set -e; export PATH='$work/py/bin':\$PATH CEL_GL_DIR='$work/gl'; source '$foam/etc/bashrc' || true; set -e
     '$root/install.sh' --prefix '$work/cf' --wheels '$W' --modules none --no-link --no-test" \
     > "$work/install.log" 2>&1 || { tail -40 "$work/install.log"; fail "install"; }
 mods="numpy gmsh"
@@ -135,6 +142,9 @@ for m in $mods; do
 done
 test -f "$work/cf/python/lib/libgmsh.so.4.15" || fail "libgmsh not in <prefix>/python/lib"
 if ls -d "$work/cf/python"/gmsh-*.data > /dev/null 2>&1; then fail "gmsh-*.data left behind"; fi
+for l in libGLU.so.1 libOpenGL.so.0 README.gl; do
+    test -f "$work/cf/python/lib/$l" || fail "$l not next to libgmsh in <prefix>/python/lib"
+done
 imports="$(echo $mods | tr ' ' ',')"
 clean "$work/cf/bin/celfoam" bash -c "PATH='$work/py/bin':\$PATH python3 -c 'import $imports'" \
     || fail "packages do not import in the celfoam environment"
@@ -157,6 +167,9 @@ if [ -e "$work/bad/OpenFOAM-v2512" ]; then fail "OpenFOAM unpacked despite the b
 
 # 4. job scripts
 slurm="$root/tools/celfoam-slurm"
+# the native route: inside the image the wrapper sets CELFOAM_HOST_CMD, which selects
+# the Apptainer route; the Apptainer checks below set it themselves
+unset CELFOAM_HOST_CMD
 mkdir -p "$work/case" && cd "$work/case"
 mkdir -p system && : > system/decomposeParDict
 bash "$slurm" "$work/cf" -n 4 -o a.slurm > /dev/null
@@ -171,20 +184,33 @@ bash "$slurm" "$work/cf" -n 80 -N 2 --srun -o c.slurm > /dev/null
 grep -q '^srun --mpi=pmix celFoam -parallel' c.slurm || fail "--srun is not srun --mpi=pmix"
 bash "$slurm" "$work/cf" -n 4 --srun-mpi none -o d.slurm > /dev/null
 grep -q '^srun celFoam -parallel' d.slurm || fail "--srun-mpi none"
-# the reset really runs before the recorded modules are loaded
+# the reset really runs before the recorded modules are loaded. BASH_ENV cleared: Lmod
+# sets it to its init script, which would replace this stand-in module function
 eval "module() { echo \"module \$*\" >> '$work/case/calls'; }"
 export -f module
 SLURM_SUBMIT_DIR="$work/case" SLURM_NTASKS=1 SLURM_JOB_ID=1 SLURM_JOB_NODELIST=local \
     bash "$slurm" "$work/cf" -n 1 -o e.slurm -- true > /dev/null
-SLURM_SUBMIT_DIR="$work/case" SLURM_NTASKS=1 SLURM_JOB_ID=1 SLURM_JOB_NODELIST=local \
+SLURM_SUBMIT_DIR="$work/case" SLURM_NTASKS=1 SLURM_JOB_ID=1 SLURM_JOB_NODELIST=local BASH_ENV= \
     bash ./e.slurm > e.out 2>&1 || { cat e.out; fail "job script with module reset"; }
 unset -f module
 grep -qx "module reset" calls || fail "module reset not called in the job"
 # Apptainer route
-if CELFOAM_HOST_CMD=/x/celfoam bash "$slurm" "$work/cf" -n 80 -N 2 -o f.slurm > f.log 2>&1; then
-    fail "Apptainer route on 2 nodes without --srun accepted"
+# several nodes: the ssh launcher by default (decision 0154), srun on request, never
+# a bare mpirun; --launch ssh is refused on the native route
+CELFOAM_HOST_CMD=/x/celfoam bash "$slurm" "$work/cf" -n 80 -N 2 -o f.slurm > /dev/null
+grep -q "^'/x/celfoam-mpirun-ssh' celFoam -parallel" f.slurm || fail "Apptainer 2-node default is not the ssh launcher"
+grep -q "^'/x/celfoam' decomposePar" f.slurm || fail "Apptainer decomposePar line"
+CELFOAM_HOST_CMD=/x/celfoam bash "$slurm" "$work/cf" -n 4 -o f1.slurm > /dev/null
+grep -q "^'/x/celfoam' mpirun -np \"\$SLURM_NTASKS\" celFoam -parallel" f1.slurm || fail "Apptainer 1-node mpirun line"
+if CELFOAM_HOST_CMD=/x/celfoam bash "$slurm" "$work/cf" -n 80 -N 2 --launch mpirun -o f2.slurm > f2.log 2>&1; then
+    fail "Apptainer route on 2 nodes with a bare mpirun accepted"
 fi
-grep -q "needs --srun" f.log || fail "Apptainer multi-node message"
+grep -q "needs --launch ssh" f2.log || fail "Apptainer multi-node message"
+if bash "$slurm" "$work/cf" -n 80 -N 2 --launch ssh -o f3.slurm > f3.log 2>&1; then
+    fail "--launch ssh accepted on the native route"
+fi
+CELFOAM_HOST_CMD=/x/celfoam bash "$slurm" "$work/cf" -n 80 -N 2 --launch srun -o f4.slurm > /dev/null
+grep -q "^srun --mpi=pmix '/x/celfoam' celFoam -parallel" f4.slurm || fail "--launch srun line"
 CELFOAM_HOST_CMD=/x/celfoam bash "$slurm" "$work/cf" -n 80 -N 2 --srun -o g.slurm > /dev/null
 grep -q "^srun --mpi=pmix '/x/celfoam' celFoam -parallel" g.slurm || fail "Apptainer srun line"
 if grep -q "module reset" g.slurm; then fail "module reset in the Apptainer route"; fi
@@ -212,4 +238,38 @@ grep -q "^APPTAINERENV_PMIX_NAMESPACE=ns" w2.log || fail "PMIX_NAMESPACE not pas
 grep -q "^APPTAINERENV_SLURM_JOB_ID=7" w2.log || fail "SLURM_JOB_ID not passed in an srun task"
 grep -q "args: exec --cleanenv $work/x.sif /opt/celfoam/bin/celfoam celFoam -parallel" w2.log \
     || { cat w2.log; fail "wrapper command line"; }
+
+# 6. the ssh launcher (decision 0154): installed next to the wrapper with the image
+# filled in; its hostfile for the SLURM_TASKS_PER_NODE forms; its mpirun line (a
+# stand-in wrapper prints it; no nodes are started here)
+ssh_l="$work/app/bin/celfoam-mpirun-ssh"
+test -x "$ssh_l" || fail "no celfoam-mpirun-ssh next to the wrapper"
+grep -qF "sif=\"\${CELFOAM_SIF:-$work/x.sif}\"" "$ssh_l" || fail "launcher image path not filled in"
+grep -qF "wrapper=\"\${CELFOAM_WRAPPER:-$wrap}\"" "$ssh_l" || fail "launcher wrapper path not filled in"
+mkdir -p "$work/fakeslurm"
+printf '#!/bin/sh\n# scontrol show hostnames LIST: a plain comma list here\necho "$3" | tr , "\\n"\n' \
+    > "$work/fakeslurm/scontrol"
+chmod +x "$work/fakeslurm/scontrol"
+hf() { env PATH="$work/fakeslurm:$PATH" SLURM_JOB_NODELIST="$1" SLURM_TASKS_PER_NODE="$2" \
+    "$ssh_l" --hostfile | tr '\n' ';'; }
+[ "$(hf n1 4)" = "n1 slots=4;" ] || fail "hostfile for 4: $(hf n1 4)"
+[ "$(hf n1,n2 '2(x2)')" = "n1 slots=2;n2 slots=2;" ] || fail "hostfile for 2(x2): $(hf n1,n2 '2(x2)')"
+[ "$(hf n1,n2 5,1)" = "n1 slots=5;n2 slots=1;" ] || fail "hostfile for 5,1: $(hf n1,n2 5,1)"
+[ "$(hf n1,n2,n3 '3(x2),2')" = "n1 slots=3;n2 slots=3;n3 slots=2;" ] \
+    || fail "hostfile for 3(x2),2: $(hf n1,n2,n3 '3(x2),2')"
+if env PATH="$work/fakeslurm:$PATH" SLURM_JOB_NODELIST=n1,n2 SLURM_TASKS_PER_NODE=4 \
+    "$ssh_l" --hostfile > /dev/null 2>&1; then fail "mismatched node and task lists accepted"; fi
+printf '#!/bin/sh\necho "wrap: $*"\ncat "$5"\n' > "$work/fakewrap"
+chmod +x "$work/fakewrap"
+env PATH="$work/fakeslurm:$PATH" SLURM_JOB_NODELIST=n1,n2 SLURM_TASKS_PER_NODE='2(x2)' SLURM_NTASKS=4 \
+    CELFOAM_WRAPPER="$work/fakewrap" CELFOAM_SSH_CHECK=no CEL_NPROCS=4 CELFOAM_MPIRUN_ARGS="--mca x 1" \
+    "$ssh_l" celFoam -parallel > l.out 2>&1 || { cat l.out; fail "launcher run"; }
+grep -q "^wrap: mpirun -np 4 --hostfile /tmp/celfoam-hosts\.[A-Za-z0-9]* --map-by slot --mca plm rsh" l.out \
+    || { cat l.out; fail "launcher mpirun line"; }
+grep -q -- "--mca orte_launch_agent .* exec --cleanenv $work/x.sif orted --mca pml ucx -x CEL_NPROCS --mca x 1 /opt/celfoam/bin/celfoam celFoam -parallel" l.out \
+    || { cat l.out; fail "launcher agent, pml, CEL_ variables or extra arguments"; }
+grep -q "^n2 slots=2" l.out || { cat l.out; fail "launcher hostfile"; }
+hostsUsed="$(sed -n 's/.*--hostfile \([^ ]*\).*/\1/p' l.out)"
+[ -n "$hostsUsed" ] && [ ! -e "$hostsUsed" ] || fail "launcher left its hostfile $hostsUsed behind"
 echo "cluster toolchain test: PASS"
+

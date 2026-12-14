@@ -39,3 +39,71 @@ jobs:
         with:
           name: test-logs
           path: tests/*.log
+
+  # The cluster check (decision 0152): glibc 2.34's libm (Rocky/RHEL 9) for the job below.
+  # glibc 2.35 rewrote hypot, which OpenFOAM's cubic eigenvalue solver calls; that alone
+  # made three tests fail on the cluster. AlmaLinux 9.8 has the cluster's glibc
+  # 2.34-283.el9_8; image digest and libm checksum are pinned.
+  libm-glibc234:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Copy libm.so.6 out of AlmaLinux 9.8
+        run: |
+          id=$(docker create almalinux@sha256:6a245486786d3e92c8b4f97a98e2acd5ffa4d78ef1d5fefbd91a64a9965bcbf0)
+          docker cp -L "$id:/usr/lib64/libm.so.6" libm.so.6
+          docker rm "$id"
+          echo "8a43ba563e88fa8c38a41e623360caedde2518a009c52e9b6096c77856ac0518  libm.so.6" | sha256sum -c
+      - uses: actions/upload-artifact@v4
+        with:
+          name: libm-glibc234
+          path: libm.so.6
+
+  # The whole test suite with every libm double function taken from glibc 2.34
+  # (tests/libm/shim.c, LD_PRELOAD), as on the cluster
+  build-and-test-glibc234-libm:
+    needs: libm-glibc234
+    runs-on: ubuntu-24.04
+    container:
+      image: opencfd/openfoam-dev:2512
+      options: --user root
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Python
+        run: |
+          grep -rl openfoam /etc/apt/sources.list.d/ 2>/dev/null | xargs -r rm -f
+          apt-get update -qq && apt-get install -y -qq python3 python3-numpy python3-pip
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: libm-glibc234
+          path: /opt/libm234
+
+      - name: Build the libm shim and check that it is active
+        shell: bash
+        run: |
+          gcc -O2 -shared -fPIC -o /opt/libm234/libcelshim.so tests/libm/shim.c -ldl
+          bash tests/libm/check_shim.sh /opt/libm234/libcelshim.so /opt/libm234/libm.so.6
+
+      - name: Build
+        shell: bash
+        run: |
+          source /usr/lib/openfoam/openfoam2512/etc/bashrc || true
+          ./Allwmake
+
+      - name: Regression tests with glibc 2.34's libm
+        shell: bash
+        env:
+          SHIM_LIBM: /opt/libm234/libm.so.6
+          SHIM_FUNCS: all
+        run: |
+          source /usr/lib/openfoam/openfoam2512/etc/bashrc || true
+          export LD_PRELOAD=/opt/libm234/libcelshim.so
+          tests/run_tests.sh
+
+      - name: Upload test logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-logs-glibc234-libm
+          path: tests/*.log

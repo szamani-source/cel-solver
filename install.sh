@@ -186,9 +186,9 @@ if [ "$apptainer" = yes ]; then
 #!/bin/sh
 # celfoam $version, Apptainer route (install.sh --apptainer). Runs the celfoam command
 # inside $sif. The current folder, home and /tmp are visible inside.
-# MPI: mpirun inside the image on one node, or across nodes with
-#   srun --mpi=pmix celfoam celFoam -parallel
-# (the image's Open MPI has PMIx, UCX and InfiniBand verbs; decision 0151).
+# MPI: mpirun inside the image on one node; across nodes celfoam-mpirun-ssh (next to
+# this file; the image's mpirun over ssh, decision 0154) or, where SLURM's PMIx plugin
+# works, srun --mpi=pmix celfoam celFoam -parallel (decision 0151).
 # The host environment is not passed in (--cleanenv), except the CEL_* case settings
 # and, in a task started by srun (PMIX_RANK or PMI_RANK set), the SLURM and PMI ones.
 pat='CEL_'
@@ -201,6 +201,10 @@ exec $engine exec --cleanenv "$sif" /opt/celfoam/bin/celfoam "\$@"
 EOF
     chmod +x "$bindir/celfoam"
     log "installed $bindir/celfoam (runs $sif with $engine)"
+    # launcher for several nodes without srun's PMIx plugin (decision 0154)
+    sed -e "s|@SIF@|$sif|" -e "s|@ENGINE@|$engine|" -e "s|@WRAPPER@|$bindir/celfoam|" \
+        "$src/tools/celfoam-mpirun-ssh" > "$bindir/celfoam-mpirun-ssh"
+    chmod +x "$bindir/celfoam-mpirun-ssh"
     onPath "$bindir"
     if [ "$smoke" = yes ]; then
         "$bindir/celfoam" test
@@ -332,7 +336,10 @@ buildOpenFOAM()
     # WM_MPLIB for this tree; OpenFOAM's etc/bashrc reads etc/prefs.sh
     echo "export WM_MPLIB=$mplib" | $SUDO tee "$ofDir/etc/prefs.sh" > /dev/null
     log "building OpenFOAM v2512 with $jobs cores and $(command -v mpicc) ($mplib):"
-    log "  1 to 2 hours on 8 cores; log in $ofDir/log.Allwmake. Running it again resumes."
+    log "  1 to 2 hours on 8 cores; log in $ofDir/log.Allwmake.part while it runs"
+    log "  (renamed log.Allwmake when done). Running it again resumes."
+    log "  About 40 'cannot find *.o' link errors from OpenQBMM and runTimePostProcessing"
+    log "  are expected: celFoam does not use those optional add-ons."
     $SUDO bash -c "
         set +eu
         cd '$ofDir'
@@ -460,6 +467,17 @@ for n in z.namelist():
             f.write(z.read(n))' "$gw" "$pyDir/lib"
             fi
             $SUDO rm -rf "$pyDir"/gmsh-*.data
+            # libGLU and libOpenGL beside libgmsh (its RUNPATH has $ORIGIN/../lib): compute
+            # nodes often lack them (decision 0154). From the bundle's thirdparty/gl, else
+            # fetched when online; never over a library the node has
+            glDir="${CEL_GL_DIR:-$src/thirdparty/gl}"
+            if [ ! -f "$glDir/libGLU.so.1" ] && [ ! -d "$src/thirdparty" ]; then
+                glDir="$(mktemp -d)"
+                bash "$src/tools/fetch_gl_libs.sh" "$glDir" > /dev/null 2>&1 || true
+            fi
+            for l in libGLU.so.1 libOpenGL.so.0 README; do
+                if [ -f "$glDir/$l" ]; then $SUDO cp "$glDir/$l" "$pyDir/lib/${l/README/README.gl}"; fi
+            done
         fi
         export PYTHONPATH="$pyDir${PYTHONPATH:+:$PYTHONPATH}"
         for m in $want; do
@@ -472,7 +490,8 @@ for n in z.namelist():
                 why="$(python3 -c 'import gmsh' 2>&1 || true)"
                 why="$(echo "$why" | grep -o 'lib[A-Za-z0-9_.+-]*\.so[0-9.]*: [a-z ]*' | head -1 || true)"
                 log "  gmsh: installed, but its library does not load on this node (${why:-see python3 -c \"import gmsh\"})."
-                log "    gmsh needs libGLU and X11 libraries: mesh on a login/visualisation node that has them, or use blockMesh"
+                log "    gmsh needs X11 libraries besides the libGLU and libOpenGL shipped with it: mesh on a"
+                log "    login/visualisation node that has them, or use blockMesh"
             else log "  $m: not installed (optional; ${m} wheels for $pyTag missing or need more packages)"
             fi
         done
@@ -487,7 +506,9 @@ for t in g++ make; do command -v "$t" > /dev/null || missing="$missing $t"; done
     python3 -m pip install --user numpy; g++ comes with the compiler module."
 command -v mpirun > /dev/null || log "note: mpirun not on the PATH yet; OpenFOAM's environment may add it. Parallel runs need MPI."
 
-# 3. copy the source tree to the prefix
+# 3. copy the source tree to the prefix. What install.sh itself makes in a prefix
+# (python/, OpenFOAM-v2512/, bin/, etc/, the image, logs) is never copied: installing
+# from an installed prefix (its tests do) must not carry those over a fresh one
 log "installing celFoam $version to $prefix"
 $SUDO mkdir -p "$prefix"
 if [ "$src" != "$prefix" ]; then
@@ -495,6 +516,8 @@ if [ "$src" != "$prefix" ]; then
         --exclude=.git --exclude='*/Make/linux64*' --exclude=lnInclude --exclude='*.o' \
         --exclude='*.dep' --exclude='tests/*.log' --exclude=__pycache__ --exclude=platforms \
         --exclude=thirdparty \
+        --exclude=./python --exclude=./OpenFOAM-v2512 --exclude=./OpenFOAM-v2512.tgz \
+        --exclude=./bin --exclude=./etc --exclude=./log.build --exclude='./celfoam-*.sif' \
         --exclude='tutorials/*/log.*' --exclude='tutorials/*/processor*' --exclude='tutorials/*/run' \
         --exclude='tutorials/*/*/log.*' --exclude='tutorials/*/*/processor*' --exclude='tutorials/*/*/run' \
         .) | $SUDO tar -xf - -C "$prefix"
