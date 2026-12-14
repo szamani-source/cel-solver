@@ -10,6 +10,11 @@ changes when case files stop working unchanged.
   gravity (decision 0152). Root cause of the glibc 2.34 cluster failures: glibc 2.35
   changed `hypot`, which OpenFOAM's cubic eigenvalue solver calls for the principal
   stresses. Case files unchanged.
+- Axisymmetric wedge with a free surface: the hoop strain rate of partly filled cells
+  was always zero (the wedge sides' flux v.S vanishes; its hoop part is used now), and
+  compression in a partly filled cell closed void before unloading tension left in
+  the material. Together they let cells beside the axis run away (200 to 3000 m/s)
+  after an impact; now the falling plug peaks at 4 m/s (decision 0153).
 
 ## 2.2.2 (unreleased)
 
