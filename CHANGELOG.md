@@ -12,8 +12,8 @@ changes when case files stop working unchanged.
   stresses. Case files unchanged.
 - Axisymmetric wedge with a free surface: the hoop strain rate of partly filled cells
   was always zero (the wedge sides' flux v.S vanishes; its hoop part is used now), and
-  compression in a partly filled cell closed void before unloading tension left in
-  the material. Together they let cells beside the axis run away (200 to 3000 m/s)
+  compression in a partly filled cell of an elastic material closed void before
+  unloading tension left in it. Together they let cells beside the axis run away (200 to 3000 m/s)
   after an impact; now the falling plug peaks at 4 m/s (decision 0153).
 
 ## 2.2.2 (unreleased)

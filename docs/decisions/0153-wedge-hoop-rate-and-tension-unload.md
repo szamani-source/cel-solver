@@ -25,10 +25,15 @@ Two causes, both since WP 3.8b:
 
 1. The hoop rate is the hoop component of the sides' flux,
    sum of v_h S_h (= u/r V), as 0061 intended.
-2. In a partly filled cell, compression on an axis first goes to the material while
-   its stress on that axis is above its tensile strength sT (zero for materials
-   without a strength limit), down to sT; the rest closes void. This mirrors the
-   expansion rule.
+2. In a partly filled cell of a material without a strength limit (elastic, J2),
+   compression on an axis first goes to the material while it is in tension on that
+   axis, down to zero; the rest closes void. This mirrors the expansion rule. A
+   material with a strength limit (Mohr-Coulomb, Drucker-Prager, sigmaT) is held at
+   its limit by its yield surface; a first version applied the rule there too and it
+   switched on round-off around zero stress in sand: the STL hopper's uniform
+   temperature drifted 1.7e-12 (limit 1e-12) and a thermal restart differed from the
+   continuous run by 3.1e-9 (limit 1e-9). Restricted, both are back to 2.3e-13 and
+   7e-11, as with rule 1 alone.
 
 `test_wedge_void` (falling plug) gains a check: the largest speed after landing is at
 most 5 times the landing speed (now 4.0 m/s against 1.4 m/s; before 246 m/s, main
@@ -38,7 +43,8 @@ of 4e-13 to 5e-13 each.
 ## Consequences
 
 - Wedge cases with a free surface change wherever cells are partly filled (surface,
-  jets). Cohesionless Mohr-Coulomb and Drucker-Prager carry almost no tension, so
-  rule 2 rarely acts for them; rule 1 acts on every partly filled wedge cell.
+  jets): rule 1 acts on every partly filled wedge cell. Rule 2 acts only for materials
+  without a strength limit, so Cartesian and 3D cases of granular materials are
+  unchanged.
 - Results of the wedge validations (Couto silo, hopper tutorials) are checked again
   by the test suite before merging.

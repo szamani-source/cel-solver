@@ -3379,16 +3379,19 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
                 if (r < 0)
                 {
                     // compression closes the void first, except that a
-                    // material still in tension beyond its strength sT on
-                    // this axis takes it first, down to sT (the mirror of
-                    // the expansion rule below; else the tension stays
-                    // and pulls while the void swallows the strain)
-                    const scalar sT =
-                        tensileStrength_ < GREAT ? tensileStrength_ : 0;
+                    // material without a strength limit (elastic, J2) still
+                    // in tension on this axis takes it first, down to zero
+                    // (the mirror of the expansion rule below; else the
+                    // tension stays and pulls while the void swallows the
+                    // strain, decision 0153). A material with a strength
+                    // limit is held at it by its yield surface; there the
+                    // rule would only switch on round-off around zero
                     const scalar dmT =
                         full
                       ? r
-                      : max(r, -a*max(scalar(0), sF.component(diag[d]) - sT)/M);
+                      : tensileStrength_ >= GREAT
+                      ? max(r, -a*max(scalar(0), sF.component(diag[d]))/M)
+                      : scalar(0);
                     dm = full ? r : dmT + min(scalar(0), r - dmT + (1 - a));
                 }
                 else
