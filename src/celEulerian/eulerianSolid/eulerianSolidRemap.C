@@ -1276,13 +1276,27 @@ void Foam::eulerianSolid::remapFreeSurface(const scalar dt)
     List<scalarField> dmLeave(bm.size());
     scalarField dmOut(nCells, Zero);
     scalarField vOut(nCells, Zero);
+    // Held material (decision 0152): a donor with outflow through a face
+    // whose flux falls below the floor, and nothing passed on through any
+    // face
+    boolList heldBack(nCells, false), passedOn(nCells, false);
+    auto drop = [&](const label D, const scalar v, const scalar floor)
+    {
+        if (v > floor)
+        {
+            passedOn[D] = true;
+            return false;
+        }
+        heldBack[D] = true;
+        return true;
+    };
     forAll(own, facei)
     {
         if (phiI[facei] == 0) continue;
         const bool fromP = phiI[facei] > 0;
         const label D = fromP ? own[facei] : nei[facei];
         scalar v = vfInt[facei]*scale[D];
-        if (v <= 1e-9*magSf[facei]/dc[facei])
+        if (drop(D, v, 1e-9*magSf[facei]/dc[facei]))
         {
             continue;
         }
@@ -1328,7 +1342,12 @@ void Foam::eulerianSolid::remapFreeSurface(const scalar dt)
             const scalar v =
                 vfPatch[patchi][i]
                *(local ? scale[fc[i]] : (p.coupled() ? scaleNbr[patchi][i] : 0));
-            if (v <= 1e-9*pmS[i]/pdc[i])
+            if
+            (
+                local
+              ? drop(fc[i], v, 1e-9*pmS[i]/pdc[i])
+              : v <= 1e-9*pmS[i]/pdc[i]
+            )
             {
                 continue;
             }
@@ -1435,6 +1454,36 @@ void Foam::eulerianSolid::remapFreeSurface(const scalar dt)
         }
         alpha[celli] = a;
         rho[celli] = mNew[celli]/Vt[celli];
+    }
+
+    // Held material is inert like dust (decision 0152): it gets no velocity
+    // or stress, its mass and fill are kept. Fluxes at or below the floor
+    // (1e-9 of a cell) are dropped so that round-off velocities seed no
+    // dust; but a sliver below about 1e-9/Courant could then never leave
+    // its cell, yet kept its velocity, and gravity drove it to runaway speed
+    // in place (test_inlet: alpha 7e-9 at 7 m/s; the last bit of the maths
+    // library's hypot decided which sliver)
+    boolList alone(nCells, true);
+    forAll(own, facei)
+    {
+        if (alphaL_[nei[facei]] > 1e-12) alone[own[facei]] = false;
+        if (alphaL_[own[facei]] > 1e-12) alone[nei[facei]] = false;
+    }
+    forAll(bm, patchi)
+    {
+        if (!bm[patchi].coupled()) continue;
+        const labelUList& fc = bm[patchi].faceCells();
+        forAll(fc, i)
+        {
+            if (aLNbr[patchi][i] > 1e-12) alone[fc[i]] = false;
+        }
+    }
+    forAll(dust, celli)
+    {
+        if (heldBack[celli] && !passedOn[celli] && !grouped[celli] && alone[celli])
+        {
+            dust[celli] = true;
+        }
     }
     rho_.correctBoundaryConditions();
     alpha_.correctBoundaryConditions();

@@ -3021,7 +3021,11 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
             const vectorField& pvS = vS.boundaryField()[patchi];
             forAll(fc, i)
             {
-                hoopRate_[fc[i]] += pvS[i] & pS[i];
+                // the hoop component of the side's flux: the face
+                // carries the rotated cell velocity, which lies in the
+                // face's plane, so v.S itself is zero (its hoop and
+                // radial parts cancel); the hoop part is u/r
+                hoopRate_[fc[i]] += pvS[i][wedgeH_]*pS[i][wedgeH_];
             }
         }
         if (fs)
@@ -3374,7 +3378,21 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
                 scalar dm;
                 if (r < 0)
                 {
-                    dm = full ? r : min(scalar(0), r + (1 - a));
+                    // compression closes the void first, except that a
+                    // material without a strength limit (elastic, J2) still
+                    // in tension on this axis takes it first, down to zero
+                    // (the mirror of the expansion rule below; else the
+                    // tension stays and pulls while the void swallows the
+                    // strain, decision 0153). A material with a strength
+                    // limit is held at it by its yield surface; there the
+                    // rule would only switch on round-off around zero
+                    const scalar dmT =
+                        full
+                      ? r
+                      : tensileStrength_ >= GREAT
+                      ? max(r, -a*max(scalar(0), sF.component(diag[d]))/M)
+                      : scalar(0);
+                    dm = full ? r : dmT + min(scalar(0), r - dmT + (1 - a));
                 }
                 else
                 {

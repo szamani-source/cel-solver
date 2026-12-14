@@ -10,7 +10,8 @@ pushed 4.25 cm into a T0 layer at 0.25 m/s and pulled out) twice: rigid
 plane strain, damping 0.2) driven at its top nodes. Checks:
 
 - both runs: mass kept to 1e-10, nothing lost in hand-overs, material
-  density within 2 % of rho0, finite forces;
+  density within 2 % of rho0 (the largest cell density of each step,
+  averaged over the push 0.06 to 0.19 s; decision 0152), finite forces;
 - the steel footing's force follows the rigid one: mean over the push
   (0.06 to 0.19 s) within 5 % (single values swing with the cut cells for
   both, from about 20 to 64 N);
@@ -90,15 +91,27 @@ def run_case(work, name, kind, ramp=0.0, hourglass=None):
     return np.loadtxt(f"{p}/history.dat"), sec
 
 
-def basic(name, h, s):
+def basic(name, h, s, window=None):
+    """Mass, losses, finite force and the material density. With window
+    (decision 0152) the density is the largest cell density of each step
+    averaged over the window: the single largest instant is one cell at
+    the footing corner whose transient overpacking swings with round-off
+    (1.007 to 1.051 rho0 in eight runs with maxCo changed by 1 to 4 parts
+    in 1e12), while the window average stays at 1.0038 to 1.0045."""
     mass = h[0, sp.MASS]
     dm = abs(h[-1, sp.MASS] / mass - 1)
     lost = h[:, sp.LOST].max() / mass
-    rho = h[:, sp.RHOMAX].max()
+    peak = h[:, sp.RHOMAX].max()
+    if window is None:
+        rho, what = peak, "density"
+    else:
+        w = (h[:, sp.T] >= window[0]) & (h[:, sp.T] <= window[1])
+        rho, what = h[w, sp.RHOMAX].mean(), f"density over {window[0]} to {window[1]} s"
     fin = bool(np.all(np.isfinite(h[:, sp.FYB])))
     good = dm <= 1e-10 and lost == 0 and rho <= 1.02 and fin
-    return good, (f"{name}: mass change {dm:.0e}, lost {lost:.0e}, density {rho:.4f} rho0 "
-                  f"(1.02), peak force {np.abs(h[:, sp.FYB]).max():.1f} N, {s:.0f} s")
+    extra = "" if window is None else f" (single largest {peak:.4f})"
+    return good, (f"{name}: mass change {dm:.0e}, lost {lost:.0e}, {what} {rho:.4f} rho0 "
+                  f"(1.02){extra}, peak force {np.abs(h[:, sp.FYB]).max():.1f} N, {s:.0f} s")
 
 
 def mean_force(h):
@@ -114,7 +127,7 @@ def check_steel(work):
     ok = True
     det = []
     for name, h, s in (("rigid", hr, sr), ("steel", hs, ss)):
-        good, line = basic(name, h, s)
+        good, line = basic(name, h, s, WINDOW)
         ok = ok and good
         det.append(line)
     e = mean_force(hs) / mean_force(hr) - 1

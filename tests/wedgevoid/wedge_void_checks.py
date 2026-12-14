@@ -89,6 +89,9 @@ def falling(work, name, nProcs=1):
     return p, t, y0, t_land
 
 
+FALL_SPEED_FACTOR = 5
+
+
 def check_fall(work):
     p, t, y0, t_land = falling(work, "fall")
     h = vc.history(p)
@@ -101,13 +104,20 @@ def check_fall(work):
     weight = h[0, MASS] * G_ACC
     fb = h[after, FY].max()
     dm = abs(h[-1, MASS] / h[0, MASS] - 1)
-    ok = e_acc <= 0.005 and s_fall <= 1e-6 and ymin >= 0.04 and fb > weight and dm <= 1e-12
+    # no cell may run away after the landing (decision 0153: before it the
+    # cells beside the axis reached 200 to 3000 m/s)
+    v_land = math.sqrt(2 * G_ACC * y0)
+    v_after = h[after, UMAX].max()
+    ok = (e_acc <= 0.005 and s_fall <= 1e-6 and ymin >= 0.04 and fb > weight and dm <= 1e-12
+          and v_after <= FALL_SPEED_FACTOR * v_land)
     return sc.report("Elastic plug (r 0.05 m, 0.1 m tall) falling 0.1 m onto the floor", ok,
                      [f"centroid acceleration {acc:.5f} m/s^2, {100 * e_acc:.3f} % from g "
                       f"(<= 0.5 %); largest |stress| while falling {s_fall:.1e} Pa (<= 1e-6)",
                       f"landing at {math.sqrt(2 * G_ACC * y0):.2f} m/s: lowest centroid "
                       f"{ymin:.4f} m (>= 0.04); peak floor force {fb / weight:.1f} times the "
-                      f"weight (> 1); mass change {dm:.0e} (<= 1e-12); {t:.0f} s"])
+                      f"weight (> 1); mass change {dm:.0e} (<= 1e-12)",
+                      f"largest speed after landing {v_after:.2f} m/s (<= {FALL_SPEED_FACTOR:g} times "
+                      f"the landing speed); {t:.0f} s"])
 
 
 TANK_R, TANK_H, TANK_HM = 0.2, 1.2, 1.25
