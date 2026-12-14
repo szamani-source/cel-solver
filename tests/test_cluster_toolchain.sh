@@ -266,8 +266,11 @@ env PATH="$work/fakeslurm:$PATH" SLURM_JOB_NODELIST=n1,n2 SLURM_TASKS_PER_NODE='
     "$ssh_l" celFoam -parallel > l.out 2>&1 || { cat l.out; fail "launcher run"; }
 grep -q "^wrap: mpirun -np 4 --hostfile /tmp/celfoam-hosts\.[A-Za-z0-9]* --map-by slot --mca plm rsh" l.out \
     || { cat l.out; fail "launcher mpirun line"; }
-grep -q -- "--mca orte_launch_agent .* exec --cleanenv $work/x.sif orted --mca pml ucx -x CEL_NPROCS --mca x 1 /opt/celfoam/bin/celfoam celFoam -parallel" l.out \
-    || { cat l.out; fail "launcher agent, pml, CEL_ variables or extra arguments"; }
+# other CEL_* variables of the calling shell may come between (also passed)
+grep -q -- "--mca orte_launch_agent .* exec --cleanenv $work/x.sif orted --mca pml ucx -x " l.out \
+    || { cat l.out; fail "launcher agent or pml"; }
+grep -q -- " -x CEL_NPROCS .*--mca x 1 /opt/celfoam/bin/celfoam celFoam -parallel$" l.out \
+    || { cat l.out; fail "launcher CEL_ variables or extra arguments"; }
 grep -q "^n2 slots=2" l.out || { cat l.out; fail "launcher hostfile"; }
 hostsUsed="$(sed -n 's/.*--hostfile \([^ ]*\).*/\1/p' l.out)"
 [ -n "$hostsUsed" ] && [ ! -e "$hostsUsed" ] || fail "launcher left its hostfile $hostsUsed behind"

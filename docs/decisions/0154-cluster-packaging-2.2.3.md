@@ -50,7 +50,7 @@ issue (decisions 0152, 0153):
    through 0.5 (lean left 0.2896 to 0.2908 m on both glibc versions; Cartesian
    0.2551 m). That shows the real lean-left gap is 3.5 cells (2.2.2: 0.2894 m). Sia
    chose (2026-12-14): steady front, limit 4 cells, gap listed as a known issue.
-   The job runs in two halves (`CEL_TEST_SHARD`), as the whole suite under the shim
+   The job runs in two halves (`CELFOAM_TEST_SHARD`), as the whole suite under the shim
    took longer than GitHub's 6 h job limit.
 7. Version 2.2.3.
 

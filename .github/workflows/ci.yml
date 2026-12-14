@@ -100,7 +100,7 @@ jobs:
         env:
           SHIM_LIBM: /opt/libm234/libm.so.6
           SHIM_FUNCS: all
-          CEL_TEST_SHARD: ${{ matrix.shard }}
+          CELFOAM_TEST_SHARD: ${{ matrix.shard }}
         run: |
           source /usr/lib/openfoam/openfoam2512/etc/bashrc || true
           export LD_PRELOAD=/opt/libm234/libcelshim.so
