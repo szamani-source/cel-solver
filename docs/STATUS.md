@@ -377,6 +377,7 @@ mesh, as Abaqus CEL). Order:
 
 ## Known issues
 
+- Angled cells (decision 0154): in `test_angled_free_surface` the column collapse on cells leaning left runs out 3.5 cells (35 mm) further than on Cartesian cells (front 0.290 against 0.255 m, interpolated; the same in 2.2.2 and on glibc 2.34); the check allows 4 cells (Sia, 2026-12-14). Lean right: 0.8 cells. Cause not yet traced.
 - Module-toolchain cluster (decisions 0151, 0152): the three glibc 2.34 failures are resolved (0152). The inlet deposit density (0.46 to 0.94 % against 1 % across variants) and the footing mean force (-4.88 % with 2.34's `hypot`, limit 5 %) are still close to their limits. Multi-node Apptainer (`srun --mpi=pmix`) not yet run on real hardware.
 - Cluster install (decision 0149): v2412 and v2406 were checked with a subset of the tests, not the full suite. The ghcr.io image must be public for anonymous `apptainer pull`. The Apptainer route runs MPI inside the image; across nodes through the ssh launch (decision 0154).
 

@@ -43,7 +43,16 @@ issue (decisions 0152, 0153):
    function taken from AlmaLinux 9.8's glibc 2.34-283.el9_8 (the cluster's) through
    `tests/libm/shim.c`; `tests/libm/check_shim.sh` first proves the shim is active
    (about 12 % of random `hypot` inputs differ without it, none with it).
-6. Version 2.2.3.
+6. The glibc 2.34 job found one more round-off flip: `test_angled_free_surface`
+   judged the run-out front by the centre of the last half-full cell, which jumped a
+   cell (0.2825 or 0.2906 m) under 1e-12 nudges of maxCo on glibc 2.39 too (2 of 7
+   runs failed the 3-cell limit). The front is now interpolated where alpha falls
+   through 0.5 (lean left 0.2896 to 0.2908 m on both glibc versions; Cartesian
+   0.2551 m). That shows the real lean-left gap is 3.5 cells (2.2.2: 0.2894 m). Sia
+   chose (2026-12-14): steady front, limit 4 cells, gap listed as a known issue.
+   The job runs in two halves (`CEL_TEST_SHARD`), as the whole suite under the shim
+   took longer than GitHub's 6 h job limit.
+7. Version 2.2.3.
 
 ## Consequences
 

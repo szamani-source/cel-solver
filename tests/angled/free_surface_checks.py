@@ -12,8 +12,8 @@ same box as one Cartesian block is the reference.
     0.5 % on average below 0.5 m.
 [2] Granular column collapse a = 0.5, E = 1 MPa (tests/test_collapse.sh
     set-up: shear cap, layer spreading), on cells leaning both ways: mass to
-    1e-10, stops (kinetic energy below 0.1 of its peak at 1 s), front within
-    3 cells and largest height within 1 cell of the Cartesian run, surface
+    1e-10, stops (kinetic energy below 0.1 of its peak at 1 s), front (interpolated
+    where alpha falls through 0.5) within 4 cells and largest height within 1 cell of the Cartesian run, surface
     profile within 1.5 cells (RMS over 2 cm bands).
 
     python3 free_surface_checks.py WORKDIR
@@ -83,13 +83,40 @@ def check_lake(work):
            f"largest {e.max() * 100:.2f} %, mean {e.mean() * 100:.2f} % of rho g H")
 
 
+def front(x, y, a):
+    """Run-out front: in each row of cells, where alpha falls through 0.5,
+    interpolated between the last cell at least half full and the next one;
+    the largest over the rows. Steady to about 1 mm under round-off, where the
+    last half-full cell's centre jumps a whole cell (decision 0154)."""
+    best = 0.0
+    for yr in np.unique(np.round(y, 4)):
+        r = np.abs(y - yr) < 1e-4
+        o = np.argsort(x[r])
+        xs, ar = x[r][o], a[r][o]
+        full = np.where(ar >= 0.5)[0]
+        if len(full) == 0:
+            continue
+        i = full.max()
+        f = xs[i]
+        if i + 1 < len(xs) and ar[i] > ar[i + 1]:
+            f += (ar[i] - 0.5) / (ar[i] - ar[i + 1]) * (xs[i + 1] - xs[i])
+        best = max(best, f)
+    return best
+
+
 def profile(cells):
     c = np.loadtxt(cells)
     x, y, a = c[:, 0], c[:, 1], c[:, 2]
     m = a >= 0.5
     bands = np.arange(0.0, 0.36, 0.02)
     prof = np.array([y[m & (x >= b) & (x < b + 0.02)].max(initial=0.0) for b in bands])
-    return x[m].max(), y[m].max(), prof
+    return front(x, y, a), y[m].max(), prof
+
+
+# Front within 4 cells of the Cartesian run (Sia, 2026-12-14, decision 0154): measured
+# with the interpolated front, cells leaning left put it 3.5 cells ahead (0.290 against
+# 0.255 m, the same in 2.2.2 and on glibc 2.34); known issue in docs/STATUS.md
+FRONT_CELLS = 4
 
 
 def check_collapse(work):
@@ -110,7 +137,7 @@ def check_collapse(work):
         dm = abs(h[-1, vc.MASS] / h[0, vc.MASS] - 1)
         ke = h[:, cc.KE]
         rms = np.sqrt(np.mean((pr - p0) ** 2)) / d
-        ok = (dm <= 1e-10 and ke[-1] <= 0.1 * ke.max() and abs(f - f0) <= 3 * d
+        ok = (dm <= 1e-10 and ke[-1] <= 0.1 * ke.max() and abs(f - f0) <= FRONT_CELLS * d
               and abs(t - t0) <= d and rms <= 1.5)
         report(name, ok, f"mass {dm:.1e}, KE end/peak {ke[-1] / ke.max():.1e}, front "
                f"{f:.3f} m (Cartesian {f0:.3f}), height {t:.3f} m ({t0:.3f}), "

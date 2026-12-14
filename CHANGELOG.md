@@ -33,6 +33,9 @@ fixes from the first cluster's report (decisions 0152 to 0154).
 - Tests: the cluster report's four test fixes (`-S` and `-I` Pythons, Lmod's
   `BASH_ENV`, `CELFOAM_HOST_CMD` inside the image); `test_cluster_toolchain` checks the
   ssh launcher, its hostfiles and the GL libraries.
+- `test_angled_free_surface`: run-out front interpolated where alpha falls through 0.5
+  (the last half-full cell jumped a cell with round-off); limit 4 cells (Sia's choice;
+  cells leaning left run out 3.5 cells further, a known issue).
 - CI: a second job runs the whole suite with every libm double function from glibc 2.34
   (AlmaLinux 9.8, as the cluster; `tests/libm/shim.c` by LD_PRELOAD).
 
