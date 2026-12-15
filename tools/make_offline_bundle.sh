@@ -16,6 +16,8 @@
 #   celfoam-<version>/thirdparty/wheels/   numpy (needed), matplotlib and gmsh (optional)
 #                                          for Linux x86_64, each Python version, and pip
 #                                          itself (for Pythons that come without pip)
+#   celfoam-<version>/thirdparty/gl/       libGLU.so.1 and libOpenGL.so.0 for gmsh on
+#                                          compute nodes that lack them
 #   celfoam-<version>/thirdparty/celfoam-<version>.sif  or  ...-image.tar  (--image)
 #   celfoam-<version>/OFFLINE.txt          what to do on the cluster
 # On the cluster: tar -xzf the file, cd into it, load modules, ./install.sh (with
@@ -195,6 +197,16 @@ if [ "$withPython" = yes ]; then
         fetchJson 3.9 pip || log "  pip wheel: not fetched (optional)"
     fi
     log "wheels: $(ls "$tree/thirdparty/wheels" | wc -l) files, $(du -sh "$tree/thirdparty/wheels" | cut -f1)"
+fi
+
+# 3b. libGLU and libOpenGL for gmsh on nodes without them (decision 0154)
+if [ "$withPython" = yes ] && [ "$withGmsh" = yes ]; then
+    if bash "$src/tools/fetch_gl_libs.sh" "$tree/thirdparty/gl" > /dev/null; then
+        log "gl: libGLU.so.1 and libOpenGL.so.0 for gmsh"
+    else
+        rm -rf "$tree/thirdparty/gl"
+        log "  gl libraries: not fetched (optional; gmsh then needs them on the node)"
+    fi
 fi
 
 # 4. the container image (route 3)

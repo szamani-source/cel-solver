@@ -143,7 +143,7 @@ for you.
 ## Step 3. Get and build celFoam
 
 ```bash
-git clone https://github.com/szamani-source/cel-solver.git   # or unpack celfoam-2.2.2.tar.gz
+git clone https://github.com/szamani-source/cel-solver.git   # or unpack celfoam-2.2.3.tar.gz
 cd cel-solver
 ```
 
@@ -151,8 +151,8 @@ cd cel-solver
 environment file, the `celfoam` command and a smoke test:
 
 ```bash
-./install.sh                       # as root: /opt/celfoam-2.2.2, celfoam in /usr/local/bin
-                                   # as a user: ~/celfoam-2.2.2, celfoam in ~/.local/bin
+./install.sh                       # as root: /opt/celfoam-2.2.3, celfoam in /usr/local/bin
+                                   # as a user: ~/celfoam-2.2.3, celfoam in ~/.local/bin
 ./install.sh --openfoam DIR        # OpenFOAM v2512 somewhere it does not look
 ./install.sh --prefix DIR          # install somewhere else
 ./install.sh --help
@@ -180,7 +180,7 @@ After route B or C:
 ```bash
 celfoam                            # a shell with OpenFOAM v2512 and celFoam loaded
 celfoam <command>                  # one command, e.g. celfoam ./Allrun
-source /opt/celfoam-2.2.2/etc/celfoam.sh    # the same in the current shell (your prefix)
+source /opt/celfoam-2.2.3/etc/celfoam.sh    # the same in the current shell (your prefix)
 celfoam test                       # smoke test, under a second
 celfoam version
 celfoam manual                     # path of the HTML manual (opens it on a desktop)
@@ -238,7 +238,7 @@ verification job, troubleshooting) is [docs/CLUSTER_AGENT_INSTALL.md](docs/CLUST
 | --- | --- | --- | --- | --- |
 | 1. The cluster's OpenFOAM | `module avail openfoam` lists **OpenFOAM v2512, v2412 or v2406** (openfoam.com; names like `OpenFOAM/v2412-foss-2023a`) | that OpenFOAM module (it brings its compiler and MPI), and a Python with numpy | 3 minutes | full speed, any number of nodes |
 | 2. Bundled OpenFOAM v2512 | no suitable OpenFOAM module | a GCC compiler (9 or newer) and an Open MPI built with it, and a Python with numpy | 1 to 2 hours once (best as a batch job) | full speed, any number of nodes |
-| 3. Apptainer image | `module avail apptainer singularity` lists one; nothing to compile | apptainer (or singularity) | minutes (1 GB download) | one node with mpirun; several with `--srun` |
+| 3. Apptainer image | `module avail apptainer singularity` lists one; nothing to compile | apptainer (or singularity) | minutes (1 GB download) | one node with mpirun; several with the ssh launch (default) or `--launch srun` |
 
 Not needed on any route: CMake, Boost, CGAL, FFTW, Scotch or METIS (celFoam's cases use
 the `simple` decomposition). Module names differ between clusters; `module avail gcc
@@ -300,9 +300,11 @@ It saves the image as `~/celfoam-<version>/celfoam-<version>.sif` and installs a
 are visible inside. No internet on the cluster: `apptainer pull celfoam.sif
 docker://ghcr.io/szamani-source/celfoam:<version>` on another machine, copy the file, then
 `./install.sh --sif celfoam.sif`. MPI runs inside the image: on one node with `mpirun`
-(the default of `celfoam slurm`), across nodes with `celfoam slurm -N 2 --srun ...`
-(srun starts the image on every rank; the image's Open MPI joins them through PMIx and
-uses InfiniBand through UCX, decision 0151).
+(the default of `celfoam slurm`); across nodes `celfoam slurm -N 2 ...` uses
+`celfoam-mpirun-ssh`, installed next to `celfoam`: the image's `mpirun` starts the other
+nodes' ranks over passwordless ssh, inside the image, with InfiniBand through UCX
+(decision 0154). Where SLURM's PMIx plugin works, `--launch srun` starts the image on
+every rank instead (decision 0151).
 
 ### Clusters without internet
 
@@ -395,8 +397,9 @@ to the rank count for the tutorials that read it). Without it, the job runs a ca
 is already meshed and initialised: `decomposePar`, `celFoam -parallel` on all ranks,
 `reconstructPar`, setting `numberOfSubdomains` (and, for `simple`, the split, along x
 unless `--split y|z`). Other options: `-N` nodes, `--mem`, `--solver celVoidCheck`,
-`--srun` (start ranks with `srun --mpi=pmix` instead of `mpirun`; `--srun-mpi TYPE`
-changes the plugin, `none` leaves it to the cluster), `--no-reset` (job scripts run
+`--launch mpirun|srun|ssh` (how ranks start; `ssh` is the default for the Apptainer
+route on several nodes), `--srun` (same as `--launch srun`: `srun --mpi=pmix`;
+`--srun-mpi TYPE` changes the plugin, `none` leaves it to the cluster), `--no-reset` (job scripts run
 `module reset` before loading the recorded modules unless told not to), `--sbatch
 "LINE"` for any other `#SBATCH` line, `-o FILE`.
 `celfoam slurm -h` lists them. The job script loads the recorded modules and celFoam
@@ -412,7 +415,7 @@ limit can simply be resubmitted.
 Any Linux with Docker or Podman (no OpenFOAM on the host):
 
 ```bash
-./install.sh --container           # builds image celfoam:2.2.2, installs a celfoam command
+./install.sh --container           # builds image celfoam:2.2.3, installs a celfoam command
 celfoam tutorials cases            # same commands as above
 cd cases/solid/coutoHopper && celfoam ./Allrun mc mesh
 ```
@@ -424,8 +427,8 @@ id, so results land in your folder. Paths outside the current folder are not vis
 inside; run from the case folder or a parent of it. By hand:
 
 ```bash
-docker build -t celfoam:2.2.2 .
-docker run --rm -it -u "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD":/work celfoam:2.2.2
+docker build -t celfoam:2.2.3 .
+docker run --rm -it -u "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD":/work celfoam:2.2.3
 ```
 
 Apptainer / Singularity (HPC clusters): see [HPC clusters](#hpc-clusters-modules-no-root-slurm),

@@ -5,7 +5,11 @@ set -u
 root="$(cd "$(dirname "$0")/.." && pwd)"
 fail=0
 
+# CELFOAM_TEST_SHARD=i/n runs every n-th test starting at the i-th (CI splits long runs)
+shard="${CELFOAM_TEST_SHARD:-1/1}"; si="${shard%/*}"; sn="${shard#*/}"; k=0
 for t in "$root"/tests/test_*.sh; do
+    k=$((k + 1))
+    [ $(( (k - si) % sn )) -eq 0 ] || continue
     name="$(basename "$t" .sh)"
     if bash "$t" > "$root/tests/$name.log" 2>&1; then
         echo "PASS  $name"

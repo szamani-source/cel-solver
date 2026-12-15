@@ -5,6 +5,10 @@ changes when case files stop working unchanged.
 
 ## 2.2.3 (unreleased)
 
+Same test results on glibc 2.34 clusters (Rocky/RHEL 9) as on Ubuntu, and the packaging
+fixes from the first cluster's report (decisions 0152 to 0154).
+
+
 - Remap: an isolated sliver that cannot move (its fluxes below the 1e-9 floor, no
   material around it) is inert like dust, instead of being accelerated in place by
   gravity (decision 0152). Root cause of the glibc 2.34 cluster failures: glibc 2.35
@@ -15,6 +19,25 @@ changes when case files stop working unchanged.
   compression in a partly filled cell of an elastic material closed void before
   unloading tension left in it. Together they let cells beside the axis run away (200 to 3000 m/s)
   after an impact; now the falling plug peaks at 4 m/s (decision 0153).
+- Apptainer route on several nodes: `celfoam-mpirun-ssh`, installed next to the
+  `celfoam` command, runs the image's `mpirun`, which starts the other nodes' ranks over
+  passwordless ssh (no SLURM MPI plugin needed). `celfoam slurm --launch mpirun|srun|ssh`;
+  ssh is the default for the Apptainer route with `-N` above 1 (decision 0154).
+- gmsh on compute nodes: libGLU.so.1 and libOpenGL.so.0 (conda-forge builds, sha256
+  pinned) go next to gmsh's library; the offline bundle carries them in thirdparty/gl.
+- `install.sh`: the copy into the prefix skips what install.sh makes there (python/,
+  OpenFOAM-v2512/, bin/, etc/, the image, logs), so installing from an installed
+  prefix (its tests do) no longer copies the real gmsh over a test's stand-in; the
+  OpenFOAM build log name while it runs, and a note that about 40 OpenQBMM link errors
+  are expected.
+- Tests: the cluster report's four test fixes (`-S` and `-I` Pythons, Lmod's
+  `BASH_ENV`, `CELFOAM_HOST_CMD` inside the image); `test_cluster_toolchain` checks the
+  ssh launcher, its hostfiles and the GL libraries.
+- `test_angled_free_surface`: run-out front interpolated where alpha falls through 0.5
+  (the last half-full cell jumped a cell with round-off); limit 4 cells (Sia's choice;
+  cells leaning left run out 3.5 cells further, a known issue).
+- CI: a second job runs the whole suite with every libm double function from glibc 2.34
+  (AlmaLinux 9.8, as the cluster; `tests/libm/shim.c` by LD_PRELOAD).
 
 ## 2.2.2 (unreleased)
 

@@ -15,7 +15,7 @@ checks in step 1; the route depends on them. The full reference is
 - When a step fails, match the message in the [Troubleshooting](#7-troubleshooting)
   table before trying anything else. Show the person the exact error.
 - `<version>` below means the celFoam version being installed (the `VERSION` file in the
-  source folder, e.g. `2.2.2`).
+  source folder, e.g. `2.2.3`).
 
 ## Does the package include the right OpenFOAM?
 
@@ -80,8 +80,13 @@ Go down the list; take the first row that fits.
 | --- | --- | --- | --- |
 | An openfoam.com OpenFOAM module, v2512, v2412 or v2406 | **1. Cluster's OpenFOAM** | 3 minutes | any number of nodes |
 | No such module, but a GCC 9 or newer and an MPI (Open MPI best) | **2. Bundled OpenFOAM v2512, built here** | 1 to 2 hours, once | any number of nodes |
-| Neither, but `apptainer` or `singularity` | **3. Apptainer image** | minutes | one node per run |
+| Neither, but `apptainer` or `singularity` | **3. Apptainer image** | minutes | any number of nodes (image's `mpirun` over ssh; passwordless ssh between nodes) |
 | None of these | Stop. Ask the admins for a GCC + Open MPI module or Apptainer. | | |
+
+On module-toolchain clusters (Lmod, EasyBuild `gompi`/`foss`) routes 2 and 3 both work
+and give the same results (decision 0152): route 2 runs natively with the cluster's MPI
+and InfiniBand; route 3 needs no compiler and is the fallback. Installing both (separate
+prefixes) lets you compare them.
 
 Then the **internet** answer from step 1 decides how the files get there:
 - **Internet works**: section 3A.
@@ -212,7 +217,8 @@ sbatch job.slurm
 squeue -u $USER                        # then read the slurm-*.out file
 ```
 
-The install is done when that job ends without errors.
+The install is done when that job ends without errors. Then one 2-node job, for each
+route you installed (section 8 has the commands): it checks that ranks start on both nodes.
 
 ## 6. Running real cases with SLURM
 
@@ -224,18 +230,26 @@ sbatch job.slurm
 
 - `-- COMMAND` runs that command (a tutorial's `Allrun`). Without it the job runs a case
   already meshed: `decomposePar`, `celFoam -parallel`, `reconstructPar`.
-- Other options: `-N` nodes, `--mem`, `--srun` (start ranks with `srun --mpi=pmix`; the
-  plugin can be changed with `--srun-mpi`, e.g. `pmi2`, or `none` for the cluster's
-  default), `--sbatch "LINE"` for any other `#SBATCH` line. `celfoam slurm -h` lists
-  them all.
+- Other options: `-N` nodes, `--mem`, `--launch mpirun|srun|ssh` (how ranks start; see
+  below), `--srun` (same as `--launch srun`: `srun --mpi=pmix`; the plugin can be changed
+  with `--srun-mpi`, e.g. `pmi2`, or `none` for the cluster's default), `--sbatch "LINE"`
+  for any other `#SBATCH` line. `celfoam slurm -h` lists them all.
 - Job scripts start as login shells (`#!/bin/bash -l`) and run `module reset` before
   loading the modules recorded at install, so a job does not inherit whatever the
   submitting shell had loaded (sbatch exports it by default). The option that skips the
   reset is in `celfoam slurm -h`.
-- Route 3 (Apptainer): one node with the default `mpirun` inside the image; several nodes
-  with `-N 2 --srun` (srun starts the image on every rank, the image's Open MPI joins
-  them through PMIx and uses InfiniBand through UCX). Check a 2-node run once before
-  long jobs (section 8).
+- Routes 1 and 2 (native): `mpirun` from the MPI module starts the ranks on all the job's
+  nodes by itself; no option needed.
+- Route 3 (Apptainer): one node with `mpirun` inside the image. Several nodes (`-N 2`):
+  the default is `--launch ssh`, which runs `celfoam-mpirun-ssh` (installed next to the
+  `celfoam` command): the image's own `mpirun` starts the other nodes' ranks over ssh,
+  inside the image, with InfiniBand through UCX (decision 0154). It needs passwordless
+  ssh between compute nodes (section 7) and no SLURM MPI plugin. Where `srun
+  --mpi=pmix` works, `--launch srun` is the alternative. `CELFOAM_MPIRUN_ARGS` passes
+  extra `mpirun` arguments. Security note: the launcher's ssh accepts any compute-node
+  host key (`StrictHostKeyChecking=no`, `UserKnownHostsFile=/dev/null`), as usual inside
+  a cluster; stale keys in `~/.ssh/known_hosts` then do not matter. Check a 2-node run
+  once before long jobs (section 8).
 - Long runs (coutoHopper, cylindricalSilo) checkpoint; if a job hits its time limit,
   `sbatch job.slurm` again resumes it.
 - Case setup GUI: easiest on the laptop, then copy the case folder over. On the cluster:
@@ -254,13 +268,17 @@ sbatch job.slurm
 | `numpy for Python X.Y ... is not in .../wheels` | The bundle was made for another Python. On the laptop: `tools/make_offline_bundle.sh --python X.Y` (several: `--python "3.9 3.11"`), copy again. |
 | `No module named 'numpy'` (internet available) | `module load` a SciPy-bundle module, or `python3 -m pip install --user numpy`. |
 | `... does not build a working MPI program` | The MPI on the PATH is broken or does not match the compiler. Load the compiler and the MPI built with it from one toolchain (`module avail gompi foss OpenMPI`). |
-| `gmsh: installed, but its library does not load on this node` | gmsh needs libGLU and X11 libraries, often missing on compute nodes. Mesh on a login or visualisation node, or use blockMesh; the solver does not need gmsh. |
+| `gmsh: installed, but its library does not load on this node` | The bundle ships libGLU and libOpenGL next to gmsh (`~/celfoam-<version>/python/lib`); the message names what else is missing (X11 libraries). Mesh on a login or visualisation node, or use blockMesh; the solver does not need gmsh. |
 | `numpy ... not in .../wheels` although the bundle has wheels | The Python loaded now is not one the bundle was made for. Make the bundle again without `--python` (3.9 to 3.14), or load one of the bundled versions. |
-| Exactly `test_inlet`, `test_deformable_push` and `test_mpi_bodies` fail, everything else passes | Known on older glibc (section 8). Not an install fault. |
+| Exactly `test_inlet`, `test_deformable_push` and `test_mpi_bodies` fail, everything else passes | celFoam 2.2.2 or older on glibc 2.34 (section 8). Fixed in 2.2.3: install 2.2.3. |
 | `celfoam: no module command` | The job or shell has no `module` function. Add `source /etc/profile.d/modules.sh` (or the cluster's equivalent) to `~/.bashrc`, or set `CELFOAM_MODULES` in `~/celfoam-<version>/etc/celfoam.sh`. |
 | Recorded modules wrong or renamed later | Edit `CELFOAM_MODULES` in `~/celfoam-<version>/etc/celfoam.sh`, or install again with `--modules "A B C"`. |
 | `sha256sum -c` says FAILED | The copy is damaged. Copy the file again. |
-| MPI errors about slots, PMI or PMIx in a job | Try `celfoam slurm ... --srun`, and with it `--sbatch "--mpi=pmix"`; ask the admins which launcher the cluster wants. |
+| MPI errors about slots, PMI or PMIx in a job | Native: try `celfoam slurm ... --srun`; ask the admins which launcher the cluster wants. Apptainer on several nodes: use the default `--launch ssh`. |
+| `srun: error: ... mpi/pmix ... cannot load plugin` (or `srun --mpi=list` has no pmix) | The cluster's SLURM PMIx plugin is broken or missing (only admins can fix it). Native: the default `mpirun` works. Apptainer: the default `--launch ssh`. |
+| `MPI_Init` aborts under `srun --mpi=pmi2` or `--mpi=none` with the Apptainer route | The image's Open MPI has PMIx but no PMI-2. Use the default `--launch ssh`. |
+| `celfoam-mpirun-ssh: ssh from A to B without a password failed` | Passwordless ssh between compute nodes is needed: `ssh-keygen -t ed25519` (empty passphrase), `cat ~/.ssh/id_ed25519.pub >> ~/.ssh/authorized_keys` (home is shared), test with `ssh <node> true` inside a job. If the site forbids it: `--launch srun` where PMIx works, else the native route. |
+| In a job or test, `module` behaves as the real Lmod although a script defined its own | Lmod sets `BASH_ENV`, which reloads its `module` in every non-interactive `bash`. Run such scripts with `BASH_ENV=` (the test suite does). |
 | Apptainer: `FATAL ... permission denied` or no user namespaces | Ask the admins whether Apptainer is allowed on login and compute nodes; else route 1 or 2. |
 | Apptainer run cannot see a folder | Only home, the current folder and /tmp are visible: run from the case folder. |
 
@@ -272,9 +290,10 @@ Found on the first real offline cluster install (decision 0151):
   numpy, matplotlib and gmsh from the bundle into `~/celfoam-<version>/python`, running
   pip from the bundled pip wheel if needed. The Python module loaded at install time is
   recorded and loaded again by `celfoam` and job scripts; scripts use that Python.
-- **gmsh** loads only where libGLU and X11 libraries exist (usually login and
-  visualisation nodes, not compute nodes). Only the case-setup tool's gmsh mesher
-  needs it.
+- **gmsh** needs libGLU, libOpenGL and X11 libraries. Compute nodes often lack libGLU;
+  2.2.3 ships libGLU and libOpenGL next to gmsh's library (decision 0154), so
+  `celfoam python3 -c "import gmsh"` works where the X11 libraries exist. Only the
+  case-setup tool's gmsh mesher needs it.
 - **Mixed CPU generations.** OpenFOAM's default flags (`-O3`, no `-march=native`) give
   binaries that run on every node; do not add `-march=native`. Choose a node type with
   `--sbatch "--constraint=..."` if needed.
@@ -287,25 +306,35 @@ Found on the first real offline cluster install (decision 0151):
   with numpy exist only as modules, set `CEL_CLEAN_PATH`, `CEL_CLEAN_LD_LIBRARY_PATH` and
   `CEL_CLEAN_PYTHONPATH` to their folders (no OpenFOAM or celFoam folders) before
   running them.
-- **Three reproducibility tests fail on glibc older than Ubuntu 24.04's (Rocky 9 has
-  2.34): `test_inlet` (check 6), `test_deformable_push` and the `drop` case of
-  `test_mpi_bodies`.** Measured on the cluster: the same binaries pass inside the image
-  (glibc 2.39) and fail outside it, with GCC 11 and GCC 15 alike, so the cause is the last
-  bit of some math-library functions, on cases that sit on a round-off edge. The physics
-  validation tests (Couto, Terzaghi, Ergun, Taylor bar and the rest) pass. Report these
-  three as known; do not loosen them. The Apptainer route passes all tests.
+- **glibc 2.34 (Rocky 9) against 2.39 (Ubuntu 24.04, the image).** Up to 2.2.2,
+  `test_inlet`, `test_deformable_push` and the `drop` case of `test_mpi_bodies` failed
+  natively. Root cause (decision 0152): glibc 2.35 rewrote `hypot`, which OpenFOAM's
+  cubic eigenvalue solver calls for the principal stresses; one last bit tipped an
+  isolated sliver of material (now inert) and two checks that were single samples of a
+  round-off spread (now judged against the measured spread). 2.2.3 passes all tests on
+  both; a CI job runs them with glibc 2.34's `hypot`. Results agree within round-off,
+  not bit for bit (different `hypot`).
+- **SLURM.** On the first cluster `srun --mpi=pmix` could not load its plugin (admin-only
+  fix), and the image's Open MPI has no PMI-2. Native runs use the module's `mpirun`;
+  the Apptainer route uses the ssh launch (default for `-N` above 1). Jobs started with
+  2 x 2 ranks over ssh gave results identical file for file to 4 ranks on one node.
+- **Test suite environment.** Lmod's `BASH_ENV` and the Apptainer wrapper's
+  `CELFOAM_HOST_CMD` leak into child shells; the tests clear them where they matter.
+  Tests also run from an installed prefix (`<prefix>/tests`).
 - **Multi-node check** (once, about 5 minutes):
 
 ```bash
 cd ~/cases/solid/smokeBox
 celfoam bash -c "cp -r 0.orig 0 && blockMesh > log.blockMesh && setFields > log.setFields"
-celfoam slurm -N 2 -n 4 -t 00:10:00 -p <partition> --sbatch "--ntasks-per-node=2" --srun
+celfoam slurm -N 2 -n 4 -t 00:10:00 -p <partition> --sbatch "--ntasks-per-node=2"
 sbatch job.slurm        # then: grep "nProcs\|^End" log.celFoam (nProcs : 4, End);
                         # slurm-*.out shows two node names and no MPI errors
 ```
 
-Native route: the same job without `--srun` (mpirun from the MPI module) should also
-work across nodes.
+The same commands work for both routes: native jobs use the module's `mpirun`, Apptainer
+jobs the ssh launcher (`log.celFoam` names both hosts; with InfiniBand, UCX picks
+`rc_mlx5`). The ssh launch was checked on one cluster with 2 nodes and short runs; runs on
+more nodes or for hours have not been tried yet.
 
 Still stuck: collect the command, the full error, `module list`, `echo
 $WM_PROJECT_VERSION` and `cat ~/celfoam-<version>/etc/celfoam.sh`, and report them
