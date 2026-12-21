@@ -396,6 +396,7 @@ against Janssen (Nedderman), Beverloo and other comparisons. Results:
 | --- | --- | --- | --- |
 | CS.1 | Silo in three modes (Couto wheat): generator, tutorials, analysis, coarse and fine dry runs, temperature restart fix | `tests/test_cylindrical_silo.sh` (rest on Janssen within 5 % in each mode, no lift, balances) and `tests/test_thermal_restart_balance.sh` pass | Done 2026-12-01 |
 | CS.2 | Beverloo-grade rate: outlet with 30 cells across its radius (`./Allrun xfine`) | Run with checkpoints, rest check, rate against Beverloo (as built: mu(I) 1.276 kg/s, +21 %, C 0.70; converged, +5 % from 12 cells; constant friction 1.202 kg/s, +14 %, not converged) | Done 2026-12-02 |
+| SC.1 | One-cell stress layers at silo walls and outlets (Sia 2026-12-21): face states on graded meshes; STL wall layer explained; outlet row traced | `tests/test_graded_wall.sh` passes (graded wall-column jump at most 14 Pa and 0.7x of before; uniform mesh bit-identical) | Done 2026-12-21 (decision 0155); outlet row parked |
 
 ## Case-setup GUI for version 2 (UI series, decision 0147)
 

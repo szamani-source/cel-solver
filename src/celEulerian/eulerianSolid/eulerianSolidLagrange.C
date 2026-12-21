@@ -230,8 +230,7 @@ template<class Type>
 tmp<GeometricField<Type, fvPatchField, volMesh>> extrapolatedWalls
 (
     const GeometricField<Type, fvPatchField, volMesh>& q,
-    const vector& gravity,
-    const boolList* only = nullptr
+    const vector& gravity
 )
 {
     typedef GeometricField<Type, fvPatchField, volMesh> fieldType;
@@ -249,15 +248,6 @@ tmp<GeometricField<Type, fvPatchField, volMesh>> extrapolatedWalls
             continue;
         }
         types[patchi] = fvPatchFieldBase::calculatedType();
-        if (only)
-        {
-            // Only the listed patches, every face (decision 0155)
-            if ((*only)[patchi])
-            {
-                extrap[patchi].setSize(p.size(), true);
-            }
-            continue;
-        }
         const vectorField nf(p.nf());
         extrap[patchi].setSize(p.size());
         forAll(nf, i)
@@ -1147,8 +1137,7 @@ void slabSides
     const vector& gVec = Zero,
     const surfaceScalarField* faceOpen = nullptr,
     const List<tensor>* frame = nullptr,
-    const vectorField* hLines = nullptr,
-    const boolList* fullBeyond = nullptr
+    const vectorField* hLines = nullptr
 )
 {
     // Angled meshes (WP G.2, decision 0104): a face's area vector in the
@@ -1228,38 +1217,6 @@ void slabSides
         }
     }
 
-    // Open outlets (decision 0155): material passes on beyond the face, so
-    // for the smooth flag (not the slab side) the cell is mirrored there,
-    // as at a wall. Counted as empty, the row above an outlet dropped to
-    // first order under second-order rows: the faces between them carried
-    // half a cell of velocity jump, a stressed bottom row in an
-    // accelerating outflow
-    vectorField aPlusS(aPlus), aMinusS(aMinus);
-    if (fullBeyond)
-    {
-        forAll(mesh.boundary(), patchi)
-        {
-            if (!(*fullBeyond)[patchi]) continue;
-            const fvPatch& p = mesh.boundary()[patchi];
-            const labelUList& fc = p.faceCells();
-            const vectorField& pS = p.Sf();
-            forAll(fc, i)
-            {
-                if (closed(patchi, i)) continue;
-                const vector Sl(L(fc[i], pS[i]));
-                const direction d = faceAxis(Sl);
-                if (Sl[d] > 0)
-                {
-                    aPlusS[fc[i]][d] = a[fc[i]];
-                }
-                else
-                {
-                    aMinusS[fc[i]][d] = a[fc[i]];
-                }
-            }
-        }
-    }
-
     // A wall above the cell (outward normal against gravity, a ceiling)
     // counts as empty for the slab side only (WP 3.6e, decision 0050):
     // mirrored, it made splashed material lean against the ceiling, never
@@ -1323,8 +1280,8 @@ void slabSides
             scalar w = fullWeight(a[celli], v1, v2);
             for (direction d = 0; d < vector::nComponents; ++d)
             {
-                w = min(w, fullWeight(aPlusS[celli][d], v1, v2));
-                w = min(w, fullWeight(aMinusS[celli][d], v1, v2));
+                w = min(w, fullWeight(aPlus[celli][d], v1, v2));
+                w = min(w, fullWeight(aMinus[celli][d], v1, v2));
             }
             smooth[celli] = w;
         }
@@ -1333,8 +1290,8 @@ void slabSides
             smooth[celli] =
                 (
                     full
-                 && cmptMin(aPlusS[celli]) >= alphaFull
-                 && cmptMin(aMinusS[celli]) >= alphaFull
+                 && cmptMin(aPlus[celli]) >= alphaFull
+                 && cmptMin(aMinus[celli]) >= alphaFull
                 )
               ? 1 : 0;
         }
@@ -1973,12 +1930,6 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
         {
             gAxis = label(faceAxis(g_));
         }
-        boolList openOutletPatches(mesh.boundary().size(), false);
-        forAll(mesh.boundary(), patchi)
-        {
-            openOutletPatches[patchi] =
-                outletOpen(mesh.boundary()[patchi].name());
-        }
         // Open inlets count as empty for the slab side, as traction-free
         // patches (WP 3.7a, decision 0060): counted as full, the stream
         // under an inlet leaned towards it and fell in place
@@ -1988,8 +1939,7 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
             blendVoid_[0], fullBlend_ ? blendVoid_[1] : 0, g_,
             imm ? &faceOpen_() : nullptr,
             lineDirs_.empty() ? nullptr : &lineDirs_,
-            &hCell_,
-            outletExtrap_ ? &openOutletPatches : nullptr
+            &hCell_
         );
 
         tsmooth = workField<scalar>(mesh, "smooth", dimless);
@@ -2314,35 +2264,9 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
             }
         }
     }
-    // Open outlets (decision 0155): the velocity is extrapolated linearly
-    // from the cell to the outlet face instead of taken as the cell value.
-    // Material leaving through an outlet speeds up towards it; with the cell
-    // value the face lags by half a cell of that speed-up, and the face's
-    // Riemann solution makes up the lag with a compressive normal traction
-    // of order rho c_p (h/2) dv/dn: a stressed bottom row under a
-    // converging, accelerating outflow
-    tmp<volVectorField> tUo;
-    boolList only(mesh.boundary().size(), false);
-    bool any = false;
-    if (secondOrder_ && outletExtrap_)
-    {
-        forAll(mesh.boundary(), patchi)
-        {
-            if (outletOpen(mesh.boundary()[patchi].name()))
-            {
-                only[patchi] = true;
-                any = true;
-            }
-        }
-        if (any)
-        {
-            tUo = extrapolatedWalls(tUw.valid() ? tUw() : U_, Zero, &only);
-        }
-    }
     faceStates
     (
-        tUo.valid() ? tUo() : tUw.valid() ? tUw() : U_,
-        secondOrder_, UO.ref(), UN.ref(), nullptr, Zero,
+        tUw.valid() ? tUw() : U_, secondOrder_, UO.ref(), UN.ref(), nullptr, Zero,
         smoothPtr, nullptr, angled_ ? &lineRot_ : nullptr, facePosition_
     );
     // Axisymmetric wedge (WP 3.8a, decision 0061): wall stress extrapolated
@@ -2351,15 +2275,9 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
     {
         tsWalls = extrapolatedWalls(sref, g);
     }
-    tmp<volSymmTensorField> tsOut;
-    if (any && materialProperties_.getOrDefault<Switch>("outletStressExtrapolation", false))
-    {
-        tsOut = extrapolatedWalls(tsWalls.valid() ? tsWalls() : sref, Zero, &only);
-    }
     faceStates
     (
-        tsOut.valid() ? tsOut() : tsWalls.valid() ? tsWalls() : sref,
-        secondOrder_, sO.ref(), sN.ref(),
+        tsWalls.valid() ? tsWalls() : sref, secondOrder_, sO.ref(), sN.ref(),
         &rho_, g, smoothPtr, eFacPtr, angled_ ? &lineRot_ : nullptr,
         facePosition_
     );
