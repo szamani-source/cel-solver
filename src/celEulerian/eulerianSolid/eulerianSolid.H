@@ -415,6 +415,16 @@ class eulerianSolid
         //  holds a corner of the body surface (decision 0143)
         bool wallCorners_;
 
+        //- Face states reconstructed to where the face lies between the
+        //  two cell centres, not half way (graded meshes; decision 0155;
+        //  materialProperties faceStatePosition, default yes)
+        bool facePosition_;
+
+        //- Open outlets take the cell velocity extrapolated to the face
+        //  (decision 0155; materialProperties outletVelocityExtrapolation,
+        //  default yes)
+        bool outletExtrap_;
+
         //- Mesh has angled cells: a face (other than empty and wedge
         //  sides) whose normal is not along x, y or z (WP G.1, decision 0103)
         bool angled_;

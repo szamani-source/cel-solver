@@ -337,6 +337,17 @@ Foam::eulerianSolid::eulerianSolid(const fvMesh& mesh)
     (
         materialProperties_.getOrDefault<Switch>("wallCornerFaces", true)
     ),
+    facePosition_
+    (
+        materialProperties_.getOrDefault<Switch>("faceStatePosition", true)
+    ),
+    outletExtrap_
+    (
+        materialProperties_.getOrDefault<Switch>
+        (
+            "outletVelocityExtrapolation", true
+        )
+    ),
     angled_(false),
     wedgeR_(-1),
     wedgeH_(-1),

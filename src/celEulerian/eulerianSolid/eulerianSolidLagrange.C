@@ -230,7 +230,8 @@ template<class Type>
 tmp<GeometricField<Type, fvPatchField, volMesh>> extrapolatedWalls
 (
     const GeometricField<Type, fvPatchField, volMesh>& q,
-    const vector& gravity
+    const vector& gravity,
+    const boolList* only = nullptr
 )
 {
     typedef GeometricField<Type, fvPatchField, volMesh> fieldType;
@@ -248,6 +249,15 @@ tmp<GeometricField<Type, fvPatchField, volMesh>> extrapolatedWalls
             continue;
         }
         types[patchi] = fvPatchFieldBase::calculatedType();
+        if (only)
+        {
+            // Only the listed patches, every face (decision 0155)
+            if ((*only)[patchi])
+            {
+                extrap[patchi].setSize(p.size(), true);
+            }
+            continue;
+        }
         const vectorField nf(p.nf());
         extrap[patchi].setSize(p.size());
         forAll(nf, i)
@@ -355,10 +365,57 @@ void faceStates
     const vector& gravity = Zero,
     const volScalarField* smooth = nullptr,
     const volScalarField* eFac = nullptr,
-    const List<tensor>* rot = nullptr
+    const List<tensor>* rot = nullptr,
+    const bool atFace = false
 )
 {
     const bool grav = rho && magSqr(gravity) > 0;
+    // Where the face lies on the line between the two cell centres, as a
+    // fraction from the owner (decision 0155): 0.5 on a uniform mesh;
+    // with atFace each side reconstructs to the face itself, so a cell
+    // larger or smaller than its neighbour (graded mesh) takes its share
+    // of the slope. Fractions within 1e-9 of 0.5 are taken as 0.5, so
+    // uniform meshes are unchanged bit for bit
+    scalar fP = 0.5;
+    // Each cell's widths along x, y and z: the extent of its face centres
+    // (exact for faces along the axes and for wedge cells, whose centroid
+    // lies off the radial mid point). A face sees w = sum |d_i| width_i
+    // from each side along the unit line d between the centres, the same
+    // formula on both sides and across processors
+    tmp<volVectorField> tW;
+    if (atFace)
+    {
+        tW = workField<vector>(q.mesh(), "cellWidth", dimLength);
+        volVectorField& W = tW.ref();
+        const vectorField& fC = q.mesh().faceCentres();
+        const cellList& cells = q.mesh().cells();
+        forAll(cells, celli)
+        {
+            vector lo(vector::uniform(GREAT)), hi(vector::uniform(-GREAT));
+            for (const label f : cells[celli])
+            {
+                lo = min(lo, fC[f]);
+                hi = max(hi, fC[f]);
+            }
+            W[celli] = hi - lo;
+        }
+        W.correctBoundaryConditions();
+    }
+    auto facePos = [&](const vector& wP, const vector& wN, const vector& d)
+    {
+        fP = 0.5;
+        if (!atFace)
+        {
+            return;
+        }
+        const vector dh(cmptMag(d/(mag(d) + VSMALL)));
+        const scalar hP = dh & cmptMag(wP);
+        const scalar hN = dh & cmptMag(wN);
+        if (hP + hN > 0 && mag(hP - hN) > 1e-9*(hP + hN))
+        {
+            fP = hP/(hP + hN);
+        }
+    };
     const Type zeroT(Zero);
     const fvMesh& mesh = q.mesh();
     const labelUList& own = mesh.owner();
@@ -387,6 +444,8 @@ void faceStates
     {
         outP = qP;
         outQ = qQ;
+        const scalar wP = fP;
+        const scalar wQ = (fP == 0.5 ? 0.5 : 1 - fP);
         if (!secondOrder)
         {
             if (grav)
@@ -403,8 +462,8 @@ void faceStates
                 const scalar a = component(qQ, d) - component(qP, d);
                 const scalar sP = mcSlope(a, component(DP, d));
                 const scalar sQ = mcSlope(a, component(DQ, d));
-                setComponent(outP, d) = component(qP, d) + 0.5*sP;
-                setComponent(outQ, d) = component(qQ, d) - 0.5*sQ;
+                setComponent(outP, d) = component(qP, d) + wP*sP;
+                setComponent(outQ, d) = component(qQ, d) - wQ*sQ;
             }
             return;
         }
@@ -416,8 +475,16 @@ void faceStates
                 component(qQ, d) - component(qP, d) - 0.5*(ep + eq);
             const scalar sP = mcSlope(a, (component(DP, d)) - ep);
             const scalar sQ = mcSlope(a, (component(DQ, d)) - eq);
-            setComponent(outP, d) = component(qP, d) + 0.5*(sP + ep);
-            setComponent(outQ, d) = component(qQ, d) - 0.5*(sQ + eq);
+            if (fP == 0.5)
+            {
+                setComponent(outP, d) = component(qP, d) + 0.5*(sP + ep);
+                setComponent(outQ, d) = component(qQ, d) - 0.5*(sQ + eq);
+            }
+            else
+            {
+                setComponent(outP, d) = component(qP, d) + wP*sP + 0.5*ep;
+                setComponent(outQ, d) = component(qQ, d) - wQ*sQ - 0.5*eq;
+            }
         }
     };
 
@@ -568,6 +635,10 @@ void faceStates
         {
             faceR = turnedR(N);
         }
+        if (atFace)
+        {
+            facePos(tW()[P], tW()[N], delta[facei]);
+        }
         states
         (
             q[P], q[N], &gP, &gQ, delta[facei], qO[facei], qN[facei],
@@ -588,6 +659,12 @@ void faceStates
         {
             const Field<Type> qn(q.boundaryField()[patchi].patchNeighbourField());
             const vectorField& pd = delta.boundaryField()[patchi];
+            const vectorField pWn
+            (
+                atFace
+              ? tW().boundaryField()[patchi].patchNeighbourField()
+              : tmp<vectorField>::New(p.size(), Zero)
+            );
             const scalarField rn
             (
                 grav
@@ -631,6 +708,10 @@ void faceStates
                     }
                 }
                 faceR = turnedR(fc[i]);
+                if (atFace)
+                {
+                    facePos(tW()[fc[i]], pWn[i], pd[i]);
+                }
                 states
                 (
                     q[fc[i]], qn[i], &gP, &gQ, pd[i], pO[i], pN[i],
@@ -658,6 +739,7 @@ void faceStates
                 // jump, so the deviation is mirrored (decision 0030)
                 Type ghost;
                 faceR = turnedR(fc[i]);
+                fP = 0.5;
                 const vector dG(2*(Cf[i] - C[fc[i]]));
                 const Type e(eqJump(grav ? (*rho)[fc[i]] : 0, dG, fc[i]));
                 states
@@ -1065,7 +1147,8 @@ void slabSides
     const vector& gVec = Zero,
     const surfaceScalarField* faceOpen = nullptr,
     const List<tensor>* frame = nullptr,
-    const vectorField* hLines = nullptr
+    const vectorField* hLines = nullptr,
+    const boolList* fullBeyond = nullptr
 )
 {
     // Angled meshes (WP G.2, decision 0104): a face's area vector in the
@@ -1145,6 +1228,38 @@ void slabSides
         }
     }
 
+    // Open outlets (decision 0155): material passes on beyond the face, so
+    // for the smooth flag (not the slab side) the cell is mirrored there,
+    // as at a wall. Counted as empty, the row above an outlet dropped to
+    // first order under second-order rows: the faces between them carried
+    // half a cell of velocity jump, a stressed bottom row in an
+    // accelerating outflow
+    vectorField aPlusS(aPlus), aMinusS(aMinus);
+    if (fullBeyond)
+    {
+        forAll(mesh.boundary(), patchi)
+        {
+            if (!(*fullBeyond)[patchi]) continue;
+            const fvPatch& p = mesh.boundary()[patchi];
+            const labelUList& fc = p.faceCells();
+            const vectorField& pS = p.Sf();
+            forAll(fc, i)
+            {
+                if (closed(patchi, i)) continue;
+                const vector Sl(L(fc[i], pS[i]));
+                const direction d = faceAxis(Sl);
+                if (Sl[d] > 0)
+                {
+                    aPlusS[fc[i]][d] = a[fc[i]];
+                }
+                else
+                {
+                    aMinusS[fc[i]][d] = a[fc[i]];
+                }
+            }
+        }
+    }
+
     // A wall above the cell (outward normal against gravity, a ceiling)
     // counts as empty for the slab side only (WP 3.6e, decision 0050):
     // mirrored, it made splashed material lean against the ceiling, never
@@ -1208,8 +1323,8 @@ void slabSides
             scalar w = fullWeight(a[celli], v1, v2);
             for (direction d = 0; d < vector::nComponents; ++d)
             {
-                w = min(w, fullWeight(aPlus[celli][d], v1, v2));
-                w = min(w, fullWeight(aMinus[celli][d], v1, v2));
+                w = min(w, fullWeight(aPlusS[celli][d], v1, v2));
+                w = min(w, fullWeight(aMinusS[celli][d], v1, v2));
             }
             smooth[celli] = w;
         }
@@ -1218,8 +1333,8 @@ void slabSides
             smooth[celli] =
                 (
                     full
-                 && cmptMin(aPlus[celli]) >= alphaFull
-                 && cmptMin(aMinus[celli]) >= alphaFull
+                 && cmptMin(aPlusS[celli]) >= alphaFull
+                 && cmptMin(aMinusS[celli]) >= alphaFull
                 )
               ? 1 : 0;
         }
@@ -1858,6 +1973,12 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
         {
             gAxis = label(faceAxis(g_));
         }
+        boolList openOutletPatches(mesh.boundary().size(), false);
+        forAll(mesh.boundary(), patchi)
+        {
+            openOutletPatches[patchi] =
+                outletOpen(mesh.boundary()[patchi].name());
+        }
         // Open inlets count as empty for the slab side, as traction-free
         // patches (WP 3.7a, decision 0060): counted as full, the stream
         // under an inlet leaned towards it and fell in place
@@ -1867,7 +1988,8 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
             blendVoid_[0], fullBlend_ ? blendVoid_[1] : 0, g_,
             imm ? &faceOpen_() : nullptr,
             lineDirs_.empty() ? nullptr : &lineDirs_,
-            &hCell_
+            &hCell_,
+            outletExtrap_ ? &openOutletPatches : nullptr
         );
 
         tsmooth = workField<scalar>(mesh, "smooth", dimless);
@@ -2192,10 +2314,36 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
             }
         }
     }
+    // Open outlets (decision 0155): the velocity is extrapolated linearly
+    // from the cell to the outlet face instead of taken as the cell value.
+    // Material leaving through an outlet speeds up towards it; with the cell
+    // value the face lags by half a cell of that speed-up, and the face's
+    // Riemann solution makes up the lag with a compressive normal traction
+    // of order rho c_p (h/2) dv/dn: a stressed bottom row under a
+    // converging, accelerating outflow
+    tmp<volVectorField> tUo;
+    boolList only(mesh.boundary().size(), false);
+    bool any = false;
+    if (secondOrder_ && outletExtrap_)
+    {
+        forAll(mesh.boundary(), patchi)
+        {
+            if (outletOpen(mesh.boundary()[patchi].name()))
+            {
+                only[patchi] = true;
+                any = true;
+            }
+        }
+        if (any)
+        {
+            tUo = extrapolatedWalls(tUw.valid() ? tUw() : U_, Zero, &only);
+        }
+    }
     faceStates
     (
-        tUw.valid() ? tUw() : U_, secondOrder_, UO.ref(), UN.ref(), nullptr, Zero,
-        smoothPtr, nullptr, angled_ ? &lineRot_ : nullptr
+        tUo.valid() ? tUo() : tUw.valid() ? tUw() : U_,
+        secondOrder_, UO.ref(), UN.ref(), nullptr, Zero,
+        smoothPtr, nullptr, angled_ ? &lineRot_ : nullptr, facePosition_
     );
     // Axisymmetric wedge (WP 3.8a, decision 0061): wall stress extrapolated
     tmp<volSymmTensorField> tsWalls;
@@ -2203,10 +2351,17 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
     {
         tsWalls = extrapolatedWalls(sref, g);
     }
+    tmp<volSymmTensorField> tsOut;
+    if (any && materialProperties_.getOrDefault<Switch>("outletStressExtrapolation", false))
+    {
+        tsOut = extrapolatedWalls(tsWalls.valid() ? tsWalls() : sref, Zero, &only);
+    }
     faceStates
     (
-        tsWalls.valid() ? tsWalls() : sref, secondOrder_, sO.ref(), sN.ref(),
-        &rho_, g, smoothPtr, eFacPtr, angled_ ? &lineRot_ : nullptr
+        tsOut.valid() ? tsOut() : tsWalls.valid() ? tsWalls() : sref,
+        secondOrder_, sO.ref(), sN.ref(),
+        &rho_, g, smoothPtr, eFacPtr, angled_ ? &lineRot_ : nullptr,
+        facePosition_
     );
 
     // Cell state the wall face of an immersed wall cell sees: the cell
