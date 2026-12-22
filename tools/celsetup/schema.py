@@ -85,7 +85,7 @@ MATERIAL = [
     E("wallCornerFaces", "yes", "", "STL walls: a cell at an inward corner (wall meeting "
       "floor) gets one wall face per surface direction (decision 0143)", ["yes", "no"],
       "advanced"),
-    E("faceStatePosition", "yes", "", "face states are taken where the face lies between "
+    E("faceStatePosition", "no", "", "face states are taken where the face lies between "
       "the two cell centres, not half way (graded meshes, decision 0155)", ["yes", "no"],
       "advanced"),
     E("nodalStrain", "no", "", "cell-centred scheme: strain and volume change of a cell from "

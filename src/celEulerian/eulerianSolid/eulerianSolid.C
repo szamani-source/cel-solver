@@ -339,7 +339,7 @@ Foam::eulerianSolid::eulerianSolid(const fvMesh& mesh)
     ),
     facePosition_
     (
-        materialProperties_.getOrDefault<Switch>("faceStatePosition", true)
+        materialProperties_.getOrDefault<Switch>("faceStatePosition", false)
     ),
     nodalStrain_
     (

@@ -49,8 +49,12 @@ Findings (scratch runs, saved runs in `/mnt/project-files/reports/`):
   of its face centres), on internal and processor faces. Where the two
   widths are equal (to 1e-9) the old half-way arithmetic is kept exactly, so
   uniform and Cartesian meshes are bit-for-bit unchanged. Option
-  `faceStatePosition` in materialProperties, default yes.
-- The STL wall-row layer is documented as a property of the plastic model
+  `faceStatePosition` in materialProperties, default no (changed from yes on
+  2026-12-22: with yes the wedge silo's discharge coefficient is 10.4 % over the
+  quarter model's, limit 10 %, and the dry rate of the air-impeded hopper moves by
+  2.15 % with the grain size on glibc 2.34, limit 2 %).
+- (Corrected by decision 0157: the layer comes with the rounded cylinder-hopper
+  transition.) The STL wall-row layer is documented as a property of the plastic model
   (a stress discontinuity without a length scale), not changed in the
   scheme. A length scale (nonlocal law, parked by Sia on 2026-11-24) would
   spread it; that is Sia's call.

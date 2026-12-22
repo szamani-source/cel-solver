@@ -417,7 +417,7 @@ class eulerianSolid
 
         //- Face states reconstructed to where the face lies between the
         //  two cell centres, not half way (graded meshes; decision 0155;
-        //  materialProperties faceStatePosition, default yes)
+        //  materialProperties faceStatePosition, default no)
         bool facePosition_;
 
         //- Strain and Lagrangian volume flux from node velocities (WP SC.2a,
