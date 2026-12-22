@@ -31,17 +31,22 @@ fades down the cone in every rounded case; lower in the cone all cases are smoot
 the rounded and the sharp case look alike. The discharged mass at 0.6 s is the same with
 and without the rounding (21.122 and 21.124 kg left of 21.203).
 
-The same runs by true distance from the wall (kPa, y = 0.44 m, 0.05 s after opening;
-`prof.py` in the project files under `reports/wall-row-study/`), with a straight structured
-mesh cut by the STL wall added (Sia, 2026-12-22):
+The same by true distance from the wall (kPa, y = 0.44 m, 0.05 s after opening; `prof.py` in
+the project files under `reports/wall-row-study/`), with a straight structured mesh cut by
+the STL wall added (Sia, 2026-12-22). Start: "ramp" = the validated settling (gravity over
+0.1 s, damping 100 1/s); "sudden" = gravity at once, no damping, left out by mistake in the
+control runs, which makes the at-rest wall pressures about 45 % too high. Compare rows with
+the same start only.
 
-| Run | Transition | 0 to 4 mm | 8 to 12 mm | 32 to 40 mm | First over last |
-| --- | --- | --- | --- | --- | --- |
-| straight mesh, STL cuts the cells, 7 mm | rounded | 25.1 | 22.4 | 19.9 | +26 % |
-| fitted, STL, 4 mm | rounded | 27.7 | 24.4 | 22.9 | +21 % |
-| fitted, STL, 12 mm | rounded | 26.6 | 26.4 | 22.0 | +21 % |
-| fitted, mesh patch, 12 mm | rounded | 23.5 | 22.1 | 18.9 | +24 % |
-| fitted, mesh patch, 12 mm | sharp | 19.5 | 19.2 | 18.9 | +3 % |
+| Run | Transition | Start | 0 to 4 mm | 8 to 12 mm | 32 to 40 mm | First over last |
+| --- | --- | --- | --- | --- | --- | --- |
+| fitted, STL, 4 mm | rounded | ramp | 27.7 | 24.4 | 22.9 | +21 % |
+| fitted, STL, 12 mm | rounded | ramp | 26.6 | 26.4 | 22.0 | +21 % |
+| straight mesh, STL cuts the cells, 7 mm | rounded | sudden | 25.1 | 22.4 | 19.9 | +26 % |
+| fitted, STL on a mesh line, 12 mm | rounded | sudden | 24.3 | 22.1 | 19.0 | +28 % |
+| fitted, mesh patch, 12 mm | rounded | sudden | 23.5 | 22.1 | 18.9 | +24 % |
+| fitted, mesh patch, 12 mm | sharp | sudden | 19.5 | 19.2 | 18.9 | +3 % |
+| fitted, STL, 12 mm | sharp | sudden | 19.0 | 18.8 | 18.4 | +3 % |
 
 The excess has the same size on every rounded mesh; the mesh sets how wide the band is.
 
@@ -61,7 +66,8 @@ The excess has the same size on every rounded mesh; the mesh sets how wide the b
    wall, one streamline wide) or an under-resolved feature. Two Lagrange steps agree on it,
    but they share the constitutive update, the void rules and the remap. That its size does
    not depend on the mesh speaks for the first.
-4. Not confirmed yet: the sharp transition with the STL wall, and on the 4 mm mesh (SC.4).
+4. Not confirmed yet: the sharp transition with the validated settling, and on the 4 mm
+   mesh (SC.4).
 5. The staggered step (SC.3a, `lagrangeScheme staggered`) stays as an option, off by default.
    It is no longer needed for this layer. SC.3b to SC.3d wait for a reason of their own.
 
