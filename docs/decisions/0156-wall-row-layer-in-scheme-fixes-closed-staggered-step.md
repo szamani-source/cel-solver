@@ -2,6 +2,11 @@
 
 Date: 2026-12-22. Work packages SC.2 (closed), SC.3 (opened).
 
+**Corrected by decision 0157: the cause given here ("What the layer is", second and third
+points) is wrong. Control runs show the layer with mesh walls and with node velocities too;
+it goes away when the rounded cylinder-hopper transition is made sharp. The test results
+below stay valid.**
+
 ## Context
 
 On the fine Couto silo (4 mm cells, Drucker-Prager with constant friction, STL wall) the cell
