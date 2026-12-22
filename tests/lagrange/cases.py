@@ -129,7 +129,8 @@ coeffs {{ n ({split[0]} {split[1]} {split[2]}); }}
 """)
     write(f"{path}/constant/materialProperties",
           HEADER.format(cls="dictionary", obj="materialProperties")
-          + f"rho {RHO};\n" + MATERIALS[material].format(E=E, NU=NU))
+          + f"rho {RHO};\n" + MATERIALS[material].format(E=E, NU=NU)
+          + os.environ.get("CEL_LAGRANGE_EXTRA", ""))
 
     bcs = []
     for s, k in kinds.items():

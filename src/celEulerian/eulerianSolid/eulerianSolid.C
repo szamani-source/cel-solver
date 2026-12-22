@@ -345,6 +345,21 @@ Foam::eulerianSolid::eulerianSolid(const fvMesh& mesh)
     (
         materialProperties_.getOrDefault<Switch>("nodalStrain", false)
     ),
+    staggered_
+    (
+        materialProperties_.getOrDefault<word>("lagrangeScheme", "cellCentred")
+     == "staggered"
+    ),
+    hourglass_(materialProperties_.getOrDefault<scalar>("hourglass", 0.1)),
+    bulkVisc1_
+    (
+        materialProperties_.getOrDefault<scalar>("bulkViscosityLinear", 0.06)
+    ),
+    bulkVisc2_
+    (
+        materialProperties_.getOrDefault<scalar>("bulkViscosityQuadratic", 1.2)
+    ),
+    stagNWalls_(-1),
     angled_(false),
     wedgeR_(-1),
     wedgeH_(-1),

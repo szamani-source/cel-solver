@@ -3146,6 +3146,33 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
             }
         }
     }
+    if (staggered_)
+    {
+        // Staggered step (WP SC.3, decision 0156): the mesh points carry
+        // the momentum. Their velocities, updated with the element forces
+        // of the stresses at the start of the step, move the faces; the
+        // face solutions above are not used (no face forces, no slips)
+        staggeredNodes(dt, g, m, vS);
+        auto zero = [](surfaceVectorField& f)
+        {
+            f.primitiveFieldRef() = Zero;
+            forAll(f.boundaryField(), patchi)
+            {
+                f.boundaryFieldRef()[patchi] = Zero;
+            }
+        };
+        zero(F);
+        if (shearCap_)
+        {
+            zero(tdO.ref());
+            zero(tdN.ref());
+        }
+        if (normalCap_)
+        {
+            zero(tnO.ref());
+            zero(tnN.ref());
+        }
+    }
     if (imm)
     {
         // Only the open part of a face carries force and volume (WP 4.3a)
@@ -3441,7 +3468,15 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
         groupSum(mixTo_, dVG);
         groupSum(mixTo_, TG);
     }
-    if (solveMomentum_)
+    if (staggered_)
+    {
+        // volume strain rate, for the next step's bulk viscosity
+        forAll(stagDiv_, celli)
+        {
+            stagDiv_[celli] = Vo[celli] > 0 ? dV[celli]/Vo[celli] : 0;
+        }
+    }
+    if (solveMomentum_ && !staggered_)
     {
         vectorField& U = U_.primitiveFieldRef();
         const bool damp = mesh_.time().value() >= dampingStart_ - SMALL;

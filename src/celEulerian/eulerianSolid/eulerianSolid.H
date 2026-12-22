@@ -426,6 +426,49 @@ class eulerianSolid
         //  internal face moves with the mean of its points
         bool nodalStrain_;
 
+        //- Staggered Lagrange step (WP SC.3, decision 0156;
+        //  materialProperties lagrangeScheme staggered, default
+        //  cellCentred): velocities and lumped masses on the mesh points,
+        //  one stress point per cell, as the elements of Abaqus/Explicit
+        //  and LS-DYNA. eulerianSolidStaggered.C
+        bool staggered_;
+
+        //- Viscous hourglass coefficient (hourglass, default 0.1) and the
+        //  linear and quadratic bulk viscosity coefficients
+        //  (bulkViscosityLinear 0.06, bulkViscosityQuadratic 1.2, the
+        //  defaults of Abaqus/Explicit)
+        scalar hourglass_;
+        scalar bulkVisc1_;
+        scalar bulkVisc2_;
+
+        //- Node velocities
+        vectorField Up_;
+
+        //- Per cell and cell point: integral of the shape function times
+        //  the outward normal over the cell surface (V times the mean
+        //  gradient operator B)
+        List<List<vector>> stagB_;
+
+        //- Per face and face point: the point's share of the face area
+        List<scalarList> stagFaceW_;
+
+        //- Per point: projection onto the velocities the wedge, empty and
+        //  symmetry planes allow
+        tensorField stagProj_;
+
+        //- Per point: outward unit normals and friction coefficients of the
+        //  walls at the point; number of wall patches they were built for
+        List<List<vector>> stagWallN_;
+        List<scalarList> stagWallMu_;
+        label stagNWalls_;
+
+        //- Volume strain rate of the last step (bulk viscosity)
+        scalarField stagDiv_;
+
+        //- Cell mass and momentum before the remap
+        scalarField stagM0_;
+        vectorField stagMom0_;
+
         //- Mesh has angled cells: a face (other than empty and wedge
         //  sides) whose normal is not along x, y or z (WP G.1, decision 0103)
         bool angled_;
@@ -596,6 +639,28 @@ class eulerianSolid
         //  with the hydrostatic jump), so reconstructions and limiters
         //  next to a wall see a mirror-like state, as at a mesh wall
         void fillCovered();
+
+        //- Staggered step: weights and constraints of the fixed mesh
+        void staggeredSetup();
+
+        //- Staggered step: wall normals at the points (walls change when
+        //  outlets open)
+        void staggeredWalls();
+
+        //- Staggered step: node forces from the stresses at the start of
+        //  the step, node velocities, wall conditions; face velocities vS
+        //  and volume fluxes phiL_ from the nodes; m the cell masses
+        void staggeredNodes
+        (
+            const scalar dt,
+            const vector& g,
+            const scalarField& m,
+            surfaceVectorField& vS
+        );
+
+        //- Staggered step: the momentum change of the remap, from the
+        //  cells to the nodes
+        void staggeredRemap();
 
         //- Immersed walls on a wedge mesh (decision 0142): linear stress
         //  model s(x) = sg + G (x - xg) of wall cell k and its mixing
