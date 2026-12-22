@@ -73,6 +73,7 @@
 #include "surfaceInterpolate.H"
 
 #include "transform.H"
+#include "syncTools.H"
 
 #include <map>
 #include <tuple>
@@ -3018,6 +3019,132 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
     {
         // copies vS, F and phiL again (unchanged) and the normal slips
         syncCoupled(mesh, vS, F, phiL_, &tnO.ref(), &tnN.ref());
+    }
+    if (nodalStrain_)
+    {
+        // Node velocities (WP SC.2a, decision 0156): each mesh point takes
+        // the straight-line fit of the face solutions vS of the faces that
+        // meet at it, at the point's position (exact for a linear field;
+        // zero where every face is at rest). Each internal and processor
+        // face then moves with the mean of its points: one continuous
+        // velocity field gives the strain and the volume change of the
+        // cells, as the nodes of a finite element do. Forces are unchanged.
+        const pointField& pts = mesh.points();
+        const faceList& faces = mesh.faces();
+        const vectorField& Cf = mesh.faceCentres();
+        const label nP = mesh.nPoints();
+        scalarField sw(nP, Zero);
+        vectorField sd(nP, Zero), sv(nP, Zero);
+        symmTensorField sdd(nP, Zero);
+        tensorField sdv(nP, Zero);
+        auto addFace = [&](const label facei, const vector& v, const scalar w)
+        {
+            for (const label p : faces[facei])
+            {
+                const vector d(Cf[facei] - pts[p]);
+                sw[p] += w;
+                sd[p] += w*d;
+                sv[p] += w*v;
+                sdd[p] += w*sqr(d);
+                sdv[p] += w*(d*v);
+            }
+        };
+        forAll(own, facei)
+        {
+            if (imm && faceOpen_()[facei] <= 0) continue;
+            if (fs && m[own[facei]] <= 0 && m[nei[facei]] <= 0) continue;
+            addFace(facei, vS[facei], 1);
+        }
+        forAll(mesh.boundary(), patchi)
+        {
+            const fvPatch& p = mesh.boundary()[patchi];
+            if (isA<wedgeFvPatch>(p) || isA<emptyFvPatch>(p)) continue;
+            const scalar w = p.coupled() ? 0.5 : 1;
+            const vectorField& pv = vS.boundaryField()[patchi];
+            const labelUList& fc = p.faceCells();
+            forAll(pv, i)
+            {
+                if (imm && faceOpen_().boundaryField()[patchi][i] <= 0)
+                {
+                    continue;
+                }
+                if (fs && (p.coupled() ? pv[i] == vector::zero : m[fc[i]] <= 0))
+                {
+                    continue;
+                }
+                addFace(p.start() + i, pv[i], w);
+            }
+        }
+        if (Pstream::parRun())
+        {
+            syncTools::syncPointList(mesh, sw, plusEqOp<scalar>(), scalar(0));
+            syncTools::syncPointList(mesh, sd, plusEqOp<vector>(), vector::zero);
+            syncTools::syncPointList(mesh, sv, plusEqOp<vector>(), vector::zero);
+            syncTools::syncPointList
+            (
+                mesh, sdd, plusEqOp<symmTensor>(), symmTensor::zero
+            );
+            syncTools::syncPointList(mesh, sdv, plusEqOp<tensor>(), tensor::zero);
+        }
+        vectorField uP(nP, Zero);
+        forAll(uP, p)
+        {
+            if (sw[p] <= 0) continue;
+            const vector db(sd[p]/sw[p]), vb(sv[p]/sw[p]);
+            // spread of the face centres and their velocities about the mean
+            const symmTensor Cdd(sdd[p]/sw[p] - sqr(db));
+            const tensor Cdv(sdv[p]/sw[p] - db*vb);
+            // gradient along the directions the faces span (pseudo-inverse)
+            const vector ev(eigenValues(Cdd));
+            const tensor E(eigenVectors(Cdd, ev));
+            const scalar evMax = max(ev.x(), max(ev.y(), ev.z()));
+            vector u(vb);
+            for (direction k = 0; k < 3; ++k)
+            {
+                if (evMax > 0 && ev[k] > 1e-6*evMax)
+                {
+                    const vector e(E.row(k));
+                    // G = sum e (e . Cdv)/ev ;  u(x_p) = vb - db . G
+                    u -= ((db & e)/ev[k])*(e & Cdv);
+                }
+            }
+            uP[p] = u;
+        }
+        auto nodalFace = [&](const label facei, const vector& v0)
+        {
+            vector v(Zero);
+            const face& f = faces[facei];
+            for (const label p : f)
+            {
+                v += sw[p] > 0 ? uP[p] : v0;
+            }
+            return vector(v/f.size());
+        };
+        forAll(own, facei)
+        {
+            if (imm && faceOpen_()[facei] <= 0) continue;
+            if (fs && m[own[facei]] <= 0 && m[nei[facei]] <= 0) continue;
+            vS[facei] = nodalFace(facei, vS[facei]);
+            phiL_[facei] = vS[facei] & Sf[facei];
+        }
+        forAll(mesh.boundary(), patchi)
+        {
+            const fvPatch& p = mesh.boundary()[patchi];
+            if (!p.coupled()) continue;     // boundary faces keep their own
+            vectorField& pv = vS.boundaryFieldRef()[patchi];
+            scalarField& pphi = phiL_.boundaryFieldRef()[patchi];
+            const vectorField& pS = Sf.boundaryField()[patchi];
+            forAll(pv, i)
+            {
+                if (imm && faceOpen_().boundaryField()[patchi][i] <= 0)
+                {
+                    continue;
+                }
+                if (fs && pv[i] == vector::zero) continue;
+                pv[i] = nodalFace(p.start() + i, pv[i]);
+                pphi[i] = pv[i] & pS[i];
+            }
+        }
     }
     if (imm)
     {

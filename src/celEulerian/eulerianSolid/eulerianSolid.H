@@ -420,6 +420,12 @@ class eulerianSolid
         //  materialProperties faceStatePosition, default yes)
         bool facePosition_;
 
+        //- Strain and Lagrangian volume flux from node velocities (WP SC.2a,
+        //  decision 0156; nodalStrain, default no): each mesh point takes
+        //  the straight-line fit of the face solutions around it, each
+        //  internal face moves with the mean of its points
+        bool nodalStrain_;
+
         //- Mesh has angled cells: a face (other than empty and wedge
         //  sides) whose normal is not along x, y or z (WP G.1, decision 0103)
         bool angled_;
