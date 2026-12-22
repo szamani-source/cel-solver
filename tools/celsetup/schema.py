@@ -88,6 +88,12 @@ MATERIAL = [
     E("faceStatePosition", "no", "", "face states are taken where the face lies between "
       "the two cell centres, not half way (graded meshes, decision 0155)", ["yes", "no"],
       "advanced"),
+    E("linearWalls", "yes", "", "cells at walls: velocity and stress lie on straight lines "
+      "through the cells beside them, so material sliding along an inclined or curved wall "
+      "gets no false strain (decision 0158)", ["yes", "no"], "advanced"),
+    E("stressJumpVelocity", 0.02, "", "part of the acoustic face velocity correction (stress "
+      "difference over impedance) that enters the strain, 0 to 1; the face force keeps all "
+      "of it (decision 0158)", level="advanced"),
     E("nodalStrain", "no", "", "cell-centred scheme: strain and volume change of a cell from "
       "velocities fitted at the mesh points (decision 0156, experimental)", ["yes", "no"],
       "advanced"),
@@ -135,7 +141,8 @@ MATERIAL = [
 # Material entries of the Numerics tab: written only when they differ from the
 # solver's default (key -> materialProperties keyword or sub-dictionary)
 MATERIAL_NUMERICS = ["yieldShearJump", "slowFlowJump", "slowFlowMin", "overfillStress",
-                     "wallCornerFaces", "faceStatePosition", "nodalStrain", "lagrangeScheme",
+                     "wallCornerFaces", "faceStatePosition", "linearWalls",
+                     "stressJumpVelocity", "nodalStrain", "lagrangeScheme",
                      "hourglass", "bulkViscosityLinear", "bulkViscosityQuadratic", "princetonFr", "princetonR", "princetonS",
                      "princetonMin", "princetonMax"]
 REMAP_LIMITERS = {"limiterRho": "rho", "limiterU": "U", "limiterSigma": "sigma",

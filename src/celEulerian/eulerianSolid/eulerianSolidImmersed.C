@@ -583,6 +583,13 @@ Foam::symmTensor Foam::eulerianSolid::wallExtrapolation
     const label k
 ) const
 {
+    if (linearWalls_)
+    {
+        return
+            lineOk_[k] && magSqr(wallA2_[k]) <= 0
+          ? lineStress(k, wallOffset(k))
+          : symmTensor(Zero);
+    }
     const fvMesh& mesh = mesh_;
     const vector g(gravityAt(mesh.time().value()));
     const scalar mg = mag(g);
@@ -618,6 +625,10 @@ Foam::symmTensor Foam::eulerianSolid::wallExtrapolation
 
 void Foam::eulerianSolid::fillCovered()
 {
+    if (linearWalls_)
+    {
+        updateWallLines();
+    }
     using namespace immersedDetail;
     using eulerianDetail::equilibriumJump;
 
@@ -682,7 +693,17 @@ void Foam::eulerianSolid::fillCovered()
         const label c = oP ? N : P;
         vector d(C[c] - C[k]);
         symmTensor sk(sigma[k]);
-        if (wallExtrap_ && mag(d & g) < 1e-6*mag(d)*mag(g))
+        vector uk(U[k]);
+        if (linearWalls_)
+        {
+            if (lineOk_[k])
+            {
+                uk += d & lineG_[0][k];
+                sk += lineStress(k, d);
+                d = Zero;
+            }
+        }
+        else if (wallExtrap_ && mag(d & g) < 1e-6*mag(d)*mag(g))
         {
             // Ghost beside a wall cell, across the wall (decision 0142):
             // the cell's stress extrapolated linearly, so the
@@ -698,7 +719,7 @@ void Foam::eulerianSolid::fillCovered()
         }
         add
         (
-            c, rho[k], U[k], sk, epsP[k], epsPEq[k], pcf[k], d,
+            c, rho[k], uk, sk, epsP[k], epsPEq[k], pcf[k], d,
             fs ? alpha[k] : 1
         );
     }
@@ -707,7 +728,6 @@ void Foam::eulerianSolid::fillCovered()
     {
         tmp<volScalarField> to(work<scalar>(mesh, "o", cellOpen_));
         tmp<volScalarField> tr(work<scalar>(mesh, "r", rho));
-        tmp<volVectorField> tu(work<vector>(mesh, "u", U));
         tmp<volSymmTensorField> ts(work<symmTensor>(mesh, "s", sigma));
         tmp<volSymmTensorField> te(work<symmTensor>(mesh, "e", epsP));
         tmp<volScalarField> tq(work<scalar>(mesh, "q", epsPEq));
@@ -715,9 +735,12 @@ void Foam::eulerianSolid::fillCovered()
         tmp<volScalarField> ta(work<scalar>(mesh, "a", alpha));
         // Decision 0142 across a processor patch: the open side works out
         // the ghost's extrapolated stress and sends it (flag fx: 1 valid)
+        // One cell can face several covered ones across processors only at
+        // a corner; the last one counts there.
         symmTensorField sx(nCells, Zero);
+        vectorField ux(U);
         scalarField fx(nCells, Zero);
-        if (wallExtrap_)
+        if (wallExtrap_ || linearWalls_)
         {
             forAll(mesh.boundary(), patchi)
             {
@@ -732,6 +755,16 @@ void Foam::eulerianSolid::fillCovered()
                 forAll(fc, i)
                 {
                     const label k = fc[i];
+                    if (linearWalls_)
+                    {
+                        if (cellOpen_[k] > 0 && on[i] <= 0 && lineOk_[k])
+                        {
+                            ux[k] = U[k] + (d[i] & lineG_[0][k]);
+                            sx[k] = sigma[k] + lineStress(k, d[i]);
+                            fx[k] = 1;
+                        }
+                        continue;
+                    }
                     if
                     (
                         cellOpen_[k] <= 0 || on[i] > 0
@@ -751,6 +784,7 @@ void Foam::eulerianSolid::fillCovered()
                 }
             }
         }
+        tmp<volVectorField> tu(work<vector>(mesh, "u", ux));
         tmp<volSymmTensorField> tsx(work<symmTensor>(mesh, "sx", sx));
         tmp<volScalarField> tfx(work<scalar>(mesh, "fx", fx));
         forAll(mesh.boundary(), patchi)
@@ -1050,7 +1084,11 @@ void Foam::eulerianSolid::mixSmallCells()
             set(t, t);
         }
     }
-    if (wallExtrap_)
+    if (linearWalls_)
+    {
+        lineGroups();
+    }
+    else if (wallExtrap_)
     {
         // Wall stress extrapolation (decision 0142): a target with one
         // small cell beside it across the wall direction keeps the group's

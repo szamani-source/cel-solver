@@ -345,6 +345,22 @@ Foam::eulerianSolid::eulerianSolid(const fvMesh& mesh)
     (
         materialProperties_.getOrDefault<Switch>("nodalStrain", false)
     ),
+    linearWalls_
+    (
+        secondOrder_
+     && materialProperties_.getOrDefault<Switch>("linearWalls", true)
+     && materialProperties_.getOrDefault<Switch>
+        (
+            "wallStressExtrapolation", true
+        )
+    ),
+    jumpVelocity_
+    (
+        materialProperties_.getCheckOrDefault<scalar>
+        (
+            "stressJumpVelocity", 0.02, scalarMinMax::zero_one()
+        )
+    ),
     staggered_
     (
         materialProperties_.getOrDefault<word>("lagrangeScheme", "cellCentred")

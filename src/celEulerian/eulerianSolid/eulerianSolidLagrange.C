@@ -227,11 +227,14 @@ void componentGradients
 //  order wall traction (the cell value) leaves an O(1) hoop stress error
 //  (Lame cylinder); extrapolated, it is O(h). Faces along gravity keep the
 //  hydrostatic mirror (decision 0030).
+//  With onlyPatches, all faces of the marked patches and only those, whatever
+//  their direction (decision 0158).
 template<class Type>
 tmp<GeometricField<Type, fvPatchField, volMesh>> extrapolatedWalls
 (
     const GeometricField<Type, fvPatchField, volMesh>& q,
-    const vector& gravity
+    const vector& gravity,
+    const boolList* onlyPatches = nullptr
 )
 {
     typedef GeometricField<Type, fvPatchField, volMesh> fieldType;
@@ -248,7 +251,16 @@ tmp<GeometricField<Type, fvPatchField, volMesh>> extrapolatedWalls
         {
             continue;
         }
+        if (onlyPatches && !(*onlyPatches)[patchi])
+        {
+            continue;
+        }
         types[patchi] = fvPatchFieldBase::calculatedType();
+        if (onlyPatches)
+        {
+            extrap[patchi].setSize(p.size(), true);
+            continue;
+        }
         const vectorField nf(p.nf());
         extrap[patchi].setSize(p.size());
         forAll(nf, i)
@@ -314,6 +326,22 @@ tmp<GeometricField<Type, fvPatchField, volMesh>> extrapolatedWalls
                 // faces on both sides of an axis (one cell across) has no
                 // gradient there: it keeps the cell value
                 const vector d(Cf[i] - C[P]);
+                if (onlyPatches)
+                {
+                    // Any wall direction: (I - K) g = g0
+                    const tensor A(tensor::I - K[P]);
+                    if (det(A) > 0.05)
+                    {
+                        const tensor Ai(inv(A));
+                        for (direction c = 0; c < nCmpt; ++c)
+                        {
+                            setComponent(v, c) =
+                                component(q[P], c) + (d & (Ai & g0[c][P]));
+                        }
+                    }
+                    xb[i] = v;
+                    continue;
+                }
                 const vector Kd(K[P].diag());
                 for (direction c = 0; c < nCmpt; ++c)
                 {
@@ -2265,6 +2293,17 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
             }
         }
     }
+    else if (linearWalls_)
+    {
+        // Wall velocity on the straight line through the cells beside the
+        // wall (decision 0158)
+        boolList walls(mesh.boundary().size());
+        forAll(walls, patchi)
+        {
+            walls[patchi] = kinds[patchi] == boundaryKind::wall;
+        }
+        tUw = extrapolatedWalls<vector>(U_, g, &walls);
+    }
     faceStates
     (
         tUw.valid() ? tUw() : U_, secondOrder_, UO.ref(), UN.ref(), nullptr, Zero,
@@ -2290,6 +2329,20 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
     if (imm)
     {
         Uwall = U_.primitiveField();
+        if (linearWalls_)
+        {
+            forAll(wallA_, celli)
+            {
+                if
+                (
+                    wallBody_[celli] >= 0 && lineOk_[celli]
+                 && magSqr(wallA2_[celli]) <= 0 && mag(wallA_[celli]) > 0
+                )
+                {
+                    Uwall[celli] += wallOffset(celli) & lineG_[0][celli];
+                }
+            }
+        }
         Swall = sref.primitiveField();
     }
     // Stress increment from the cell centre to the immersed wall face
@@ -2302,7 +2355,7 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
     {
         return magG <= 0 || mag(A & g) < 0.707*mag(A)*magG;
     };
-    if (imm && wallExtrap_)
+    if (imm && (wallExtrap_ || (linearWalls_)))
     {
         dSwall.setSize(mesh.nCells(), Zero);
         forAll(wallA_, celli)
@@ -2443,7 +2496,7 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
                     {
                         wallFace
                         (
-                            A/mA, U_[celli] - wallU_[celli],
+                            A/mA, Uwall[celli] - wallU_[celli],
                             dSwall.size() && (!two || sideFace(A))
                           ? symmTensor(sref[celli] + dSwall[celli])
                           : sref[celli],
@@ -2631,6 +2684,14 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
         );
     }
 
+    // Strain from the material velocity, damping in the force (decision 0158):
+    // where both sides are full, only part of the acoustic velocity
+    // correction moves the face
+    const bool partJump = jumpVelocity_ < 1 && solveMomentum_;
+    auto full = [](const scalar a)
+    {
+        return a > 0.99;
+    };
     forAll(own, facei)
     {
         const label P = own[facei];
@@ -2720,6 +2781,21 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
             // Prescribed motion: the face moves with the material on both
             // sides, no acoustic correction from stress jumps (decision 0022)
             vS[facei] = 0.5*(UO()[facei] + UN()[facei]);
+        }
+        else if (partJump && contact && (!fs || (full(alpha_[P]) && full(alpha_[N]))))
+        {
+            const vector um(0.5*(UO()[facei] + UN()[facei]));
+            vS[facei] = um + jumpVelocity_*(vS[facei] - um);
+            if (shearCap_)
+            {
+                tdO.ref()[facei] *= jumpVelocity_;
+                tdN.ref()[facei] *= jumpVelocity_;
+            }
+            if (normalCap_)
+            {
+                tnO.ref()[facei] *= jumpVelocity_;
+                tnN.ref()[facei] *= jumpVelocity_;
+            }
         }
         F[facei] = t*magSf[facei];
         phiL_[facei] = vS[facei] & Sf[facei];
@@ -2880,6 +2956,25 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
                 {
                     pvS[i] = 0.5*(puo[i] + pun[i]);
                 }
+                else if
+                (
+                    partJump && contact
+                 && (!fs || (full(alpha_[fc[i]]) && full(aNbr[patchi][i])))
+                )
+                {
+                    const vector um(0.5*(puo[i] + pun[i]));
+                    pvS[i] = um + jumpVelocity_*(pvS[i] - um);
+                    if (shearCap_)
+                    {
+                        tdO.ref().boundaryFieldRef()[patchi][i] *= jumpVelocity_;
+                        tdN.ref().boundaryFieldRef()[patchi][i] *= jumpVelocity_;
+                    }
+                    if (normalCap_)
+                    {
+                        tnO.ref().boundaryFieldRef()[patchi][i] *= jumpVelocity_;
+                        tnN.ref().boundaryFieldRef()[patchi][i] *= jumpVelocity_;
+                    }
+                }
                 pF[i] = t*pmS[i];
                 pphi[i] = pvS[i] & pS[i];
             }
@@ -3001,6 +3096,12 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
                 v = (vnL - tnL/zp[P])*n + vtL - ttL/zs[P];
                 t = Zero;
             }
+            if (partJump && kind == boundaryKind::wall && mag(v) > 0)
+            {
+                // A sliding wall: the material's own velocity along it
+                const vector vt(v - (v & n)*n);
+                v += (1 - jumpVelocity_)*(vtL - vt);
+            }
             pvS[i] = v;
             pF[i] = t*pmS[i];
             pphi[i] = kind == boundaryKind::wedge ? 0 : (v & pS[i]);
@@ -3019,6 +3120,10 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
     {
         // copies vS, F and phiL again (unchanged) and the normal slips
         syncCoupled(mesh, vS, F, phiL_, &tnO.ref(), &tnN.ref());
+    }
+    if (imm && linearWalls_)
+    {
+        openFaceVelocities(vS);
     }
     if (nodalStrain_)
     {
@@ -3363,9 +3468,22 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
               : Swall[celli],
                 zp[celli], zs[celli], bodyMu_[b], v, t, -1, bodyAdhesion(b)
             );
+            // A wall the material sticks to (v = 0) holds it
+            const bool slides = magSqr(v) > 0;
             v += wallU_[celli];
             force[celli] += t*mA;
-            T[celli] += A*v;
+            if (partJump && slides)
+            {
+                // Along a sliding wall: the material's own velocity
+                const vector n(A/mA);
+                const vector du(Uwall[celli] - v);
+                T[celli] +=
+                    A*(v + (1 - jumpVelocity_)*(du - (du & n)*n));
+            }
+            else
+            {
+                T[celli] += A*v;
+            }
             dV[celli] += v & A;
             bodyForce_[b] += t*mA;
             wallForce_[celli] += t*mA;

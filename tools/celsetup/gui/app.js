@@ -46,7 +46,7 @@ const GROUPS = [
   { tab: "walls", title: "Walls", sec: "walls", keys: "*" },
   { tab: "numerics", title: "Solid: time step and start", sec: "run", keys: ["maxCo", "gravityRamp", "damping", "dampingStart", "secondOrder", "solveMomentum"] },
   { tab: "numerics", title: "Solid: flow rules", sec: "material", keys: ["rules", "shearCap", "normalCap", "spreadLayers", "flowImpedance", "fullBlend", "voidPlasticFlow", "freeSurface"] },
-  { tab: "numerics", title: "Solid: face solver and overfill", sec: "material", keys: ["yieldShearJump", "slowFlowJump", "slowFlowMin", "overfillStress", "wallCornerFaces", "faceStatePosition", "nodalStrain"] },
+  { tab: "numerics", title: "Solid: face solver and overfill", sec: "material", keys: ["yieldShearJump", "slowFlowJump", "slowFlowMin", "overfillStress", "wallCornerFaces", "faceStatePosition", "linearWalls", "stressJumpVelocity", "nodalStrain"] },
   { tab: "numerics", title: "Solid: Lagrange step", sec: "material", keys: ["lagrangeScheme", "hourglass", "bulkViscosityLinear", "bulkViscosityQuadratic"] },
   { tab: "numerics", title: "Solid: remap limiters", sec: "material", keys: ["limiterRho", "limiterU", "limiterSigma", "limiterEpsP", "limiterEpsPEq"] },
   { tab: "numerics", title: "Gas solver", sec: "gas", keys: ["pTolerance", "nOuter", "nAnderson", "nCorr", "poreInertia", "inertiaForce", "surfaceCarry", "laplacian", "divUg"], model: "gas" },

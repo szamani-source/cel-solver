@@ -1,6 +1,7 @@
 # 0157: The wall-row stress layer comes with the rounded transition, not with the scheme
 
 Date: 2026-12-22. Corrects the cause given in decision 0156. Work package SC.4.
+The cause itself is in decision 0158: the scheme, where the wall is rounded.
 
 ## Context
 
@@ -61,15 +62,9 @@ The excess has the same size on every rounded mesh; the mesh sets how wide the b
    wall-normal contact stress and section averages of the vertical stress, not the hoop or
    along-wall stress, so it neither shows nor excludes a layer in those components. The
    wall-normal stress is smooth in our results too.
-3. Mechanism (12 mm, STL wall, ramp start, 0.2 s after opening; `why.py`). At the sharp
-   corner the wall cells slow down from about 150 to 125 mm/s and then speed up down the
-   cone: they stretch along the wall (+0.47 1/s at y = 0.457 m), which makes room for the
-   hoop contraction (-0.15 1/s), and the stress stays moderate. On the rounding they keep
-   their speed (149 to 145 mm/s), do not stretch below it (-0.08 1/s), are compacted
-   (-0.21 1/s) and the hoop stress rises (38 against 22 kPa). The wall-normal stress is the
-   same (21.5 kPa). Further down the rounded case stretches too and the layer fades. All
-   cells are at yield, so nothing evens out the hoop stress between neighbours: the band is
-   one to two cells wide on both meshes, and its width on a rounded wall is not a result.
+3. Withdrawn (decision 0158). This point explained the layer as real compaction of the wall
+   cells on the rounding, from strain rates of our own runs. Those strain rates contain the
+   error found later the same day: the layer is mostly numerical.
 4. Not confirmed yet: the sharp transition with the validated settling, and on the 4 mm
    mesh (SC.4).
 5. The staggered step (SC.3a, `lagrangeScheme staggered`) stays as an option, off by default.

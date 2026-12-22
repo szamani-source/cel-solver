@@ -201,6 +201,16 @@ int main(int argc, char *argv[])
             {
                 U[celli] = dict.get<vector>("Uleft");
             }
+            if (a > 0 && dict.found("turning"))
+            {
+                // Rigid turning in the x-y plane (tests/turning): the rate
+                // omega and the centre (xc yc)
+                const vector t(dict.get<vector>("turning"));
+                U[celli] = t.x()*vector
+                (
+                    C[celli].y() - t.z(), -(C[celli].x() - t.y()), 0
+                );
+            }
             s[celli] = Zero;
             if (a > 0 && dict.found("initK0"))
             {

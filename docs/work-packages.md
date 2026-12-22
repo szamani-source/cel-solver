@@ -407,6 +407,7 @@ against Janssen (Nedderman), Beverloo and other comparisons. Results:
 | SC.3c | STL walls: penalty contact with Coulomb friction on the nodes at the wall, as the Eulerian-Lagrangian contact of Abaqus | `tests/test_stl_wall_rest.sh` limits with `lagrangeScheme staggered` | On hold |
 | SC.3d | Couto fine restart and full run with the staggered step | wall row within 3 % of the next rows at 0.55 s and 0.7 s; rate and wall pressures against the present validation; default decided with Sia | On hold |
 | SC.4 | Sharp cylinder-hopper transition in the Couto cases (decision 0157: the wall layer comes with the 50 mm rounding) | STL wall, standard mesh then 4 mm: wall cells within 5 % of the cells 32 to 40 mm away at 0.55 s; wall pressures against Couto redone with the sharp transition; then the default of `filletTransition` and the tutorial | In progress |
+| SC.5 | Strain from the material velocity, straight lines in the cells at walls (decision 0158: the wall layer is mostly numerical) | `tests/test_wall_turning.sh` (false strain at a rounded wall below 2 to 10 % of the turning rate; 40 % before) and `tests/test_stl_wall_rest.sh` pass; Couto 4 mm with the rounding: wall cell within 5 % of the next one below the rounding at 0.2 s | In progress |
 
 ## Case-setup GUI for version 2 (UI series, decision 0147)
 

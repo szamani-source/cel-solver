@@ -4,5 +4,6 @@ eulerianSolid/eulerianSolidRemap.C
 eulerianSolid/eulerianSolidImmersed.C
 eulerianSolid/eulerianSolidNonlocal.C
 eulerianSolid/eulerianSolidStaggered.C
+eulerianSolid/eulerianSolidWallLines.C
 
 LIB = $(FOAM_USER_LIBBIN)/libcelEulerian

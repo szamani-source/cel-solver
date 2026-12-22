@@ -426,6 +426,22 @@ class eulerianSolid
         //  internal face moves with the mean of its points
         bool nodalStrain_;
 
+        //- Velocity and stress on straight lines in the cells at walls
+        //  (decision 0158; materialProperties linearWalls)
+        bool linearWalls_;
+
+        //- Part of the acoustic velocity correction (stress jump over
+        //  impedance) that enters the strain and the volume change of the
+        //  cells, 0 to 1; the face force keeps all of it (decision 0158;
+        //  materialProperties stressJumpVelocity)
+        scalar jumpVelocity_;
+
+        //- linearWalls: gradients of the velocity and of the stress (two
+        //  rows of three components) in the open cells at immersed walls,
+        //  and where they exist
+        List<tensorField> lineG_;
+        boolList lineOk_;
+
         //- Staggered Lagrange step (WP SC.3, decision 0156;
         //  materialProperties lagrangeScheme staggered, default
         //  cellCentred): velocities and lumped masses on the mesh points,
@@ -639,6 +655,48 @@ class eulerianSolid
         //  with the hydrostatic jump), so reconstructions and limiters
         //  next to a wall see a mirror-like state, as at a mesh wall
         void fillCovered();
+
+        //- linearWalls (eulerianSolidWallLines.C): the open cells at
+        //  immersed walls
+        void wallLineCells(boolList& use) const;
+
+        //- Least-squares gradients of the fields q in the marked rows. A row
+        //  is one cell or a mixing group (group: the row of each cell) with
+        //  values q0 at x0; its open neighbours give the slopes.
+        void wallGradients
+        (
+            const boolList& use,
+            const labelUList& group,
+            const vectorField& x0,
+            const List<const vectorField*>& q,
+            const List<const vectorField*>& q0,
+            List<tensorField>& G,
+            boolList& ok
+        ) const;
+
+        //- A stress field as two vector fields
+        static void splitStress
+        (
+            const symmTensorField& s,
+            vectorField& a,
+            vectorField& b
+        );
+
+        //- Work out lineG_ and lineOk_ from the present velocity and stress
+        void updateWallLines();
+
+        //- Change of the stress of cell k over the offset d on its line
+        symmTensor lineStress(const label k, const vector& d) const;
+
+        //- The members of each mixing group on the group's line
+        void lineGroups();
+
+        //- Offset from the centre of cell k to that of its wall face
+        vector wallOffset(const label k) const;
+
+        //- Faces cut by an immersed wall: velocity vS and flux phiL_ at the
+        //  centre of the open part
+        void openFaceVelocities(surfaceVectorField& vS);
 
         //- Staggered step: weights and constraints of the fixed mesh
         void staggeredSetup();
