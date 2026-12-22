@@ -61,11 +61,15 @@ The excess has the same size on every rounded mesh; the mesh sets how wide the b
    wall-normal contact stress and section averages of the vertical stress, not the hoop or
    along-wall stress, so it neither shows nor excludes a layer in those components. The
    wall-normal stress is smooth in our results too.
-3. Not settled: whether the layer is the true solution of the model on a rounded wall (the
-   material next to the wall is turned over 50 mm and carries the stress of the bend down the
-   wall, one streamline wide) or an under-resolved feature. Two Lagrange steps agree on it,
-   but they share the constitutive update, the void rules and the remap. That its size does
-   not depend on the mesh speaks for the first.
+3. Mechanism (12 mm, STL wall, ramp start, 0.2 s after opening; `why.py`). At the sharp
+   corner the wall cells slow down from about 150 to 125 mm/s and then speed up down the
+   cone: they stretch along the wall (+0.47 1/s at y = 0.457 m), which makes room for the
+   hoop contraction (-0.15 1/s), and the stress stays moderate. On the rounding they keep
+   their speed (149 to 145 mm/s), do not stretch below it (-0.08 1/s), are compacted
+   (-0.21 1/s) and the hoop stress rises (38 against 22 kPa). The wall-normal stress is the
+   same (21.5 kPa). Further down the rounded case stretches too and the layer fades. All
+   cells are at yield, so nothing evens out the hoop stress between neighbours: the band is
+   one to two cells wide on both meshes, and its width on a rounded wall is not a result.
 4. Not confirmed yet: the sharp transition with the validated settling, and on the 4 mm
    mesh (SC.4).
 5. The staggered step (SC.3a, `lagrangeScheme staggered`) stays as an option, off by default.
