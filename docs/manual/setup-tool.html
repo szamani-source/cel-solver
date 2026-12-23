@@ -220,8 +220,9 @@ patch on the drawing.</p>
 <h2 id="run">Running and watching a run</h2>
 <p>The saved case runs with <code>./Allrun</code>. It runs celFoam under a watcher: a run that
 stops before its end time (a crash, a killed process, a machine restart) continues from its
-last write, up to <code>restartAttempts</code> times; a last write cut short by the stop is set
-aside as <code>&lt;time&gt;.incomplete</code>; with <code>mirrorTo</code> the case is copied there every
+last write, up to <code>restartAttempts</code> times; a last write cut short by the stop
+(celFoam ends each write with the file <code>uniform/celFoamWrite</code>) is set aside as
+<code>&lt;time&gt;.incomplete</code>; with <code>mirrorTo</code> the case is copied there every
 <code>mirrorEvery</code> seconds while it runs; parallel runs are reconstructed at the end.
 <code>./Allrun --background</code> detaches it, <code>./Allstop</code> stops it and keeps the last write,
 and <code>./Allrun</code> again continues. <code>run.status</code> says where the run stands.</p>

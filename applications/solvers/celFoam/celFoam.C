@@ -113,6 +113,9 @@ int main(int argc, char *argv[])
     // constant/thermalProperties or with model none (nothing changes)
     autoPtr<heatTransfer> thermal(heatTransfer::New(solid, gas.get()));
 
+    // Allrun looks for this line (decision 0162)
+    Info<< "Each write ends with the marker uniform/celFoamWrite" << nl;
+
     // Reaction output: force of the material on each body, every step
     autoPtr<OFstream> forceFile;
     if (cut && Pstream::master())
@@ -282,6 +285,12 @@ int main(int argc, char *argv[])
             {
                 cut->write();       // alphaBody, bodyFaceOpen, ... (WP 4.2)
             }
+
+            // Last file of a write (decision 0162): a time directory without
+            // it was cut short, and Allrun does not restart from it
+            const fileName dir(runTime.timePath()/"uniform");
+            mkDir(dir);
+            OFstream(dir/"celFoamWrite")() << runTime.timeName() << nl;
         }
 
         runTime.printExecutionTime(Info);

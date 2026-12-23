@@ -36,9 +36,32 @@ Steady rate of the hopper [kg/s], paper inputs, K = 1 instead of 0.95:
 - `tests/test_flow_stiffness.sh`: rate at 10.674 over 1 MPa at least 0.70 with the options,
   and at most 0.50 with the default solver (control).
 - Changes Drucker-Prager runs that use `yieldShearJump no`; defaults are unchanged.
-- Conical silo of the same paper (12 mm mesh, sharp transition, 1 degree dilation, restarted at
-  the opening): steady rate 133 kg/s against 131 in the paper and 116 with the default solver;
-  wall-normal and vertical stresses change by less than about 1.5 kPa.
+- Conical silo of the same paper (12 mm mesh, sharp transition, restarted at the opening from a
+  resting state without strength), mass flow in kg/s:
+
+  | Dilation, strength | Time after opening | celFoam | Paper |
+  | --- | --- | --- | --- |
+  | 1 degree, 100 Pa | 0.4 s | 129 | 131 |
+  | 1 degree, none (not the paper's input) | 0.4 s | 135 | 131 |
+  | 5 degrees, 100 Pa | 0.5 s | 114 | about 126 |
+
+  The default solver gives 116 at 1 degree without strength. Peak wall-normal stress 0.05 s after
+  opening: 27.8 kPa (1 degree) and 28.0 (5 degrees) against 27.3 (5 degrees). Just above the
+  corner, at 0.50 m, it is 5.2 and 6.0 against 9.9 kPa. The low flow at 5 degrees is open.
+
+  Outlet speed and density at 5 degrees against Fig. 44a, b, 0.6 s after opening: 745 against
+  728 kg/m3 and 1.54 against 1.75 m/s. In Abaqus the outlet is 9 % faster at 5 degrees than at 1
+  degree; here it is 2 to 3 % slower and the material above is held back instead (volume flow in
+  the cylinder 13 to 20 % lower). Not the cause: ten times softer grains (116 against 116 kg/s
+  at 0.34 s, so no damping is left in this case), the 20 mm outlet spout (8 % lower without it,
+  at 0.18 s), and counting cells at the tip of the cone as yielding (no change to 0.1 s; not
+  kept).
+
+  Two seconds of flow with E = 1 MPa (same mass flow within about 1 % as 10.674 MPa from 0.3 to
+  0.4 s): outlet density 740, 709, 681 kg/m3 at 0.5, 1, 2 s against 737, 706, 676 in the paper;
+  outlet speed steady at 1.57 m/s against 1.78; mass flow 104 against 115 kg/s at 2 s. Without
+  strength 121 against 116 kg/s at 0.34 s (paper about 127), so the unpublished strength table
+  can explain up to about half of the gap.
 - The stress layer at a rounded transition (0157, 0158) stays: 12 mm, 0.1 s after opening, wall
   cell over next cell in pressure at y = 0.445 m +19 % (default solver +11 %).
 
@@ -58,9 +81,44 @@ default solver, 7.3 falling to 4.6 with the options above. Changing one input at
   order: the alternation mostly goes, the density stays near 850 kg/m3 and the rate holds at
   7.3 to 7.8 kg/s for 0.8 s. Wedge hopper: 1.04 kg/s (1.00 before), 1.13 at 1 MPa.
 
+Wedge hopper with K = 0.95 approximated by a 2.6 % lower strength (plane strain): 1.09 kg/s on
+780 cells against 1.2 falling to 1.1. Without strength (K = 1) it is 1.20, so the unpublished
+strength table of the paper matters for all these comparisons.
+
 Use the four entries together for slow Drucker-Prager flow:
 `yieldShearJump no; slowFlowJump yes; linearWalls yes; fullBlendVoid (0.02 0.2);`
 
-The paper's Fig. 36 gives 17 to 19 kg/s, but that empties the 60.8 kg bin by 4.5 s while
-Fig. 39 shows flow at 4.95 s; the velocity profiles of Fig. 39 carry 10.4 to 11.9 kg/s at
-830 kg/m3. The bin is still about 30 % below that; the cause is open.
+Outlet mesh and Fig. 39 (local model). The profiles show the speed |v|, including its horizontal
+part; with the downward share of our runs (0.77 to 0.85) they carry about 8 to 9.5 kg/s. Values
+0.25 s after opening, four entries on, peak |v| at 80 and 120 mm above the outlet:
+
+| Bin, 7 mm | kg/s | m/s |
+| --- | --- | --- |
+| Paper (later in the discharge) | about 8 to 9.5 | 0.56-0.61 / 0.36-0.41 |
+| 5 mm outlet cells, E 10.674 MPa | 7.3 to 7.8 | 0.47 / 0.29 |
+| 2.5 mm outlet cells, 3.5 mm high up to 0.147 m, E 10.674 MPa | 8.5 | 0.50 / 0.33 |
+| The same mesh, E 1 MPa | 10.0 | 0.59 / 0.40 |
+| 5 mm outlet cells, E 1 MPa | 8.9 | 0.46 / 0.34 |
+
+Shape and width of the flowing zone match. About 15 % dependence on E is left: open. Just
+above the outlet only 40 % of the cells count as yielding at 10.674 MPa (99 % at 1 MPa), but
+widening the band from 0.03 to 0.15 raises the flow by only 1 % (not kept).
+With E = 1 MPa the rate 0.45 s after opening is 9.5, 9.6 and 9.6 kg/s on 7, 6 and 5 mm. With wall
+friction 0.35 at the paper's time (t = 3.85 s) the profiles follow Fig. 40, standing zones at the
+walls included: peak 0.74 and 0.70 m/s at 80 mm on 7 and 5 mm (paper 0.76 and 0.64 at 4.95 s),
+0.36 and 0.38 at 180 mm (paper 0.33 and 0.39). With friction 0.2 on 7 mm the peaks are 0.64 and
+0.45 m/s at 80 and 120 mm (paper 0.61 and 0.41). At t = 2.5 s the material at the wall was still
+sliding, so compare at the paper's time only.
+At E = 10.674 MPa, friction 0.35 (7 mm, t = 3.85 s) flows at a steady 8.5 kg/s against 10.0 at
+1 MPa; peak 0.66 and 0.31 m/s at 80 and 180 mm. The standing zones are incomplete there: 0.11 m/s
+at 200 mm from the centre, 180 mm above the outlet, where the paper has zero. Open together
+with the 15 % dependence on E.
+
+Tension above the outlet is not the source of that dependence. With strength, the lowest 20 mm sit
+at the tensile limit (-94 Pa) at 10.674 MPa and in compression at 1 MPa. Without strength, the gap
+stays (friction 0.35, 0.25 s after opening): 10.1 against 12.1 kg/s (16 % lower), with strength
+9.5 against 11.0 (14 % lower). The pressure scatters about twice as much from cell to cell there
+in the stiff run; whether that slows the flow is not tested.
+
+Fig. 36 (17 to 19 kg/s) is about twice what Fig. 39 carries and would empty the 60.8 kg bin by
+4.5 s, while Fig. 39 shows flow at 4.95 s. It is not used as a reference.
