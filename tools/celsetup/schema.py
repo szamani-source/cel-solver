@@ -88,12 +88,12 @@ MATERIAL = [
     E("faceStatePosition", "no", "", "face states are taken where the face lies between "
       "the two cell centres, not half way (graded meshes, decision 0155)", ["yes", "no"],
       "advanced"),
-    E("linearWalls", "yes", "", "cells at walls: velocity and stress lie on straight lines "
+    E("linearWalls", "no", "", "cells at walls: velocity and stress lie on straight lines "
       "through the cells beside them, so material sliding along an inclined or curved wall "
       "gets no false strain (decision 0158)", ["yes", "no"], "advanced"),
-    E("stressJumpVelocity", 0.02, "", "part of the acoustic face velocity correction (stress "
-      "difference over impedance) that enters the strain, 0 to 1; the face force keeps all "
-      "of it (decision 0158)", level="advanced"),
+    E("stressJumpVelocity", 1, "", "part of the acoustic face velocity correction (stress "
+      "difference over impedance) that enters the strain, 0 to 1; 0.02 "
+      "removes false layers at silo cones but is unstable in waves (decision 0158)", level="advanced"),
     E("nodalStrain", "no", "", "cell-centred scheme: strain and volume change of a cell from "
       "velocities fitted at the mesh points (decision 0156, experimental)", ["yes", "no"],
       "advanced"),

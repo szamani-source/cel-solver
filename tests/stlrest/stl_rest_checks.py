@@ -12,8 +12,6 @@ Five runs side by side (one core each):
            cell is a small cell mixed with its neighbour
   off      as line with wallStressExtrapolation no (the old behaviour)
   onewall  as quarter with wallCornerFaces no (the old behaviour)
-  off and onewall also take the face velocity and walls from before decision
-  0158 (stressJumpVelocity 1, linearWalls no), which hides these two defects.
 
 Checks, in the wall column of cells:
 1. At rest: mean downward speed between 0.2 and 0.5 m below 0.01 mm/s in
@@ -47,8 +45,8 @@ RUNS = {
     "patch": dict(FLAT_R="0.1", FLAT_WALL="patch"),
     "line": dict(FLAT_R="0.1"),
     "quarter": dict(FLAT_R="0.1015625"),
-    "off": dict(FLAT_R="0.1", FLAT_RULES_EXTRA="wallStressExtrapolation no;\\nstressJumpVelocity 1;\\n"),
-    "onewall": dict(FLAT_R="0.1015625", FLAT_RULES_EXTRA="wallCornerFaces no;\\nlinearWalls no;\\nstressJumpVelocity 1;\\n"),
+    "off": dict(FLAT_R="0.1", FLAT_RULES_EXTRA="wallStressExtrapolation no;\\n"),
+    "onewall": dict(FLAT_R="0.1015625", FLAT_RULES_EXTRA="wallCornerFaces no;\\n"),
 }
 
 

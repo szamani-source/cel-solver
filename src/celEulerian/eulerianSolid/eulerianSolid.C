@@ -348,7 +348,7 @@ Foam::eulerianSolid::eulerianSolid(const fvMesh& mesh)
     linearWalls_
     (
         secondOrder_
-     && materialProperties_.getOrDefault<Switch>("linearWalls", true)
+     && materialProperties_.getOrDefault<Switch>("linearWalls", false)
      && materialProperties_.getOrDefault<Switch>
         (
             "wallStressExtrapolation", true
@@ -358,7 +358,7 @@ Foam::eulerianSolid::eulerianSolid(const fvMesh& mesh)
     (
         materialProperties_.getCheckOrDefault<scalar>
         (
-            "stressJumpVelocity", 0.02, scalarMinMax::zero_one()
+            "stressJumpVelocity", 1, scalarMinMax::zero_one()
         )
     ),
     staggered_

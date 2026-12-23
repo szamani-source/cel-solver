@@ -70,6 +70,7 @@ def build(work, name, wall, fine):
             "    hopperWall { friction 0; }\n    top { friction 0; }\n}\n"
         ) + t[t.index("outlets"):]
         open(mat, "w").write(t)
+    open(mat, "a").write("linearWalls yes;\n")
     for f in (mat, f"{p}/constant/rigidBodies"):
         if os.path.exists(f):
             t = open(f).read()

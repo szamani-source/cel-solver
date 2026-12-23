@@ -26,17 +26,32 @@ the strain, as we had; it is made for impact.
 
 ## Decision
 
-- `linearWalls` (default yes): velocity and stress in the cells at walls lie on straight
+Both parts are options, off by default (see "Why off by default").
+
+- `linearWalls` (default no): velocity and stress in the cells at walls lie on straight
   lines through their open neighbours (`eulerianSolidWallLines.C`), for any wall direction:
   mesh-patch wall values, covered ghost cells, mixing groups (momentum and mass-weighted
   stress unchanged), the immersed wall face at its own centre, and cut faces at the centre of
   their open part.
-- `stressJumpVelocity` (default 0.02): the part of the acoustic velocity correction that
+- `stressJumpVelocity` (default 1, the old scheme): the part of the acoustic velocity correction that
   enters the strain and the volume change, on faces between full cells and along sliding
   walls. The face force keeps the full Riemann damping. 0.02 and not 0 because a small part
   still damps cell-to-cell oscillations (with 0 the shear stress showed them).
 
+## Why off by default
+
+With 0.02 in every cell, 13 tests of the first CI shard failed; elastic waves became
+unstable. The limits stay, so the general scheme stays: both parts are for study only.
+
+Cutting the term only in yielding cells was tried and dropped. The wave, discharge, cohesion
+and leaning-STL tests passed, but the collapse on a leaning mesh, the inlet density and the
+steel footing left their limits, and on the 4 mm silo, 0.05 s after opening, the wall cell
+stood out more than with the old scheme (hoop stress at 0.43 m 48 and 31 kPa in the first two
+12 mm averages; old scheme 37 and 31).
+
 ## Results
+
+The silo results below were made with 0.02 in every cell.
 
 Turning test, largest false strain rate over the turning rate:
 
@@ -68,7 +83,12 @@ Couto silo, 12 mm, corrected scheme from the start of the filling: no strip in t
 pressures during discharge within 3 % of the old scheme (GA1 -5 %); discharge +2 %; at rest
 GA0 13.5 kPa (11.9 before, 8.6 to 9.6 measured) and GA1 4.6 kPa (5.05 before, 4.0 to 4.5).
 
-Tried and dropped: the wall correction alone (layer unchanged in the silo); damping force cut
+Mesh check: 4 mm results averaged over the 12 mm cells show that the peak at the end of the
+rounding is in the old scheme too (45 kPa in the wall cell at 4 mm, 38 at 12 mm), so the
+correction does not make it.
+
+Tried and dropped: a velocity correction from only the part of the stress difference that a
+straight line through the neighbours does not explain (wall cell stands out more, 12 mm); the wall correction alone (layer unchanged in the silo); damping force cut
 to 10 % (stresses near the wall collapse and turn noisy).
 
 ## Open
