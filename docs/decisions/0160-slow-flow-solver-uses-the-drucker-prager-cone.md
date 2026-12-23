@@ -48,6 +48,14 @@ Steady rate of the hopper [kg/s], paper inputs, K = 1 instead of 0.95:
   The default solver gives 116 at 1 degree without strength. Peak wall-normal stress 0.05 s after
   opening: 27.8 kPa (1 degree) and 28.0 (5 degrees) against 27.3 (5 degrees). Just above the
   corner, at 0.50 m, it is 5.2 and 6.0 against 9.9 kPa. The low flow at 5 degrees is open.
+
+  Outlet speed and density at 5 degrees against Fig. 44a, b, 0.6 s after opening: 745 against
+  728 kg/m3 and 1.54 against 1.75 m/s. In Abaqus the outlet is 9 % faster at 5 degrees than at 1
+  degree; here it is 2 to 3 % slower and the material above is held back instead (volume flow in
+  the cylinder 13 to 20 % lower). Not the cause: ten times softer grains (116 against 116 kg/s
+  at 0.34 s, so no damping is left in this case), the 20 mm outlet spout (8 % lower without it,
+  at 0.18 s), and counting cells at the tip of the cone as yielding (no change to 0.1 s; not
+  kept).
 - The stress layer at a rounded transition (0157, 0158) stays: 12 mm, 0.1 s after opening, wall
   cell over next cell in pressure at y = 0.445 m +19 % (default solver +11 %).
 
