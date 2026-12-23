@@ -100,6 +100,8 @@ part; with the downward share of our runs (0.77 to 0.85) they carry about 8 to 9
 | The same mesh, E 1 MPa | 10.0 | 0.59 / 0.40 |
 | 5 mm outlet cells, E 1 MPa | 8.9 | 0.46 / 0.34 |
 
-Shape and width of the flowing zone match. About 15 % dependence on E is left: open.
+Shape and width of the flowing zone match. About 15 % dependence on E is left: open. Just
+above the outlet only 40 % of the cells count as yielding at 10.674 MPa (99 % at 1 MPa), but
+widening the band from 0.03 to 0.15 raises the flow by only 1 % (not kept).
 Fig. 36 (17 to 19 kg/s) is about twice what Fig. 39 carries and would empty the 60.8 kg bin by
 4.5 s, while Fig. 39 shows flow at 4.95 s. It is not used as a reference.
