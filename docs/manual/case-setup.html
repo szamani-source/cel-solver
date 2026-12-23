@@ -101,7 +101,9 @@ deformable body.</td></tr>
 <tr><td><code>vonMises</code> (J2 plasticity)</td><td><code>E</code>, <code>nu</code>, <code>sigma_y</code> yield stress</td><td><code>H</code> linear hardening modulus (default 0, perfectly plastic)</td></tr>
 <tr><td><code>druckerPrager</code></td><td><code>E</code>, <code>nu</code>, <code>phi</code> friction angle, <code>c</code> cohesion,
 <code>psi</code> dilation angle</td><td><code>fit</code>: how the cone matches Mohr-Coulomb: <code>compression</code> (default, outer cone),
-<code>extension</code> (inner cone) or <code>plane_strain</code>; the friction, nonlocal and cap entries below</td></tr>
+<code>extension</code> (inner cone) or <code>plane_strain</code>; <code>cohesionCurve</code>: hardening and
+softening, pairs of equivalent plastic strain and factor on <code>c</code>, e.g.
+<code>((0 0.95) (0.015 1) (0.17 0.72))</code>; the friction, nonlocal and cap entries below</td></tr>
 <tr><td><code>mohrCoulomb</code></td><td><code>E</code>, <code>nu</code>, <code>phi</code>, <code>c</code>, <code>psi</code></td><td><code>sigmaT</code> tensile strength
 (tension cut-off, \(0 \le \sigma_T \le c\cot\phi\)); the friction, nonlocal and cap entries below</td></tr>
 </tbody>

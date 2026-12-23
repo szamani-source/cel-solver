@@ -38,6 +38,9 @@ MATERIAL = [
     E("fit", "plane_strain", "", "how the Drucker-Prager cone matches Mohr-Coulomb; plane_strain "
       "for silos (compression gave far too slow a discharge)",
       ["plane_strain", "compression", "extension"]),
+    E("cohesionCurve", None, "", "Drucker-Prager: hardening and softening of the cohesion, a list "
+      "of [equivalent plastic strain, factor on c], e.g. [[0, 0.95], [0.015, 1], [0.17, 0.72]]; "
+      "empty for a constant c (decision 0159)", level="advanced"),
     E("d", None, "m", "grain diameter: mu(I) law, flow impedance, the gas drag and the mesh "
       "checker's rules (needed with rules: recommended)"),
     E("sigmaY", None, "Pa", "vonMises: yield stress"),

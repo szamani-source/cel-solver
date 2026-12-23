@@ -3,7 +3,8 @@ Class
     cel::constitutive::DruckerPrager
 
 Description
-    Perfectly plastic Drucker-Prager with non-associated flow (WP 2.5a).
+    Drucker-Prager with non-associated flow (WP 2.5a), perfectly plastic or
+    with a cohesion that follows the plastic strain (WP SC.7).
 
         f = sqrt(J2) + eta p - xi c,    g = sqrt(J2) + etaBar p
 
@@ -16,6 +17,11 @@ Description
     Parameters: E [Pa], nu [-], phi [deg], c [Pa], psi [deg], and the
                 optional mu(I) set mu2, I0, d, rhoS, muIAlpha (celMuI.H,
                 WP 3.6a): the cone slope then follows phi_m = atan(mu(I)).
+                Cohesion curve (optional, decision 0159): pairs
+                cohesionStrain<i>, cohesionFactor<i>, i = 0, 1, ...; the
+                cohesion is c times the factor at the equivalent plastic
+                strain at the start of the step, linear between points and
+                constant past the ends.
     Options:    fit = compression | extension | plane_strain.
     Reference: dp_coefficients and drucker_prager in models.py.
 
@@ -30,6 +36,9 @@ SourceFiles
 #include "celMuI.H"
 #include "celNonlocal.H"
 #include "celCap.H"
+
+#include <utility>
+#include <vector>
 
 namespace cel
 {
@@ -66,12 +75,18 @@ private:
     double xi_;
     double etaBar_;
 
+    //- Cohesion curve (plastic strain, factor on c); empty = constant c
+    std::vector<std::pair<double, double>> cohesionCurve_;
+
     //- mu(I) friction, or null (rate-independent)
     std::unique_ptr<FrictionLaw> law_;
     std::unique_ptr<Nonlocal> nl_;
 
     //- Compaction cap (WP K.1, decision 0113), or null
     std::unique_ptr<Cap> cap_;
+
+    //- Cohesion at an equivalent plastic strain [Pa]
+    double cohesion(double epsPEq) const;
 
     //- Cap the new stress, if there is a cap
     void capStress(const Voigt sigOld, Voigt sigNew, History& hNew) const

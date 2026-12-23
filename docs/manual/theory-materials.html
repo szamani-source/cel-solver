@@ -86,6 +86,15 @@ $$f = \sqrt{J_2} + \eta\,p_m - \xi c,\qquad g = \sqrt{J_2} + \bar\eta\,p_m ,$$
 <p>\(\bar\eta\) follows from \(\psi\) by the same formula. The return goes to the cone, or to the apex
 when the cone return would cross the axis. In silo flow the compression fit is far too strong: use
 <code>plane_strain</code>, which gave a discharge rate within 12 % of Mohr-Coulomb's for the Couto silo.</p>
+<p><strong>Hardening and softening.</strong> With <code>cohesionCurve</code> the cohesion is \(c\,k(\bar\varepsilon^p)\),
+with the factor \(k\) linear between the given points and constant past the ends, taken at the equivalent plastic
+strain at the start of the step (decision 0159). Softening makes shear bands as narrow as the cells: the result
+then depends on the mesh.</p>
+<p><strong>Inputs from Abaqus.</strong> The extended model there is \(q = p\tan\beta + d\) with flow angle \(\psi_{DP}\),
+\(p\) positive in compression. The same cone (\(K = 1\)) here has \(\eta = \tan\beta/\sqrt3\),
+\(\bar\eta = \tan\psi_{DP}/\sqrt3\) and \(\xi c = \sigma_c(1/\sqrt3 - \eta/3)\) for the uniaxial compression strength
+\(\sigma_c\). With <code>fit plane_strain</code>, \(\beta = 41^\circ\), \(\psi_{DP} = 5^\circ\) and \(\sigma_c = 100\) Pa
+are <code>phi 31.63</code>, <code>psi 2.90</code> and <code>c 50.3</code>.</p>
 
 <h2 id="cohesion">Cohesion and tensile strength</h2>
 <p>A cohesive material (\(c > 0\)) can stand in a vertical cut and arch over an outlet. In the free-surface

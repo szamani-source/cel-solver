@@ -30,7 +30,7 @@ const GROUPS = [
   { tab: "geometry", title: "Footing body", sec: "geometry", keys: ["footingWidth", "footingX", "footingHeight", "footingSpeed", "footingFriction", "footingAdhesion", "footingMotion", "footingMass", "footingInertia", "footingOmega", "footingDensity", "footingE", "footingNu", "footingCells", "footingHourglass", "footingHourglassType", "footingDamping", "footingDrive"] },
   { tab: "geometry", title: "Mesh", sec: "mesh", keys: "*" },
   { tab: "material", title: "Model and elasticity", sec: "material", keys: ["model", "rho", "E", "nu"] },
-  { tab: "material", title: "Strength", sec: "material", keys: ["phi", "psi", "c", "sigmaT", "fit", "sigmaY", "H"] },
+  { tab: "material", title: "Strength", sec: "material", keys: ["phi", "psi", "c", "cohesionCurve", "sigmaT", "fit", "sigmaY", "H"] },
   { tab: "material", title: "Granular flow, mu(I)", sec: "material", keys: ["d", "rhoS", "mu2", "I0", "muIAlpha", "nonlocalA"] },
   { tab: "material", title: "Compaction cap", sec: "material", keys: ["capLambda", "capP0"] },
   { tab: "material", title: "Packing pressure (Princeton) and dilatancy", sec: "material", keys: ["princetonFr", "princetonR", "princetonS", "princetonMin", "princetonMax", "phi0", "phiC", "bPhi", "KDil"] },
@@ -94,7 +94,7 @@ const TEMPLATE_INFO = {
   box: ["Box", "packed beds and columns, channels, dam breaks, moving beds, a strip footing"],
   userMesh: ["Your own mesh", "from Gmsh, Fluent, I-DEAS, ... with a condition for every patch"],
 };
-const GRANULAR_ONLY = ["phi", "psi", "c", "sigmaT", "fit", "d", "rhoS", "mu2", "I0", "nonlocalA",
+const GRANULAR_ONLY = ["phi", "psi", "c", "cohesionCurve", "sigmaT", "fit", "d", "rhoS", "mu2", "I0", "nonlocalA",
   "capLambda", "capP0", "muIAlpha"];
 
 function entryOf(sec, key) {
@@ -131,7 +131,7 @@ function visible(sec, e) {
     if (!gran && GRANULAR_ONLY.includes(k)) return false;
     if ((k === "sigmaY" || k === "H") && m !== "vonMises") return false;
     if (k === "sigmaT" && m !== "mohrCoulomb") return false;
-    if (k === "fit" && m !== "druckerPrager") return false;
+    if ((k === "fit" || k === "cohesionCurve") && m !== "druckerPrager") return false;
     if (k === "capP0" && !val("material", "capLambda")) return false;
   }
   if (sec === "gas") {

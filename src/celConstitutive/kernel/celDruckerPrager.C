@@ -113,9 +113,56 @@ DruckerPrager::DruckerPrager(const Parameters& p, const Options& opts)
     coefficients(fit_, phi, eta_, xi_);
     coefficients(fit_, psi, etaBar_, unused);
 
+    for (int i = 0; ; ++i)
+    {
+        const auto e = p.find("cohesionStrain" + std::to_string(i));
+        const auto f = p.find("cohesionFactor" + std::to_string(i));
+        if (e == p.end() || f == p.end())
+        {
+            break;
+        }
+        if
+        (
+            f->second < 0 || e->second < 0
+         || (i > 0 && e->second <= cohesionCurve_.back().first)
+        )
+        {
+            throw std::invalid_argument
+            (
+                "druckerPrager: cohesionCurve needs increasing plastic "
+                "strains from 0 up and factors that are not negative"
+            );
+        }
+        cohesionCurve_.emplace_back(e->second, f->second);
+    }
+
     law_ = FrictionLaw::New(p, phi);
     nl_ = Nonlocal::New(p, phi);
     cap_ = Cap::New(p);
+}
+
+
+double DruckerPrager::cohesion(const double epsPEq) const
+{
+    if (cohesionCurve_.empty())
+    {
+        return c_;
+    }
+    if (epsPEq <= cohesionCurve_.front().first)
+    {
+        return c_*cohesionCurve_.front().second;
+    }
+    for (std::size_t i = 1; i < cohesionCurve_.size(); ++i)
+    {
+        const auto& a = cohesionCurve_[i - 1];
+        const auto& b = cohesionCurve_[i];
+        if (epsPEq < b.first)
+        {
+            const double w = (epsPEq - a.first)/(b.first - a.first);
+            return c_*(a.second + w*(b.second - a.second));
+        }
+    }
+    return c_*cohesionCurve_.back().second;
 }
 
 
@@ -198,6 +245,7 @@ void DruckerPrager::returnMap
 ) const
 {
     const double K = el_.K, G = el_.G;
+    const double c = cohesion(hOld.epsPEq);
 
     Voigt trial;
     el_.addStress(sigOld, deps, trial);
@@ -206,9 +254,9 @@ void DruckerPrager::returnMap
     Voigt s;
     deviator(trial, s);
     const double sqj = std::sqrt(J2(trial));
-    const double f = sqj + eta*p - xi*c_;
+    const double f = sqj + eta*p - xi*c;
 
-    if (f <= yieldTol*std::max({std::abs(p), sqj, c_, 1.0}))
+    if (f <= yieldTol*std::max({std::abs(p), sqj, c, 1.0}))
     {
         hNew = hOld;
         hNew.apex = false;
@@ -232,7 +280,7 @@ void DruckerPrager::returnMap
     }
 
     // Apex: zero deviator, mean stress at the cone tip (zero if cohesionless)
-    const double pApex = xi*c_/eta;
+    const double pApex = xi*c/eta;
     for (int i = 0; i < 6; ++i)
     {
         sigNew[i] = i < 3 ? pApex : 0.0;
