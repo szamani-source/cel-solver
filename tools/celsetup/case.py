@@ -574,6 +574,27 @@ solve() {
     return $rc
 }
 
+# Time $1 was cut short: celFoam writes uniform/celFoamWrite last, on every
+# processor (decision 0162)
+cut_short() {
+    [ -n "$1" ] && [ "$1" != 0 ] || return 1
+    grep -q 'marker uniform/celFoamWrite' log.celFoam 2>/dev/null || return 1
+    if [ "$NP" -gt 1 ]; then
+        for p in processor*; do
+            [ -f "$p/$1/uniform/celFoamWrite" ] || return 0
+        done
+        return 1
+    fi
+    [ ! -f "$1/uniform/celFoamWrite" ]
+}
+
+set_aside() {
+    for d in "$1" processor*/"$1"; do
+        [ -d "$d" ] && mv "$d" "$d.incomplete"
+    done
+    echo "Allrun: time $1 set aside as $1.incomplete" >> log.Allrun
+}
+
 finished() { tail -n 3 log.celFoam 2>/dev/null | grep -q '^End'; }
 
 watch() {
@@ -581,6 +602,14 @@ watch() {
     rm -f run.stop
     n=0
     failedAt=none
+    first=$(latest)
+    if cut_short "$first" && { ls ./*/uniform/celFoamWrite || \
+        ls processor0/*/uniform/celFoamWrite; } >/dev/null 2>&1; then
+        # the whole watcher was killed during a write (a case without any
+        # marker was written by an older celFoam: keep its last write)
+        set_aside "$first"
+        first=$(latest)
+    fi
     while :; do
         status "running from time $(latest) (attempt $((n + 1)))"
         solve
@@ -598,13 +627,13 @@ watch() {
         fi
         n=$((n + 1))
         t=$(latest)
-        if [ "$t" = "$failedAt" ] && [ "$t" != 0 ]; then
-            # stopped twice without a new write: the last write may be cut
-            # short (killed while writing); set it aside and use the one before
-            for d in "$t" processor*/"$t"; do
-                [ -d "$d" ] && mv "$d" "$d.incomplete"
-            done
-            echo "Allrun: time $t set aside as $t.incomplete" >> log.Allrun
+        if [ "$t" != "$first" ] && cut_short "$t"; then
+            set_aside "$t"
+            t=$(latest)
+        elif [ "$t" = "$failedAt" ] && [ "$t" != 0 ]; then
+            # stopped twice without a new write: a file of the last write may
+            # be damaged; set it aside and use the one before
+            set_aside "$t"
         fi
         failedAt=$t
         if [ "$n" -gt "$ATTEMPTS" ]; then

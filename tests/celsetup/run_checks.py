@@ -10,6 +10,8 @@ too), about 6000 stable steps with a write every 1000:
    continues from the last write to the end.
 3. A last write cut short (a corrupt field): celFoam fails on it twice, the
    watcher sets it aside (time.incomplete) and continues from the one before.
+   A last write without its end marker (killed between two files, decision
+   0162) is set aside at once, and never restarted from.
 4. On 2 processors: decomposed, run, reconstructed (reconstructPar) at the end.
 
     python3 tests/celsetup/run_checks.py WORKDIR
@@ -95,13 +97,20 @@ def sh(c, *args):
                           capture_output=True, text=True)
 
 
+def complete(c):
+    """The last write has its end marker (uniform/celFoamWrite)."""
+    d = [x for x in os.listdir(c) if re.fullmatch(r"[0-9.eE+-]+", x)]
+    d = max(d, key=float, default="0")
+    return float(d) > 0 and os.path.isfile(f"{c}/{d}/uniform/celFoamWrite")
+
+
 def main():
     # 1. crash and restart, with a mirror
     mir = os.path.join(WORK, "mirror")
     c, dt = make("crash", mirror=mir)
     end = N * dt
     sh(c, "./Allrun", "--background")
-    ok = wait(lambda: last(c) > 0 and os.path.exists(f"{c}/run.solverpid"))
+    ok = wait(lambda: complete(c) and os.path.exists(f"{c}/run.solverpid"))
     pid = int(open(f"{c}/run.solverpid").read()) if ok else None
     t_kill = last(c)
     if pid:
@@ -144,6 +153,22 @@ def main():
           and os.path.isdir(f"{c}/{name}.incomplete") and abs(last(c) / (2 * N * dt + 2 * EVERY * dt) - 1) < 1e-4,
           f"corrupt write {name}: set aside, run continued to {last(c):.4g} s: {status(c)!r}")
 
+    # a kill between two files of a write: fields there, restart state and marker not
+    bad = last(c)
+    name = [x for x in os.listdir(c) if re.fullmatch(r"[0-9.eE+-]+", x) and float(x) == bad][0]
+    for x in ("celFoamWrite", "heatTransfer"):
+        os.remove(f"{c}/{name}/uniform/{x}")
+    end3 = 2 * N * dt + 4 * EVERY * dt
+    set_times(c, end3, EVERY * dt)
+    n0 = open(f"{c}/log.celFoam").read().count("Temperature: restart state read from")
+    r = sh(c, "./Allrun")
+    alog = open(f"{c}/log.Allrun").read()
+    log = open(f"{c}/log.celFoam").read()
+    check(r.returncode == 0 and status(c).startswith("finished") and f"{name} set aside" in r.stdout + alog
+          and log.count("Temperature: restart state read from") == n0 + 1
+          and f"restart state read from {name}/" not in log and abs(last(c) / end3 - 1) < 1e-4,
+          f"write {name} without its end marker: set aside, run continued to {last(c):.4g} s: {status(c)!r}")
+
     # 4. two processors
     c, dt = make("par", nprocs=2)
     r = sh(c, "./Allrun")
@@ -151,6 +176,17 @@ def main():
           and abs(last(c, "processor0") / (N * dt) - 1) < 1e-4
           and abs(last(c) / (N * dt) - 1) < 1e-4,
           f"2 processors: finished, reconstructed to {last(c):.4g} s: {status(c)!r}")
+    # one processor killed during the last write
+    name = [x for x in os.listdir(f"{c}/processor0") if re.fullmatch(r"[0-9.eE+-]+", x)
+            and float(x) == last(c, "processor0")][0]
+    os.remove(f"{c}/processor1/{name}/uniform/celFoamWrite")
+    set_times(c, (N + EVERY) * dt, EVERY * dt)
+    r = sh(c, "./Allrun")
+    check(r.returncode == 0 and status(c).startswith("finished")
+          and all(os.path.isdir(f"{c}/{p}/{name}.incomplete") for p in ("processor0", "processor1"))
+          and abs(last(c, "processor0") / ((N + EVERY) * dt) - 1) < 1e-4,
+          f"2 processors: write {name} cut short on one, set aside on both, run continued to "
+          f"{last(c, 'processor0'):.4g} s: {status(c)!r}")
     print("FAILED: " + "; ".join(fails) if fails else "ALL PASS")
     return 1 if fails else 0
 
