@@ -89,7 +89,9 @@ when the cone return would cross the axis. In silo flow the compression fit is f
 <p><strong>Hardening and softening.</strong> With <code>cohesionCurve</code> the cohesion is \(c\,k(\bar\varepsilon^p)\),
 with the factor \(k\) linear between the given points and constant past the ends, taken at the equivalent plastic
 strain at the start of the step (decision 0159). Softening makes shear bands as narrow as the cells: the result
-then depends on the mesh.</p>
+then depends on the mesh. A library named under <code>libs</code> in <code>controlDict</code> can
+supply another strain than the cell's own for the curve (sub-dictionary <code>strengthVariable</code>, decision 0164);
+celFoam itself comes without one.</p>
 <p><strong>Inputs from Abaqus.</strong> The extended model there is \(q = p\tan\beta + d\) with flow angle \(\psi_{DP}\),
 \(p\) positive in compression. The same cone (\(K = 1\)) here has \(\eta = \tan\beta/\sqrt3\),
 \(\bar\eta = \tan\psi_{DP}/\sqrt3\) and \(\xi c = \sigma_c(1/\sqrt3 - \eta/3)\) for the uniaxial compression strength

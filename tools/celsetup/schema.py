@@ -82,6 +82,9 @@ MATERIAL = [
       "advanced"),
     E("slowFlowMin", 0.01, "", "smallest scale factor of slowFlowJump, in (0, 1]",
       level="advanced"),
+    E("fullBlendVoid", "(1e-4 1e-2)", "", "void fraction range over which fullBlend blends, as "
+      "'(0.0001 0.01)'; (0.02 0.2) keeps loosened cells above an outlet at second order "
+      "(slow Drucker-Prager flow, decision 0160)", level="advanced"),
     E("overfillStress", "no", "", "a cell the remap overfills takes the excess as an elastic "
       "volume strain and pushes it back out (fluidised dam break, decision 0133)",
       ["yes", "no"], "advanced"),
@@ -96,7 +99,11 @@ MATERIAL = [
       "gets no false strain (decision 0158)", ["yes", "no"], "advanced"),
     E("stressJumpVelocity", 1, "", "part of the acoustic face velocity correction (stress "
       "difference over impedance) that enters the strain, 0 to 1; 0.02 "
-      "removes false layers at silo cones but is unstable in waves (decision 0158)", level="advanced"),
+      "removes false layers at silo cones but is unstable in waves unless stressJumpTime is set (decision 0158)", level="advanced"),
+    E("stressJumpTime", 0, "", "with stressJumpVelocity below 1: memory of the velocity "
+      "correction, in the time a pressure wave needs to cross one cell. Only the part that lasts "
+      "longer is cut, so waves keep their damping; 100 is a good value, 0 cuts everything "
+      "(decision 0163)", level="advanced"),
     E("nodalStrain", "no", "", "cell-centred scheme: strain and volume change of a cell from "
       "velocities fitted at the mesh points (decision 0156, experimental)", ["yes", "no"],
       "advanced"),
@@ -143,9 +150,10 @@ MATERIAL = [
 
 # Material entries of the Numerics tab: written only when they differ from the
 # solver's default (key -> materialProperties keyword or sub-dictionary)
-MATERIAL_NUMERICS = ["yieldShearJump", "slowFlowJump", "slowFlowMin", "overfillStress",
+MATERIAL_NUMERICS = ["yieldShearJump", "slowFlowJump", "slowFlowMin", "fullBlendVoid",
+                     "overfillStress",
                      "wallCornerFaces", "faceStatePosition", "linearWalls",
-                     "stressJumpVelocity", "nodalStrain", "lagrangeScheme",
+                     "stressJumpVelocity", "stressJumpTime", "nodalStrain", "lagrangeScheme",
                      "hourglass", "bulkViscosityLinear", "bulkViscosityQuadratic", "princetonFr", "princetonR", "princetonS",
                      "princetonMin", "princetonMax"]
 REMAP_LIMITERS = {"limiterRho": "rho", "limiterU": "U", "limiterSigma": "sigma",

@@ -1809,8 +1809,25 @@ void groupSum(const labelList& mixTo, Field<Type>& f)
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
 
+Foam::vector Foam::eulerianSolid::fastPart
+(
+    const vector& d,
+    vector& mean,
+    const scalar dt,
+    const scalar tau
+) const
+{
+    mean += dt/(dt + tau)*(d - mean);
+    return d - (1 - jumpVelocity_)*mean;
+}
+
+
 void Foam::eulerianSolid::lagrangeStep(const scalar dt)
 {
+    if (strengthVar_)
+    {
+        updateStrengthVariable();
+    }
     if (fluidity_.valid())
     {
         solveFluidity();
@@ -2157,7 +2174,11 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
             // surface of the same phi lies outside it for most stress
             // states, so flowing cells would never reach that surface
             const scalar ratio =
-                material_->strengthRatio(sEff, epsPEq_[celli]);
+                material_->strengthRatio
+                (
+                    sEff,
+                    strengthVar_ ? epsStrength_[celli] : epsPEq_[celli]
+                );
             if (ratio >= 0)
             {
                 y[celli] = ratio >= 1 - flowBand;
@@ -2697,8 +2718,22 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
 
     // Strain from the material velocity, damping in the force (decision 0158):
     // where both sides are full, only part of the acoustic velocity
-    // correction moves the face
+    // correction moves the face. With a memory (stressJumpTime) the part
+    // across the face stays whole: it ties the pressures of neighbouring
+    // cells together (decision 0163)
     const bool partJump = jumpVelocity_ < 1 && solveMomentum_;
+    // stressJumpTime wave crossings of a full cell of size h [s] (decision
+    // 0163); z is its P impedance, so rho/z = z/M. At a face z is the mean
+    // of both sides: a processor face then gets one value on both processors
+    auto crossings = [&](const scalar z, const scalar h)
+    {
+        return jumpTime_*h*z/M;
+    };
+    // Share of the correction d that is left, for the slip of capped faces
+    auto kept = [&](const vector& fast, const vector& d)
+    {
+        return min(max((fast & d)/max(magSqr(d), VSMALL), jumpVelocity_), scalar(1));
+    };
     auto full = [](const scalar a)
     {
         return a > 0.99;
@@ -2796,17 +2831,45 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
         else if (partJump && contact && (!fs || (full(alpha_[P]) && full(alpha_[N]))))
         {
             const vector um(0.5*(UO()[facei] + UN()[facei]));
-            vS[facei] = um + jumpVelocity_*(vS[facei] - um);
+            const vector d(vS[facei] - um);
+            scalar part = jumpVelocity_;
+            scalar partN = jumpVelocity_;
+            if (jumpMean_)
+            {
+                const vector dAlong(d - (d & n)*n);
+                const vector fast
+                (
+                    fastPart
+                    (
+                        dAlong, jumpMean_()[facei], dt,
+                        crossings
+                        (
+                            0.5*(zp[P] + zp[N]), 1/deltaCoeffs[facei]
+                        )
+                    )
+                );
+                part = kept(fast, dAlong);
+                partN = 1;
+                vS[facei] = um + (d - dAlong) + fast;
+            }
+            else
+            {
+                vS[facei] = um + part*d;
+            }
             if (shearCap_)
             {
-                tdO.ref()[facei] *= jumpVelocity_;
-                tdN.ref()[facei] *= jumpVelocity_;
+                tdO.ref()[facei] *= part;
+                tdN.ref()[facei] *= part;
             }
             if (normalCap_)
             {
-                tnO.ref()[facei] *= jumpVelocity_;
-                tnN.ref()[facei] *= jumpVelocity_;
+                tnO.ref()[facei] *= partN;
+                tnN.ref()[facei] *= partN;
             }
+        }
+        else if (jumpMean_)
+        {
+            jumpMean_()[facei] = Zero;
         }
         F[facei] = t*magSf[facei];
         phiL_[facei] = vS[facei] & Sf[facei];
@@ -2974,17 +3037,46 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
                 )
                 {
                     const vector um(0.5*(puo[i] + pun[i]));
-                    pvS[i] = um + jumpVelocity_*(pvS[i] - um);
+                    const vector d(pvS[i] - um);
+                    scalar part = jumpVelocity_;
+                    scalar partN = jumpVelocity_;
+                    if (jumpMean_)
+                    {
+                        const vector dAlong(d - (d & n)*n);
+                        const vector fast
+                        (
+                            fastPart
+                            (
+                                dAlong, jumpMean_().boundaryFieldRef()[patchi][i], dt,
+                                crossings
+                                (
+                                    0.5*(zp[fc[i]] + zpn[i]),
+                                    1/deltaCoeffs.boundaryField()[patchi][i]
+                                )
+                            )
+                        );
+                        part = kept(fast, dAlong);
+                        partN = 1;
+                        pvS[i] = um + (d - dAlong) + fast;
+                    }
+                    else
+                    {
+                        pvS[i] = um + part*d;
+                    }
                     if (shearCap_)
                     {
-                        tdO.ref().boundaryFieldRef()[patchi][i] *= jumpVelocity_;
-                        tdN.ref().boundaryFieldRef()[patchi][i] *= jumpVelocity_;
+                        tdO.ref().boundaryFieldRef()[patchi][i] *= part;
+                        tdN.ref().boundaryFieldRef()[patchi][i] *= part;
                     }
                     if (normalCap_)
                     {
-                        tnO.ref().boundaryFieldRef()[patchi][i] *= jumpVelocity_;
-                        tnN.ref().boundaryFieldRef()[patchi][i] *= jumpVelocity_;
+                        tnO.ref().boundaryFieldRef()[patchi][i] *= partN;
+                        tnN.ref().boundaryFieldRef()[patchi][i] *= partN;
                     }
+                }
+                else if (jumpMean_)
+                {
+                    jumpMean_().boundaryFieldRef()[patchi][i] = Zero;
                 }
                 pF[i] = t*pmS[i];
                 pphi[i] = pvS[i] & pS[i];
@@ -3111,7 +3203,25 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
             {
                 // A sliding wall: the material's own velocity along it
                 const vector vt(v - (v & n)*n);
-                v += (1 - jumpVelocity_)*(vtL - vt);
+                if (jumpMean_)
+                {
+                    v += vtL - vt + fastPart
+                    (
+                        vt - vtL, jumpMean_().boundaryFieldRef()[patchi][i], dt,
+                        crossings
+                        (
+                            zp[P], 1/deltaCoeffs.boundaryField()[patchi][i]
+                        )
+                    );
+                }
+                else
+                {
+                    v += (1 - jumpVelocity_)*(vtL - vt);
+                }
+            }
+            else if (jumpMean_)
+            {
+                jumpMean_().boundaryFieldRef()[patchi][i] = Zero;
             }
             pvS[i] = v;
             pF[i] = t*pmS[i];
@@ -3488,12 +3598,29 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
                 // Along a sliding wall: the material's own velocity
                 const vector n(A/mA);
                 const vector du(Uwall[celli] - v);
-                T[celli] +=
-                    A*(v + (1 - jumpVelocity_)*(du - (du & n)*n));
+                const vector slip(du - (du & n)*n);
+                if (jumpMean_)
+                {
+                    vector& mean =
+                        (piece ? wallJump2_() : wallJump_())[celli];
+                    T[celli] += A*(v + slip + fastPart
+                    (
+                        -slip, mean, dt,
+                        crossings(zp[celli], mesh.V()[celli]/mA)
+                    ));
+                }
+                else
+                {
+                    T[celli] += A*(v + (1 - jumpVelocity_)*slip);
+                }
             }
             else
             {
                 T[celli] += A*v;
+                if (jumpMean_)
+                {
+                    (piece ? wallJump2_() : wallJump_())[celli] = Zero;
+                }
             }
             dV[celli] += v & A;
             bodyForce_[b] += t*mA;
@@ -3816,6 +3943,10 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
             constitutiveModel::history hOld, hNew;
             constitutiveModel::toVoigt(epsP[celli], hOld.epsP, 2);
             hOld.epsPEq = epsPEq[celli];
+            if (strengthVar_)
+            {
+                hOld.epsStrength = epsStrength_[celli];
+            }
             hOld.pc = pc_.valid() ? pc_()[celli] : 0;
 
             // WP F.8g: the constitutive update sees sigma + s I with
