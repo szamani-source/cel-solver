@@ -36,9 +36,18 @@ Steady rate of the hopper [kg/s], paper inputs, K = 1 instead of 0.95:
 - `tests/test_flow_stiffness.sh`: rate at 10.674 over 1 MPa at least 0.70 with the options,
   and at most 0.50 with the default solver (control).
 - Changes Drucker-Prager runs that use `yieldShearJump no`; defaults are unchanged.
-- Conical silo of the same paper (12 mm mesh, sharp transition, 1 degree dilation, restarted at
-  the opening): steady rate 133 kg/s against 131 in the paper and 116 with the default solver;
-  wall-normal and vertical stresses change by less than about 1.5 kPa.
+- Conical silo of the same paper (12 mm mesh, sharp transition, restarted at the opening from a
+  resting state without strength), mass flow in kg/s:
+
+  | Dilation, strength | Time after opening | celFoam | Paper |
+  | --- | --- | --- | --- |
+  | 1 degree, 100 Pa | 0.4 s | 129 | 131 |
+  | 1 degree, none (not the paper's input) | 0.4 s | 135 | 131 |
+  | 5 degrees, 100 Pa | 0.5 s | 114 | about 126 |
+
+  The default solver gives 116 at 1 degree without strength. Peak wall-normal stress 0.05 s after
+  opening: 27.8 kPa (1 degree) and 28.0 (5 degrees) against 27.3 (5 degrees). Just above the
+  corner, at 0.50 m, it is 5.2 and 6.0 against 9.9 kPa. The low flow at 5 degrees is open.
 - The stress layer at a rounded transition (0157, 0158) stays: 12 mm, 0.1 s after opening, wall
   cell over next cell in pressure at y = 0.445 m +19 % (default solver +11 %).
 
@@ -57,6 +66,10 @@ default solver, 7.3 falling to 4.6 with the options above. Changing one input at
 - `fullBlendVoid (0.02 0.2)` instead of (1e-4 1e-2) keeps cells with up to 2 % void at second
   order: the alternation mostly goes, the density stays near 850 kg/m3 and the rate holds at
   7.3 to 7.8 kg/s for 0.8 s. Wedge hopper: 1.04 kg/s (1.00 before), 1.13 at 1 MPa.
+
+Wedge hopper with K = 0.95 approximated by a 2.6 % lower strength (plane strain): 1.09 kg/s on
+780 cells against 1.2 falling to 1.1. Without strength (K = 1) it is 1.20, so the unpublished
+strength table of the paper matters for all these comparisons.
 
 Use the four entries together for slow Drucker-Prager flow:
 `yieldShearJump no; slowFlowJump yes; linearWalls yes; fullBlendVoid (0.02 0.2);`
