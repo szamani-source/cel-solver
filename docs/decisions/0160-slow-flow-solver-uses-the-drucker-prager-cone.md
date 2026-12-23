@@ -56,6 +56,12 @@ Steady rate of the hopper [kg/s], paper inputs, K = 1 instead of 0.95:
   at 0.34 s, so no damping is left in this case), the 20 mm outlet spout (8 % lower without it,
   at 0.18 s), and counting cells at the tip of the cone as yielding (no change to 0.1 s; not
   kept).
+
+  Two seconds of flow with E = 1 MPa (same mass flow within about 1 % as 10.674 MPa from 0.3 to
+  0.4 s): outlet density 740, 709, 681 kg/m3 at 0.5, 1, 2 s against 737, 706, 676 in the paper;
+  outlet speed steady at 1.57 m/s against 1.78; mass flow 104 against 115 kg/s at 2 s. Without
+  strength 121 against 116 kg/s at 0.34 s (paper about 127), so the unpublished strength table
+  can explain up to about half of the gap.
 - The stress layer at a rounded transition (0157, 0158) stays: 12 mm, 0.1 s after opening, wall
   cell over next cell in pressure at y = 0.445 m +19 % (default solver +11 %).
 
