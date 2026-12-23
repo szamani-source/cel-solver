@@ -36,3 +36,8 @@ Steady rate of the hopper [kg/s], paper inputs, K = 1 instead of 0.95:
 - `tests/test_flow_stiffness.sh`: rate at 10.674 over 1 MPa at least 0.70 with the options,
   and at most 0.50 with the default solver (control).
 - Changes Drucker-Prager runs that use `yieldShearJump no`; defaults are unchanged.
+- Conical silo of the same paper (12 mm mesh, sharp transition, 1 degree dilation, restarted at
+  the opening): steady rate 133 kg/s against 131 in the paper and 116 with the default solver;
+  wall-normal and vertical stresses change by less than about 1.5 kPa.
+- The stress layer at a rounded transition (0157, 0158) stays: 12 mm, 0.1 s after opening, wall
+  cell over next cell in pressure at y = 0.445 m +19 % (default solver +11 %).
