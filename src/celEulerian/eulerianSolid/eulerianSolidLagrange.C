@@ -2129,7 +2129,8 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
 
     // WP F.8j (decision 0137): yielding cells (1) with yieldShearJump no:
     // stress within flowBand (in sin phi) of the static Mohr-Coulomb surface,
-    // partly filled cells too; with neighbour values on coupled patches
+    // or of the Drucker-Prager cone (decision 0160), partly filled cells too;
+    // with neighbour values on coupled patches
     tmp<volScalarField> tyield;
     const bool noYieldJump = !yieldShearJump_ && solveMomentum_;
     if (noYieldJump)
@@ -2152,6 +2153,16 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
                *max(-tr(sref[celli])/3, scalar(0))*symmTensor::I
               : sref[celli]
             );
+            // Drucker-Prager: its own cone (decision 0160). The Mohr-Coulomb
+            // surface of the same phi lies outside it for most stress
+            // states, so flowing cells would never reach that surface
+            const scalar ratio =
+                material_->strengthRatio(sEff, epsPEq_[celli]);
+            if (ratio >= 0)
+            {
+                y[celli] = ratio >= 1 - flowBand;
+                continue;
+            }
             const vector ev(principal(sEff));
             const scalar s1 = cmptMax(ev);
             const scalar s3 = cmptMin(ev);

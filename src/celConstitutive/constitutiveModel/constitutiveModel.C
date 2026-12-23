@@ -159,4 +159,16 @@ void Foam::constitutiveModel::updateFluidity
 }
 
 
+Foam::scalar Foam::constitutiveModel::strengthRatio
+(
+    const symmTensor& sigma,
+    const scalar epsPEq
+) const
+{
+    double s[6];
+    toVoigt(sigma, s);
+    return kernel_->strengthRatio(s, epsPEq);
+}
+
+
 // ************************************************************************* //

@@ -169,6 +169,11 @@ public:
             history& hNew
         ) const;
 
+        //- Shear stress over the strength at the model's own yield surface,
+        //  or negative if the model has no such check (Model::strengthRatio)
+        scalar strengthRatio(const symmTensor& sigma, const scalar epsPEq)
+        const;
+
         //- The nonlocal fluidity law, or null
         const cel::constitutive::Nonlocal* nonlocal() const
         {

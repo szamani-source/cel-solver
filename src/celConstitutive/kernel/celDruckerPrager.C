@@ -294,6 +294,18 @@ double DruckerPrager::yield(const Voigt sigma) const
     return std::sqrt(J2(sigma)) + eta_*meanStress(sigma) - xi_*c_;
 }
 
+
+double DruckerPrager::strengthRatio
+(
+    const Voigt sigma,
+    const double epsPEq
+) const
+{
+    const double strength = xi_*cohesion(epsPEq) - eta_*meanStress(sigma);
+    return strength > 0 ? std::sqrt(J2(sigma))/strength : 1e30;
+}
+
+
 void DruckerPrager::updateFluidity
 (
     const Voigt deps,

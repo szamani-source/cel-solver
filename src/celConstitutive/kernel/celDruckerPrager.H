@@ -168,6 +168,9 @@ public:
         History& hNew
     ) const override;
 
+    //- sqrt(J2)/(xi c - eta p) on the cone with slope phi
+    double strengthRatio(const Voigt sigma, double epsPEq) const override;
+
     double waveModulus() const override
     {
         return el_.waveModulus();
