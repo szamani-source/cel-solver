@@ -114,5 +114,11 @@ At E = 10.674 MPa, friction 0.35 (7 mm, t = 3.85 s) flows at a steady 8.5 kg/s a
 at 200 mm from the centre, 180 mm above the outlet, where the paper has zero. Open together
 with the 15 % dependence on E.
 
+Tension above the outlet is not the source of that dependence. With strength, the lowest 20 mm sit
+at the tensile limit (-94 Pa) at 10.674 MPa and in compression at 1 MPa. Without strength, the gap
+stays (friction 0.35, 0.25 s after opening): 10.1 against 12.1 kg/s (16 % lower), with strength
+9.5 against 11.0 (14 % lower). The pressure scatters about twice as much from cell to cell there
+in the stiff run; whether that slows the flow is not tested.
+
 Fig. 36 (17 to 19 kg/s) is about twice what Fig. 39 carries and would empty the 60.8 kg bin by
 4.5 s, while Fig. 39 shows flow at 4.95 s. It is not used as a reference.
