@@ -88,6 +88,18 @@ strength table of the paper matters for all these comparisons.
 Use the four entries together for slow Drucker-Prager flow:
 `yieldShearJump no; slowFlowJump yes; linearWalls yes; fullBlendVoid (0.02 0.2);`
 
-The paper's Fig. 36 gives 17 to 19 kg/s, but that empties the 60.8 kg bin by 4.5 s while
-Fig. 39 shows flow at 4.95 s; the velocity profiles of Fig. 39 carry 10.4 to 11.9 kg/s at
-830 kg/m3. The bin is still about 30 % below that; the cause is open.
+Outlet mesh and Fig. 39 (local model). The profiles show the speed |v|, including its horizontal
+part; with the downward share of our runs (0.77 to 0.85) they carry about 8 to 9.5 kg/s. Values
+0.25 s after opening, four entries on, peak |v| at 80 and 120 mm above the outlet:
+
+| Bin, 7 mm | kg/s | m/s |
+| --- | --- | --- |
+| Paper (later in the discharge) | about 8 to 9.5 | 0.56-0.61 / 0.36-0.41 |
+| 5 mm outlet cells, E 10.674 MPa | 7.3 to 7.8 | 0.47 / 0.29 |
+| 2.5 mm outlet cells, 3.5 mm high up to 0.147 m, E 10.674 MPa | 8.5 | 0.50 / 0.33 |
+| The same mesh, E 1 MPa | 10.0 | 0.59 / 0.40 |
+| 5 mm outlet cells, E 1 MPa | 8.9 | 0.46 / 0.34 |
+
+Shape and width of the flowing zone match. About 15 % dependence on E is left: open.
+Fig. 36 (17 to 19 kg/s) is about twice what Fig. 39 carries and would empty the 60.8 kg bin by
+4.5 s, while Fig. 39 shows flow at 4.95 s. It is not used as a reference.
