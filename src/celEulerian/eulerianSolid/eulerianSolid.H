@@ -415,6 +415,76 @@ class eulerianSolid
         //  holds a corner of the body surface (decision 0143)
         bool wallCorners_;
 
+        //- Face states reconstructed to where the face lies between the
+        //  two cell centres, not half way (graded meshes; decision 0155;
+        //  materialProperties faceStatePosition, default no)
+        bool facePosition_;
+
+        //- Strain and Lagrangian volume flux from node velocities (WP SC.2a,
+        //  decision 0156; nodalStrain, default no): each mesh point takes
+        //  the straight-line fit of the face solutions around it, each
+        //  internal face moves with the mean of its points
+        bool nodalStrain_;
+
+        //- Velocity and stress on straight lines in the cells at walls
+        //  (decision 0158; materialProperties linearWalls)
+        bool linearWalls_;
+
+        //- Part of the acoustic velocity correction (stress jump over
+        //  impedance) that enters the strain and the volume change of the
+        //  cells, 0 to 1; the face force keeps all of it (decision 0158;
+        //  materialProperties stressJumpVelocity)
+        scalar jumpVelocity_;
+
+        //- linearWalls: gradients of the velocity and of the stress (two
+        //  rows of three components) in the open cells at immersed walls,
+        //  and where they exist
+        List<tensorField> lineG_;
+        boolList lineOk_;
+
+        //- Staggered Lagrange step (WP SC.3, decision 0156;
+        //  materialProperties lagrangeScheme staggered, default
+        //  cellCentred): velocities and lumped masses on the mesh points,
+        //  one stress point per cell, as the elements of Abaqus/Explicit
+        //  and LS-DYNA. eulerianSolidStaggered.C
+        bool staggered_;
+
+        //- Viscous hourglass coefficient (hourglass, default 0.1) and the
+        //  linear and quadratic bulk viscosity coefficients
+        //  (bulkViscosityLinear 0.06, bulkViscosityQuadratic 1.2, the
+        //  defaults of Abaqus/Explicit)
+        scalar hourglass_;
+        scalar bulkVisc1_;
+        scalar bulkVisc2_;
+
+        //- Node velocities
+        vectorField Up_;
+
+        //- Per cell and cell point: integral of the shape function times
+        //  the outward normal over the cell surface (V times the mean
+        //  gradient operator B)
+        List<List<vector>> stagB_;
+
+        //- Per face and face point: the point's share of the face area
+        List<scalarList> stagFaceW_;
+
+        //- Per point: projection onto the velocities the wedge, empty and
+        //  symmetry planes allow
+        tensorField stagProj_;
+
+        //- Per point: outward unit normals and friction coefficients of the
+        //  walls at the point; number of wall patches they were built for
+        List<List<vector>> stagWallN_;
+        List<scalarList> stagWallMu_;
+        label stagNWalls_;
+
+        //- Volume strain rate of the last step (bulk viscosity)
+        scalarField stagDiv_;
+
+        //- Cell mass and momentum before the remap
+        scalarField stagM0_;
+        vectorField stagMom0_;
+
         //- Mesh has angled cells: a face (other than empty and wedge
         //  sides) whose normal is not along x, y or z (WP G.1, decision 0103)
         bool angled_;
@@ -585,6 +655,70 @@ class eulerianSolid
         //  with the hydrostatic jump), so reconstructions and limiters
         //  next to a wall see a mirror-like state, as at a mesh wall
         void fillCovered();
+
+        //- linearWalls (eulerianSolidWallLines.C): the open cells at
+        //  immersed walls
+        void wallLineCells(boolList& use) const;
+
+        //- Least-squares gradients of the fields q in the marked rows. A row
+        //  is one cell or a mixing group (group: the row of each cell) with
+        //  values q0 at x0; its open neighbours give the slopes.
+        void wallGradients
+        (
+            const boolList& use,
+            const labelUList& group,
+            const vectorField& x0,
+            const List<const vectorField*>& q,
+            const List<const vectorField*>& q0,
+            List<tensorField>& G,
+            boolList& ok
+        ) const;
+
+        //- A stress field as two vector fields
+        static void splitStress
+        (
+            const symmTensorField& s,
+            vectorField& a,
+            vectorField& b
+        );
+
+        //- Work out lineG_ and lineOk_ from the present velocity and stress
+        void updateWallLines();
+
+        //- Change of the stress of cell k over the offset d on its line
+        symmTensor lineStress(const label k, const vector& d) const;
+
+        //- The members of each mixing group on the group's line
+        void lineGroups();
+
+        //- Offset from the centre of cell k to that of its wall face
+        vector wallOffset(const label k) const;
+
+        //- Faces cut by an immersed wall: velocity vS and flux phiL_ at the
+        //  centre of the open part
+        void openFaceVelocities(surfaceVectorField& vS);
+
+        //- Staggered step: weights and constraints of the fixed mesh
+        void staggeredSetup();
+
+        //- Staggered step: wall normals at the points (walls change when
+        //  outlets open)
+        void staggeredWalls();
+
+        //- Staggered step: node forces from the stresses at the start of
+        //  the step, node velocities, wall conditions; face velocities vS
+        //  and volume fluxes phiL_ from the nodes; m the cell masses
+        void staggeredNodes
+        (
+            const scalar dt,
+            const vector& g,
+            const scalarField& m,
+            surfaceVectorField& vS
+        );
+
+        //- Staggered step: the momentum change of the remap, from the
+        //  cells to the nodes
+        void staggeredRemap();
 
         //- Immersed walls on a wedge mesh (decision 0142): linear stress
         //  model s(x) = sg + G (x - xg) of wall cell k and its mixing

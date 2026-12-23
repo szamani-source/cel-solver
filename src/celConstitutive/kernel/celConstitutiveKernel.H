@@ -181,6 +181,16 @@ public:
         updateRate(deps, dt, sigOld, hOld, sigNew, hNew);
     }
 
+    //- Shear stress over the static strength at the model's own yield surface
+    //  (1 = yielding; a large number past the tip), at equivalent plastic
+    //  strain epsPEq. Negative if the model leaves the check to the caller.
+    virtual double strengthRatio(const Voigt sigma, double epsPEq) const
+    {
+        (void)sigma;
+        (void)epsPEq;
+        return -1;
+    }
+
     //- Elastic P-wave modulus K + 4G/3 (stable time step)
     virtual double waveModulus() const = 0;
 

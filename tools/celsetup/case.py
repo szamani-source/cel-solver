@@ -89,6 +89,8 @@ def material_text(mat):
             lines.append(("sigmaT", float(st)))
     else:
         lines.append(("fit", mat["fit"]))
+        if mat.get("cohesionCurve") is not None:
+            lines.append(("cohesionCurve", mat["cohesionCurve"]))
     if mat.get("d") is not None:            # mu(I) law
         mu2 = mat["mu2"]
         mu2 = math.tan(math.radians(phi)) + 0.26 if mu2 == "auto" else float(mu2)

@@ -73,6 +73,7 @@
 #include "surfaceInterpolate.H"
 
 #include "transform.H"
+#include "syncTools.H"
 
 #include <map>
 #include <tuple>
@@ -226,11 +227,14 @@ void componentGradients
 //  order wall traction (the cell value) leaves an O(1) hoop stress error
 //  (Lame cylinder); extrapolated, it is O(h). Faces along gravity keep the
 //  hydrostatic mirror (decision 0030).
+//  With onlyPatches, all faces of the marked patches and only those, whatever
+//  their direction (decision 0158).
 template<class Type>
 tmp<GeometricField<Type, fvPatchField, volMesh>> extrapolatedWalls
 (
     const GeometricField<Type, fvPatchField, volMesh>& q,
-    const vector& gravity
+    const vector& gravity,
+    const boolList* onlyPatches = nullptr
 )
 {
     typedef GeometricField<Type, fvPatchField, volMesh> fieldType;
@@ -247,7 +251,16 @@ tmp<GeometricField<Type, fvPatchField, volMesh>> extrapolatedWalls
         {
             continue;
         }
+        if (onlyPatches && !(*onlyPatches)[patchi])
+        {
+            continue;
+        }
         types[patchi] = fvPatchFieldBase::calculatedType();
+        if (onlyPatches)
+        {
+            extrap[patchi].setSize(p.size(), true);
+            continue;
+        }
         const vectorField nf(p.nf());
         extrap[patchi].setSize(p.size());
         forAll(nf, i)
@@ -313,6 +326,22 @@ tmp<GeometricField<Type, fvPatchField, volMesh>> extrapolatedWalls
                 // faces on both sides of an axis (one cell across) has no
                 // gradient there: it keeps the cell value
                 const vector d(Cf[i] - C[P]);
+                if (onlyPatches)
+                {
+                    // Any wall direction: (I - K) g = g0
+                    const tensor A(tensor::I - K[P]);
+                    if (det(A) > 0.05)
+                    {
+                        const tensor Ai(inv(A));
+                        for (direction c = 0; c < nCmpt; ++c)
+                        {
+                            setComponent(v, c) =
+                                component(q[P], c) + (d & (Ai & g0[c][P]));
+                        }
+                    }
+                    xb[i] = v;
+                    continue;
+                }
                 const vector Kd(K[P].diag());
                 for (direction c = 0; c < nCmpt; ++c)
                 {
@@ -355,10 +384,57 @@ void faceStates
     const vector& gravity = Zero,
     const volScalarField* smooth = nullptr,
     const volScalarField* eFac = nullptr,
-    const List<tensor>* rot = nullptr
+    const List<tensor>* rot = nullptr,
+    const bool atFace = false
 )
 {
     const bool grav = rho && magSqr(gravity) > 0;
+    // Where the face lies on the line between the two cell centres, as a
+    // fraction from the owner (decision 0155): 0.5 on a uniform mesh;
+    // with atFace each side reconstructs to the face itself, so a cell
+    // larger or smaller than its neighbour (graded mesh) takes its share
+    // of the slope. Fractions within 1e-9 of 0.5 are taken as 0.5, so
+    // uniform meshes are unchanged bit for bit
+    scalar fP = 0.5;
+    // Each cell's widths along x, y and z: the extent of its face centres
+    // (exact for faces along the axes and for wedge cells, whose centroid
+    // lies off the radial mid point). A face sees w = sum |d_i| width_i
+    // from each side along the unit line d between the centres, the same
+    // formula on both sides and across processors
+    tmp<volVectorField> tW;
+    if (atFace)
+    {
+        tW = workField<vector>(q.mesh(), "cellWidth", dimLength);
+        volVectorField& W = tW.ref();
+        const vectorField& fC = q.mesh().faceCentres();
+        const cellList& cells = q.mesh().cells();
+        forAll(cells, celli)
+        {
+            vector lo(vector::uniform(GREAT)), hi(vector::uniform(-GREAT));
+            for (const label f : cells[celli])
+            {
+                lo = min(lo, fC[f]);
+                hi = max(hi, fC[f]);
+            }
+            W[celli] = hi - lo;
+        }
+        W.correctBoundaryConditions();
+    }
+    auto facePos = [&](const vector& wP, const vector& wN, const vector& d)
+    {
+        fP = 0.5;
+        if (!atFace)
+        {
+            return;
+        }
+        const vector dh(cmptMag(d/(mag(d) + VSMALL)));
+        const scalar hP = dh & cmptMag(wP);
+        const scalar hN = dh & cmptMag(wN);
+        if (hP + hN > 0 && mag(hP - hN) > 1e-9*(hP + hN))
+        {
+            fP = hP/(hP + hN);
+        }
+    };
     const Type zeroT(Zero);
     const fvMesh& mesh = q.mesh();
     const labelUList& own = mesh.owner();
@@ -387,6 +463,8 @@ void faceStates
     {
         outP = qP;
         outQ = qQ;
+        const scalar wP = fP;
+        const scalar wQ = (fP == 0.5 ? 0.5 : 1 - fP);
         if (!secondOrder)
         {
             if (grav)
@@ -403,8 +481,8 @@ void faceStates
                 const scalar a = component(qQ, d) - component(qP, d);
                 const scalar sP = mcSlope(a, component(DP, d));
                 const scalar sQ = mcSlope(a, component(DQ, d));
-                setComponent(outP, d) = component(qP, d) + 0.5*sP;
-                setComponent(outQ, d) = component(qQ, d) - 0.5*sQ;
+                setComponent(outP, d) = component(qP, d) + wP*sP;
+                setComponent(outQ, d) = component(qQ, d) - wQ*sQ;
             }
             return;
         }
@@ -416,8 +494,16 @@ void faceStates
                 component(qQ, d) - component(qP, d) - 0.5*(ep + eq);
             const scalar sP = mcSlope(a, (component(DP, d)) - ep);
             const scalar sQ = mcSlope(a, (component(DQ, d)) - eq);
-            setComponent(outP, d) = component(qP, d) + 0.5*(sP + ep);
-            setComponent(outQ, d) = component(qQ, d) - 0.5*(sQ + eq);
+            if (fP == 0.5)
+            {
+                setComponent(outP, d) = component(qP, d) + 0.5*(sP + ep);
+                setComponent(outQ, d) = component(qQ, d) - 0.5*(sQ + eq);
+            }
+            else
+            {
+                setComponent(outP, d) = component(qP, d) + wP*sP + 0.5*ep;
+                setComponent(outQ, d) = component(qQ, d) - wQ*sQ - 0.5*eq;
+            }
         }
     };
 
@@ -568,6 +654,10 @@ void faceStates
         {
             faceR = turnedR(N);
         }
+        if (atFace)
+        {
+            facePos(tW()[P], tW()[N], delta[facei]);
+        }
         states
         (
             q[P], q[N], &gP, &gQ, delta[facei], qO[facei], qN[facei],
@@ -588,6 +678,12 @@ void faceStates
         {
             const Field<Type> qn(q.boundaryField()[patchi].patchNeighbourField());
             const vectorField& pd = delta.boundaryField()[patchi];
+            const vectorField pWn
+            (
+                atFace
+              ? tW().boundaryField()[patchi].patchNeighbourField()
+              : tmp<vectorField>::New(p.size(), Zero)
+            );
             const scalarField rn
             (
                 grav
@@ -631,6 +727,10 @@ void faceStates
                     }
                 }
                 faceR = turnedR(fc[i]);
+                if (atFace)
+                {
+                    facePos(tW()[fc[i]], pWn[i], pd[i]);
+                }
                 states
                 (
                     q[fc[i]], qn[i], &gP, &gQ, pd[i], pO[i], pN[i],
@@ -658,6 +758,7 @@ void faceStates
                 // jump, so the deviation is mirrored (decision 0030)
                 Type ghost;
                 faceR = turnedR(fc[i]);
+                fP = 0.5;
                 const vector dG(2*(Cf[i] - C[fc[i]]));
                 const Type e(eqJump(grav ? (*rho)[fc[i]] : 0, dG, fc[i]));
                 states
@@ -2028,7 +2129,8 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
 
     // WP F.8j (decision 0137): yielding cells (1) with yieldShearJump no:
     // stress within flowBand (in sin phi) of the static Mohr-Coulomb surface,
-    // partly filled cells too; with neighbour values on coupled patches
+    // or of the Drucker-Prager cone (decision 0160), partly filled cells too;
+    // with neighbour values on coupled patches
     tmp<volScalarField> tyield;
     const bool noYieldJump = !yieldShearJump_ && solveMomentum_;
     if (noYieldJump)
@@ -2051,6 +2153,16 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
                *max(-tr(sref[celli])/3, scalar(0))*symmTensor::I
               : sref[celli]
             );
+            // Drucker-Prager: its own cone (decision 0160). The Mohr-Coulomb
+            // surface of the same phi lies outside it for most stress
+            // states, so flowing cells would never reach that surface
+            const scalar ratio =
+                material_->strengthRatio(sEff, epsPEq_[celli]);
+            if (ratio >= 0)
+            {
+                y[celli] = ratio >= 1 - flowBand;
+                continue;
+            }
             const vector ev(principal(sEff));
             const scalar s1 = cmptMax(ev);
             const scalar s3 = cmptMin(ev);
@@ -2192,10 +2304,21 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
             }
         }
     }
+    else if (linearWalls_)
+    {
+        // Wall velocity on the straight line through the cells beside the
+        // wall (decision 0158)
+        boolList walls(mesh.boundary().size());
+        forAll(walls, patchi)
+        {
+            walls[patchi] = kinds[patchi] == boundaryKind::wall;
+        }
+        tUw = extrapolatedWalls<vector>(U_, g, &walls);
+    }
     faceStates
     (
         tUw.valid() ? tUw() : U_, secondOrder_, UO.ref(), UN.ref(), nullptr, Zero,
-        smoothPtr, nullptr, angled_ ? &lineRot_ : nullptr
+        smoothPtr, nullptr, angled_ ? &lineRot_ : nullptr, facePosition_
     );
     // Axisymmetric wedge (WP 3.8a, decision 0061): wall stress extrapolated
     tmp<volSymmTensorField> tsWalls;
@@ -2206,7 +2329,8 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
     faceStates
     (
         tsWalls.valid() ? tsWalls() : sref, secondOrder_, sO.ref(), sN.ref(),
-        &rho_, g, smoothPtr, eFacPtr, angled_ ? &lineRot_ : nullptr
+        &rho_, g, smoothPtr, eFacPtr, angled_ ? &lineRot_ : nullptr,
+        facePosition_
     );
 
     // Cell state the wall face of an immersed wall cell sees: the cell
@@ -2216,6 +2340,20 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
     if (imm)
     {
         Uwall = U_.primitiveField();
+        if (linearWalls_)
+        {
+            forAll(wallA_, celli)
+            {
+                if
+                (
+                    wallBody_[celli] >= 0 && lineOk_[celli]
+                 && magSqr(wallA2_[celli]) <= 0 && mag(wallA_[celli]) > 0
+                )
+                {
+                    Uwall[celli] += wallOffset(celli) & lineG_[0][celli];
+                }
+            }
+        }
         Swall = sref.primitiveField();
     }
     // Stress increment from the cell centre to the immersed wall face
@@ -2228,7 +2366,7 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
     {
         return magG <= 0 || mag(A & g) < 0.707*mag(A)*magG;
     };
-    if (imm && wallExtrap_)
+    if (imm && (wallExtrap_ || (linearWalls_)))
     {
         dSwall.setSize(mesh.nCells(), Zero);
         forAll(wallA_, celli)
@@ -2369,7 +2507,7 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
                     {
                         wallFace
                         (
-                            A/mA, U_[celli] - wallU_[celli],
+                            A/mA, Uwall[celli] - wallU_[celli],
                             dSwall.size() && (!two || sideFace(A))
                           ? symmTensor(sref[celli] + dSwall[celli])
                           : sref[celli],
@@ -2557,6 +2695,14 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
         );
     }
 
+    // Strain from the material velocity, damping in the force (decision 0158):
+    // where both sides are full, only part of the acoustic velocity
+    // correction moves the face
+    const bool partJump = jumpVelocity_ < 1 && solveMomentum_;
+    auto full = [](const scalar a)
+    {
+        return a > 0.99;
+    };
     forAll(own, facei)
     {
         const label P = own[facei];
@@ -2646,6 +2792,21 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
             // Prescribed motion: the face moves with the material on both
             // sides, no acoustic correction from stress jumps (decision 0022)
             vS[facei] = 0.5*(UO()[facei] + UN()[facei]);
+        }
+        else if (partJump && contact && (!fs || (full(alpha_[P]) && full(alpha_[N]))))
+        {
+            const vector um(0.5*(UO()[facei] + UN()[facei]));
+            vS[facei] = um + jumpVelocity_*(vS[facei] - um);
+            if (shearCap_)
+            {
+                tdO.ref()[facei] *= jumpVelocity_;
+                tdN.ref()[facei] *= jumpVelocity_;
+            }
+            if (normalCap_)
+            {
+                tnO.ref()[facei] *= jumpVelocity_;
+                tnN.ref()[facei] *= jumpVelocity_;
+            }
         }
         F[facei] = t*magSf[facei];
         phiL_[facei] = vS[facei] & Sf[facei];
@@ -2806,6 +2967,25 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
                 {
                     pvS[i] = 0.5*(puo[i] + pun[i]);
                 }
+                else if
+                (
+                    partJump && contact
+                 && (!fs || (full(alpha_[fc[i]]) && full(aNbr[patchi][i])))
+                )
+                {
+                    const vector um(0.5*(puo[i] + pun[i]));
+                    pvS[i] = um + jumpVelocity_*(pvS[i] - um);
+                    if (shearCap_)
+                    {
+                        tdO.ref().boundaryFieldRef()[patchi][i] *= jumpVelocity_;
+                        tdN.ref().boundaryFieldRef()[patchi][i] *= jumpVelocity_;
+                    }
+                    if (normalCap_)
+                    {
+                        tnO.ref().boundaryFieldRef()[patchi][i] *= jumpVelocity_;
+                        tnN.ref().boundaryFieldRef()[patchi][i] *= jumpVelocity_;
+                    }
+                }
                 pF[i] = t*pmS[i];
                 pphi[i] = pvS[i] & pS[i];
             }
@@ -2927,6 +3107,12 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
                 v = (vnL - tnL/zp[P])*n + vtL - ttL/zs[P];
                 t = Zero;
             }
+            if (partJump && kind == boundaryKind::wall && mag(v) > 0)
+            {
+                // A sliding wall: the material's own velocity along it
+                const vector vt(v - (v & n)*n);
+                v += (1 - jumpVelocity_)*(vtL - vt);
+            }
             pvS[i] = v;
             pF[i] = t*pmS[i];
             pphi[i] = kind == boundaryKind::wedge ? 0 : (v & pS[i]);
@@ -2945,6 +3131,163 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
     {
         // copies vS, F and phiL again (unchanged) and the normal slips
         syncCoupled(mesh, vS, F, phiL_, &tnO.ref(), &tnN.ref());
+    }
+    if (imm && linearWalls_)
+    {
+        openFaceVelocities(vS);
+    }
+    if (nodalStrain_)
+    {
+        // Node velocities (WP SC.2a, decision 0156): each mesh point takes
+        // the straight-line fit of the face solutions vS of the faces that
+        // meet at it, at the point's position (exact for a linear field;
+        // zero where every face is at rest). Each internal and processor
+        // face then moves with the mean of its points: one continuous
+        // velocity field gives the strain and the volume change of the
+        // cells, as the nodes of a finite element do. Forces are unchanged.
+        const pointField& pts = mesh.points();
+        const faceList& faces = mesh.faces();
+        const vectorField& Cf = mesh.faceCentres();
+        const label nP = mesh.nPoints();
+        scalarField sw(nP, Zero);
+        vectorField sd(nP, Zero), sv(nP, Zero);
+        symmTensorField sdd(nP, Zero);
+        tensorField sdv(nP, Zero);
+        auto addFace = [&](const label facei, const vector& v, const scalar w)
+        {
+            for (const label p : faces[facei])
+            {
+                const vector d(Cf[facei] - pts[p]);
+                sw[p] += w;
+                sd[p] += w*d;
+                sv[p] += w*v;
+                sdd[p] += w*sqr(d);
+                sdv[p] += w*(d*v);
+            }
+        };
+        forAll(own, facei)
+        {
+            if (imm && faceOpen_()[facei] <= 0) continue;
+            if (fs && m[own[facei]] <= 0 && m[nei[facei]] <= 0) continue;
+            addFace(facei, vS[facei], 1);
+        }
+        forAll(mesh.boundary(), patchi)
+        {
+            const fvPatch& p = mesh.boundary()[patchi];
+            if (isA<wedgeFvPatch>(p) || isA<emptyFvPatch>(p)) continue;
+            const scalar w = p.coupled() ? 0.5 : 1;
+            const vectorField& pv = vS.boundaryField()[patchi];
+            const labelUList& fc = p.faceCells();
+            forAll(pv, i)
+            {
+                if (imm && faceOpen_().boundaryField()[patchi][i] <= 0)
+                {
+                    continue;
+                }
+                if (fs && (p.coupled() ? pv[i] == vector::zero : m[fc[i]] <= 0))
+                {
+                    continue;
+                }
+                addFace(p.start() + i, pv[i], w);
+            }
+        }
+        if (Pstream::parRun())
+        {
+            syncTools::syncPointList(mesh, sw, plusEqOp<scalar>(), scalar(0));
+            syncTools::syncPointList(mesh, sd, plusEqOp<vector>(), vector::zero);
+            syncTools::syncPointList(mesh, sv, plusEqOp<vector>(), vector::zero);
+            syncTools::syncPointList
+            (
+                mesh, sdd, plusEqOp<symmTensor>(), symmTensor::zero
+            );
+            syncTools::syncPointList(mesh, sdv, plusEqOp<tensor>(), tensor::zero);
+        }
+        vectorField uP(nP, Zero);
+        forAll(uP, p)
+        {
+            if (sw[p] <= 0) continue;
+            const vector db(sd[p]/sw[p]), vb(sv[p]/sw[p]);
+            // spread of the face centres and their velocities about the mean
+            const symmTensor Cdd(sdd[p]/sw[p] - sqr(db));
+            const tensor Cdv(sdv[p]/sw[p] - db*vb);
+            // gradient along the directions the faces span (pseudo-inverse)
+            const vector ev(eigenValues(Cdd));
+            const tensor E(eigenVectors(Cdd, ev));
+            const scalar evMax = max(ev.x(), max(ev.y(), ev.z()));
+            vector u(vb);
+            for (direction k = 0; k < 3; ++k)
+            {
+                if (evMax > 0 && ev[k] > 1e-6*evMax)
+                {
+                    const vector e(E.row(k));
+                    // G = sum e (e . Cdv)/ev ;  u(x_p) = vb - db . G
+                    u -= ((db & e)/ev[k])*(e & Cdv);
+                }
+            }
+            uP[p] = u;
+        }
+        auto nodalFace = [&](const label facei, const vector& v0)
+        {
+            vector v(Zero);
+            const face& f = faces[facei];
+            for (const label p : f)
+            {
+                v += sw[p] > 0 ? uP[p] : v0;
+            }
+            return vector(v/f.size());
+        };
+        forAll(own, facei)
+        {
+            if (imm && faceOpen_()[facei] <= 0) continue;
+            if (fs && m[own[facei]] <= 0 && m[nei[facei]] <= 0) continue;
+            vS[facei] = nodalFace(facei, vS[facei]);
+            phiL_[facei] = vS[facei] & Sf[facei];
+        }
+        forAll(mesh.boundary(), patchi)
+        {
+            const fvPatch& p = mesh.boundary()[patchi];
+            if (!p.coupled()) continue;     // boundary faces keep their own
+            vectorField& pv = vS.boundaryFieldRef()[patchi];
+            scalarField& pphi = phiL_.boundaryFieldRef()[patchi];
+            const vectorField& pS = Sf.boundaryField()[patchi];
+            forAll(pv, i)
+            {
+                if (imm && faceOpen_().boundaryField()[patchi][i] <= 0)
+                {
+                    continue;
+                }
+                if (fs && pv[i] == vector::zero) continue;
+                pv[i] = nodalFace(p.start() + i, pv[i]);
+                pphi[i] = pv[i] & pS[i];
+            }
+        }
+    }
+    if (staggered_)
+    {
+        // Staggered step (WP SC.3, decision 0156): the mesh points carry
+        // the momentum. Their velocities, updated with the element forces
+        // of the stresses at the start of the step, move the faces; the
+        // face solutions above are not used (no face forces, no slips)
+        staggeredNodes(dt, g, m, vS);
+        auto zero = [](surfaceVectorField& f)
+        {
+            f.primitiveFieldRef() = Zero;
+            forAll(f.boundaryField(), patchi)
+            {
+                f.boundaryFieldRef()[patchi] = Zero;
+            }
+        };
+        zero(F);
+        if (shearCap_)
+        {
+            zero(tdO.ref());
+            zero(tdN.ref());
+        }
+        if (normalCap_)
+        {
+            zero(tnO.ref());
+            zero(tnN.ref());
+        }
     }
     if (imm)
     {
@@ -3136,9 +3479,22 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
               : Swall[celli],
                 zp[celli], zs[celli], bodyMu_[b], v, t, -1, bodyAdhesion(b)
             );
+            // A wall the material sticks to (v = 0) holds it
+            const bool slides = magSqr(v) > 0;
             v += wallU_[celli];
             force[celli] += t*mA;
-            T[celli] += A*v;
+            if (partJump && slides)
+            {
+                // Along a sliding wall: the material's own velocity
+                const vector n(A/mA);
+                const vector du(Uwall[celli] - v);
+                T[celli] +=
+                    A*(v + (1 - jumpVelocity_)*(du - (du & n)*n));
+            }
+            else
+            {
+                T[celli] += A*v;
+            }
             dV[celli] += v & A;
             bodyForce_[b] += t*mA;
             wallForce_[celli] += t*mA;
@@ -3241,7 +3597,15 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
         groupSum(mixTo_, dVG);
         groupSum(mixTo_, TG);
     }
-    if (solveMomentum_)
+    if (staggered_)
+    {
+        // volume strain rate, for the next step's bulk viscosity
+        forAll(stagDiv_, celli)
+        {
+            stagDiv_[celli] = Vo[celli] > 0 ? dV[celli]/Vo[celli] : 0;
+        }
+    }
+    if (solveMomentum_ && !staggered_)
     {
         vectorField& U = U_.primitiveFieldRef();
         const bool damp = mesh_.time().value() >= dampingStart_ - SMALL;

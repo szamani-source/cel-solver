@@ -337,6 +337,45 @@ Foam::eulerianSolid::eulerianSolid(const fvMesh& mesh)
     (
         materialProperties_.getOrDefault<Switch>("wallCornerFaces", true)
     ),
+    facePosition_
+    (
+        materialProperties_.getOrDefault<Switch>("faceStatePosition", false)
+    ),
+    nodalStrain_
+    (
+        materialProperties_.getOrDefault<Switch>("nodalStrain", false)
+    ),
+    linearWalls_
+    (
+        secondOrder_
+     && materialProperties_.getOrDefault<Switch>("linearWalls", false)
+     && materialProperties_.getOrDefault<Switch>
+        (
+            "wallStressExtrapolation", true
+        )
+    ),
+    jumpVelocity_
+    (
+        materialProperties_.getCheckOrDefault<scalar>
+        (
+            "stressJumpVelocity", 1, scalarMinMax::zero_one()
+        )
+    ),
+    staggered_
+    (
+        materialProperties_.getOrDefault<word>("lagrangeScheme", "cellCentred")
+     == "staggered"
+    ),
+    hourglass_(materialProperties_.getOrDefault<scalar>("hourglass", 0.1)),
+    bulkVisc1_
+    (
+        materialProperties_.getOrDefault<scalar>("bulkViscosityLinear", 0.06)
+    ),
+    bulkVisc2_
+    (
+        materialProperties_.getOrDefault<scalar>("bulkViscosityQuadratic", 1.2)
+    ),
+    stagNWalls_(-1),
     angled_(false),
     wedgeR_(-1),
     wedgeH_(-1),
@@ -1214,7 +1253,7 @@ Foam::tmp<Foam::scalarField> Foam::eulerianSolid::angledCellSize() const
     // V/|S| of a face is that height for its face pair (exact for a
     // parallelepiped), so the smallest is V over the largest face area.
     // Empty sides (2D) and wedge sides (hoop) are left out. On an
-    // axis-aligned mesh this is not used, so those runs are unchanged
+    // axis-aligned mesh it only limits stretched cells (cellSize)
     const fvMesh& mesh = mesh_;
     const scalarField& magSf = mesh.magSf().primitiveField();
     const labelUList& own = mesh.owner();
@@ -1248,7 +1287,9 @@ Foam::tmp<Foam::scalarField> Foam::eulerianSolid::cellSize() const
     }
     if (!wedge_)
     {
-        return cbrt(mesh_.V().field());
+        // Stretched cells, or a thick plane slice (decision 0161): cbrt(V)
+        // can be many times the shortest side, which sets the stable step
+        return min(cbrt(mesh_.V().field()), 1.5*angledCellSize());
     }
     // Axisymmetric wedge (WP 3.8a, decision 0061): cbrt(V) goes to zero at
     // the axis (V ~ r); use the smallest in-plane length V/A_a, A_a half

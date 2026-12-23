@@ -778,6 +778,10 @@ void Foam::eulerianSolid::remap(const scalar dt)
     if (freeSurface_)
     {
         remapFreeSurface(dt);
+        if (staggered_)
+        {
+            staggeredRemap();
+        }
         return;
     }
 

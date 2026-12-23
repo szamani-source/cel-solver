@@ -38,6 +38,9 @@ MATERIAL = [
     E("fit", "plane_strain", "", "how the Drucker-Prager cone matches Mohr-Coulomb; plane_strain "
       "for silos (compression gave far too slow a discharge)",
       ["plane_strain", "compression", "extension"]),
+    E("cohesionCurve", None, "", "Drucker-Prager: hardening and softening of the cohesion, a list "
+      "of [equivalent plastic strain, factor on c], e.g. [[0, 0.95], [0.015, 1], [0.17, 0.72]]; "
+      "empty for a constant c (decision 0159)", level="advanced"),
     E("d", None, "m", "grain diameter: mu(I) law, flow impedance, the gas drag and the mesh "
       "checker's rules (needed with rules: recommended)"),
     E("sigmaY", None, "Pa", "vonMises: yield stress"),
@@ -85,6 +88,28 @@ MATERIAL = [
     E("wallCornerFaces", "yes", "", "STL walls: a cell at an inward corner (wall meeting "
       "floor) gets one wall face per surface direction (decision 0143)", ["yes", "no"],
       "advanced"),
+    E("faceStatePosition", "no", "", "face states are taken where the face lies between "
+      "the two cell centres, not half way (graded meshes, decision 0155)", ["yes", "no"],
+      "advanced"),
+    E("linearWalls", "no", "", "cells at walls: velocity and stress lie on straight lines "
+      "through the cells beside them, so material sliding along an inclined or curved wall "
+      "gets no false strain (decision 0158)", ["yes", "no"], "advanced"),
+    E("stressJumpVelocity", 1, "", "part of the acoustic face velocity correction (stress "
+      "difference over impedance) that enters the strain, 0 to 1; 0.02 "
+      "removes false layers at silo cones but is unstable in waves (decision 0158)", level="advanced"),
+    E("nodalStrain", "no", "", "cell-centred scheme: strain and volume change of a cell from "
+      "velocities fitted at the mesh points (decision 0156, experimental)", ["yes", "no"],
+      "advanced"),
+    E("lagrangeScheme", "cellCentred", "", "Lagrange step: cellCentred (velocity in the cells, "
+      "face Riemann solver) or staggered (velocity on the mesh points, as Abaqus/Explicit; "
+      "decision 0156, mesh-patch walls only, under test)", ["cellCentred", "staggered"],
+      "advanced"),
+    E("hourglass", 0.1, "", "staggered scheme: viscous hourglass coefficient",
+      level="advanced"),
+    E("bulkViscosityLinear", 0.06, "", "staggered scheme: linear bulk viscosity coefficient",
+      level="advanced"),
+    E("bulkViscosityQuadratic", 1.2, "", "staggered scheme: quadratic bulk viscosity "
+      "coefficient", level="advanced"),
     E("limiterRho", "MC", "", "remap slope limiter of the density", LIMITERS, "advanced"),
     E("limiterU", "MC", "", "remap slope limiter of the velocity", LIMITERS, "advanced"),
     E("limiterSigma", "MC", "", "remap slope limiter of the stress", LIMITERS, "advanced"),
@@ -119,7 +144,9 @@ MATERIAL = [
 # Material entries of the Numerics tab: written only when they differ from the
 # solver's default (key -> materialProperties keyword or sub-dictionary)
 MATERIAL_NUMERICS = ["yieldShearJump", "slowFlowJump", "slowFlowMin", "overfillStress",
-                     "wallCornerFaces", "princetonFr", "princetonR", "princetonS",
+                     "wallCornerFaces", "faceStatePosition", "linearWalls",
+                     "stressJumpVelocity", "nodalStrain", "lagrangeScheme",
+                     "hourglass", "bulkViscosityLinear", "bulkViscosityQuadratic", "princetonFr", "princetonR", "princetonS",
                      "princetonMin", "princetonMax"]
 REMAP_LIMITERS = {"limiterRho": "rho", "limiterU": "U", "limiterSigma": "sigma",
                   "limiterEpsP": "epsP", "limiterEpsPEq": "epsPEq"}

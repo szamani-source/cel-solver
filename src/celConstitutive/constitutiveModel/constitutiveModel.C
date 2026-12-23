@@ -1,5 +1,7 @@
 #include "constitutiveModel.H"
 #include "error.H"
+#include "Tuple2.H"
+#include "List.H"
 
 #include <exception>
 
@@ -35,6 +37,24 @@ Foam::constitutiveModel::constitutiveModel
         if (dict.readIfPresent(key, value))
         {
             p[key] = value;
+        }
+    }
+
+    // Cohesion against plastic strain, ((strain factor) ...) (WP SC.7)
+    List<Tuple2<scalar, scalar>> curve;
+    if (dict.readIfPresent("cohesionCurve", curve))
+    {
+        if (modelType != "druckerPrager")
+        {
+            FatalIOErrorInFunction(dict)
+                << "cohesionCurve is for druckerPrager only, not "
+                << modelType << exit(FatalIOError);
+        }
+        forAll(curve, i)
+        {
+            const std::string n(std::to_string(i));
+            p["cohesionStrain" + n] = curve[i].first();
+            p["cohesionFactor" + n] = curve[i].second();
         }
     }
 
@@ -136,6 +156,18 @@ void Foam::constitutiveModel::updateFluidity
     toVoigt(sigOld, s);
     kernel_->updateFluidity(d, dt, g, s, hOld, sn, hNew);
     sigNew = fromVoigt(sn);
+}
+
+
+Foam::scalar Foam::constitutiveModel::strengthRatio
+(
+    const symmTensor& sigma,
+    const scalar epsPEq
+) const
+{
+    double s[6];
+    toVoigt(sigma, s);
+    return kernel_->strengthRatio(s, epsPEq);
 }
 
 
