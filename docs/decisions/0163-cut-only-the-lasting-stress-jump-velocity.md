@@ -74,5 +74,12 @@ option off. Averaged over 12 mm bands from the wall, the 12 mm and the 4 mm mesh
 stress in the first band of 37.3 and 42.8 kPa (option off) and 36.6 and 43.5 kPa (option on), and
 in the second band 30.3 and 31.7, 27.2 and 33.8 kPa. The peak therefore has a width in
 millimetres, not in cells, and is read as the stress peak expected at the transition. Its value
-in single cells is not converged. Just above the rounding the wall column is lower than its
-neighbours; the 12 mm silo with a sharp corner shows the same drop.
+in single cells is not converged.
+
+Known error, just above the rounding (found by Sia on the same run): the vertical stress in the
+wall cell rises to 14.2 kPa at 0.57 m and then falls to 7.3 kPa at 0.49 m. It should rise steadily
+towards the corner; with the option off it stays at 11.5 kPa, and in the 12 mm silo with a sharp
+corner it rises to 14.3 kPa. The peak on the rounding is also higher, 30 against 26 kPa. The
+volume average over the height is the same with the option on and off. On 12 mm the dip appears
+with the cut on the faces between cells and not with `linearWalls` alone. Do not use the option
+to read wall stresses at a rounded transition until this is solved.
