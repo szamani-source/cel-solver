@@ -105,8 +105,9 @@ above the outlet only 40 % of the cells count as yielding at 10.674 MPa (99 % at
 widening the band from 0.03 to 0.15 raises the flow by only 1 % (not kept).
 With E = 1 MPa the rate 0.45 s after opening is 9.5, 9.6 and 9.6 kg/s on 7, 6 and 5 mm. With wall
 friction 0.35 at the paper's time (t = 3.85 s) the profiles follow Fig. 40, standing zones at the
-walls included: peak 0.74 and 0.67 m/s at 80 mm on 7 and 5 mm (paper 0.76 and 0.60 at 4.95 s),
-0.36 and 0.38 at 180 mm (paper 0.32 and 0.39). At t = 2.5 s the material at the wall was still
+walls included: peak 0.74 and 0.70 m/s at 80 mm on 7 and 5 mm (paper 0.76 and 0.64 at 4.95 s),
+0.36 and 0.38 at 180 mm (paper 0.33 and 0.39). With friction 0.2 on 7 mm the peaks are 0.64 and
+0.45 m/s at 80 and 120 mm (paper 0.61 and 0.41). At t = 2.5 s the material at the wall was still
 sliding, so compare at the paper's time only.
 
 Fig. 36 (17 to 19 kg/s) is about twice what Fig. 39 carries and would empty the 60.8 kg bin by
