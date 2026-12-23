@@ -41,3 +41,26 @@ Steady rate of the hopper [kg/s], paper inputs, K = 1 instead of 0.95:
   wall-normal and vertical stresses change by less than about 1.5 kPa.
 - The stress layer at a rounded transition (0157, 0158) stays: 12 mm, 0.1 s after opening, wall
   cell over next cell in pressure at y = 0.445 m +19 % (default solver +11 %).
+
+## Flat-bottomed bin and the rows above the outlet (2026-12-23)
+
+Bin of Fig. 35 (local model, 7 mm, 5 mm slice, rates scaled to 0.142 m): 2.5 kg/s with the
+default solver, 7.3 falling to 4.6 with the options above. Changing one input at a time:
+
+- No or little effect: no cohesion, no dilation (+9 %), a 3 times smaller step, the scaling on
+  every face instead of only between yielding cells, the same scaling at walls and symmetry
+  planes, `slowFlowMin` 0.001. The forces on the column above the outlet balance, so no
+  hidden numerical force is left.
+- Effect: ten times softer grains give 8.8 kg/s. The lowest five rows above the outlet run
+  mostly at first order (the outlet row always, the others when dilation leaves a small void).
+  There the pressure alternated from row to row; rows in tension dilated to 620 kg/m3.
+- `fullBlendVoid (0.02 0.2)` instead of (1e-4 1e-2) keeps cells with up to 2 % void at second
+  order: the alternation mostly goes, the density stays near 850 kg/m3 and the rate holds at
+  7.3 to 7.8 kg/s for 0.8 s. Wedge hopper: 1.04 kg/s (1.00 before), 1.13 at 1 MPa.
+
+Use the four entries together for slow Drucker-Prager flow:
+`yieldShearJump no; slowFlowJump yes; linearWalls yes; fullBlendVoid (0.02 0.2);`
+
+The paper's Fig. 36 gives 17 to 19 kg/s, but that empties the 60.8 kg bin by 4.5 s while
+Fig. 39 shows flow at 4.95 s; the velocity profiles of Fig. 39 carry 10.4 to 11.9 kg/s at
+830 kg/m3. The bin is still about 30 % below that; the cause is open.

@@ -411,6 +411,7 @@ against Janssen (Nedderman), Beverloo and other comparisons. Results:
 | SC.6 | Conical silo of Ngo et al. (2027), CMAME 464, 119610, Figs. 42 to 44, sharp transition | Wall-normal and section-averaged vertical stress 0.05 s after opening within 10 % of the published curves away from the corner; steady mass flow within 5 % for 1 and 5 degrees dilation, or the difference explained | In progress |
 | SC.7 | Drucker-Prager hardening and softening (`cohesionCurve`, decision 0159), for the flat-bottomed bin of Ngo et al. | `tests/test_cohesion_curve.sh` passes; setup tool and manual know the entry | In progress |
 | SC.8 | Wedge hopper (Fig. 34) and flat-bottomed bin, local model (Figs. 36 to 40), of Ngo et al. | Outlet speed and mass flow within 10 % of the published curves in steady flow, or the difference explained | In progress |
+| SC.9 | Stable time step on stretched cells and thick plane slices (decision 0161) | `tests/test_thick_slice.sh` passes | Done 2026-12-23 |
 
 ## Case-setup GUI for version 2 (UI series, decision 0147)
 
