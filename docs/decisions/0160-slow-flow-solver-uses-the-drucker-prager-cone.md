@@ -109,6 +109,10 @@ walls included: peak 0.74 and 0.70 m/s at 80 mm on 7 and 5 mm (paper 0.76 and 0.
 0.36 and 0.38 at 180 mm (paper 0.33 and 0.39). With friction 0.2 on 7 mm the peaks are 0.64 and
 0.45 m/s at 80 and 120 mm (paper 0.61 and 0.41). At t = 2.5 s the material at the wall was still
 sliding, so compare at the paper's time only.
+At E = 10.674 MPa, friction 0.35 (7 mm, t = 3.85 s) flows at a steady 8.5 kg/s against 10.0 at
+1 MPa; peak 0.66 and 0.31 m/s at 80 and 180 mm. The standing zones are incomplete there: 0.11 m/s
+at 200 mm from the centre, 180 mm above the outlet, where the paper has zero. Open together
+with the 15 % dependence on E.
 
 Fig. 36 (17 to 19 kg/s) is about twice what Fig. 39 carries and would empty the 60.8 kg bin by
 4.5 s, while Fig. 39 shows flow at 4.95 s. It is not used as a reference.
