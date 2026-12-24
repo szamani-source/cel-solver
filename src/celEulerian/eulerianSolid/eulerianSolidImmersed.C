@@ -21,6 +21,7 @@
 
 #include "eulerianSolid.H"
 #include "equilibriumJump.H"
+#include "fullWeight.H"
 #include "mathematicalConstants.H"
 #include "calculatedFvPatchFields.H"
 
@@ -571,6 +572,34 @@ bool Foam::eulerianSolid::wallSlope
     if (dx <= 0)
     {
         return false;
+    }
+    if (fs)
+    {
+        // A cell with void takes compression into the void first (decision
+        // 0031), so its stress is short of its neighbours' by about
+        // waveModulus*void. Where that is more than a hundredth of the
+        // stress beside it, the cell is no sample of the stress field: a
+        // slope to its loaded neighbour would put tension into the outer
+        // cells of the group and at the wall face, which then separates
+        // and keeps the void open (decision 0166). The traces of void of a
+        // bed at rest (1e-9) stay far below that
+        const scalar maxVoid =
+            max
+            (
+                1 - eulerianDetail::alphaFull,
+                slopeVoidStress*mag(s[j])/material_->waveModulus()
+            );
+        if (1 - alpha_[j] > maxVoid)
+        {
+            return false;
+        }
+        for (const label c : grp)
+        {
+            if (cellOpen_[c] > coveredOpen && 1 - alpha_[c] > maxVoid)
+            {
+                return false;
+            }
+        }
     }
     G = (sg - s[j])/dx;
     return true;

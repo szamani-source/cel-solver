@@ -1,6 +1,6 @@
 # 0142 STL walls on a wedge take the stress at the wall
 
-Date: 2026-11-28. Status: accepted.
+Date: 2026-11-28. Status: accepted. Rule 1 extended by decision 0166 (no slope where the void of a cell costs more than 1 % of the stress beside it).
 
 ## Context
 

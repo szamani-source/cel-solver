@@ -94,12 +94,15 @@ the wall: t along the wall, n into the material, compression positive.
    0157 were built the same way: their cylinder wall leans outward by about 0.3 degrees (5 mm
    per metre, measured from the saved cells), rounded and sharp alike. Their comparison of
    rounded against sharp stands, their absolute stress levels are less certain.
-10. Sharp corner, 4 and 2 mm cells, 0.05 s after opening, vertical stress of the first 4 mm at
-   the wall. Default scheme: rises steadily to the corner on both meshes (2.11, 2.75, 2.99 kPa
-   at 0.30, 0.22 and 0.196 m on 4 mm cells; 1.86, 2.68, 2.96 on 2 mm cells), peak below the
-   corner 4.7 and 4.3 kPa. Option of 0163: a dip just above the corner, to 2.0 kPa on 4 mm
-   cells and to 2.8 kPa on 2 mm cells. It closes with refinement towards the default scheme, so
-   it is numerical.
+10. Sharp corner, 4, 2 and 1 mm cells, 0.05 s after opening, vertical stress of the first 4 mm
+   at the wall (runs sharpO4, sharpO2, sharpO1 and sharpA4, sharpA2, sharpA1). Default scheme:
+   rises steadily to the corner on all three meshes (3.05, 3.11, 3.07 kPa at 6 to 10 mm above
+   the corner; 2.11, 1.86, 2.09 kPa at 0.30 m), peak below the corner 4.75, 4.33, 4.54 kPa,
+   without a trend. Option of 0163: a dip just above the corner, to 2.08, 2.75 and 2.71 kPa
+   against 2.97, 3.07 and 2.94 kPa some 20 mm higher. The dip shrinks from 0.9 to 0.3 kPa from
+   4 to 2 mm cells and is still 0.2 kPa on 1 mm cells: most of it is numerical, a tenth of the
+   stress stays. Mass balance of the 1 mm runs closed to 4e-9 kg; discharged mass 3.45, 3.49,
+   3.46 g (default) and 3.48, 3.52, 3.50 g (option).
 
 ## Decision
 

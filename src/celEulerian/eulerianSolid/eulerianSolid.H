@@ -789,6 +789,10 @@ public:
     //- Open fraction below which a cell counts as covered
     static constexpr scalar coveredOpen = 1e-6;
 
+    //- No stress slope to an STL wall where the void of a cell costs more
+    //  than this fraction of the stress beside it (decision 0166)
+    static constexpr scalar slopeVoidStress = 0.01;
+
 
     // Constructors
 
