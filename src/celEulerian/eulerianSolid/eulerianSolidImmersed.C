@@ -21,7 +21,6 @@
 
 #include "eulerianSolid.H"
 #include "equilibriumJump.H"
-#include "fullWeight.H"
 #include "mathematicalConstants.H"
 #include "calculatedFvPatchFields.H"
 
@@ -573,34 +572,6 @@ bool Foam::eulerianSolid::wallSlope
     {
         return false;
     }
-    if (fs)
-    {
-        // A cell with void takes compression into the void first (decision
-        // 0031), so its stress is short of its neighbours' by about
-        // waveModulus*void. Where that is more than a hundredth of the
-        // stress beside it, the cell is no sample of the stress field: a
-        // slope to its loaded neighbour would put tension into the outer
-        // cells of the group and at the wall face, which then separates
-        // and keeps the void open (decision 0166). The traces of void of a
-        // bed at rest (1e-9) stay far below that
-        const scalar maxVoid =
-            max
-            (
-                1 - eulerianDetail::alphaFull,
-                slopeVoidStress*mag(s[j])/material_->waveModulus()
-            );
-        if (1 - alpha_[j] > maxVoid)
-        {
-            return false;
-        }
-        for (const label c : grp)
-        {
-            if (cellOpen_[c] > coveredOpen && 1 - alpha_[c] > maxVoid)
-            {
-                return false;
-            }
-        }
-    }
     G = (sg - s[j])/dx;
     return true;
 }
@@ -639,13 +610,18 @@ Foam::symmTensor Foam::eulerianSolid::wallExtrapolation
     {
         return Zero;
     }
-    // Wall position along dHat: inner edge of the cell plus the open width
+    // Wall position along dHat: inner edge of the cell plus the open width.
+    // Half the width of the cell along dHat = its volume over the area it
+    // shows along dHat. (The largest offset of a face centre is not the half
+    // width of a cell that leans with a cone wall and is taller than wide:
+    // it put the wall several cell widths too far inward, decision 0166)
     const vector& Ck = mesh.C()[k];
-    scalar hw = 0;
+    scalar shown = 0;
     for (const label facei : mesh.cells()[k])
     {
-        hw = max(hw, (mesh.faceCentres()[facei] - Ck) & dHat);
+        shown += mag(mesh.faceAreas()[facei] & dHat);
     }
+    const scalar hw = mesh.V()[k]/max(shown, VSMALL);
     const scalar xw =
         (Ck & dHat) - hw + min(cellOpen_[k]*mesh.V()[k]/mAh, 2*hw);
     return sg + G*(xw - xg) - s[k];

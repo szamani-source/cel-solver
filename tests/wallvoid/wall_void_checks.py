@@ -1,22 +1,29 @@
-"""A cell at an STL wall with a trace of void must fill up again (decision 0166).
+"""Cut cells at an STL cone wall that are much taller than wide carry their load
+(decision 0166).
 
 A small silo (radius 0.2 m, outlet radius 0.08 m) with the Couto material, an
 STL wall and 1 mm cells along the wall, outlet closed. Gravity comes on over
-0.05 s; the run covers the first 6 ms.
+0.05 s; the run covers the first 6 ms. The mesh line that follows the wall lies
+2.5 mm outside it, so the wall cuts cells 0.45 mm wide and up to 6 mm tall that
+lean with the cone.
 
-While the load comes on, cut cells at the wall open a trace of void (one part
-in a million). Such a cell builds no stress until the void is closed. Before
-the fix the stress slope to the wall was still taken from the loaded cell
-beside it: it put tension into the outer cells of the mixing group and at the
-wall face, the wall face separated, and four cells on the cone just above the
-outlet kept losing material until they were half empty, with no stress beside
-cells at 6 to 9 kPa. The discharge from that state became unstable.
+The extrapolation of the stress to the wall (decision 0142) took the largest
+offset of a face centre for the half width of the cell. In these cells that is
+the sideways offset of the top face, four times the width, so the wall was
+placed up to 3.8 cell widths too far inward and a difference between the wall
+cell and the cell beside it came back at the wall face several times as large
+with the opposite sign. Four cells on the cone just above the outlet lost
+half their material at rest, with no stress beside cells at 6 to 9 kPa, and
+the discharge from that state became unstable. A first remedy (no stress
+slope where a cell holds void) stopped the loss of material but left the same
+cells at up to nine times the pressure of their neighbours.
 
 Checks at 6 ms:
 
 1. no cell below the free surface holds a void above 1e-4;
 2. every cut cell on the lower cone carries at least half the pressure of the
-   nearest full cell in its row.
+   nearest full cell in its row;
+3. and at most 1.5 times that pressure.
 
 About 4 minutes on 4 processors.
 
@@ -101,20 +108,22 @@ def measures(path):
         if len(row):
             j = row[np.argmin(abs(a[row, 0] - a[i, 0]))]
             ratios.append(p[i] / max(p[j], 1e-9))
-    return void, min(ratios), len(ratios)
+    return void, min(ratios), max(ratios), len(ratios)
 
 
 def main():
     work = sys.argv[1]
     case = build(work, "loading")
     print("run %.0f s" % vc.run(case, NPROCS), flush=True)
-    void, ratio, n = measures(case)
+    void, ratio, high, n = measures(case)
     ok = True
     ok &= vc.report("no void left in the cells below the free surface", void < 1e-4,
                     "largest void %.1e (limit 1e-4)" % void)
     ok &= vc.report("cut cells on the lower cone carry the load", ratio > 0.5,
                     "lowest pressure of %d cut cells %.2f of the full cell beside it "
                     "(limit 0.5)" % (n, ratio))
+    ok &= vc.report("and are not loaded far above the cells beside them", high < 1.5,
+                    "highest pressure %.2f of the full cell beside it (limit 1.5)" % high)
     sys.exit(0 if ok else 1)
 
 

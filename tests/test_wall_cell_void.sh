@@ -1,7 +1,8 @@
 #!/bin/bash
-# WP SC.13, decision 0166: a cell at an STL wall that opens a trace of void while
-# the load comes on fills up again and carries the load. Before the fix four cut
-# cells on the cone of a 1 mm silo mesh lost half their material at rest.
+# WP SC.13, decision 0166: cut cells at an STL cone wall that are much taller than
+# wide carry their load. The wall stress extrapolation took a wrong width for such
+# cells; four of them on the cone of a 1 mm silo mesh lost half their material at
+# rest, and a first remedy left them at nine times the pressure of their neighbours.
 # About 4 minutes on 4 processors.
 #
 # Builds the test driver celVoidCheck and runs tests/wallvoid/wall_void_checks.py.

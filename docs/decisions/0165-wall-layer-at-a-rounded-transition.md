@@ -75,6 +75,10 @@ the wall: t along the wall, n into the material, compression positive.
    4.7, 4.7, 4.6, 4.0, 2.8 kPa, then 2.2). So the layer has a width of its own, set by the rounding, and it is one row
    only on cells of 4 mm and more. Above the rounding the deficit fades faster with every
    refinement: 13 mm above its top it is -10.7, -6.6 and -3.3 N/m on 4, 2 and 1 mm cells.
+   Caution: these 1 mm runs started from a rest state that was unsound in the lowest 60 mm of
+   the cone (4 to 8 kPa where the other meshes rest at 2.4 to 2.7 kPa; decision 0166). The
+   rounding lies 100 mm higher, where the rest state agreed with the 2 mm mesh, but the runs
+   are to be repeated with the corrected code before the 1 mm numbers are relied on.
 9. Wall as a mesh boundary (Sia's question, after noticing that cells and STL wall do not line
    up in the stress maps). In the buffered mesh the wall does not sit at the same place of the
    cell column everywhere: it cuts the column in the middle along the cylinder (open fraction
