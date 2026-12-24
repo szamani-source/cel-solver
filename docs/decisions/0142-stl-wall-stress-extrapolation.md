@@ -1,6 +1,6 @@
 # 0142 STL walls on a wedge take the stress at the wall
 
-Date: 2026-11-28. Status: accepted.
+Date: 2026-11-28. Status: accepted. The wall position of rule 2 is corrected by decision 0166 (half width of a leaning cell).
 
 ## Context
 

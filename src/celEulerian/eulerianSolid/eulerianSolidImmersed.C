@@ -610,13 +610,18 @@ Foam::symmTensor Foam::eulerianSolid::wallExtrapolation
     {
         return Zero;
     }
-    // Wall position along dHat: inner edge of the cell plus the open width
+    // Wall position along dHat: inner edge of the cell plus the open width.
+    // Half the width of the cell along dHat = its volume over the area it
+    // shows along dHat. (The largest offset of a face centre is not the half
+    // width of a cell that leans with a cone wall and is taller than wide:
+    // it put the wall several cell widths too far inward, decision 0166)
     const vector& Ck = mesh.C()[k];
-    scalar hw = 0;
+    scalar shown = 0;
     for (const label facei : mesh.cells()[k])
     {
-        hw = max(hw, (mesh.faceCentres()[facei] - Ck) & dHat);
+        shown += mag(mesh.faceAreas()[facei] & dHat);
     }
+    const scalar hw = mesh.V()[k]/max(shown, VSMALL);
     const scalar xw =
         (Ck & dHat) - hw + min(cellOpen_[k]*mesh.V()[k]/mAh, 2*hw);
     return sg + G*(xw - xg) - s[k];

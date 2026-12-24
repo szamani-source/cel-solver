@@ -76,10 +76,17 @@ in the second band 30.3 and 31.7, 27.2 and 33.8 kPa. The peak therefore has a wi
 millimetres, not in cells, and is read as the stress peak expected at the transition. Its value
 in single cells is not converged.
 
-Known error, just above the rounding (found by Sia on the same run): the vertical stress in the
-wall cell rises to 14.2 kPa at 0.57 m and then falls to 7.3 kPa at 0.49 m. It should rise steadily
-towards the corner; with the option off it stays at 11.5 kPa, and in the 12 mm silo with a sharp
-corner it rises to 14.3 kPa. The peak on the rounding is also higher, 30 against 26 kPa. The
-volume average over the height is the same with the option on and off. On 12 mm the dip appears
-with the cut on the faces between cells and not with `linearWalls` alone. Do not use the option
-to read wall stresses at a rounded transition until this is solved.
+Just above the rounding (found by Sia on the same run) the vertical stress in the wall cell
+rises to 14.2 kPa at 0.57 m and then falls to 7.3 kPa at 0.49 m; with the option off it stays at
+11.5 kPa, and in the 12 mm silo with a sharp corner it rises to 14.3 kPa. The peak on the rounding
+is also higher, 30 against 26 kPa. The volume average over the height is the same with the option
+on and off.
+
+Corrected 2026-12-24 (decision 0165): this paragraph first called the dip an error of the option.
+The dip and the peak are the two ends of one wall layer that the force balance on a rounded wall
+requires; both schemes carry the same force in it. On 4 mm cells the option overshoots the dip
+and the default scheme spreads it up the wall, so neither wall-cell curve is converged there. The
+option has an error of its own at a sharp corner: a false dip of the vertical wall stress over
+about six cells above the corner (12 mm silo, 0.1 s after opening: 13.3 falling to 10.4 kPa where
+the default scheme rises steadily to 15.3 kPa). Do not use the option on silos with a sharp
+transition.
