@@ -3,6 +3,7 @@ eulerianSolid/eulerianSolidLagrange.C
 eulerianSolid/eulerianSolidRemap.C
 eulerianSolid/eulerianSolidImmersed.C
 eulerianSolid/eulerianSolidNonlocal.C
+strengthVariable/strengthVariable.C
 eulerianSolid/eulerianSolidStaggered.C
 eulerianSolid/eulerianSolidWallLines.C
 

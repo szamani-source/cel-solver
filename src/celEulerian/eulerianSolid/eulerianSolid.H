@@ -110,6 +110,8 @@ SourceFiles
 #include "Function1.H"
 #include "PtrList.H"
 
+#include "strengthVariable.H"
+
 namespace Foam
 {
 
@@ -129,6 +131,13 @@ class eulerianSolid
         //- Nonlocal fluidity g [1/s] (WP N.1, decision 0111), solved at the
         //  start of each Lagrange step when the model has nonlocalA
         autoPtr<volScalarField> fluidity_;
+
+        //- Supplies the plastic strain that sets the strength, or null (the
+        //  cell's own, epsPEq); decision 0164
+        autoPtr<strengthVariable> strengthVar_;
+
+        //- Its value in this step
+        scalarField epsStrength_;
 
         //- Compaction cap (WP K.2, decision 0113): preconsolidation
         //  pressure pc [Pa] per cell (0 = not yet loaded), mass-weighted
@@ -436,6 +445,26 @@ class eulerianSolid
         //  materialProperties stressJumpVelocity)
         scalar jumpVelocity_;
 
+        //- Memory of that correction, in the time a pressure wave needs to
+        //  cross one cell (decision 0163; materialProperties
+        //  stressJumpTime, default 0: none). Then only the lasting part of
+        //  the correction along the face is cut to stressJumpVelocity, and
+        //  a wave keeps its full damping
+        scalar jumpTime_;
+
+        //- stressJumpTime: running mean of the correction along the faces
+        //  and along the immersed walls (one or two per cell)
+        autoPtr<surfaceVectorField> jumpMean_;
+        autoPtr<volVectorField> wallJump_;
+        autoPtr<volVectorField> wallJump2_;
+
+        //- The correction d without the lasting part, which is updated in
+        //  mean over the step dt; tau is the memory [s]
+        vector fastPart
+        (
+            const vector& d, vector& mean, const scalar dt, const scalar tau
+        ) const;
+
         //- linearWalls: gradients of the velocity and of the stress (two
         //  rows of three components) in the open cells at immersed walls,
         //  and where they exist
@@ -643,6 +672,9 @@ class eulerianSolid
         //- Nonlocal fluidity: k g - div(a_f grad g) = k g_loc from the
         //  stress at the start of the step (WP N.1, eulerianSolidNonlocal.C)
         void solveFluidity();
+
+        //- Set epsStrength_ from epsPEq at the start of the step
+        void updateStrengthVariable();
 
         //- Remap with void (freeSurface): slab volume fluxes, decision 0031
         void remapFreeSurface(const scalar dt);

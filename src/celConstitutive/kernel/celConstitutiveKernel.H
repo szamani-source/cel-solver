@@ -50,6 +50,10 @@ struct History
     //- Equivalent plastic strain, sqrt(2/3 e:e) accumulated
     double epsPEq = 0;
 
+    //- Plastic strain that sets the strength (cohesionCurve) if another than
+    //  epsPEq is wanted (strengthVariable); negative = epsPEq. Input only
+    double epsStrength = -1;
+
     //- True if the last increment returned to a cone apex
     bool apex = false;
 

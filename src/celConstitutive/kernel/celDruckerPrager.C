@@ -245,7 +245,8 @@ void DruckerPrager::returnMap
 ) const
 {
     const double K = el_.K, G = el_.G;
-    const double c = cohesion(hOld.epsPEq);
+    const double c =
+        cohesion(hOld.epsStrength >= 0 ? hOld.epsStrength : hOld.epsPEq);
 
     Voigt trial;
     el_.addStress(sigOld, deps, trial);

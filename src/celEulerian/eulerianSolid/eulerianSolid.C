@@ -361,6 +361,13 @@ Foam::eulerianSolid::eulerianSolid(const fvMesh& mesh)
             "stressJumpVelocity", 1, scalarMinMax::zero_one()
         )
     ),
+    jumpTime_
+    (
+        materialProperties_.getCheckOrDefault<scalar>
+        (
+            "stressJumpTime", 0, scalarMinMax::ge(0)
+        )
+    ),
     staggered_
     (
         materialProperties_.getOrDefault<word>("lagrangeScheme", "cellCentred")
@@ -668,6 +675,21 @@ Foam::eulerianSolid::eulerianSolid(const fvMesh& mesh)
     {
         Info<< "Top layers spread sideways (rule 9)" << nl;
     }
+    if (materialProperties_.found("strengthVariable"))
+    {
+        if (!materialProperties_.found("cohesionCurve"))
+        {
+            FatalIOErrorInFunction(materialProperties_)
+                << "strengthVariable needs a cohesionCurve: it supplies the "
+                << "plastic strain that sets the strength"
+                << exit(FatalIOError);
+        }
+        strengthVar_ = strengthVariable::New
+        (
+            mesh,
+            materialProperties_.subDict("strengthVariable")
+        );
+    }
     if (material_->nonlocal())
     {
         // Constraint patches (empty, wedge, cyclic, processor) keep their
@@ -731,6 +753,28 @@ Foam::eulerianSolid::eulerianSolid(const fvMesh& mesh)
         Info<< "Compaction cap (WP K.2): lambda* "
             << material_->cap()->lambda() << ", p0 "
             << material_->cap()->p0() << " Pa" << nl;
+    }
+
+    if (jumpVelocity_ < 1 && jumpTime_ > 0)
+    {
+        auto io = [&](const word& name)
+        {
+            return IOobject
+            (
+                name,
+                mesh.time().timeName(),
+                mesh,
+                IOobject::READ_IF_PRESENT,      // restart (0117)
+                IOobject::AUTO_WRITE
+            );
+        };
+        const dimensionedVector zero(dimVelocity, Zero);
+        jumpMean_.reset(new surfaceVectorField(io("jumpMean"), mesh, zero));
+        wallJump_.reset(new volVectorField(io("wallJump"), mesh, zero));
+        wallJump2_.reset(new volVectorField(io("wallJump2"), mesh, zero));
+        Info<< "Lasting stress-jump velocity cut to " << jumpVelocity_
+            << " in the strain, memory " << jumpTime_
+            << " wave crossings of a cell (decision 0163)" << nl;
     }
 
     if (maxCo_ <= 0)

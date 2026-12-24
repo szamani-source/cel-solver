@@ -34,6 +34,21 @@ void Foam::eulerianSolid::solveFluidity()
 }
 
 
+void Foam::eulerianSolid::updateStrengthVariable()
+{
+    scalarField V(mesh_.V());
+    if (freeSurface_)
+    {
+        V *= alpha_.primitiveField();
+    }
+    if (immersed_)
+    {
+        V *= cellOpen_;
+    }
+    epsStrength_ = strengthVar_->evaluate(epsPEq_.primitiveField(), V);
+}
+
+
 void Foam::nonlocalFluidity
 (
     const fvMesh& mesh,

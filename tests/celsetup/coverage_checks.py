@@ -63,6 +63,9 @@ WRITTEN = {
     "decomposeParDict": {"numberOfSubdomains"},
 }
 
+# Entries of a library outside this repository, written by hand (decision 0164)
+EXTERNAL = {"materialProperties": {"strengthVariable"}}
+
 # OpenFOAM's own entries in the case files: Sia (2026-12-03) wants every setting
 # of the OpenFOAM case editable, so these count as input keys too.
 FOAM_KEYS = {
@@ -126,7 +129,8 @@ def main(argv):
     have = schema_keys()
     missing = {}
     for d, ks in keys.items():
-        miss = sorted(ks - STATE.get(d, set()) - WRITTEN.get(d, set()) - have.get(d, set()))
+        miss = sorted(ks - STATE.get(d, set()) - WRITTEN.get(d, set())
+                      - EXTERNAL.get(d, set()) - have.get(d, set()))
         if miss:
             missing[d] = miss
     total = sum(len(ks - STATE.get(d, set())) for d, ks in keys.items())
