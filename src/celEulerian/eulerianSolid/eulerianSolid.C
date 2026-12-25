@@ -307,7 +307,10 @@ Foam::eulerianSolid::eulerianSolid(const fvMesh& mesh)
     ),
     overfillStress_
     (
-        materialProperties_.getOrDefault<Switch>("overfillStress", false)
+        materialProperties_.getOrDefault<Switch>
+        (
+            "overfillStress", materialProperties_.found("inlets")
+        )
     ),
     voidPlasticFlow_
     (
@@ -325,11 +328,20 @@ Foam::eulerianSolid::eulerianSolid(const fvMesh& mesh)
     (
         materialProperties_.getOrDefault<Switch>("spreadLayers", false)
     ),
+    looseFall_
+    (
+        materialProperties_.getOrDefault<Switch>
+        (
+            "looseFall", materialProperties_.found("inlets")
+        )
+    ),
     nCapped_(0),
     nNormalCapped_(0),
     outletOpenTime_(readOutlets(mesh, materialProperties_, wallFriction_)),
     discharged_(0),
+    inletLook_(0),
     inletOfPatch_(mesh.boundary().size(), -1),
+    inletsChecked_(false),
     charged_(0),
     wedge_(false),
     wallExtrap_(false),
@@ -710,6 +722,11 @@ Foam::eulerianSolid::eulerianSolid(const fvMesh& mesh)
     {
         Info<< "Top layers spread sideways (rule 9)" << nl;
     }
+    if (looseFall_ && freeSurface_)
+    {
+        Info<< "Loose falling material spread along gravity (decision 0173)"
+            << nl;
+    }
     if (materialProperties_.found("strengthVariable"))
     {
         if (!materialProperties_.found("cohesionCurve"))
@@ -788,6 +805,35 @@ Foam::eulerianSolid::eulerianSolid(const fvMesh& mesh)
         Info<< "Compaction cap (WP K.2): lambda* "
             << material_->cap()->lambda() << ", p0 "
             << material_->cap()->p0() << " Pa" << nl;
+    }
+
+    if (inletName_.size())
+    {
+        wordList types(mesh.boundary().size(), "zeroGradient");
+        forAll(mesh.boundary(), patchi)
+        {
+            if (polyPatch::constraintType(mesh.boundary()[patchi].type()))
+            {
+                types[patchi] = mesh.boundary()[patchi].type();
+            }
+        }
+        fed_.reset
+        (
+            new volScalarField
+            (
+                IOobject
+                (
+                    "fed",
+                    mesh.time().timeName(),
+                    mesh,
+                    IOobject::READ_IF_PRESENT,
+                    IOobject::AUTO_WRITE
+                ),
+                mesh,
+                dimensionedScalar(dimless, Zero),
+                types
+            )
+        );
     }
 
     if (jumpVelocity_ < 1 && jumpTime_ > 0)
@@ -990,7 +1036,9 @@ void Foam::eulerianSolid::readInlets()
         if (wallFriction_.found(name) || outletOpenTime_.found(name))
         {
             FatalIOErrorInFunction(*id)
-                << "inlets: " << name << " is also a wall or an outlet"
+                << "inlets: " << name << " is also listed under walls or "
+                << "outlets of this file: a patch can be only one of them, "
+                << "so take it out there"
                 << exit(FatalIOError);
         }
         const scalar deg = d.getOrDefault<scalar>("friction", 0);
@@ -1017,6 +1065,15 @@ void Foam::eulerianSolid::readInlets()
         inletFriction_.append(Foam::tan(degToRad(deg)));
         inletRho_.append(rhoIn);
         inletP_.append(d.getOrDefault<scalar>("pressure", 0));
+        inletPMax_.append(d.getOrDefault<scalar>("maxPressure", VGREAT));
+        if (inletPMax_[k] <= inletP_[k])
+        {
+            FatalIOErrorInFunction(d)
+                << "inlets: maxPressure of " << name
+                << " must be above its pressure " << inletP_[k] << " Pa"
+                << exit(FatalIOError);
+        }
+        inletPush_.append(0);
         inletOpen_.append(false);
         inletNow_.append(0);
         inletOfPatch_[patchi] = k;
@@ -1028,12 +1085,65 @@ void Foam::eulerianSolid::readInlets()
             << inletStart_[k] << " to " << inletEnd_[k]
             << " s; closed wall otherwise (friction coefficient "
             << inletFriction_[k] << ")" << nl;
+        if (inletPMax_[k] < VGREAT)
+        {
+            Info<< "Inlet " << name << ": choke feed, takes in less where the "
+                << "material pushes back with more than " << inletPMax_[k]
+                << " Pa" << nl;
+        }
+    }
+    if (inletName_.size() && damping_ > 0 && dampingStart_ <= 0)
+    {
+        Info<< "Inlets: the settling damping acts on the material placed at "
+            << "the start; fed material moves freely (field fed, decision "
+            << "0172)" << nl;
+    }
+}
+
+
+void Foam::eulerianSolid::checkInletPressure(const scalar t0)
+{
+    // An inlet feeds at its speed whatever stands in its way. On a full
+    // silo the pressure then rises without end (decision 0172)
+    if (++inletLook_ % 200 || inletName_.empty())
+    {
+        return;
+    }
+    Pstream::listCombineReduce(inletPush_, maxEqOp<scalar>());
+    const boundBox& bb = mesh_.bounds();
+    forAll(inletName_, k)
+    {
+        // Weight of a column of the fed material as tall as the mesh
+        const scalar column = inletRho_[k]
+           *(
+                mag(g_.x())*bb.span().x() + mag(g_.y())*bb.span().y()
+              + mag(g_.z())*bb.span().z()
+            );
+        if (column > 0 && inletPush_[k] > column && inletPush_[k] < VGREAT)
+        {
+            WarningInFunction
+                << "Inlet " << inletName_[k] << " presses on a full silo: at t = "
+                << t0 << " s the material pushes back with "
+                << inletPush_[k]/1000 << " kPa, more than a full column "
+                << "weighs (" << column/1000 << " kPa). Set maxPressure in "
+                << "constant/materialProperties inlets (a few hundred Pa), so "
+                << "that it takes in only what leaves below, or lower the "
+                << "speed" << nl << endl;
+            // Once is enough
+            inletPush_[k] = VGREAT;
+        }
+        else if (inletPush_[k] < VGREAT)
+        {
+            inletPush_[k] = 0;
+        }
     }
 }
 
 
 void Foam::eulerianSolid::updateInlets(const scalar t0, const scalar dt)
 {
+    checkInletPressure(t0);
+
     // An inlet is open for the steps that start in [startTime, endTime)
     // (WP 3.7a, decision 0060); its speed is taken at mid-step
     forAll(inletName_, k)

@@ -70,13 +70,20 @@ Description
     - constant/materialProperties, optional subdictionary inlets (WP 3.7a,
       decision 0060; needs freeSurface yes): patch name ->
       { speed <Function1 of t, m/s>; startTime <s>; endTime <s>;
-        density <kg/m^3>; pressure <Pa>; friction <deg>; }
+        density <kg/m^3>; pressure <Pa>; maxPressure <Pa>; friction <deg>; }
       feeds fresh material into the domain through that patch: between
       startTime (default 0) and endTime (default never) the face moves into
       the domain at speed (normal to the patch) and the volume it sweeps is
       filled with material at density (default rho), stress -pressure I
       (default 0) and no plastic history, counted in charged(). Outside
       that time the patch is a closed wall with friction (default 0).
+      maxPressure (default none; decision 0172) makes it a choke feed: where
+      the material has backed up and pushes on the inlet with more than
+      this, only as much enters as makes room, down to nothing.
+      With inlets the field fed is the share of a cell's material that came
+      in through one (written, for a look at where it goes). The settling
+      damping acts on the material placed at the start only, unless a
+      dampingStart is given (the end of a fill): from then on on all of it.
     - constant/materialProperties, optional subdictionary loads (WP F.3,
       decision 0128): patch name -> { pressure <Pa>; startTime <s>; }
       puts a uniform normal pressure (compression) on that traction patch
@@ -296,7 +303,9 @@ class eulerianSolid
         //- WP F.8c (decision 0133): materialProperties overfillStress yes.
         //  A cell the remap overfills (alpha above 1 before the clip)
         //  takes the excess as an elastic volume strain ln(alpha) (mean
-        //  stress -K ln(alpha)) instead of a stress-free densification
+        //  stress -K ln(alpha)) instead of a stress-free densification.
+        //  Default yes with inlets (decision 0173): a fed heap is hit by
+        //  fast material and densified by up to 18 %
         Switch overfillStress_;
 
         //- WP F.8f (decision 0133): packing-dependent frictional pressure
@@ -329,6 +338,13 @@ class eulerianSolid
         //  (alpha >= 0.1) whose alpha gradient points more along gravity
         //  than along a horizontal axis is spread along that axis
         Switch spreadLayers_;
+
+        //- Loose falling material (decision 0173): materialProperties
+        //  looseFall (freeSurface only), default yes in a case with inlets.
+        //  A partly filled cell that falls and whose fuller neighbour along
+        //  gravity is not full is spread along gravity, so that a thin
+        //  stream falls and thins out instead of gathering in clumps
+        Switch looseFall_;
 
         //- Top-fill fix, step 2 (decision 0114): materialProperties
         //  restRelax { time T; speed v; K0 k; }. In full cells slower than
@@ -403,8 +419,23 @@ class eulerianSolid
         scalarList inletRho_;
         scalarList inletP_;
 
+        //- Normal pressure at which an inlet stops pushing [Pa] (0172)
+        scalarList inletPMax_;
+
+        //- Largest pressure on each inlet without a limit since the last
+        //  look at it (steps between the looks counted in inletLook_)
+        scalarList inletPush_;
+        label inletLook_;
+
+        //- Share of the material that was fed in, mass-weighted in the
+        //  remap; only with inlets (0172)
+        autoPtr<volScalarField> fed_;
+
         //- Inlet index per patch (-1: not an inlet)
         labelList inletOfPatch_;
+
+        //- The check that no inlet feeds on both sides of a wall was done
+        bool inletsChecked_;
 
         //- Inlet open in the current step, and its speed then [m/s]
         boolList inletOpen_;
@@ -664,6 +695,12 @@ class eulerianSolid
 
         //- Read materialProperties inlets (WP 3.7a)
         void readInlets();
+
+        //- Warn if an inlet feeds on both sides of an immersed wall (0172)
+        void checkInlets() const;
+
+        //- Warn once if an inlet without maxPressure presses on a full silo
+        void checkInletPressure(const scalar t0);
 
         //- Open or close each inlet for the step starting at t0
         void updateInlets(const scalar t0, const scalar dt);

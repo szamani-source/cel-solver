@@ -1599,6 +1599,22 @@ void Foam::eulerianSolid::remapFreeSurface(const scalar dt)
             &smooth_, anyIn ? &qIn : nullptr
         );
     }
+    if (fed_.valid())
+    {
+        // Share of fed material (decision 0172): 1 comes in
+        List<scalarField> oneIn(bm.size());
+        forAll(inletPatch_, k)
+        {
+            if (!inletOpen_[k]) continue;
+            const label patchi = inletPatch_[k];
+            oneIn[patchi] = scalarField(bm[patchi].size(), scalar(1));
+        }
+        remapField
+        (
+            mesh, geo, phi, dmInt, dmPatch, mNew, lim("epsPEq"), fed_(),
+            &smooth_, &oneIn
+        );
+    }
     forAll(passengers_, k)
     {
         // open inlets bring the field's own patch value (WP T.2)

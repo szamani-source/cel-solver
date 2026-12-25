@@ -1107,6 +1107,14 @@ inline tensor hughesWinget(const tensor& dW)
 static const scalar alphaEmpty = 1e-12;
 static const scalar alphaFull = 1 - 1e-12;
 
+//- Loose falling material (decision 0173): a cell with more void than
+//  looseVoid is not part of a solid block; one with less than looseEdge of
+//  the fraction above it is the front of a stream; one below looseDust is a
+//  trace that a flux alpha U could not move (fluxes below 1e-9 are dropped)
+static const scalar looseVoid = 0.01;
+static const scalar looseEdge = 0.1;
+static const scalar looseDust = 1e-6;
+
 
 //- Weight of the full rules for a cell of volume fraction a, with the
 //  blend (WP 3.6h, decision 0049): 1 for void <= v1, 0 for void >= v2
@@ -1422,6 +1430,143 @@ void slabSides
 }
 
 
+//- Loose falling material (decision 0173). A slab cannot stand for a thin
+//  stream: where the stream thins out downwards the slab leans up, away from
+//  the face it should fall through, and holds everything until the cell is
+//  full; where it leans down it hands the whole cell on within a few steps.
+//  On entry loose = 1 in the partly filled cells that fall. Along gravity,
+//  such a cell
+//    - keeps its slab up while it holds less than looseEdge of the fraction
+//      above it (the front of a stream arrives);
+//    - puts its slab down onto a wall or material that does not fall
+//      (loose = 2: it lands), and if it is only a trace;
+//    - keeps the slab rule next to a full cell, and where the last of the
+//      stream lands with nothing above it (loose = 0);
+//    - else is spread: the flux through its lower face is alpha U.
+void looseSides
+(
+    const fvMesh& mesh,
+    const volScalarField& alpha,
+    const UList<boundaryKind>& kinds,
+    volScalarField& loose,
+    vectorField& lean,
+    const vector& gVec,
+    const surfaceScalarField* faceOpen = nullptr,
+    const List<tensor>* frame = nullptr
+)
+{
+    auto L = [frame](const label c, const vector& S) -> vector
+    {
+        return frame ? ((*frame)[c] & S) : S;
+    };
+    const labelUList& own = mesh.owner();
+    const labelUList& nei = mesh.neighbour();
+    const vectorField& Sf = mesh.Sf().primitiveField();
+    const scalarField& a = alpha.primitiveField();
+    scalarField& l = loose.primitiveFieldRef();
+
+    // Fraction above and below; what lies below (0 nothing, 1 falling
+    // material, 2 a wall or material that does not fall)
+    scalarField above(a.size(), Zero), below(a.size(), Zero);
+    labelList under(a.size(), Zero);
+    auto set = [&]
+    (
+        const label c, const vector& Sout0,
+        const scalar an, const scalar ln, const bool wall
+    )
+    {
+        if (l[c] < 0.5)
+        {
+            return;
+        }
+        const vector Sout(L(c, Sout0)), gl(L(c, gVec));
+        const direction d = faceAxis(gl);
+        if (faceAxis(Sout) != d)
+        {
+            return;
+        }
+        if (Sout[d]*gl[d] < 0)
+        {
+            above[c] = an;
+        }
+        else
+        {
+            below[c] = an;
+            under[c] = (wall || (an > alphaEmpty && ln < 0.5)) ? 2
+              : an > alphaEmpty ? 1 : 0;
+        }
+    };
+    forAll(own, facei)
+    {
+        const label P = own[facei], N = nei[facei];
+        const bool shut = faceOpen && (*faceOpen)[facei] <= 0;
+        set(P, Sf[facei], shut ? 0 : a[N], shut ? 0 : l[N], shut);
+        set(N, -Sf[facei], shut ? 0 : a[P], shut ? 0 : l[P], shut);
+    }
+    forAll(mesh.boundary(), patchi)
+    {
+        const fvPatch& p = mesh.boundary()[patchi];
+        const labelUList& fc = p.faceCells();
+        const vectorField& pS = p.Sf();
+        scalarField an, ln;
+        if (p.coupled())
+        {
+            an = alpha.boundaryField()[patchi].patchNeighbourField();
+            ln = loose.boundaryField()[patchi].patchNeighbourField();
+        }
+        const bool open = kinds[patchi] == boundaryKind::traction;
+        forAll(fc, i)
+        {
+            if (faceOpen && faceOpen->boundaryField()[patchi][i] <= 0)
+            {
+                set(fc[i], pS[i], 0, 0, true);
+            }
+            else if (p.coupled())
+            {
+                set(fc[i], pS[i], an[i], ln[i], false);
+            }
+            else
+            {
+                set(fc[i], pS[i], 0, 0, !open);
+            }
+        }
+    }
+
+    forAll(a, celli)
+    {
+        if (l[celli] < 0.5)
+        {
+            continue;
+        }
+        const vector gl(L(celli, gVec));
+        const direction d = faceAxis(gl);
+        const scalar down = sign(gl[d]);
+        if
+        (
+            max(above[celli], below[celli]) >= 1 - looseVoid
+         || (under[celli] == 2 && above[celli] < looseDust)
+        )
+        {
+            l[celli] = 0;
+        }
+        else if (a[celli] < looseEdge*above[celli])
+        {
+            lean[celli][d] = -down;
+        }
+        else if (under[celli] == 2)
+        {
+            lean[celli][d] = down;
+            l[celli] = 2;
+        }
+        else
+        {
+            lean[celli][d] = a[celli] < looseDust ? down : 0;
+        }
+    }
+    loose.correctBoundaryConditions();
+}
+
+
 //- Does the material of a cell touch its face with outward area vector
 //  Sout (non-empty and its slab not leaning away)?
 inline bool touches(const scalar a, const vector& lean, const vector& Sout)
@@ -1436,6 +1581,25 @@ inline bool touches(const scalar a, const vector& lean, const vector& Sout)
     }
     const direction d = faceAxis(Sout);
     return lean[d]*sign(Sout[d]) > -0.5;
+}
+
+
+//- Material that lands through a face (decision 0173), for voidFace: the
+//  fraction aL if the L cell (loose lL = 2) lands on R, -aR if R lands on L,
+//  else 0. S from L to R and gravity g in the mesh-line frame.
+inline scalar landing
+(
+    const vector& S, const vector& g,
+    const scalar aL, const scalar lL, const scalar aR, const scalar lR
+)
+{
+    const direction d = faceAxis(g);
+    if (faceAxis(S) != d || aL <= alphaEmpty || aR <= alphaEmpty)
+    {
+        return 0;
+    }
+    const bool down = S[d]*g[d] > 0;
+    return down && lL > 1.5 ? aL : !down && lR > 1.5 ? -aR : 0;
 }
 
 
@@ -1463,6 +1627,11 @@ inline vector oneSided
 //  0054); every other face is
 //  traction-free with the one-sided velocity of the side that touches it
 //  (owner first), else of the side(s) holding material, else zero.
+//  With loose (decision 0173) a face that parts between two sides which both
+//  touch it moves with the side its material comes from. With land > 0 (the
+//  fraction of the L state, which lands on R) or < 0 (minus that of the R
+//  state, which lands on L) the face is free and moves with the mixture, so
+//  that only material enters the cell below, not the stream's void.
 //  Returns true for a contact face (Riemann solution kept).
 inline bool voidFace
 (
@@ -1475,9 +1644,18 @@ inline bool voidFace
     vector& vS,
     vector& tS,
     const scalar kj = -1,
-    const scalar kn = -1
+    const scalar kn = -1,
+    const bool loose = false,
+    const scalar land = 0
 )
 {
+    if (land != 0)
+    {
+        tS = Zero;
+        vS = land > 0 ? land*vL + (1 - land)*vR : (1 + land)*vL - land*vR;
+        return false;
+    }
+    bool fromR = false;
     if (touchL && touchR)
     {
         riemann(n, vL, sL, zpL, zsL, vR, sR, zpR, zsR, vS, tS, kj, kn);
@@ -1485,9 +1663,10 @@ inline bool voidFace
         {
             return true;
         }
+        fromR = loose && ((vL + vR) & n) < 0;
     }
     tS = Zero;
-    if (touchL)
+    if (touchL && !fromR)
     {
         vS = oneSided(n, 1, vL, sL, zpL, zsL);
     }
@@ -1948,7 +2127,7 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
         kinds[patchi] =
             kindOf(mesh.boundary()[patchi], U_.boundaryField()[patchi], wallFriction_);
     }
-    tmp<volScalarField> tsmooth, teFac;
+    tmp<volScalarField> tsmooth, teFac, tloose;
     tmp<volSymmTensorField> tseff;
     if (fs)
     {
@@ -1976,6 +2155,29 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
         {
             gAxis = label(faceAxis(g_));
         }
+        // Loose falling material (decision 0173): partly filled cells that
+        // fall faster than half the speed sqrt(g h) of a fall over their own
+        // height h
+        if (looseFall_ && mag(g) > 0)
+        {
+            const vector gHat(g/mag(g));
+            tloose = workField<scalar>(mesh, "loose", dimless);
+            scalarField& loose = tloose.ref().primitiveFieldRef();
+            loose = 0;
+            forAll(loose, celli)
+            {
+                if (a[celli] > alphaEmpty && a[celli] < 1 - looseVoid)
+                {
+                    const scalar h =
+                        cmptMag(inLines(celli, gHat)) & hCell_[celli];
+                    if ((U_[celli] & gHat) > 0.5*sqrt(mag(g)*h))
+                    {
+                        loose[celli] = 1;
+                    }
+                }
+            }
+            tloose.ref().correctBoundaryConditions();
+        }
         // Open inlets count as empty for the slab side, as traction-free
         // patches (WP 3.7a, decision 0060): counted as full, the stream
         // under an inlet leaned towards it and fell in place
@@ -1987,6 +2189,15 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
             lineDirs_.empty() ? nullptr : &lineDirs_,
             &hCell_
         );
+        if (tloose.valid())
+        {
+            looseSides
+            (
+                mesh, alpha_, kinds, tloose.ref(), lean_, g,
+                imm ? &faceOpen_() : nullptr,
+                lineDirs_.empty() ? nullptr : &lineDirs_
+            );
+        }
 
         tsmooth = workField<scalar>(mesh, "smooth", dimless);
         tsmooth.ref().primitiveFieldRef() = smooth_;
@@ -2236,6 +2447,7 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
     const surfaceScalarField& deltaCoeffs = mesh.deltaCoeffs();
     const volScalarField* smoothPtr = fs ? &tsmooth() : nullptr;
     const volScalarField* eFacPtr = fs ? &teFac() : nullptr;
+    const volScalarField* loosePtr = tloose.valid() ? &tloose() : nullptr;
 
     // Neighbour alpha and slab sides across coupled patches
     List<scalarField> aNbr(mesh.boundary().size());
@@ -2935,7 +3147,15 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
                 touches(aP, lean_[P], inLines(P, Sf[facei])),
                 UN()[facei], sN()[facei], zp[N], zs[N], aN > alphaEmpty,
                 touches(aN, lean_[N], inLines(N, -Sf[facei])),
-                tensileStrength_, vS[facei], t, kj, kn
+                tensileStrength_, vS[facei], t, kj, kn,
+                loosePtr && ((*loosePtr)[P] > 0.5 || (*loosePtr)[N] > 0.5),
+                loosePtr
+              ? landing
+                (
+                    inLines(P, Sf[facei]), inLines(P, g),
+                    aP, (*loosePtr)[P], aN, (*loosePtr)[N]
+                )
+              : 0
             );
         }
         else
@@ -3072,6 +3292,12 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
             const symmTensorField& psn = sN().boundaryField()[patchi];
             const scalarField zpn(zp.boundaryField()[patchi].patchNeighbourField());
             const scalarField zsn(zs.boundaryField()[patchi].patchNeighbourField());
+            scalarField looseNbr;
+            if (loosePtr)
+            {
+                looseNbr =
+                    loosePtr->boundaryField()[patchi].patchNeighbourField();
+            }
             symmTensorField srn;
             if (shearCap_ || normalCap_)
             {
@@ -3137,7 +3363,16 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
                         touches(aP, lean_[fc[i]], inLines(fc[i], pS[i])),
                         pun[i], psn[i], zpn[i], zsn[i], aN > alphaEmpty,
                         touches(aN, leanNbr[patchi][i], inLinesNbr(patchi, i, -pS[i])),
-                        tensileStrength_, pvS[i], t, kj, kn
+                        tensileStrength_, pvS[i], t, kj, kn,
+                        loosePtr
+                     && ((*loosePtr)[fc[i]] > 0.5 || looseNbr[i] > 0.5),
+                        loosePtr
+                      ? landing
+                        (
+                            inLines(fc[i], pS[i]), inLines(fc[i], g),
+                            aP, (*loosePtr)[fc[i]], aN, looseNbr[i]
+                        )
+                      : 0
                     );
                 }
                 else
@@ -3276,8 +3511,22 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
                 {
                     const scalar vn = v & n;
                     const scalar tn = tnL + zp[P]*(vn - vnL);
-                    if (tn < -inletP_[ink])
+                    if (tn < -inletPMax_[ink])
                     {
+                        // Choke feed (decision 0172): the face moves in only
+                        // as fast as keeps the pressure at its limit, and
+                        // stands still as a wall if that is not enough
+                        const scalar vc = min
+                        (
+                            vnL - (inletPMax_[ink] + tnL)/zp[P],
+                            scalar(0)
+                        );
+                        v = vc*n;
+                        t = (tnL + zp[P]*(vc - vnL))*n + ttL - zs[P]*vtL;
+                    }
+                    else if (tn < -inletP_[ink])
+                    {
+                        inletPush_[ink] = max(inletPush_[ink], -tn);
                         t = tn*n + ttL - zs[P]*vtL;
                     }
                 }
@@ -3901,7 +4150,15 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
             U[celli] += dt*(force[celli]/mG[celli] + g);
             if (damping_ > 0 && damp)
             {
-                U[celli] /= 1 + damping_*dt;
+                // Fed material moves freely (decision 0172): damped in the
+                // air it sank at g/damping and piled up under the inlet, and
+                // its heap spread as slowly. A dampingStart in controlDict
+                // says when the fill is over: from then on all is damped
+                const scalar w =
+                    fed_.valid() && dampingStart_ <= 0
+                  ? 1 - min(max(fed_()[celli], scalar(0)), scalar(1))
+                  : 1;
+                U[celli] /= 1 + w*damping_*dt;
             }
         }
     }

@@ -23,6 +23,7 @@
 #include "equilibriumJump.H"
 #include "mathematicalConstants.H"
 #include "calculatedFvPatchFields.H"
+#include "regionSplit.H"
 
 // * * * * * * * * * * * * * * * Local Helpers * * * * * * * * * * * * * * //
 
@@ -57,6 +58,65 @@ tmp<GeometricField<Type, fvPatchField, volMesh>> work
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
+
+void Foam::eulerianSolid::checkInlets() const
+{
+    // An inlet patch that reaches past a wall feeds the space behind the
+    // wall as well (decision 0172): split the mesh where the bodies close it
+    // and see how many of the parts each inlet opens to
+    const fvMesh& mesh = mesh_;
+    const surfaceScalarField& fo = faceOpen_();
+    boolList blocked(mesh.nFaces(), false);
+    forAll(fo, facei)
+    {
+        blocked[facei] = fo[facei] <= 0;
+    }
+    forAll(mesh.boundary(), patchi)
+    {
+        const scalarField& pf = fo.boundaryField()[patchi];
+        const label start = mesh.boundary()[patchi].start();
+        if (mesh.boundary()[patchi].coupled())
+        {
+            forAll(pf, i)
+            {
+                blocked[start + i] = pf[i] <= 0;
+            }
+        }
+    }
+    const regionSplit region(mesh, blocked);
+
+    forAll(inletPatch_, k)
+    {
+        const fvPatch& p = mesh.boundary()[inletPatch_[k]];
+        const scalarField& pf = fo.boundaryField()[inletPatch_[k]];
+        Map<scalar> area;
+        forAll(pf, i)
+        {
+            if (pf[i] > 0)
+            {
+                area(region[p.faceCells()[i]]) += pf[i]*p.magSf()[i];
+            }
+        }
+        Pstream::mapCombineReduce(area, plusEqOp<scalar>());
+        if (area.size() < 2)
+        {
+            continue;
+        }
+        scalar total = 0, largest = 0;
+        forAllConstIters(area, iter)
+        {
+            total += iter.val();
+            largest = max(largest, iter.val());
+        }
+        WarningInFunction
+            << "Inlet " << inletName_[k] << " reaches past a wall: "
+            << 100*(1 - largest/total) << " % of its open area feeds "
+            << "material behind the wall, where it leaves the silo. Make the "
+            << "inlet patch end inside the wall (setup tool: inletDiameter)"
+            << nl << endl;
+    }
+}
+
 
 void Foam::eulerianSolid::setImmersedWalls
 (
@@ -154,6 +214,12 @@ void Foam::eulerianSolid::setImmersedWalls
               ? min(max(pf[i], scalar(0)), scalar(1))
               : 0;
         }
+    }
+
+    if (inletName_.size() && !inletsChecked_)
+    {
+        checkInlets();
+        inletsChecked_ = true;
     }
 
     // Wall faces: minus the open face areas times outward normals
