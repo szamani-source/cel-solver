@@ -61,8 +61,10 @@ cosine). A ramp of about 0.1 s avoids a shock when a deposit is loaded at once.<
 <tr><td><code>damping</code></td><td>0</td><td>Velocity damping rate in 1/s: after each momentum update
 \(\mathbf v \leftarrow \mathbf v/(1 + c\,\Delta t)\). Used to settle a deposit to rest. Switched off
 automatically when the first outlet opens. 100 to 250 1/s settles the tutorial silos.</td></tr>
-<tr><td><code>dampingStart</code></td><td>0</td><td>Time from which <code>damping</code> acts. Lets material fall freely while a silo is
-filled through an inlet, then settle.</td></tr>
+<tr><td><code>dampingStart</code></td><td>0</td><td>Time from which <code>damping</code> acts. Left at 0, it acts from
+the start on the material placed there, and never on material that comes in through an
+<a href="#inlets">inlet</a>. With a time given (the end of a fill), it acts on all material from then
+on.</td></tr>
 <tr><td><code>solveMomentum</code></td><td>yes</td><td><code>no</code> holds the velocity field fixed (prescribed motion). Only for kinematic tests of
 the remap and the stress update.</td></tr>
 <tr><td><code>secondOrder</code></td><td>yes</td><td><code>no</code> uses first-order face states in the Lagrange step. Only for tests.</td></tr>
@@ -157,7 +159,7 @@ Writes the fluidity field <code>g</code> (1/s).</td></tr>
 <tbody>
 <tr><td><code>capLambda</code></td><td>0 (off)</td><td>Modified compression index \(\lambda^* = \lambda/(1+e_0)\): loading along the cap
 follows \(\varepsilon_v = \lambda^*\ln(p/p_0)\). From an oedometer or isotropic compression test.
-Writes the preconsolidation pressure field <code>pc</code> (Pa). Not yet available together with STL walls or bodies.</td></tr>
+Writes the preconsolidation pressure field <code>pc</code> (Pa).</td></tr>
 <tr><td><code>capP0</code></td><td>100</td><td>Pressure (Pa) at which material is first taken as normally consolidated: the cap
 starts at \(\max(p, p_0)\).</td></tr>
 </tbody>
@@ -173,6 +175,9 @@ Their reasoning is in <a href="theory-equations.html#flow-rules">Theory: flow ru
 <tr><td><code>shearCap</code></td><td>no</td><td>Caps the shear stress the Riemann solver passes across a face at the
 Mohr-Coulomb yield of <code>phi</code> and <code>c</code>; a capped face slips.</td></tr>
 <tr><td><code>normalCap</code></td><td>no</td><td>Caps the normal stress jump at faces at yield, as <code>shearCap</code> caps the shear jump.</td></tr>
+<tr><td><code>looseFall</code></td><td>yes with <code>inlets</code>, else no</td><td>A thin falling stream is spread over its
+cells and passes on \(\alpha U\); where it lands only the material enters the heap, not the stream's void (decision
+0173). Switch it on for material that goes on falling inside the mesh after an outlet.</td></tr>
 <tr><td><code>spreadLayers</code></td><td>no</td><td>A partly filled top cell whose material sits on its lower side spreads sideways
 along the surface. Needs <code>freeSurface yes</code>.</td></tr>
 <tr><td><code>flowImpedance</code></td><td>no</td><td>Between flowing cells the face uses the viscosity of the \(\mu(I)\) law instead of the
@@ -199,7 +204,7 @@ face per surface direction (decision 0143). At a flatter corner, such as a cylin
 <tr><td><code>lagrangeScheme</code></td><td>cellCentred</td><td><code>cellCentred</code>: velocity in the cells and a Riemann solver on the faces, the scheme all validation cases use. <code>staggered</code>: velocity and mass on the mesh points and one stress per cell, the step of Abaqus/Explicit and LS-DYNA (decision 0156). Under test: mesh-patch walls only, no STL walls, surface loads, gas or inlets yet.</td></tr>
 <tr><td><code>hourglass</code></td><td>0.1</td><td>Staggered scheme: coefficient of the viscous hourglass control.</td></tr>
 <tr><td><code>bulkViscosityLinear</code>, <code>bulkViscosityQuadratic</code></td><td>0.06, 1.2</td><td>Staggered scheme: linear and quadratic bulk viscosity coefficients (the defaults of Abaqus/Explicit).</td></tr>
-<tr><td><code>overfillStress</code></td><td>no</td><td><code>yes</code>: a cell the remap overfills (more material volume than the cell) takes the excess as an elastic volume strain, so its stress pushes the excess back out. <code>no</code>: the excess mass stays in the cell with no stress, so the packing can densify in a long fast flow. Used by the fluidised dam break (WP F.8c, decision 0133).</td></tr>
+<tr><td><code>overfillStress</code></td><td>yes with <code>inlets</code>, else no</td><td><code>yes</code>: a cell the remap overfills (more material volume than the cell) takes the excess as an elastic volume strain, so its stress pushes the excess back out. <code>no</code>: the excess mass stays in the cell with no stress, so the packing densifies where fast material lands (up to 18 % under a 0.7 m fall) or in a long fast flow. Needed with an inlet (decision 0173) and in the fluidised dam break (decision 0133).</td></tr>
 <tr><td><code>princetonFr</code></td><td>0 (off)</td><td>Pa. Packing-dependent frictional pressure (Princeton law, as Breard et al. 2019; WP F.8f, decision 0133): the effective mean stress of a cell is kept at or below P<sub>c</sub> = Fr (&epsilon;<sub>s</sub> &minus; &epsilon;<sub>min</sub>)<sup>r</sup> / (&epsilon;<sub>max</sub> &minus; &epsilon;<sub>s</sub>)<sup>s</sup>, &epsilon;<sub>s</sub> = rho/(alpha rhoS) the solid fraction (0 below &epsilon;<sub>min</sub>). A loose packing carries little stress and compacts under load; a dilating flow loses its friction. Needs <code>rhoS</code>. Breard: 0.05</td></tr>
 <tr><td><code>princetonR</code>, <code>princetonS</code></td><td>2, 5</td><td>exponents r and s of the Princeton law</td></tr>
 <tr><td><code>princetonMin</code>, <code>princetonMax</code></td><td>0.49, 0.64</td><td>solid fractions &epsilon;<sub>min</sub> (no frictional stress below) and &epsilon;<sub>max</sub> (random close packing)</td></tr>
@@ -261,6 +266,7 @@ velocity, and not also listed in <code>walls</code>.</p>
         endTime     2.0;      // s, default never
         density     1800;     // kg/m^3 of the fed material, default rho
         pressure    0;        // Pa, initial pressure of the fed material, default 0
+        maxPressure 1000;     // Pa, choke feed: takes in less where the silo is full, default none
         friction    0;        // degrees, wall friction while closed, default 0
     }
 }</code></pre>
@@ -268,6 +274,25 @@ velocity, and not also listed in <code>walls</code>.</p>
 <code>speed</code>; outside that time it is a closed wall. The fed mass is printed in the log.
 <code>speed</code> is an OpenFOAM <code>Function1</code>, so it can be a constant, a <code>table</code>, a <code>sine</code>, and so
 on. Needs <code>freeSurface yes</code>; the patch must be a plain patch, not also a wall or an outlet.</p>
+<p>Four things to know when a silo is filled or kept full through an inlet (decisions 0172 and 0173; the
+tutorial <a href="tut-coutoHopperFed.html">coutoHopperFed</a> shows them):</p>
+<ul>
+<li><strong>A full silo needs <code>maxPressure</code>.</strong> An inlet moves in at its speed whatever stands in
+the way, so once the heap reaches it the pressure rises without limit. With <code>maxPressure</code> (a few
+hundred to a thousand Pa) it takes in only what makes room, as a real choke-fed spout does. Without it
+the log warns when the pressure on the inlet passes the weight of a full column.</li>
+<li><strong>The inlet must end inside the silo wall.</strong> On a mesh with an STL wall the top patch
+reaches past the wall, and material fed there falls behind it. The log warns and gives the share. The
+setup tool cuts the inlet out of the top with <code>inletDiameter</code>.</li>
+<li><strong>The settling damping leaves fed material alone.</strong> It acts on the material placed at the
+start only, so the feed falls and heaps freely while the outlet is still closed. To calm everything
+after the fill, set <code>dampingStart</code> to the time the feed ends. The field <code>fed</code> (0 to 1) is
+the share of a cell's material that came in through an inlet; it also shows where the feed goes.</li>
+<li><strong>The stream thins out as it falls,</strong> and that is right: at depth \(h\) below the inlet
+\(U = \sqrt{v^2 + 2gh}\) and <code>alpha</code> \(= v/U\). <code>looseFall</code>, on by default in a case with an
+inlet, makes thin streams fall that way; <code>overfillStress</code>, also on by default there, keeps the heap at the
+density of the feed where they land (decision 0173).</li>
+</ul>
 
 <h3 id="loads">Surface loads: <code>loads</code></h3>
 <pre><code>loads
@@ -437,8 +462,8 @@ the quick start: set <code>alpha 1</code> and <code>rho</code> to the density in
 (<code>gravityRamp 0.1</code>), damp the motion (<code>damping 100</code> to <code>250</code>) and keep the outlet closed
 until it settles (<code>openTime</code>, typically 0.3 s for a small tank, about 1 s for a 2 m silo).
 This gave the best wall pressures for the Couto silo (Janssen coefficient \(K = 0.43\)).</li>
-<li><strong>Filling from the top</strong> through an inlet, as in reality, with <code>dampingStart</code> after the fill
-and <code>restRelax</code>. Impacts lock sideways stress into the deposit; <code>restRelax</code> removes it, but upper
+<li><strong>Filling from the top</strong> through an <a href="#inlets">inlet</a>, as in reality, with
+<code>dampingStart</code> after the fill and <code>restRelax</code>. Impacts lock sideways stress into the deposit; <code>restRelax</code> removes it, but upper
 wall pressures still come out high (decisions 0108, 0114).</li>
 </ul>
 

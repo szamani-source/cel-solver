@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>importedMesh · celFoam manual</title>
+<link rel="stylesheet" href="assets/katex/katex.min.css">
+<link rel="stylesheet" href="assets/manual.css">
+<script defer src="assets/katex/katex.min.js"></script>
+<script defer src="assets/katex/contrib/auto-render.min.js"></script>
+<script defer src="assets/manual.js"></script>
+</head>
+<body>
+<main>
+
+<h1>importedMesh: a hopper on a mesh from another program</h1>
+<p class="lead">Your own mesh: a plane hopper with one upright and one inclined wall, drawn and meshed in Gmsh. The setup
+tool reads the mesh, gives each named side its role, fills it and runs it. Use it as the template when the
+shape does not fit the setup tool's own silos.</p>
+
+<dl class="facts">
+<dt>Category</dt><dd><span class="tag">Solid only</span></dd>
+<dt>Folder</dt><dd><code>tutorials/solid/importedMesh</code></dd>
+<dt>Shows</dt><dd>A mesh made elsewhere (<code>userMesh</code>): Gmsh, Fluent, Ansys or OpenFOAM, with a role for each named side</dd>
+<dt>Run time</dt><dd>about 4 min on one core</dd>
+<dt>Checked by</dt><dd><code>tests/test_celsetup_usermesh.sh</code>, Beverloo</dd>
+</dl>
+
+<!-- setup-sketch:begin -->
+<figure class="setup-sketch" id="setup-sketch">
+<div class="sk-scroll"><svg class="sk" viewBox="-13 -15 497 403" width="497" height="403" style="--skw: 497px" role="img" aria-label="Hopper meshed in Gmsh, with the names of its sides"><defs><pattern id="sk-hatchp" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" class="sk-hatchline"/></pattern><marker id="sk-ah-load" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-load"/></marker><marker id="sk-ah-flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-flow"/></marker><marker id="sk-ah-feed" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-feed"/></marker><marker id="sk-ah-heat" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-heat"/></marker><marker id="sk-ah-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-g"/></marker><marker id="sk-ah-dim" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-dim"/></marker></defs><polygon class="sk-mat" points="252.4,346.0 150.0,166.8 150.0,68.7 278.0,68.7 278.0,346.0"/><polygon class="sk-void" points="150.0,68.7 278.0,68.7 278.0,26.0 150.0,26.0"/><polygon class="sk-hatch" points="150.0,26.0 150.0,166.8 143.0,166.8 143.0,26.0"/><polygon class="sk-hatch" points="150.0,166.8 252.4,346.0 246.3,349.5 143.9,170.3"/><polyline class="sk-wall" points="150.0,26.0 150.0,166.8 252.4,346.0"/><polygon class="sk-hatch" points="278.0,346.0 278.0,26.0 285.0,26.0 285.0,346.0"/><polyline class="sk-wall" points="278.0,346.0 278.0,26.0"/><polyline class="sk-shut" points="252.4,346.0 278.0,346.0"/><polyline class="sk-open" points="150.0,26.0 278.0,26.0"/><polyline class="sk-lead" points="265.2,346.0 334.0,364.0 334.0,364.0"/><circle class="sk-dot" cx="265.2" cy="346.0" r="2.2"/><text class="sk-label" x="338.0" y="361.0" text-anchor="start"><tspan x="338.0" dy="0">outlet: 60 mm slot,</tspan><tspan x="338.0" dy="15">opens at 0.4 s</tspan></text><polyline class="sk-lead" points="278.0,218.0 334.0,218.0 334.0,218.0"/><circle class="sk-dot" cx="278.0" cy="218.0" r="2.2"/><text class="sk-label" x="338.0" y="222.5" text-anchor="start"><tspan x="338.0" dy="0">uprightWall</tspan></text><polyline class="sk-lead" points="201.2,256.4 138.0,256.4 138.0,256.4"/><circle class="sk-dot" cx="201.2" cy="256.4" r="2.2"/><text class="sk-label" x="134.0" y="253.4" text-anchor="end"><tspan x="134.0" dy="0">inclinedWall,</tspan><tspan x="134.0" dy="15">30° to the vertical</tspan></text><polyline class="sk-lead" points="150.0,111.3 138.0,111.3 138.0,111.3"/><circle class="sk-dot" cx="150.0" cy="111.3" r="2.2"/><text class="sk-label" x="134.0" y="115.8" text-anchor="end"><tspan x="134.0" dy="0">leftWall</tspan></text><polyline class="sk-lead" points="171.3,26.0 138.0,22.0 138.0,22.0"/><circle class="sk-dot" cx="171.3" cy="26.0" r="2.2"/><text class="sk-label" x="134.0" y="26.5" text-anchor="end"><tspan x="134.0" dy="0">lid (open)</tspan></text><text class="sk-label" x="218.3" y="125.2" text-anchor="middle"><tspan x="218.3" dy="0">φ = 32°, c = 0</tspan><tspan x="218.3" dy="15">ρ = 1500 kg/m³</tspan></text><line class="sk-dim" x1="150.0" y1="10.0" x2="278.0" y2="10.0" marker-start="url(#sk-ah-dim)" marker-end="url(#sk-ah-dim)"/><text class="sk-dimtext" x="214.0" y="1.0" text-anchor="middle">0.30 m</text><line class="sk-dim" x1="312.0" y1="346.0" x2="312.0" y2="68.7" marker-start="url(#sk-ah-dim)" marker-end="url(#sk-ah-dim)"/><text class="sk-dimtext" x="303.0" y="207.3" text-anchor="middle" transform="rotate(-90 303.0 207.3)">fill 0.65 m</text><line class="sk-g" x1="312.0" y1="32.0" x2="312.0" y2="62.0" marker-end="url(#sk-ah-g)"/><text class="sk-label sk-it" x="321.0" y="52.0" text-anchor="start"><tspan x="321.0" dy="0">g</tspan></text></svg></div>
+<figcaption><strong>Case setup.</strong> 992 hexahedra, one cell deep; walls with 20° friction. The names come from hopper.geo. <span class="sk-legend"><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><rect class="sk-mat" x="1" y="2" width="20" height="11"/></svg>granular material</span><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><rect class="sk-void" x="1" y="2" width="20" height="11"/></svg>void (empty cells)</span><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><rect class="sk-hatch" x="1" y="7" width="20" height="6"/><line class="sk-wall" x1="1" y1="7" x2="21" y2="7"/></svg>wall (friction as listed)</span><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><line class="sk-shut" x1="1" y1="8" x2="21" y2="8"/></svg>outlet: wall until it opens</span><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><line class="sk-open" x1="1" y1="8" x2="21" y2="8"/></svg>open boundary</span></span></figcaption>
+</figure>
+<!-- setup-sketch:end -->
+
+<h2 id="problem">Problem</h2>
+<p>A hopper, 0.30 m wide, has a 60 mm slot beside its upright right wall. The left wall stands at 30&deg; to
+the vertical. Granular material fills it to 0.65 m. The slot opens at 0.4 s, after the material has settled.</p>
+
+<h2 id="setup">Case setup</h2>
+<table>
+<thead><tr><th>Item</th><th>Value</th></tr></thead>
+<tbody>
+<tr><td>Mesh</td><td><code>hopper.msh</code>, 992 hexahedra made by Gmsh from <code>hopper.geo</code>; cells of 4 mm at the slot, 19 mm in the bin</td></tr>
+<tr><td>Material</td><td>Mohr-Coulomb: rho 1500 kg/m<sup>3</sup>, E 1 MPa, nu 0.3, phi 32&deg;, c 0, grains of 4 mm</td></tr>
+<tr><td>Walls</td><td>friction 20&deg;</td></tr>
+<tr><td>Outlet</td><td>slot of 60 mm, a wall until 0.4 s</td></tr>
+<tr><td>Lid</td><td>open side, nothing pushes there</td></tr>
+</tbody>
+</table>
+
+<h2 id="modelling">Modelling approach</h2>
+<ul>
+<li>The mesh must have hexahedra (six-sided cells). Tetrahedra do not work. <code>hopper.geo</code> shows
+how to get them in Gmsh.</li>
+<li>A plane case is one cell thick. Its two big sides carry one name and become <code>empty</code>.</li>
+<li>Every other side needs a name too. The setup tool stops when a side has no entry under
+<code>boundaries</code>.</li>
+<li>Let the cells follow the walls and make them small at the outlet: 16 cells across the slot here.</li>
+</ul>
+
+<h2 id="numerics">Numerics</h2>
+<ul>
+<li><code>gmshToFoam</code> or <code>fluentMeshToFoam</code> reads the mesh; the setup tool then renames the
+sides and checks it (<code>checkMesh</code>).</li>
+<li>Cells may be angled: the solver works along the mesh lines of each cell (decision 0104).</li>
+<li>The flow rules are the general set of the setup tool.</li>
+</ul>
+
+<h2 id="run">Running the case</h2>
+<pre><code>source /usr/lib/openfoam/openfoam2512/etc/bashrc   # not needed with an installed celFoam
+cd tutorials/solid/importedMesh
+./Allrun          # 1.6 s simulated, about 4 minutes
+python3 plot.py   # snapshots.png, rate.png
+./Allclean</code></pre>
+
+<h2 id="results">Results</h2>
+<figure>
+<img src="figures/tutorials/solid/importedMesh/snapshots.png" alt="The Gmsh mesh and the speed of the material">
+<figcaption>The mesh, and the speed of the material before and after the slot opens.</figcaption>
+</figure>
+<figure>
+<img src="figures/tutorials/solid/importedMesh/rate.png" alt="Discharged mass and rate">
+<figcaption>Discharged mass and rate, against Beverloo's formula for a slot at a wall.</figcaption>
+</figure>
+<table>
+<thead><tr><th>Quantity</th><th>celFoam</th><th>Compare with</th></tr></thead>
+<tbody>
+<tr><td>Steady rate</td><td>76.4 kg/s per metre of depth</td><td>93.6 from Beverloo, a slot beside a wall without friction: 0.82</td></tr>
+<tr><td>Rate from 0.3 s after opening</td><td>constant within 1 %</td><td>a hopper's rate does not depend on the height of the fill</td></tr>
+</tbody>
+</table>
+<p>Run of 2026-12-25 with 2.3.0.</p>
+<ul>
+<li>Beverloo's formula takes the upright wall as a mirror. The real wall rubs at 20&deg;, so the flow is
+slower beside it and the rate is lower.</li>
+</ul>
+
+<h2 id="summary">Summary</h2>
+<p>To make it your own case:</p>
+<ul>
+<li>Export your mesh as <code>.msh</code> (Gmsh or Fluent), <code>.unv</code>, <code>.neu</code> or
+<code>.ans</code> and name it under <code>mesh: file</code>. Drawn in millimetres: <code>scale:
+0.001</code>.</li>
+<li>List each named side under <code>boundaries</code> as <code>wall</code>, <code>outlet</code>,
+<code>inlet</code>, <code>free</code>, <code>symmetry</code> or <code>empty</code>.</li>
+<li>Run <code>celfoam check case</code> before the long run. It says which cell sets the time step.</li>
+<li>A round silo is a wedge of a few degrees, one cell deep. A full 3D mesh: <a
+href="tut-squareSilo3D.html">squareSilo3D</a>.</li>
+</ul>
+
+</main>
+</body>
+</html>

@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>compactionColumn · celFoam manual</title>
+<link rel="stylesheet" href="assets/katex/katex.min.css">
+<link rel="stylesheet" href="assets/manual.css">
+<script defer src="assets/katex/katex.min.js"></script>
+<script defer src="assets/katex/contrib/auto-render.min.js"></script>
+<script defer src="assets/manual.js"></script>
+</head>
+<body>
+<main>
+
+<h1>compactionColumn: powder that packs under its own weight</h1>
+<p class="lead">Compaction: loose powder gets denser under load and stays dense. One metre of it settles by 75 mm under its
+own weight, denser at the bottom than at the top. Use it as the template for powders whose bulk density
+depends on the load.</p>
+
+<dl class="facts">
+<dt>Category</dt><dd><span class="tag">Solid only</span></dd>
+<dt>Folder</dt><dd><code>tutorials/solid/compactionColumn</code></dd>
+<dt>Shows</dt><dd>Compaction cap: density as a function of the largest pressure so far</dd>
+<dt>Run time</dt><dd>about 11 s on one core</dd>
+<dt>Checked by</dt><dd><code>tests/test_cap.sh</code>, <code>tests/test_cap_stl.sh</code>, compression line by hand</dd>
+</dl>
+
+<!-- setup-sketch:begin -->
+<figure class="setup-sketch" id="setup-sketch">
+<div class="sk-scroll"><svg class="sk" viewBox="-86 18 484 327" width="484" height="327" style="--skw: 484px" role="img" aria-label="Column of powder that packs under its weight"><defs><pattern id="sk-hatchp" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" class="sk-hatchline"/></pattern><marker id="sk-ah-load" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-load"/></marker><marker id="sk-ah-flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-flow"/></marker><marker id="sk-ah-feed" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-feed"/></marker><marker id="sk-ah-heat" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-heat"/></marker><marker id="sk-ah-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-g"/></marker><marker id="sk-ah-dim" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-dim"/></marker></defs><polygon class="sk-mat" points="150.0,326.0 204.5,326.0 204.5,53.3 150.0,53.3"/><polygon class="sk-void" points="150.0,53.3 204.5,53.3 204.5,26.0 150.0,26.0"/><polygon class="sk-hatch" points="150.0,26.0 150.0,326.0 143.0,326.0 143.0,26.0"/><polygon class="sk-hatch" points="150.0,326.0 204.5,326.0 204.5,333.0 150.0,333.0"/><polygon class="sk-hatch" points="204.5,326.0 204.5,26.0 211.5,26.0 211.5,326.0"/><polyline class="sk-wall" points="150.0,26.0 150.0,326.0 204.5,326.0 204.5,26.0"/><polyline class="sk-lead" points="204.5,80.5 240.5,80.5 240.5,80.5"/><circle class="sk-dot" cx="204.5" cy="80.5" r="2.2"/><text class="sk-label" x="244.5" y="77.5" text-anchor="start"><tspan x="244.5" dy="0">loose on top:</tspan><tspan x="244.5" dy="15">600 kg/m³ as poured</tspan></text><polyline class="sk-lead" points="204.5,298.7 240.5,298.7 240.5,298.7"/><circle class="sk-dot" cx="204.5" cy="298.7" r="2.2"/><text class="sk-label" x="244.5" y="303.2" text-anchor="start"><tspan x="244.5" dy="0">packed at the bottom</tspan></text><polyline class="sk-lead" points="150.0,189.6 138.0,189.6 138.0,189.6"/><circle class="sk-dot" cx="150.0" cy="189.6" r="2.2"/><text class="sk-label" x="134.0" y="179.1" text-anchor="end"><tspan x="134.0" dy="0">compaction cap:</tspan><tspan x="134.0" dy="15">λ* = 0.03, p₀ = 100 Pa</tspan><tspan x="134.0" dy="15">φ = 30°, E = 2 MPa</tspan></text><polyline class="sk-lead" points="150.0,312.4 138.0,320.4 138.0,320.4"/><circle class="sk-dot" cx="150.0" cy="312.4" r="2.2"/><text class="sk-label" x="134.0" y="317.4" text-anchor="end"><tspan x="134.0" dy="0">smooth walls: each layer</tspan><tspan x="134.0" dy="15">carries the full weight above</tspan></text><line class="sk-dim" x1="228.5" y1="326.0" x2="228.5" y2="53.3" marker-start="url(#sk-ah-dim)" marker-end="url(#sk-ah-dim)"/><text class="sk-dimtext" x="219.5" y="189.6" text-anchor="middle" transform="rotate(-90 219.5 189.6)">fill 1.0 m</text><line class="sk-g" x1="238.5" y1="32.0" x2="238.5" y2="62.0" marker-end="url(#sk-ah-g)"/><text class="sk-label sk-it" x="247.5" y="52.0" text-anchor="start"><tspan x="247.5" dy="0">g</tspan></text></svg></div>
+<figcaption><strong>Case setup.</strong> Drawn five times wider than it is (40 mm). 2 × 55 cells of 20 mm; gravity comes on over 2 s. <span class="sk-legend"><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><rect class="sk-mat" x="1" y="2" width="20" height="11"/></svg>granular material</span><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><rect class="sk-void" x="1" y="2" width="20" height="11"/></svg>void (empty cells)</span><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><rect class="sk-hatch" x="1" y="7" width="20" height="6"/><line class="sk-wall" x1="1" y1="7" x2="21" y2="7"/></svg>wall (friction as listed)</span></span></figcaption>
+</figure>
+<!-- setup-sketch:end -->
+
+<h2 id="problem">Problem</h2>
+<p>A column of loose powder, 1 m high and 600 kg/m<sup>3</sup>, settles under its own weight between smooth
+walls. Each layer packs along the compression line of the powder until it carries the weight above it.</p>
+
+<h2 id="setup">Case setup</h2>
+<table>
+<thead><tr><th>Item</th><th>Value</th></tr></thead>
+<tbody>
+<tr><td>Powder</td><td>600 kg/m<sup>3</sup> as poured, E 2 MPa, nu 0.3, phi 30&deg;, c 0</td></tr>
+<tr><td>Compaction</td><td><code>capLambda</code> 0.03, <code>capP0</code> 100 Pa: volume strain 0.03 ln(p/100 Pa)</td></tr>
+<tr><td>Walls</td><td>smooth, so that the stress is the full weight above</td></tr>
+<tr><td>Gravity</td><td>comes on over 2 s, damping 100 1/s all the time</td></tr>
+<tr><td>Mesh</td><td>2 &times; 55 cells of 20 mm, one cell deep</td></tr>
+</tbody>
+</table>
+
+<h2 id="modelling">Modelling approach</h2>
+<ul>
+<li>Two numbers make the material compact: <code>capLambda</code>, the slope of the compression line, and
+<code>capP0</code>, the pressure where it starts. Both come from an oedometer or a shear cell test.</li>
+<li><code>rho</code> is the density as poured, before the powder carries any weight.</li>
+<li>The cap remembers the highest pressure of its life. Apply gravity slowly (<code>gravityRamp:
+2.0</code>), or the bounce of the first moment packs the powder too much for good.</li>
+<li>Without wall friction the vertical stress is the full weight above, so the result can be checked by
+hand. With wall friction the stress levels off (Janssen) and so does the density.</li>
+</ul>
+
+<h2 id="numerics">Numerics</h2>
+<ul>
+<li>The yield surface of the friction law is closed by a cap on the pressure side. When the pressure passes
+the cap, the cap moves out and the volume shrinks for good (decision 0113).</li>
+<li>The cap pressure is a field like the stress and is carried with the material (<code>pc</code>).</li>
+</ul>
+
+<h2 id="run">Running the case</h2>
+<pre><code>source /usr/lib/openfoam/openfoam2512/etc/bashrc   # not needed with an installed celFoam
+cd tutorials/solid/compactionColumn
+./Allrun          # 3 s simulated, about 11 s
+python3 plot.py   # compaction.png
+./Allclean</code></pre>
+
+<h2 id="results">Results</h2>
+<figure>
+<img src="figures/tutorials/solid/compactionColumn/compaction.png" alt="Density and stress over the height of the column">
+<figcaption>Density and stress over the height, against the compression line and the weight above.</figcaption>
+</figure>
+<table>
+<thead><tr><th>Quantity</th><th>celFoam</th><th>Compare with</th></tr></thead>
+<tbody>
+<tr><td>Density, top to bottom</td><td>600 to 668 kg/m<sup>3</sup></td><td>within 0.2 % of the compression line</td></tr>
+<tr><td>Settlement of the surface</td><td>75.2 mm</td><td>75.4 mm by hand</td></tr>
+<tr><td>Sideways to vertical stress</td><td>0.43</td><td>nu/(1 - nu) = 0.43, uniaxial compression</td></tr>
+</tbody>
+</table>
+<p>Run of 2026-12-25 with 2.3.0.</p>
+<ul>
+<li>If the density is too high near the bottom, gravity came on too fast.</li>
+<li>The top cells are only partly filled. <code>plot.py</code> leaves them out.</li>
+</ul>
+
+<h2 id="summary">Summary</h2>
+<p>To make it your own case:</p>
+<ul>
+<li>In a silo, put <code>capLambda</code> and <code>capP0</code> into the <code>material</code> block of its
+<code>celSetup.yaml</code>. Nothing else changes.</li>
+<li>Do you need it? Only if the density changes by more than a few per cent between filling and full load.
+Grain and dry sand do not need it.</li>
+</ul>
+
+</main>
+</body>
+</html>

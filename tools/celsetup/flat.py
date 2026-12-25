@@ -14,7 +14,7 @@ axis. blockMesh or Gmsh.
 
 import math
 
-from . import foam, schema
+from . import feed, foam, schema
 from .conical import graded, seg
 from .schema import E
 
@@ -33,6 +33,7 @@ SCHEMA = {
         E("depth", "auto", "m", "thickness of a plane mesh (one cell); auto: outletCell, as "
           "the manual's meshing guide asks (the step uses the cube root of the cell volume on "
           "rectangular cells); results are per metre", level="advanced"),
+        *feed.ENTRIES,
     ],
     "walls": [
         E("frictionCoefficient", None, "", "wall friction coefficient mu_w (or give friction)"),
@@ -225,8 +226,12 @@ def build(cfg, src):
         files = {"system/mesh.geo": geo_script(G, L)}
     else:
         files = {"system/blockMeshDict": bmd}
+    inlets, split, fed = feed.build(g, cfg["material"], feed.column_edges(L["colsA"] + L["colsB"]),
+                                    G.R, 1.0 if G.plane else math.cos(G.theta), G.plane)
+    files.update(split)
     vol = (2 * G.R * y_fill) if G.plane else math.pi * G.R ** 2 * y_fill
     return dict(
+        inlets=inlets, splitTop=bool(split),
         openPatches=["top"],
         files=files,
         wedge=not G.plane, theta=None if G.plane else G.theta,
@@ -247,5 +252,5 @@ def build(cfg, src):
         summary=(f"flat-bottomed {'tank (plane, per metre, half meshed): width' if G.plane else 'silo: D'} "
                  f"{2 * G.R:g} m, outlet {2 * G.Ro:g} m, height {G.H:g} m; fill to {y_fill:g} m; "
                  f"mesh {info['nA']}+{info['nB']} columns x {info['nRows']} rows "
-                 f"= {info['nCells']} cells"),
+                 f"= {info['nCells']} cells" + (f"; {fed}" if fed else "")),
     )

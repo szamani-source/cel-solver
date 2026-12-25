@@ -92,6 +92,14 @@ the axis). Remesh with blockMesh (<a href="meshing.html">Meshing guide</a>).</td
 <tr><td><code>restRelax needs gravity</code></td><td>Set a gravity vector in <code>constant/g</code>.</td></tr>
 <tr><td><code>Body ... cannot start at t = ... without its state</code></td><td>Restart a free or
 deformable body only from a time that celFoam wrote.</td></tr>
+<tr><td><code>inlets: ... is also listed under walls or outlets</code></td><td>Take the patch out of
+<code>walls</code>: a patch is a wall, an outlet or an inlet, and a closed inlet is a wall by itself.</td></tr>
+<tr><td><code>Inlet ... presses on a full silo</code></td><td>The heap has reached the inlet, which goes on
+pushing at its speed. Set <code>maxPressure</code> in <code>inlets</code> (a few hundred Pa) or a lower
+speed; see <a href="case-setup.html#inlets">Inlets</a>.</td></tr>
+<tr><td><code>Inlet ... reaches past a wall</code></td><td>Part of the inlet lies outside the STL wall and
+fills the space behind it. Make the inlet patch end inside the wall (setup tool:
+<code>inletDiameter</code>).</td></tr>
 <tr><td><code>Inlet ...: negative speed</code></td><td>An inlet only feeds material in; use an outlet to let
 it out.</td></tr>
 <tr><td><code>rho must be positive in every cell</code></td><td>Set a positive density in every cell of

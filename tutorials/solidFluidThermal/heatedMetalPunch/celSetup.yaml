@@ -1,0 +1,50 @@
+# heatedMetalPunch: a punch pushed into aluminium; the plastic work heats the metal.
+# Material and temperature, no gas; the material law is von Mises with hardening.
+# Open it in the setup GUI (celSetup --gui, Open...) or write the case with:
+#   celSetup celSetup.yaml case
+case: case
+template: box             # a rectangular block; `celfoam setup --describe box` lists its keys
+
+geometry:
+  width: 0.06             # m
+  height: 0.034           # m, the lid
+  fillYMax: 0.03          # m of metal, void above
+  # the punch: a rigid STL body ("footing" in the tool), starts on the surface
+  footingWidth: 0.01      # m, B
+  footingHeight: 0.01     # m
+  footingX: 0.02525       # m, left edge: a quarter cell off a mesh line
+  footingSpeed: 4         # m/s down: fast to run, still slow for the metal (rho v^2 is 43 kPa)
+  footingFriction: 0      # deg, smooth punch
+
+walls:
+  friction: 0             # deg: the block sits in a smooth die
+
+mesh:
+  cellSize: 0.001         # m: 10 cells across the punch
+
+material:
+  model: vonMises         # metals: strength does not depend on the pressure
+  rho: 2700               # kg/m^3
+  E: 7e10                 # Pa
+  nu: 0.33                # Poisson's ratio
+  sigmaY: 1e8             # Pa, yield stress
+  H: 1e8                  # Pa, linear hardening: yield stress gained per unit plastic strain
+  rules: none             # the granular flow rules are for frictional material
+
+thermal:
+  model: equilibrium      # one temperature; without gas it is the temperature of the metal
+  c: 900                  # J/(kg K), specific heat
+  conductivity: constant  # k below; the other choices are for a bed of grains with gas
+  k: 200                  # W/(m K): in 1 ms heat spreads only 0.3 mm
+  T0: 293.15              # K at the start
+  # the share of the plastic work that turns into heat (Taylor and Quinney: about 0.9 for
+  # metals; the rest stays in the crystal lattice). 0, the default, switches the heating off
+  plasticHeating: 0.9
+
+run:
+  openTime: 0             # no outlet
+  endTime: 0.00075        # s: 3 mm deep
+  writeInterval: 0.00005  # s
+  gravity: 0              # weight means nothing at these stresses
+  gravityRamp: 0          # s, nothing to ramp
+  damping: 0              # 1/s: no settling; damping would slow the metal down

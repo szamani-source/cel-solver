@@ -79,6 +79,14 @@ full runs of the tutorials as shipped, dated in each chapter.</p>
 <tr><td><a href="tut-wedgeHopper.html">wedgeHopper</a></td><td>Mass flow in a steep plane hopper with wall-aligned cells</td><td>10 min on 1 core</td><td>Abaqus CEL, Ngo et al. 2027</td></tr>
 <tr><td><a href="tut-setupPlaneTank.html">setupPlaneTank</a></td><td>A tank written by the setup tool from a YAML file</td><td>about 1 h</td><td>Beverloo</td></tr>
 <tr><td><a href="tut-stripFooting.html">stripFooting</a></td><td>A rigid STL footing pushed into undrained clay</td><td>1 min</td><td>Prandtl \(2+\pi\)</td></tr>
+<tr><td><a href="tut-coutoHopperFed.html">coutoHopperFed</a></td><td>The Couto silo fed through a solid inlet: the stream falls, heaps up, and the silo discharges while it is fed</td><td>@TFED@</td><td>free fall, Beverloo</td></tr>
+<tr><td><a href="tut-importedMesh.html">importedMesh</a></td><td>A plane hopper on a mesh made in Gmsh: a role for each named side (<code>userMesh</code>)</td><td>4 min on 1 core</td><td>Beverloo</td></tr>
+<tr><td><a href="tut-squareSilo3D.html">squareSilo3D</a></td><td>A square silo in three dimensions: a quarter of it between two symmetry planes</td><td>15 min on 4 cores</td><td>Beverloo, Janssen</td></tr>
+<tr><td><a href="tut-compactionColumn.html">compactionColumn</a></td><td>Loose powder that packs under its own weight (compaction cap)</td><td>11 s</td><td>compression line: 0.2 %</td></tr>
+<tr><td><a href="tut-fallingBlock.html">fallingBlock</a></td><td>A free steel block falls into sand, tips over and comes to rest</td><td>90 s</td><td>weight of the block: 0.4 %</td></tr>
+<tr><td><a href="tut-deformablePad.html">deformablePad</a></td><td>A soft finite element pad pressed into sand: both sides deform</td><td>3 min</td><td>elastic column</td></tr>
+<tr><td><a href="tut-adhesivePile.html">adhesivePile</a></td><td>A pile pushed into clay that sticks to it, beside a smooth one (wall adhesion)</td><td>10 min (two runs)</td><td>adhesion on the shaft</td></tr>
+<tr><td><a href="tut-clusterRun.html">clusterRun</a></td><td>A job for SLURM: MPI on several processors, stop at the time limit, restart</td><td>1 min on 2 to 4 cores</td><td>run without a stop</td></tr>
 <tr><td><a href="tut-rigidBodyMotion.html">rigidBodyMotion</a></td><td>Prescribed rigid-body kinematics from STL files</td><td>seconds</td><td>exact motion</td></tr>
 <tr><td><a href="tut-cylindricalSilo-solid.html">cylindricalSilo</a></td><td>Wheat in a small flat-bottomed round silo on the wedge; three mesh levels</td><td>22 min on 4 cores (fine 4.5 h)</td><td>Janssen, Beverloo</td></tr>
 </tbody>
@@ -108,6 +116,7 @@ series, set up as templates.</p>
 <tr><td><a href="tut-hotAirPackedBed.html">hotAirPackedBed</a></td><td>Hot air blown through a cold packed bed; two temperatures, Gunn exchange</td><td>15 s</td><td>Schumann 1929: 0.5 %</td></tr>
 <tr><td><a href="tut-movingBedHeatedWall.html">movingBedHeatedWall</a></td><td>Particles in plug flow past a plate heated by a uniform flux</td><td>45 s</td><td>Adapa et al. 2024: mean \(h\) &minus;0.5 %</td></tr>
 <tr><td><a href="tut-heatedAirChannel.html">heatedAirChannel</a></td><td>Laminar air cooled between two plates, in the void</td><td>100 s</td><td>Nu 7.5407: &minus;1.1 %</td></tr>
+<tr><td><a href="tut-heatedMetalPunch.html">heatedMetalPunch</a></td><td>A punch pressed into aluminium: plastic work turns into heat</td><td>90 s</td><td>Prandtl, energy balance</td></tr>
 <tr><td><a href="tut-hotSiloDischarge.html">hotSiloDischarge</a></td><td>Hot sand under cold sand in the target tank, discharging; cooled side walls</td><td>10 min</td><td>energy balance</td></tr>
 <tr><td><a href="tut-cylindricalSilo-solidFluidThermal.html">cylindricalSilo</a></td><td>The round wheat silo with hot wheat and hot air, cooled wall</td><td>35 min on 4 cores</td><td>wall heat 0.998 of the wall law; rate 0.96 of the dry one, Crewdson et al. 0.993</td></tr>
 </tbody>
@@ -119,17 +128,25 @@ series, set up as templates.</p>
 <tbody>
 <tr><td>Free surface, outlets that open, settling</td><td><a href="tut-siloDischarge.html">siloDischarge</a></td></tr>
 <tr><td>Cohesion and tensile strength</td><td><a href="tut-siloCohesion.html">siloCohesion</a></td></tr>
-<tr><td>Solid inlet</td><td><a href="tut-siloFed.html">siloFed</a>, <a href="tut-movingBedHeatedWall.html">movingBedHeatedWall</a></td></tr>
+<tr><td>Solid inlet</td><td><a href="tut-coutoHopperFed.html">coutoHopperFed</a>, <a href="tut-siloFed.html">siloFed</a>, <a href="tut-movingBedHeatedWall.html">movingBedHeatedWall</a></td></tr>
 <tr><td>STL walls</td><td><a href="tut-stlSilo.html">stlSilo</a>, <a href="tut-stlHopper.html">stlHopper</a>, <a href="tut-coutoHopper.html">coutoHopper</a></td></tr>
 <tr><td>Axisymmetric wedge, angled hex cells, Drucker-Prager</td><td><a href="tut-coutoHopper.html">coutoHopper</a></td></tr>
 <tr><td>Moving bodies and the force on them</td><td><a href="tut-stripFooting.html">stripFooting</a>, <a href="tut-rigidBodyMotion.html">rigidBodyMotion</a></td></tr>
+<tr><td>Free body: falls, turns, comes to rest</td><td><a href="tut-fallingBlock.html">fallingBlock</a></td></tr>
+<tr><td>Deformable body (finite elements)</td><td><a href="tut-deformablePad.html">deformablePad</a></td></tr>
+<tr><td>Sticky walls (adhesion)</td><td><a href="tut-adhesivePile.html">adhesivePile</a></td></tr>
+<tr><td>Three dimensions</td><td><a href="tut-squareSilo3D.html">squareSilo3D</a></td></tr>
+<tr><td>Your own mesh</td><td><a href="tut-importedMesh.html">importedMesh</a></td></tr>
+<tr><td>Cluster, MPI, time limit and restart</td><td><a href="tut-clusterRun.html">clusterRun</a></td></tr>
 <tr><td>Slow Drucker-Prager flow, comparison with Abaqus CEL</td><td><a href="tut-conicalSilo.html">conicalSilo</a>, <a href="tut-flatBottomedBin.html">flatBottomedBin</a>, <a href="tut-wedgeHopper.html">wedgeHopper</a></td></tr>
 <tr><td>Strength that hardens and softens with plastic strain</td><td><a href="tut-flatBottomedBin.html">flatBottomedBin</a></td></tr>
 <tr><td>Case generator</td><td><a href="tut-setupPlaneTank.html">setupPlaneTank</a>, <a href="tut-conicalSilo.html">conicalSilo</a></td></tr>
 <tr><td>Gas through a rigid bed, inflow</td><td><a href="tut-ergunPackedBed.html">ergunPackedBed</a></td></tr>
 <tr><td>Pore pressure with two-way coupling, surface loads</td><td><a href="tut-consolidatingColumn.html">consolidatingColumn</a>, <a href="tut-airImpededHopper.html">airImpededHopper</a></td></tr>
 <tr><td>Gas momentum in the pores and the void, the lift check</td><td><a href="tut-fluidisationOnset.html">fluidisationOnset</a></td></tr>
-<tr><td>Diffusing pore pressure, compaction cap</td><td><a href="tut-fluidisedDamBreak.html">fluidisedDamBreak</a></td></tr>
+<tr><td>Compaction (cap)</td><td><a href="tut-compactionColumn.html">compactionColumn</a></td></tr>
+<tr><td>Metals (von Mises), heat from plastic work</td><td><a href="tut-heatedMetalPunch.html">heatedMetalPunch</a></td></tr>
+<tr><td>Diffusing pore pressure</td><td><a href="tut-fluidisedDamBreak.html">fluidisedDamBreak</a></td></tr>
 <tr><td>Gas momentum in the void</td><td><a href="tut-heatedAirChannel.html">heatedAirChannel</a></td></tr>
 <tr><td>Two temperatures, grain-gas exchange</td><td><a href="tut-hotAirPackedBed.html">hotAirPackedBed</a></td></tr>
 <tr><td>Heat-flux and convective walls, bed conductivity</td><td><a href="tut-movingBedHeatedWall.html">movingBedHeatedWall</a>, <a href="tut-hotSiloDischarge.html">hotSiloDischarge</a></td></tr>

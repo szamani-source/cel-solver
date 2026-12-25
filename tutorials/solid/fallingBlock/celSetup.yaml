@@ -1,0 +1,46 @@
+# fallingBlock: a tall steel block lands turning on a bed of sand, falls over and comes to rest.
+# Open it in the setup GUI (celSetup --gui, Open...) or write the case with:
+#   celSetup celSetup.yaml case
+case: case
+template: box             # a rectangular tank; `celfoam setup --describe box` lists its keys
+
+geometry:
+  width: 0.4              # m
+  height: 0.40            # m, the lid
+  fillYMax: 0.15          # m of sand on the floor, void above
+  # the block: a box-shaped STL body that starts on the sand surface ("footing" in the tool)
+  footingWidth: 0.06      # m
+  footingHeight: 0.16     # m
+  footingX: 0.1025        # m, left edge: a quarter cell off a mesh line, never exactly on one
+  # free: moved by gravity and by the sand, not by a set speed
+  footingMotion: free
+  footingSpeed: 1.0       # m/s downwards at t = 0: a fall from 51 mm
+  footingMass: 0.7536     # kg in the depth of the mesh: 7850 kg/m^3 x 0.06 x 0.16 x 0.01 m^3
+  # inertia about the centre, (xx xy xz yy yz zz): m (w^2 + h^2)/12. Left out: it cannot turn
+  footingInertia: "(1.8338e-3 0 0 1.8338e-3 0 1.8338e-3)"
+  footingOmega: "(0 0 -6)" # rad/s at t = 0, clockwise
+  footingFriction: 20     # deg, friction of sand on steel
+
+walls:
+  friction: 20            # deg, sides and floor
+
+mesh:
+  cellSize: 0.01          # m: 10 cells across the block
+
+material:
+  model: mohrCoulomb      # phi is the friction angle of the data sheet
+  rho: 1800               # kg/m^3
+  E: 1e7                  # Pa
+  nu: 0.3                 # Poisson's ratio
+  phi: 35                 # deg
+  psi: 0                  # deg, dilation angle
+  c: 0                    # Pa, no cohesion
+  d: 0.001                # m, grain diameter (mu(I) law)
+  rhoS: 2650              # kg/m^3, density of the grains themselves
+
+run:
+  openTime: 0             # no outlet
+  endTime: 0.5            # s
+  writeInterval: 0.02     # s
+  gravityRamp: 0          # the block falls under full gravity from the start
+  damping: 0              # no settling damping: it would brake the block as well

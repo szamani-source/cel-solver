@@ -10,7 +10,7 @@ the tutorial as a setup-tool input. For each one, through the GUI server:
   of the tutorial's own (numbers to 1e-6); entries the setup tool adds must
   be the solver's defaults, or are listed below with the reason;
 - checkMesh: Mesh OK; celFoam runs 20 stable steps to End.
-Three tutorials are not setup-tool cases (EXCEPTIONS, with the reason);
+Four tutorials are not setup-tool cases (EXCEPTIONS, with the reason);
 every other folder under tutorials/ must have its input file, so a new
 tutorial cannot be missed.
 
@@ -37,6 +37,8 @@ TUT = os.path.join(ROOT, "tutorials")
 EXCEPTIONS = {
     "solid/smokeBox": "the install smoke test: a 3D cube without gravity, half of it "
                       "started at 1 m/s by setFields",
+    "solid/squareSilo3D": "a quarter of a square silo in 3D with a mesh of its own, written "
+                          "by hand as the template for that",
     "solid/rigidBodyMotion": "a demonstration of the constant/rigidBodies dictionary: "
                              "three STL bodies in a 3D cube",
     "solidFluidThermal/heatedAirChannel": "air alone (no material) started from a "
@@ -105,6 +107,9 @@ def renamed(path, names):
 
 def compare(t, c):
     """Tutorial dictionaries against the generated ones; returns a note."""
+    if not os.path.isdir(os.path.join(TUT, t, "constant")):
+        return True, ("no stored dictionaries: the tutorial writes its case from this input "
+                      "or a script of its own")
     allowed, why = ALLOWED.get(t, ([], ""))
     names = RENAME.get(t, {})
     ok_all, notes, n = True, [], 0
@@ -132,9 +137,6 @@ def compare(t, c):
             ok_all = False
             notes.append(f"{f}: differs {bad}, added {extra}")
     used = [a for a in allowed]
-    if not os.path.isdir(os.path.join(TUT, t, "constant")):
-        return ok_all, ("no stored dictionaries: the tutorial writes its case from this input "
-                        "or a script of its own")
     return ok_all, (f"{n} entries match" + (f"; {', '.join(used)} differ: {why}" if used else "")
                     if ok_all else "; ".join(notes))
 

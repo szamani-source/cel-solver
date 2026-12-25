@@ -37,6 +37,7 @@ KEYS = {
     "wall": ("wall", "sk-wall", "wall (friction as listed)"),
     "stl": ("line", "sk-stl", "STL wall (cuts the cells)"),
     "body": ("rect", "sk-body", "rigid body"),
+    "soft": ("rect", "sk-body", "deformable body"),
     "open": ("line", "sk-open", "open boundary"),
     "closed": ("line", "sk-shut", "outlet: wall until it opens"),
     "axis": ("line", "sk-axis", "symmetry plane or axis"),
@@ -484,6 +485,30 @@ def s_coutoHopper():
                   "follows the steel wall. Starts full with gravity on. GA0 to GA7 mark the normal wall pressure gauges.")
 
 
+def s_coutoHopperFed():
+    zt = 0.476
+    H = zt + 2.0
+    sk = Sketch(-0.5, 0.5, 0, H, h=330, ml=150, mr=200)
+    sk.poly([(-0.175, 0), (-0.5, zt), (-0.5, 1.6), (0.5, 1.6), (0.5, zt), (0.175, 0)],
+            "sk-mat", "mat")
+    sk.rect(-0.5, 1.6, 0.5, H, "sk-void", "void")
+    sk.line([(0, -0.05), (0, H + 0.05)], "sk-axis", "axis")
+    sk.wall([(-0.19, H), (-0.5, H), (-0.5, zt), (-0.175, 0)], side=-1)
+    sk.wall([(0.175, 0), (0.5, zt), (0.5, H), (0.19, H)], side=-1)
+    sk.line([(-0.175, 0), (0.175, 0)], "sk-shut", "closed")
+    sk.arrows(-0.15, H - 0.05, 0.15, H - 0.05, 4, 0, -60, "sk-feed", "feed")
+    sk.note(-0.19, H, "inlet 0.4 m in the lid:\n120 kg/s from the start,\nat most 1000 Pa", "l", dy=8)
+    sk.note(0.0, 0.0, "outlet 0.35 m:\nopens at 0.6 s", "l", dy=16)
+    sk.note(0.3, 0.2, "hopper wall 34.3° to the vertical\nfriction arctan 0.20", "r", dy=10)
+    sk.note(0.5, 1.9, "empty: the feed\nfalls 0.9 m", "r")
+    sk.note(0.5, 1.2, "filled to 1.6 m\nat the start", "r")
+    sk.note(-0.5, 1.0, "wheat, ρ = 856 kg/m³\nφ = 30.17°, ψ = 1°, c = 0", "l")
+    sk.gravity()
+    return figure(sk, "Couto silo fed through a round inlet, wedge model",
+                  "Section through the axis; a thin wedge is meshed. The silo starts filled to "
+                  "1.6 m, and fresh material falls in from above.")
+
+
 def s_conicalSilo():
     zt = 0.476
     H = zt + 2.0
@@ -768,6 +793,164 @@ def cyl_silo(mode):
     return figure(sk, title, "Section through the axis, drawn to scale; the solver meshes a 5° "
                   "wedge. Coarse 1,958 cells (5 mm over the outlet), fine 7,876 (2.5 mm), "
                   "xfine 18,542 (1 mm).")
+
+
+def sand_box(sk, w, top, fill, x, bw, bh, key="body"):
+    """A box of material with a body standing on it: x left edge, bw x bh."""
+    sk.rect(0, 0, w, fill, "sk-mat", "mat")
+    sk.rect(0, fill, w, top, "sk-void", "void")
+    sk.wall([(0, top), (0, 0), (w, 0), (w, top)], side=-1)
+    sk.rect(x, fill, x + bw, fill + bh, "sk-body", key)
+
+
+def s_fallingBlock():
+    sk = Sketch(0, 0.4, 0, 0.4, h=260)
+    sk.gap["r"] = 64
+    sand_box(sk, 0.4, 0.4, 0.15, 0.1025, 0.06, 0.16)
+    sk.arrow(0.1325, 0.36, 0, -26, "sk-load", "load")
+    sk.note(0.1625, 0.27, "steel block, 60 x 160 mm, free:\n0.7536 kg in the 10 mm slice\n"
+            "starts at 1 m/s down, 6 rad/s", "r")
+    sk.note(0.0, 0.08, "sand, 0.15 m deep\nφ = 35°, c = 0\nρ = 1800 kg/m³", "l")
+    sk.note(0.4, 0.05, "sides, floor and block:\nfriction 20°", "r")
+    sk.dim((0, 0), (0.4, 0), "0.40 m", off=-30)
+    sk.gravity()
+    return figure(sk, "Steel block that falls into sand",
+                  "Plane strain, one 10 mm cell deep; 40 × 40 cells. Weight and contact forces move and turn the block.")
+
+
+def s_deformablePad():
+    sk = Sketch(0, 0.4, 0, 0.32, h=230)
+    sk.gap["r"] = 64
+    sand_box(sk, 0.4, 0.32, 0.15, 0.1525, 0.1, 0.1, "soft")
+    for i in range(1, 10):
+        sk.line([(0.1525 + 0.01 * i, 0.15), (0.1525 + 0.01 * i, 0.25)], "sk-lead")
+        sk.line([(0.1525, 0.15 + 0.01 * i), (0.2525, 0.15 + 0.01 * i)], "sk-lead")
+    sk.arrows(0.1525, 0.29, 0.2525, 0.29, 3, 0, -22, "sk-load", "load")
+    sk.note(0.2525, 0.2, "rubber pad, 100 x 100 mm:\nE = 1 MPa, ν = 0.3\n10 × 10 finite elements", "r")
+    sk.note(0.2, 0.25, "top face pushed down\nat 0.1 m/s, 35 mm", "l", dy=-14)
+    sk.note(0.0, 0.08, "sand, E = 10 MPa\nφ = 35°, c = 0", "l")
+    sk.note(0.4, 0.05, "friction 20°\neverywhere", "r")
+    sk.dim((0, 0), (0.4, 0), "0.40 m", off=-30)
+    sk.gravity()
+    return figure(sk, "Soft pad pressed into sand",
+                  "Plane strain, one 10 mm cell deep; 40 × 32 cells. The pad and the sand both deform.")
+
+
+def s_adhesivePile():
+    sk = Sketch(0, 0.6, 0, 0.62, h=290)
+    sk.gap["r"] = 64
+    sand_box(sk, 0.6, 0.46, 0.4, 0.2775, 0.05, 0.2)
+    sk.arrow(0.3025, 0.66, 0, -22, "sk-load", "load")
+    sk.note(0.3275, 0.5, "rigid pile, B = 50 mm\n0.1 m/s down, 100 mm\n"
+            "sticky (10 kPa) or smooth", "r")
+    sk.note(0.0, 0.2, "undrained clay:\nφ = 0, c = 10 kPa\nE = 3 MPa", "l")
+    sk.note(0.6, 0.1, "sides and floor smooth", "r")
+    sk.dim((0, 0), (0.6, 0), "0.6 m", off=-30)
+    sk.dim((0.6, 0), (0.6, 0.4), "0.4 m", off=-26)
+    sk.gravity()
+    return figure(sk, "Pile pushed into sticky clay",
+                  "Plane strain, 10 mm cells (60 × 46). Two runs that differ only in the adhesion of the pile.")
+
+
+def s_compactionColumn():
+    sk = Sketch(-0.1, 0.1, 0, 1.1, h=300)
+    sk.gap["r"] = 40
+    sk.rect(-0.1, 0, 0.1, 1.0, "sk-mat", "mat")
+    sk.rect(-0.1, 1.0, 0.1, 1.1, "sk-void", "void")
+    sk.wall([(-0.1, 1.1), (-0.1, 0), (0.1, 0), (0.1, 1.1)], side=-1)
+    sk.note(0.1, 0.9, "loose on top:\n600 kg/m³ as poured", "r")
+    sk.note(0.1, 0.1, "packed at the bottom", "r")
+    sk.note(-0.1, 0.5, "compaction cap:\nλ* = 0.03, p₀ = 100 Pa\nφ = 30°, E = 2 MPa", "l")
+    sk.note(-0.1, 0.05, "smooth walls: each layer\ncarries the full weight above", "l", dy=8)
+    sk.dim((0.1, 0), (0.1, 1.0), "fill 1.0 m", off=-24)
+    sk.gravity()
+    return figure(sk, "Column of powder that packs under its weight",
+                  "Drawn five times wider than it is (40 mm). 2 × 55 cells of 20 mm; gravity comes on over 2 s.")
+
+
+def s_heatedMetalPunch():
+    sk = Sketch(0, 0.06, 0, 0.045, w=380, h=250)
+    sk.gap["r"] = 40
+    sk.gap["l"] = 48
+    sk.rect(0, 0, 0.06, 0.03, "sk-cold")
+    sk.rect(0, 0.03, 0.06, 0.034, "sk-void", "void")
+    sk.wall([(0, 0.034), (0, 0), (0.06, 0), (0.06, 0.034)], side=-1)
+    sk.rect(0.02525, 0.03, 0.03525, 0.04, "sk-body", "body")
+    sk.arrows(0.02525, 0.0455, 0.03525, 0.0455, 2, 0, -20, "sk-load", "load")
+    sk.text(0.03, 0.013, "aluminium at 20 °C\nyield stress 100 MPa, hardening 100 MPa")
+    sk.note(0.035, 0.036, "smooth rigid punch, B = 10 mm:\n4 m/s, 3 mm deep", "r", dy=-8)
+    sk.note(0.06, 0.012, "smooth die", "r")
+    sk.note(0.0, 0.02, "90 % of the plastic\nwork becomes heat", "l")
+    sk.dim((0, 0), (0.06, 0), "60 mm", off=-30)
+    sk.dim((0, 0.03), (0, 0), "30 mm", off=-22)
+    return figure(sk, "Punch pressed into a block of aluminium",
+                  "Plane strain, 1 mm cells (60 × 34); no gravity. The blue block is the metal.")
+
+
+def s_importedMesh():
+    W, b, hc, H = 0.30, 0.06, 0.42, 0.75
+    sk = Sketch(0, W, 0, H, h=320)
+    sk.gap["r"] = 60
+    sk.poly([(W - b, 0), (0, hc), (0, 0.65), (W, 0.65), (W, 0)], "sk-mat", "mat")
+    sk.rect(0, 0.65, W, H, "sk-void", "void")
+    sk.wall([(0, H), (0, hc), (W - b, 0)], side=-1)
+    sk.wall([(W, 0), (W, H)], side=-1)
+    sk.line([(W - b, 0), (W, 0)], "sk-shut", "closed")
+    sk.line([(0, H), (W, H)], "sk-open", "open")
+    sk.note(W - b / 2, 0, "outlet: 60 mm slot,\nopens at 0.4 s", "r", dy=18)
+    sk.note(W, 0.3, "uprightWall", "r")
+    sk.note(0.12, 0.21, "inclinedWall,\n30° to the vertical", "l")
+    sk.note(0, 0.55, "leftWall", "l")
+    sk.note(0.05, H, "lid (open)", "l", dy=-4)
+    sk.text(0.16, 0.5, "φ = 32°, c = 0\nρ = 1500 kg/m³")
+    sk.dim((0, H), (W, H), "0.30 m", off=16)
+    sk.dim((W, 0), (W, 0.65), "fill 0.65 m", off=-34)
+    sk.gravity()
+    return figure(sk, "Hopper meshed in Gmsh, with the names of its sides",
+                  "992 hexahedra, one cell deep; walls with 20° friction. The names come from hopper.geo.")
+
+
+def s_squareSilo3D():
+    sk = Sketch(0, 0.62, -0.03, 0.62, w=440, h=290)
+    sk.gap["r"] = 40
+    # upright section through the middle on the left, floor plan on the right
+    sk.rect(0, 0, 0.2, 0.6, "sk-mat", "mat")
+    sk.wall([(0.06, 0), (0.2, 0), (0.2, 0.62)], side=-1)
+    sk.line([(0, -0.02), (0, 0.64)], "sk-axis", "axis")
+    sk.line([(0, 0), (0.06, 0)], "sk-shut", "closed")
+    sk.note(0.03, 0, "outlet 60 × 60 mm\n(120 × 120 in the whole)\nopens at 0.3 s", "l", dy=8)
+    sk.note(0, 0.4, "symmetry plane", "l")
+    sk.text(0.1, 0.3, "sand\nφ = 35°\nfill 0.6 m", cls="sk-small")
+    sk.text(0.1, 0.65, "upright section", cls="sk-small")
+    x, y = 0.38, 0.16
+    sk.rect(x, y, x + 0.2, y + 0.2, "sk-mat")
+    sk.line([(x, y + 0.23), (x, y), (x + 0.23, y)], "sk-axis")
+    sk.wall([(x + 0.2, y), (x + 0.2, y + 0.2), (x, y + 0.2)], side=-1)
+    sk.line([(x, y + 0.06), (x + 0.06, y + 0.06), (x + 0.06, y)], "sk-shut")
+    sk.text(x + 0.1, y + 0.28, "seen from above", cls="sk-small")
+    sk.dim((x, y), (x + 0.2, y), "0.2 m", off=-22)
+    sk.note(x + 0.2, y + 0.1, "walls: friction 20°", "r")
+    return figure(sk, "A quarter of a square silo in three dimensions",
+                  "Two symmetry planes: a quarter of the silo is meshed, 20 × 62 × 20 cells of 10 mm.")
+
+
+def s_clusterRun():
+    sk = Sketch(0, 0.4, 0, 0.62, h=260)
+    sk.gap["r"] = 64
+    sk.rect(0, 0, 0.4, 0.5, "sk-mat", "mat")
+    sk.rect(0, 0.5, 0.4, 0.62, "sk-void", "void")
+    tank_walls(sk, 0.17, 0.23, 0.62, "0.2 s", lid=True)
+    for i in range(1, 4):
+        sk.line([(0.1 * i, 0), (0.1 * i, 0.62)], "sk-lead")
+    for i in range(4):
+        sk.text(0.05 + 0.1 * i, 0.25, "rank\n%d" % i, cls="sk-small")
+    sk.note(0.2, 0.0, "outlet 0.06 m,\nopens at 0.2 s", "r", dy=18)
+    sk.note(0.4, 0.4, "each rank computes a strip\non its own processor", "r")
+    sk.note(0.0, 0.3, "small tank of sand,\n10 mm cells", "l")
+    sk.gravity()
+    return figure(sk, "Small tank split over four processors",
+                  "The case is small on purpose: the job script, the stop at the time limit and the "
+                  "restart are what it shows.")
 
 
 CASES = {n[2:]: f for n, f in globals().items() if n.startswith("s_")}

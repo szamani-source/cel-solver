@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>deformablePad · celFoam manual</title>
+<link rel="stylesheet" href="assets/katex/katex.min.css">
+<link rel="stylesheet" href="assets/manual.css">
+<script defer src="assets/katex/katex.min.js"></script>
+<script defer src="assets/katex/contrib/auto-render.min.js"></script>
+<script defer src="assets/manual.js"></script>
+</head>
+<body>
+<main>
+
+<h1>deformablePad: a soft rubber pad pressed into sand</h1>
+<p class="lead">Both sides deform: the sand flows through its fixed mesh, and the pad is a finite element body whose nodes
+move with it. This is the full coupled Eulerian-Lagrangian method. Use it as the template for liners,
+flexible walls, tyres, seals and anything softer than steel.</p>
+
+<dl class="facts">
+<dt>Category</dt><dd><span class="tag">Solid only</span></dd>
+<dt>Folder</dt><dd><code>tutorials/solid/deformablePad</code></dd>
+<dt>Shows</dt><dd>Deformable finite element body in contact with the material, both ways; force and shortening of the body</dd>
+<dt>Run time</dt><dd>about 3 min on one core</dd>
+<dt>Checked by</dt><dd><code>tests/test_soft_push.sh</code>, <code>tests/test_deformable_push.sh</code>, elastic column by hand</dd>
+</dl>
+
+<!-- setup-sketch:begin -->
+<figure class="setup-sketch" id="setup-sketch">
+<div class="sk-scroll"><svg class="sk" viewBox="-20 18 712 276" width="712" height="276" style="--skw: 712px" role="img" aria-label="Soft pad pressed into sand"><defs><pattern id="sk-hatchp" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" class="sk-hatchline"/></pattern><marker id="sk-ah-load" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-load"/></marker><marker id="sk-ah-flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-flow"/></marker><marker id="sk-ah-feed" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-feed"/></marker><marker id="sk-ah-heat" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-heat"/></marker><marker id="sk-ah-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-g"/></marker><marker id="sk-ah-dim" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-dim"/></marker></defs><polygon class="sk-mat" points="150.0,256.0 437.5,256.0 437.5,148.2 150.0,148.2"/><polygon class="sk-void" points="150.0,148.2 437.5,148.2 437.5,26.0 150.0,26.0"/><polygon class="sk-hatch" points="150.0,26.0 150.0,256.0 143.0,256.0 143.0,26.0"/><polygon class="sk-hatch" points="150.0,256.0 437.5,256.0 437.5,263.0 150.0,263.0"/><polygon class="sk-hatch" points="437.5,256.0 437.5,26.0 444.5,26.0 444.5,256.0"/><polyline class="sk-wall" points="150.0,26.0 150.0,256.0 437.5,256.0 437.5,26.0"/><polygon class="sk-body" points="259.6,148.2 331.5,148.2 331.5,76.3 259.6,76.3"/><polyline class="sk-lead" points="266.8,148.2 266.8,76.3"/><polyline class="sk-lead" points="259.6,141.0 331.5,141.0"/><polyline class="sk-lead" points="274.0,148.2 274.0,76.3"/><polyline class="sk-lead" points="259.6,133.8 331.5,133.8"/><polyline class="sk-lead" points="281.2,148.2 281.2,76.3"/><polyline class="sk-lead" points="259.6,126.6 331.5,126.6"/><polyline class="sk-lead" points="288.4,148.2 288.4,76.3"/><polyline class="sk-lead" points="259.6,119.4 331.5,119.4"/><polyline class="sk-lead" points="295.5,148.2 295.5,76.3"/><polyline class="sk-lead" points="259.6,112.2 331.5,112.2"/><polyline class="sk-lead" points="302.7,148.2 302.7,76.3"/><polyline class="sk-lead" points="259.6,105.1 331.5,105.1"/><polyline class="sk-lead" points="309.9,148.2 309.9,76.3"/><polyline class="sk-lead" points="259.6,97.9 331.5,97.9"/><polyline class="sk-lead" points="317.1,148.2 317.1,76.3"/><polyline class="sk-lead" points="259.6,90.7 331.5,90.7"/><polyline class="sk-lead" points="324.3,148.2 324.3,76.3"/><polyline class="sk-lead" points="259.6,83.5 331.5,83.5"/><line class="sk-load" x1="271.6" y1="47.6" x2="271.6" y2="69.6" marker-end="url(#sk-ah-load)"/><line class="sk-load" x1="295.5" y1="47.6" x2="295.5" y2="69.6" marker-end="url(#sk-ah-load)"/><line class="sk-load" x1="319.5" y1="47.6" x2="319.5" y2="69.6" marker-end="url(#sk-ah-load)"/><polyline class="sk-lead" points="331.5,112.2 497.5,112.2 497.5,112.2"/><circle class="sk-dot" cx="331.5" cy="112.2" r="2.2"/><text class="sk-label" x="501.5" y="101.8" text-anchor="start"><tspan x="501.5" dy="0">rubber pad, 100 x 100 mm:</tspan><tspan x="501.5" dy="15">E = 1 MPa, ν = 0.3</tspan><tspan x="501.5" dy="15">10 × 10 finite elements</tspan></text><polyline class="sk-lead" points="293.8,76.3 138.0,62.3 138.0,62.3"/><circle class="sk-dot" cx="293.8" cy="76.3" r="2.2"/><text class="sk-label" x="134.0" y="59.3" text-anchor="end"><tspan x="134.0" dy="0">top face pushed down</tspan><tspan x="134.0" dy="15">at 0.1 m/s, 35 mm</tspan></text><polyline class="sk-lead" points="150.0,198.5 138.0,198.5 138.0,198.5"/><circle class="sk-dot" cx="150.0" cy="198.5" r="2.2"/><text class="sk-label" x="134.0" y="195.5" text-anchor="end"><tspan x="134.0" dy="0">sand, E = 10 MPa</tspan><tspan x="134.0" dy="15">φ = 35°, c = 0</tspan></text><polyline class="sk-lead" points="437.5,220.1 497.5,220.1 497.5,220.1"/><circle class="sk-dot" cx="437.5" cy="220.1" r="2.2"/><text class="sk-label" x="501.5" y="217.1" text-anchor="start"><tspan x="501.5" dy="0">friction 20°</tspan><tspan x="501.5" dy="15">everywhere</tspan></text><line class="sk-dim" x1="150.0" y1="286.0" x2="437.5" y2="286.0" marker-start="url(#sk-ah-dim)" marker-end="url(#sk-ah-dim)"/><text class="sk-dimtext" x="293.8" y="277.0" text-anchor="middle">0.40 m</text><line class="sk-g" x1="471.5" y1="32.0" x2="471.5" y2="62.0" marker-end="url(#sk-ah-g)"/><text class="sk-label sk-it" x="480.5" y="52.0" text-anchor="start"><tspan x="480.5" dy="0">g</tspan></text></svg></div>
+<figcaption><strong>Case setup.</strong> Plane strain, one 10 mm cell deep; 40 × 32 cells. The pad and the sand both deform. <span class="sk-legend"><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><rect class="sk-mat" x="1" y="2" width="20" height="11"/></svg>granular material</span><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><rect class="sk-void" x="1" y="2" width="20" height="11"/></svg>void (empty cells)</span><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><rect class="sk-hatch" x="1" y="7" width="20" height="6"/><line class="sk-wall" x1="1" y1="7" x2="21" y2="7"/></svg>wall (friction as listed)</span><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><rect class="sk-body" x="1" y="2" width="20" height="11"/></svg>deformable body</span><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><line class="sk-load" x1="1" y1="8" x2="15" y2="8"/><path class="sk-head-load" d="M14,4 L21,8 L14,12 z"/></svg>load or prescribed motion</span></span></figcaption>
+</figure>
+<!-- setup-sketch:end -->
+
+<h2 id="problem">Problem</h2>
+<p>A rubber pad, 100 &times; 100 mm, lies on a 150 mm bed of dry sand. Its top is pushed down at 0.1 m/s for 35
+mm. The pad gets shorter while the sand under it gives way.</p>
+
+<h2 id="setup">Case setup</h2>
+<table>
+<thead><tr><th>Item</th><th>Value</th></tr></thead>
+<tbody>
+<tr><td>Pad</td><td>100 &times; 100 mm, E 1 MPa (a tenth of the sand), nu 0.3, 1100 kg/m<sup>3</sup>, 10 &times; 10 elements</td></tr>
+<tr><td>Drive</td><td>top face down at 0.1 m/s, 35 mm in all</td></tr>
+<tr><td>Sand</td><td>150 mm deep, Mohr-Coulomb: rho 1800 kg/m<sup>3</sup>, E 10 MPa, nu 0.3, phi 35&deg;, c 0</td></tr>
+<tr><td>Friction</td><td>20&deg; on the pad, the sides and the floor</td></tr>
+<tr><td>Mesh</td><td>40 &times; 32 cells of 10 mm, one cell deep</td></tr>
+</tbody>
+</table>
+
+<h2 id="modelling">Modelling approach</h2>
+<ul>
+<li><code>footingMotion: deformable</code> turns the body into 8-node finite elements. <code>footingDrive:
+top</code> moves its top face, the rest follows from its stiffness and the sand.</li>
+<li>Make the elements of the body about as large as the cells of the material.</li>
+<li>Poisson's ratio of the body must stay below about 0.45. Elements of a nearly incompressible body lock
+and act far too stiff.</li>
+<li>A soft body needs hourglass control of about 0.3 (steel 0.05) and a little damping, or it rings.</li>
+</ul>
+
+<h2 id="numerics">Numerics</h2>
+<ul>
+<li>The pad: one-point 8-node elements with hourglass control, central differences in time, the same time
+step as the sand.</li>
+<li>The surface of the pad cuts the cells of the sand like an STL wall. The pressure and friction on the cut
+faces go to the nodes of the pad, the speed of the nodes goes to the sand.</li>
+<li>The flow rules of the sand are the general set of the setup tool.</li>
+</ul>
+
+<h2 id="run">Running the case</h2>
+<pre><code>source /usr/lib/openfoam/openfoam2512/etc/bashrc   # not needed with an installed celFoam
+cd tutorials/solid/deformablePad
+./Allrun          # 0.35 s simulated, about 3 minutes
+python3 plot.py   # snapshots.png, shortening.png
+./Allclean</code></pre>
+
+<h2 id="results">Results</h2>
+<figure>
+<img src="figures/tutorials/solid/deformablePad/snapshots.png" alt="The pad pressed into the sand, vertical pressure in the sand">
+<figcaption>The pad is pressed into the sand; colours show the vertical pressure.</figcaption>
+</figure>
+<figure>
+<img src="figures/tutorials/solid/deformablePad/shortening.png" alt="Force on the pad and its shortening">
+<figcaption>Force on the pad, and how much shorter it gets, against an elastic column with the same force.</figcaption>
+</figure>
+<table>
+<thead><tr><th>Quantity</th><th>celFoam</th><th>Compare with</th></tr></thead>
+<tbody>
+<tr><td>Shortening of the pad</td><td>0.91 of the column, from 0.86 to 0.94</td><td>elastic column in plane strain, F h (1 - nu<sup>2</sup>)/(E A)</td></tr>
+<tr><td>Largest shortening</td><td>5.3 mm of 100 mm</td><td></td></tr>
+</tbody>
+</table>
+<p>Run of 2026-12-25 with 2.3.0.</p>
+<ul>
+<li>The pad is a little stiffer than the column because friction holds its foot and its sides carry no
+load.</li>
+<li>The force swings with a period of 10 mm of travel, one cell, by 20 to 64 N. This comes from the foot
+passing through the cells. Average over one cell of travel, as <code>plot.py</code> does, or use smaller
+cells.</li>
+</ul>
+
+<h2 id="summary">Summary</h2>
+<p>To make it your own case:</p>
+<ul>
+<li>Stiffness and size: <code>footingE</code>, <code>footingNu</code>, <code>footingDensity</code>,
+<code>footingCells</code>. A stiffer pad needs a smaller time step; <code>celCheck</code> says which part
+sets it.</li>
+<li>Thrown instead of pushed: <code>footingDrive: none</code>, then <code>footingSpeed</code> is the speed
+at the start.</li>
+<li>Steel is so stiff that a rigid body gives the same answer much faster: <a
+href="tut-stripFooting.html">stripFooting</a>.</li>
+</ul>
+
+</main>
+</body>
+</html>

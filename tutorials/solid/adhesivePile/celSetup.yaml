@@ -1,0 +1,43 @@
+# adhesivePile: a thin pile pushed into clay that sticks to it (wall adhesion).
+# Open it in the setup GUI (celSetup --gui, Open...) or write the case with:
+#   celSetup celSetup.yaml case
+case: case
+template: box             # a rectangular tank; `celfoam setup --describe box` lists its keys
+
+geometry:
+  width: 0.6              # m
+  height: 0.46            # m, the lid
+  fillYMax: 0.4           # m of clay, void above
+  # the pile ("footing" in the tool): starts on the clay surface
+  footingWidth: 0.05      # m, B
+  footingHeight: 0.2      # m, longer than it is pushed
+  footingX: 0.2775        # m, left edge: a quarter cell off a mesh line
+  footingSpeed: 0.1       # m/s down
+  footingFriction: 0      # deg: undrained clay has no friction
+  # wall adhesion: the shear stress the clay can carry at the wall, whatever the pressure.
+  # Between 0 (smooth) and the strength of the clay itself (fully rough). It works the same on
+  # silo walls: walls: adhesion in the hopper template, adhesion in constant/rigidBodies
+  footingAdhesion: 1e4    # Pa, fully rough
+
+walls:
+  friction: 0             # deg, smooth sides and floor
+
+mesh:
+  cellSize: 0.01          # m
+
+material:
+  model: mohrCoulomb      # with phi 0 this is Tresca: undrained clay, cu = c
+  rho: 1800               # kg/m^3
+  E: 3e6                  # Pa (E/cu 300)
+  nu: 0.45                # nearly incompressible, as undrained clay
+  phi: 0                  # deg
+  c: 1e4                  # Pa, undrained strength cu
+  psi: 0                  # deg
+  rules: none             # the granular flow rules are for frictional material
+
+run:
+  openTime: 0             # no outlet
+  endTime: 1.0            # s: 0.1 m deep, two pile widths
+  writeInterval: 0.05     # s
+  gravityRamp: 0.05       # s; the weight of the clay closes the gap above the pile's foot
+  damping: 0              # the push drives the motion, nothing to settle

@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>fallingBlock · celFoam manual</title>
+<link rel="stylesheet" href="assets/katex/katex.min.css">
+<link rel="stylesheet" href="assets/manual.css">
+<script defer src="assets/katex/katex.min.js"></script>
+<script defer src="assets/katex/contrib/auto-render.min.js"></script>
+<script defer src="assets/manual.js"></script>
+</head>
+<body>
+<main>
+
+<h1>fallingBlock: a steel block falls into sand and tips over</h1>
+<p class="lead">A free rigid body: nobody prescribes its path. A steel block hits a bed of sand while it turns, digs in,
+topples and comes to rest, carried by the sand. Use it as the template for anything that falls, sinks, is
+thrown or is carried along by the material.</p>
+
+<dl class="facts">
+<dt>Category</dt><dd><span class="tag">Solid only</span></dd>
+<dt>Folder</dt><dd><code>tutorials/solid/fallingBlock</code></dd>
+<dt>Shows</dt><dd>Free rigid body: mass, inertia, starting speed and spin; force of the material on it; rest under its own weight</dd>
+<dt>Run time</dt><dd>about 90 s on one core</dd>
+<dt>Checked by</dt><dd><code>tests/test_free_body.sh</code>, weight of the block</dd>
+</dl>
+
+<!-- setup-sketch:begin -->
+<figure class="setup-sketch" id="setup-sketch">
+<div class="sk-scroll"><svg class="sk" viewBox="2 18 706 306" width="706" height="306" style="--skw: 706px" role="img" aria-label="Steel block that falls into sand"><defs><pattern id="sk-hatchp" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" class="sk-hatchline"/></pattern><marker id="sk-ah-load" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-load"/></marker><marker id="sk-ah-flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-flow"/></marker><marker id="sk-ah-feed" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-feed"/></marker><marker id="sk-ah-heat" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-heat"/></marker><marker id="sk-ah-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-g"/></marker><marker id="sk-ah-dim" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-dim"/></marker></defs><polygon class="sk-mat" points="150.0,286.0 410.0,286.0 410.0,188.5 150.0,188.5"/><polygon class="sk-void" points="150.0,188.5 410.0,188.5 410.0,26.0 150.0,26.0"/><polygon class="sk-hatch" points="150.0,26.0 150.0,286.0 143.0,286.0 143.0,26.0"/><polygon class="sk-hatch" points="150.0,286.0 410.0,286.0 410.0,293.0 150.0,293.0"/><polygon class="sk-hatch" points="410.0,286.0 410.0,26.0 417.0,26.0 417.0,286.0"/><polyline class="sk-wall" points="150.0,26.0 150.0,286.0 410.0,286.0 410.0,26.0"/><polygon class="sk-body" points="216.6,188.5 255.6,188.5 255.6,84.5 216.6,84.5"/><line class="sk-load" x1="236.1" y1="52.0" x2="236.1" y2="78.0" marker-end="url(#sk-ah-load)"/><polyline class="sk-lead" points="255.6,110.5 470.0,110.5 470.0,110.5"/><circle class="sk-dot" cx="255.6" cy="110.5" r="2.2"/><text class="sk-label" x="474.0" y="100.0" text-anchor="start"><tspan x="474.0" dy="0">steel block, 60 x 160 mm, free:</tspan><tspan x="474.0" dy="15">0.7536 kg in the 10 mm slice</tspan><tspan x="474.0" dy="15">starts at 1 m/s down, 6 rad/s</tspan></text><polyline class="sk-lead" points="150.0,234.0 138.0,234.0 138.0,234.0"/><circle class="sk-dot" cx="150.0" cy="234.0" r="2.2"/><text class="sk-label" x="134.0" y="223.5" text-anchor="end"><tspan x="134.0" dy="0">sand, 0.15 m deep</tspan><tspan x="134.0" dy="15">φ = 35°, c = 0</tspan><tspan x="134.0" dy="15">ρ = 1800 kg/m³</tspan></text><polyline class="sk-lead" points="410.0,253.5 470.0,253.5 470.0,253.5"/><circle class="sk-dot" cx="410.0" cy="253.5" r="2.2"/><text class="sk-label" x="474.0" y="250.5" text-anchor="start"><tspan x="474.0" dy="0">sides, floor and block:</tspan><tspan x="474.0" dy="15">friction 20°</tspan></text><line class="sk-dim" x1="150.0" y1="316.0" x2="410.0" y2="316.0" marker-start="url(#sk-ah-dim)" marker-end="url(#sk-ah-dim)"/><text class="sk-dimtext" x="280.0" y="307.0" text-anchor="middle">0.40 m</text><line class="sk-g" x1="444.0" y1="32.0" x2="444.0" y2="62.0" marker-end="url(#sk-ah-g)"/><text class="sk-label sk-it" x="453.0" y="52.0" text-anchor="start"><tspan x="453.0" dy="0">g</tspan></text></svg></div>
+<figcaption><strong>Case setup.</strong> Plane strain, one 10 mm cell deep; 40 × 40 cells. Weight and contact forces move and turn the block. <span class="sk-legend"><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><rect class="sk-mat" x="1" y="2" width="20" height="11"/></svg>granular material</span><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><rect class="sk-void" x="1" y="2" width="20" height="11"/></svg>void (empty cells)</span><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><rect class="sk-hatch" x="1" y="7" width="20" height="6"/><line class="sk-wall" x1="1" y1="7" x2="21" y2="7"/></svg>wall (friction as listed)</span><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><rect class="sk-body" x="1" y="2" width="20" height="11"/></svg>rigid body</span><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><line class="sk-load" x1="1" y1="8" x2="15" y2="8"/><path class="sk-head-load" d="M14,4 L21,8 L14,12 z"/></svg>load or prescribed motion</span></span></figcaption>
+</figure>
+<!-- setup-sketch:end -->
+
+<h2 id="problem">Problem</h2>
+<p>A steel block, 60 mm wide and 160 mm high, stands on a 150 mm bed of dry sand. It moves down at 1 m/s, as
+after a fall from 5 cm, and turns clockwise at 6 rad/s. The sand stops it, the spin carries its centre past
+the corner, and it falls on its side.</p>
+
+<h2 id="setup">Case setup</h2>
+<table>
+<thead><tr><th>Item</th><th>Value</th></tr></thead>
+<tbody>
+<tr><td>Block</td><td>60 &times; 160 mm steel, 7850 kg/m<sup>3</sup>: 0.7536 kg and 1.834e-3 kg m<sup>2</sup> in the 10 mm slice</td></tr>
+<tr><td>Start</td><td>1 m/s down, 6 rad/s clockwise (<code>footingSpeed</code>, <code>footingOmega</code>)</td></tr>
+<tr><td>Sand</td><td>150 mm deep, Mohr-Coulomb: rho 1800 kg/m<sup>3</sup>, E 10 MPa, nu 0.3, phi 35&deg;, c 0</td></tr>
+<tr><td>Friction</td><td>20&deg; on the block, the sides and the floor</td></tr>
+<tr><td>Mesh</td><td>40 &times; 40 cells of 10 mm, one cell deep</td></tr>
+</tbody>
+</table>
+
+<h2 id="modelling">Modelling approach</h2>
+<ul>
+<li><code>footingMotion: free</code> hands the body to the material: its weight and the contact forces move
+and turn it. The other choices are <code>prescribed</code> (<a
+href="tut-stripFooting.html">stripFooting</a>) and <code>deformable</code> (<a
+href="tut-deformablePad.html">deformablePad</a>).</li>
+<li>Mass and inertia belong to the slice that is meshed, not to one metre of depth. Here the slice is 10 mm
+deep.</li>
+<li>The left edge starts a quarter of a cell off a mesh line. An STL face exactly on a mesh line gives a
+false pressure.</li>
+<li>Settling damping is off, because it would brake the body too.</li>
+</ul>
+
+<h2 id="numerics">Numerics</h2>
+<ul>
+<li>The block is an STL surface that cuts the cells. Its six equations of motion (here three: two directions
+and one turn) are solved in every step with the force and torque of the material.</li>
+<li><code>postProcessing/rigidBodies/footing.dat</code> holds position, rotation, velocity and spin;
+<code>postProcessing/bodyForces.dat</code> holds the force on it.</li>
+<li>The flow rules are the general set of the setup tool (mu(I) friction, <code>shearCap</code>,
+<code>normalCap</code>, <code>spreadLayers</code>, <code>flowImpedance</code>).</li>
+</ul>
+
+<h2 id="run">Running the case</h2>
+<pre><code>source /usr/lib/openfoam/openfoam2512/etc/bashrc   # not needed with an installed celFoam
+cd tutorials/solid/fallingBlock
+./Allrun          # 0.5 s simulated, about 90 s
+python3 plot.py   # snapshots.png, motion.png
+./Allclean</code></pre>
+
+<h2 id="results">Results</h2>
+<figure>
+<img src="figures/tutorials/solid/fallingBlock/snapshots.png" alt="The block hits the sand, digs in, tips over and lies still">
+<figcaption>The block hits the sand, digs in, tips over and lies on its side.</figcaption>
+</figure>
+<figure>
+<img src="figures/tutorials/solid/fallingBlock/motion.png" alt="Height, angle and force on the block against time">
+<figcaption>Height, tilt and the force of the sand on the block. At the end the force equals the weight.</figcaption>
+</figure>
+<table>
+<thead><tr><th>Quantity</th><th>celFoam</th><th>Compare with</th></tr></thead>
+<tbody>
+<tr><td>Force on the block at rest</td><td>7.42 N</td><td>7.39 N, its weight</td></tr>
+<tr><td>Tilt at which it falls over</td><td>past 21&deg;, keeps turning</td><td>20.6&deg;, where the centre passes over the corner (atan 60/160)</td></tr>
+<tr><td>Final tilt</td><td>68.4&deg;</td><td>90&deg; on a hard floor; here the edge has dug into the sand</td></tr>
+<tr><td>Mass of the sand</td><td>constant to round-off</td><td>no loss through the moving block</td></tr>
+</tbody>
+</table>
+<p>Run of 2026-12-25 with 2.3.0.</p>
+<ul>
+<li>Look at the force at rest first. If it is not the weight, the run is not finished or the block touches a
+wall.</li>
+<li>The first impact force depends on the cell size and on E. Do not read it as a design load without a
+finer mesh.</li>
+</ul>
+
+<h2 id="summary">Summary</h2>
+<p>To make it your own case:</p>
+<ul>
+<li>Another shape: write your own STL and name it in <code>constant/rigidBodies</code>; the shape made here
+is a box.</li>
+<li>Another weight: change <code>footingMass</code> and <code>footingInertia</code> together. For a box with
+sides a, b and depth d: inertia about z is m (a<sup>2</sup> + b<sup>2</sup>)/12.</li>
+<li>A body that is dragged or pushed on a fixed path: <code>footingMotion: prescribed</code>.</li>
+</ul>
+
+</main>
+</body>
+</html>

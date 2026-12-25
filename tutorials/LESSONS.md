@@ -44,14 +44,22 @@ the same comments as the tutorials.
 | Plane tank with a slot | [siloDischarge](solid/siloDischarge/README.md), written by the setup tool: [setupPlaneTank](solid/setupPlaneTank/README.md) |
 | Plane wedge hopper | [wedgeHopper](solid/wedgeHopper/README.md) |
 | Cohesive material, arching | [siloCohesion](solid/siloCohesion/README.md) |
-| Material fed while it discharges | [siloFed](solid/siloFed/README.md) |
+| Material fed through an inlet | [siloFed](solid/siloFed/README.md); a round silo that fills and discharges: [coutoHopperFed](solid/coutoHopperFed/README.md) |
 | Walls from CAD (STL) | [stlSilo](solid/stlSilo/README.md), [stlHopper](solid/stlHopper/README.md) |
+| A mesh from another program | [importedMesh](solid/importedMesh/README.md) |
+| A case in three dimensions | [squareSilo3D](solid/squareSilo3D/README.md) |
+| Powder that packs under load | [compactionColumn](solid/compactionColumn/README.md) |
 | A body pushed into the material | [stripFooting](solid/stripFooting/README.md); bodies on a prescribed path: [rigidBodyMotion](solid/rigidBodyMotion/README.md) |
+| A body that falls or is carried along | [fallingBlock](solid/fallingBlock/README.md) |
+| A soft body that deforms | [deformablePad](solid/deformablePad/README.md) |
+| Sticky material on a wall | [adhesivePile](solid/adhesivePile/README.md) |
 | Air slows a fine powder down | [airImpededHopper](solidFluid/airImpededHopper/README.md), [cylindricalSilo with gas](solidFluid/cylindricalSilo/README.md) |
 | Pressure drop, consolidation, onset of fluidisation | [ergunPackedBed](solidFluid/ergunPackedBed/README.md), [consolidatingColumn](solidFluid/consolidatingColumn/README.md), [fluidisationOnset](solidFluid/fluidisationOnset/README.md) |
 | Collapse of an aerated column | [fluidisedDamBreak](solidFluid/fluidisedDamBreak/README.md) |
 | Hot material in a silo | [hotSiloDischarge](solidFluidThermal/hotSiloDischarge/README.md), [cylindricalSilo, hot](solidFluidThermal/cylindricalSilo/README.md) |
+| Metal forming, heat from plastic work | [heatedMetalPunch](solidFluidThermal/heatedMetalPunch/README.md) |
 | Heat between gas, grains and walls | [hotAirPackedBed](solidFluidThermal/hotAirPackedBed/README.md), [movingBedHeatedWall](solidFluidThermal/movingBedHeatedWall/README.md), [heatedAirChannel](solidFluidThermal/heatedAirChannel/README.md) |
+| A cluster with SLURM, long runs, restart | [clusterRun](solid/clusterRun/README.md) |
 
 Before a long run: build the mesh, look at it, run `celCheck CASE`, and run a coarse mesh
 first. Go to a fine mesh only when the coarse one is right. Many of our lost days were long
@@ -132,7 +140,7 @@ phi 31.63 degrees here (0159).
 | `c` | Zero for dry grain. With cohesion the material carries tension up to c/tan(phi) (0054). A narrow outlet then arches; the critical width is Jenike's |
 | `mu2`, `I0`, `d`, `rhoS` | The mu(I) law: friction rises in fast flow. Without measurements we use mu2 = tan(phi) + 0.26, a value for glass beads and only a placeholder (0037) |
 | `cohesionCurve` | Strength that rises and falls with plastic strain (0159). Softening makes shear bands as thin as the cells, so the result depends on the mesh |
-| `capLambda`, `capP0` | Compaction. Needed only if the packing changes, as in fluidisedDamBreak, or if the filling history matters (0113, 0124). No silo tutorial uses it |
+| `capLambda`, `capP0` | Compaction. Needed only if the packing changes, as in fluidisedDamBreak, or if the filling history matters (0113, 0124). [compactionColumn](solid/compactionColumn/README.md) shows it; no silo tutorial uses it |
 | `nonlocalA` | Nonlocal friction. Off: it left a notch in the wall stress and did not reduce the mesh dependence (0144) |
 
 Sources for material values belong in the input file as a comment. Never invent a parameter
@@ -193,7 +201,8 @@ fluidisedDamBreak is a mix: `mu2` and `flowImpedance` from set 1, `yieldShearJum
   about 20 mm.
 - Where an STL wall meets an STL floor the corner cell gets two wall faces, one for each
   direction (0143). A mesh side as the floor is simpler and always right.
-- Wall adhesion (`adhesion`) adds to friction for undrained clay (0059).
+- Wall adhesion (`adhesion`, STL bodies only) adds to friction for undrained clay (0059), see
+  [adhesivePile](solid/adhesivePile/README.md).
 - The bottom row of cells at an open outlet carries a false stress peak. Do not read stresses
   there (0155).
 
@@ -483,7 +492,11 @@ and the difference. Never loosen a limit so that a check passes.
 | Flow stops though the outlet is open | cohesion or an outlet below the critical width: this can be real | compare with Jenike's width; run with `c 0` |
 | Single cells at 20 m/s or more | partly filled cells | `fullBlend yes` |
 | Run blows up while settling | tiny cells; an STL that is not closed or overlaps another; wall on a mesh line | `celCheck`, `surfaceCheck`; move the wall by half a cell |
-| Material behind the wall | STL not closed, or it ends inside the mesh | `surfaceCheck`; extend the STL past the mesh |
+| Material behind the wall | STL not closed, or it ends inside the mesh; an inlet wider than the silo | `surfaceCheck`; extend the STL past the mesh; end the inlet inside the wall |
+| Material hangs in the air or packs under the inlet | settling damping holds the feed, or versions before 2.3.0 | version 2.3.0 or later; `dampingStart` only after the fill (0172) |
+| The falling stream has gaps or does not speed up | thin streams were treated as solid slabs before 2.3.0 | version 2.3.0 or later (`looseFall`, 0173); compare with U = sqrt(v^2 + 2 g h), alpha = v/U |
+| Material is too dense where it lands, without pressure | a cell got more than it holds (before 2.3.0) | version 2.3.0 or later; without an inlet set `overfillStress yes` for a fast impact (0173) |
+| Pressure under the inlet rises without end | the silo is full and the inlet goes on pushing | `maxPressure` in `inlets`, a few hundred Pa |
 | One column of cells at the wall in another colour | see [the next section](#the-false-stress-at-silo-walls) | version 2.3.0 or later; sharp corner; wall cells more than half open |
 | High stress on a rounded corner | real for that shape | model the real corner |
 | Wall pressure at rest twice too high | filled from the top, or gravity without ramp and damping | start with a full silo and `gravityRamp` |

@@ -363,6 +363,9 @@ def thermal_meta(th):
     return dict(T0=T0, voidT=T0 if th["voidT"] == schema.AUTO else float(th["voidT"]), zone=zone)
 
 
+# an inlet in the lid (feed.py): its faces become the patch inlet
+SPLIT_STEP = ('\n    { topoSet && createPatch -overwrite; } > log.inlet 2>&1 || '
+              '{ echo "making the inlet patch failed, see log.inlet"; exit 1; }')
 MESH_STEP = {
     "blockMesh": '    blockMesh > log.blockMesh 2>&1 || { echo "blockMesh failed, see log.blockMesh"; '
                  'exit 1; }',
@@ -484,7 +487,8 @@ solveMomentum   {yesno(run.get('solveMomentum', 'yes'))};
                 solids=b["solids"], volume=b["volume"], rho=float(mat["rho"]),
                 mass=None if b["volume"] is None else b["volume"] * float(mat["rho"]), massUnit=b.get("massUnit", "kg"),
                 plane=b.get("plane"), mesher=b.get("mesher", "blockMesh"),
-                patchTypes=b.get("patchTypes", {}), importSpec=b.get("importSpec"),
+                patchTypes=b.get("patchTypes", {}), splitTop=b.get("splitTop", False),
+                importSpec=b.get("importSpec"),
                 d=None if mat.get("d") is None else float(mat["d"]),
                 nonlocalA=mat.get("nonlocalA"), E=float(mat["E"]), nu=float(mat["nu"]),
                 maxCo=float(run["maxCo"]), endTime=float(run["endTime"]), nProcs=n,
@@ -496,7 +500,9 @@ solveMomentum   {yesno(run.get('solveMomentum', 'yes'))};
                .replace("@ATTEMPTS@", str(int(run["restartAttempts"])))
                .replace("@MIRROR@", "" if run.get("mirrorTo") in (None, "") else str(run["mirrorTo"]))
                .replace("@MIRROREVERY@", str(int(float(run["mirrorEvery"]))))
-               .replace("@MESH_STEP@", MESH_STEP[meta["mesher"]]), 0o755)
+               .replace("@MESH_STEP@", MESH_STEP[meta["mesher"]]
+                        + (SPLIT_STEP if meta["splitTop"] and meta["mesher"] == "blockMesh" else "")),
+               0o755)
     foam.write(f"{out_dir}/Allstop", ALLSTOP, 0o755)
     explain.case(out_dir)
     foam.write(f"{out_dir}/Allclean", """#!/bin/sh
@@ -790,7 +796,8 @@ def mesh(case):
             return False, str(e)
     if meta.get("mesher", "blockMesh") == "gmsh":
         from . import gmsh_mesh
-        return gmsh_mesh.mesh_case(case, meta.get("patchTypes", {}))
+        ok, msg = gmsh_mesh.mesh_case(case, meta.get("patchTypes", {}))
+        return split_top(case, msg) if ok and meta.get("splitTop") else (ok, msg)
     if shutil.which("blockMesh") is None:
         return False, "blockMesh not found: source OpenFOAM's bashrc, then run ./Allrun"
     with open(os.path.join(case, "log.blockMesh"), "w") as f:
@@ -798,7 +805,19 @@ def mesh(case):
                            env=dict(os.environ, PWD=os.path.abspath(case)))
     if r.returncode != 0:
         return False, "blockMesh failed, see " + os.path.join(case, "log.blockMesh")
-    return True, "blockMesh mesh written"
+    msg = "blockMesh mesh written"
+    return split_top(case, msg) if meta.get("splitTop") else (True, msg)
+
+
+def split_top(case, msg):
+    """Cut the inlet out of the patch top (feed.py). Returns (ok, message)."""
+    with open(os.path.join(case, "log.inlet"), "w") as f:
+        for cmd in (["topoSet"], ["createPatch", "-overwrite"]):
+            r = subprocess.run(cmd, cwd=case, stdout=f, stderr=subprocess.STDOUT,
+                               env=dict(os.environ, PWD=os.path.abspath(case)))
+            if r.returncode != 0:
+                return False, "making the inlet patch failed, see " + f.name
+    return True, msg + ", with the patch inlet"
 
 
 def run_mesh_and_fill(case):

@@ -45,6 +45,7 @@ MATERIAL = {
     "shearCap": "a face carries at most the yield shear stress, then it slips (0023)",
     "normalCap": "the normal stress jump at a face is limited at yield; without it stiff grains "
                  "flow slowly (0035)",
+    "looseFall": "thin falling streams spread over their cells and land without their void (0173)",
     "spreadLayers": "a partly filled top cell spreads along the surface: no staircase (0024)",
     "flowImpedance": "flowing faces resist with the mu(I) viscosity, not with E (0040); needs mu2",
     "fullBlend": "nearly full cells change smoothly to partly filled ones: no speed spikes (0049)",
@@ -66,13 +67,14 @@ MATERIAL = {
     "stressJumpTime": "memory of that correction, in cell crossing times (0163)",
     "nodalStrain": "strain from velocities at the mesh points, experimental (0156)",
     "lagrangeScheme": "cellCentred is the validated scheme (0156)",
-    "overfillStress": "an overfilled cell pushes the excess back out (0133)",
+    "overfillStress": "an overfilled cell pushes the excess back out (0133, 0173)",
     "walls": "Mesh sides that act as walls. friction is the angle [deg] between material and wall, not the\n"
              "coefficient: 11.31 deg is a coefficient of 0.2; 0 is a smooth wall",
     "outlets": "Openings. An outlet is a wall with this friction angle [deg] until openTime [s]; then material\n"
                "leaves freely and the settling damping stops",
     "inlets": "Feed. Material enters at speed [m/s] from startTime [s] with this density [kg/m^3] and normal\n"
-              "pressure [Pa]; friction [deg] acts between the feed and the pipe wall",
+              "pressure [Pa]; friction [deg] acts between the feed and the pipe wall. With maxPressure [Pa]\n"
+              "it takes in less where the material has backed up and pushes back harder than that (0172)",
     "loads": "Pressure [Pa] on a side of the material from startTime [s]",
 }
 

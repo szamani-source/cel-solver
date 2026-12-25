@@ -1,0 +1,26 @@
+#!/bin/sh
+# heatedMetalPunch: metal that heats up while it is formed
+# celSetup writes the case from celSetup.yaml into ./case (every file there is commented),
+# meshes, fills and checks it, then celFoam runs. Run again to resume after a stop.
+#   ./Allrun            # the whole run, about 90 s
+#   ./Allrun 0.002      # a short check: 0.002 s simulated
+#   ./Allrun 0.00075 4      # on 4 processors
+# Then: python3 plot.py   (needs numpy and matplotlib)
+cd "${0%/*}" || exit
+tools=../../../tools
+# an installed copy (celfoam tutorials) runs the installed tools
+[ -d "$tools" ] || tools="$CELFOAM_DIR/tools"
+tEnd="${1:-0.00075}"
+nProcs="${2:-1}"
+if [ ! -d case ]; then
+    python3 "$tools/celSetup" celSetup.yaml case || exit 1
+    sed -i "s/^\(endTime  *\)[^;]*;/\1$tEnd;/" case/system/controlDict
+    sed -i "s/^NP=.*/NP=$nProcs/" case/Allrun
+    if [ "$nProcs" -gt 1 ]; then
+        sed -i "s/^\(numberOfSubdomains *\)[0-9]*;/\1$nProcs;/; s/\bn\( *\)([0-9 ]*)/n\1($nProcs 1 1)/" \
+            case/system/decomposeParDict
+    fi
+    python3 "$tools/celCheck" case
+fi
+./case/Allrun
+tail -n 5 case/log.celFoam

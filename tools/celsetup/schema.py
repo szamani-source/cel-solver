@@ -85,9 +85,11 @@ MATERIAL = [
     E("fullBlendVoid", "(1e-4 1e-2)", "", "void fraction range over which fullBlend blends, as "
       "'(0.0001 0.01)'; (0.02 0.2) keeps loosened cells above an outlet at second order "
       "(slow Drucker-Prager flow, decision 0160)", level="advanced"),
-    E("overfillStress", "no", "", "a cell the remap overfills takes the excess as an elastic "
-      "volume strain and pushes it back out (fluidised dam break, decision 0133)",
-      ["yes", "no"], "advanced"),
+    E("overfillStress", AUTO, "", "a cell the remap overfills takes the excess as an elastic "
+      "volume strain and pushes it back out (decisions 0133, 0173; auto: yes with an inlet)",
+      [AUTO, "yes", "no"], "advanced"),
+    E("looseFall", AUTO, "", "a thin falling stream is spread over its cells and lands without "
+      "its void (decision 0173; auto: yes with an inlet)", [AUTO, "yes", "no"], "advanced"),
     E("wallCornerFaces", "yes", "", "STL walls: a cell at an inward corner of more than "
       "60 degrees (wall meeting floor) gets one wall face per surface direction "
       "(decisions 0143, 0170)", ["yes", "no"],
@@ -159,7 +161,7 @@ MATERIAL = [
 # Material entries of the Numerics tab: written only when they differ from the
 # solver's default (key -> materialProperties keyword or sub-dictionary)
 MATERIAL_NUMERICS = ["yieldShearJump", "slowFlowJump", "slowFlowMin", "fullBlendVoid",
-                     "overfillStress",
+                     "overfillStress", "looseFall",
                      "wallCornerFaces", "faceStatePosition", "wallLines", "linearWalls",
                      "stressJumpVelocity", "stressJumpTime", "stressExchange", "nodalStrain",
                      "lagrangeScheme",

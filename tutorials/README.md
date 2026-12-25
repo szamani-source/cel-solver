@@ -7,7 +7,7 @@ folder `solidFluidThermal` holds every case with a temperature, with and without
 | --- | --- | --- |
 | Material alone | none | all of [`solid/`](solid/README.md) |
 | Material and gas | `constant/gasProperties`, `0/p` | all of [`solidFluid/`](solidFluid/README.md) (decisions 0125-0135) |
-| Material and temperature | `constant/thermalProperties`, `0/T` | `hotSiloDischarge`, `movingBedHeatedWall` in [`solidFluidThermal/`](solidFluidThermal/README.md) (decision 0136) |
+| Material and temperature | `constant/thermalProperties`, `0/T` | `hotSiloDischarge`, `movingBedHeatedWall`, `heatedMetalPunch` in [`solidFluidThermal/`](solidFluidThermal/README.md) (decision 0136) |
 | Material, gas and temperature | both, `0/p`, `0/T` (and `0/Tg`) | `cylindricalSilo`, `hotAirPackedBed` in [`solidFluidThermal/`](solidFluidThermal/README.md); `heatedAirChannel` there is gas and temperature without material |
 
 The small cylindrical silo comes dry, with gas and hot with gas: three runs that differ only in
