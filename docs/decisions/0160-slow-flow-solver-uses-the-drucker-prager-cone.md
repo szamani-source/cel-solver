@@ -122,3 +122,31 @@ in the stiff run; whether that slows the flow is not tested.
 
 Fig. 36 (17 to 19 kg/s) is about twice what Fig. 39 carries and would empty the 60.8 kg bin by
 4.5 s, while Fig. 39 shows flow at 4.95 s. It is not used as a reference.
+
+## The entries belong together, with `fullBlend yes` (2026-12-25)
+
+`fullBlendVoid` acts only with `fullBlend yes`, which all runs above had. So the full set is
+`yieldShearJump no; slowFlowJump yes; linearWalls yes; fullBlend yes; fullBlendVoid (0.02 0.2);`
+
+`tutorials/solid/stlSilo` (10 mm cells, Mohr-Coulomb, no `fullBlend` as shipped), mean rate from
+0.6 to 1.2 s in kg/s per metre. Its STL walls cut the outlet cells; the outlet is 6 cells wide.
+
+| Options | E = 0.1 MPa | E = 10 MPa |
+| --- | --- | --- |
+| None | 68 | 69 |
+| `yieldShearJump no` | 72 | 68 |
+| `linearWalls yes` | 65 | not run |
+| `fullBlend yes; fullBlendVoid (0.02 0.2)` | 80 | not run |
+| `yieldShearJump no; slowFlowJump yes` | 80 | 199, unstable |
+| The full set | 88 | 50 |
+
+- `slowFlowJump` without `fullBlend` is unstable at full stiffness: after opening, the walls carry
+  up to 110 N each, with 41 N of material in the tank. The manual says so.
+- With the full set the run is steady, but at full stiffness its rate is 28 % below the default.
+  The body-fitted `siloDischarge` does not show this (73 for 60). As Beverloo constant
+  C = rate/(rho sqrt(g) D^1.5): 0.60 against 0.83, and 0.88 for `siloDischarge`.
+- Saved fields, mean of 0.6 to 1.2 s: by default the column above the outlet is loose (about
+  1,000 kg/m3, uneven from row to row); with the full set it stays near 1,800 kg/m3 and narrows
+  smoothly to 4 or 5 of the 6 outlet cells. The outlet edges cut their cells to 25 and 75 %, and
+  these hardly move. Half a cell less on each side would explain the lower rate
+  ((5/6)^1.5 = 0.76). This is a reading, not tested on a finer mesh.

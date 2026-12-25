@@ -7,12 +7,15 @@ A granular column at rest in an annulus on an axisymmetric wedge (inner radius
 states assumed every face halfway between the two cell centres, and the
 column of cells at the graded wall carried a one-cell jump in s_yy
 (about 20 Pa). Checks:
-  1. graded mesh: the wall-column jump (second difference of s_yy over the
-     last three columns) is at most 14 Pa and at most 0.7 of the jump with
-     faceStatePosition no;
+  1. graded mesh, without the exchange of stress between the cell columns
+     (stressExchange 0; decision 0168, which removes most of the jump by itself
+     and would hide the option): the wall-column jump (second difference of s_yy
+     over the last three columns) is at most 14 Pa and at most 0.7 of the jump
+     with faceStatePosition no;
   2. uniform mesh: the stress is bit-identical with faceStatePosition yes and
-     no (Cartesian/uniform meshes unchanged).
-Usage: graded_wall_checks.py WORKDIR. About 3 minutes on 4 cores."""
+     no (Cartesian/uniform meshes unchanged);
+  3. graded mesh with the default settings: the jump is at most 5 Pa.
+Usage: graded_wall_checks.py WORKDIR. About 4 minutes on 4 cores."""
 import math, os, subprocess, sys
 import numpy as np
 
@@ -30,7 +33,7 @@ def H(c, o):
     return f"FoamFile {{ version 2.0; format ascii; class {c}; object {o}; }}\n"
 
 
-def make(work, name, grade, position):
+def make(work, name, grade, rules):
     p = os.path.join(work, name)
     for d in ("system", "constant", "0"):
         os.makedirs(os.path.join(p, d))
@@ -57,7 +60,7 @@ maxCo 0.4; gravityRamp 0.1; damping 100;""")
     w("system/fvSchemes", H("dictionary", "fvSchemes") + "ddtSchemes { default Euler; } gradSchemes { default Gauss linear; } divSchemes { default none; } laplacianSchemes { default none; } interpolationSchemes { default linear; } snGradSchemes { default corrected; }")
     w("system/fvSolution", H("dictionary", "fvSolution"))
     w("constant/materialProperties", H("dictionary", "materialProperties") + MAT
-      + f"\nfaceStatePosition {'yes' if position else 'no'};\n"
+      + f"\n{rules}\n"
       + "walls { inner { friction 0; } wall { friction 11.3099; } bottom { friction 11.3099; } }\n")
     w("constant/g", H("uniformDimensionedVectorField", "g") + "dimensions [0 1 -2 0 0 0 0]; value (0 -9.81 0);")
     bf = "boundaryField { \".*\" { type zeroGradient; } front { type wedge; } back { type wedge; } }"
@@ -91,9 +94,10 @@ def wall_jump(p):
 
 def main():
     work = sys.argv[1]
-    cases = {"gradedOn": (0.5, True), "gradedOff": (0.5, False),
-             "uniformOn": (1, True), "uniformOff": (1, False)}
-    paths = {k: make(work, k, g, pos) for k, (g, pos) in cases.items()}
+    on, off, alone = "faceStatePosition yes;", "faceStatePosition no;", " stressExchange 0;"
+    cases = {"gradedOn": (0.5, on + alone), "gradedOff": (0.5, off + alone),
+             "uniformOn": (1, on), "uniformOff": (1, off), "gradedDefault": (0.5, "")}
+    paths = {k: make(work, k, g, rules) for k, (g, rules) in cases.items()}
     from concurrent.futures import ThreadPoolExecutor
     with ThreadPoolExecutor(4) as ex:
         ok = dict(zip(paths, ex.map(run, paths.values())))
@@ -116,6 +120,11 @@ def main():
     same = np.array_equal(sU1, sU0)
     fails += not same
     print(f"[2] uniform mesh bit-identical with and without faceStatePosition: {'PASS' if same else 'FAIL'}")
+    for y, a in zip((0.02, 0.1), wall_jump(paths["gradedDefault"])[0]):
+        good = abs(a) <= 5
+        fails += not good
+        print(f"[3] default settings, graded wall-column jump at y {y} m: {a:+.2f} Pa "
+              f"(limit 5 Pa): {'PASS' if good else 'FAIL'}")
     print("Graded face states checks:", "ALL PASS" if not fails else f"{fails} FAILED")
     sys.exit(1 if fails else 0)
 

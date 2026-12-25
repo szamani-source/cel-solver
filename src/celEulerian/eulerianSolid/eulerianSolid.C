@@ -354,6 +354,8 @@ Foam::eulerianSolid::eulerianSolid(const fvMesh& mesh)
             "wallStressExtrapolation", true
         )
     ),
+    wallLines_(linearWalls_),
+    stressExchange_(0),
     jumpVelocity_
     (
         materialProperties_.getCheckOrDefault<scalar>
@@ -503,6 +505,32 @@ Foam::eulerianSolid::eulerianSolid(const fvMesh& mesh)
     if (wedge_)
     {
         hoopRate_.setSize(mesh.nCells(), Zero);
+    }
+    // Stress lines at immersed walls and in mixing groups (decision 0167):
+    // by default where the wall stress extrapolation of decision 0142
+    // acted, which they replace (axisymmetric wedge meshes)
+    wallLines_ =
+        linearWalls_
+     || (
+            secondOrder_
+         && materialProperties_.getOrDefault<Switch>
+            (
+                "wallStressExtrapolation", true
+            )
+         && materialProperties_.getOrDefault<Switch>("wallLines", wedge_)
+        );
+    // Exchange of the stress along the faces (decision 0168). Off by default
+    // in the staggered step, where it makes a silo at rest creep
+    stressExchange_ = materialProperties_.getCheckOrDefault<scalar>
+    (
+        "stressExchange",
+        wedge_ && secondOrder_ && !staggered_ ? 0.05 : 0,
+        scalarMinMax::zero_one()
+    );
+    if (stressExchange_ > 0)
+    {
+        Info<< "Stress along the faces exchanged between cells at "
+            << stressExchange_ << " of the wave speed" << nl;
     }
     angled_ = meshHasAngledFaces();
     if (angled_)
@@ -670,6 +698,13 @@ Foam::eulerianSolid::eulerianSolid(const fvMesh& mesh)
         }
         Info<< "Normal jump between yielding cells scaled by the Mach number, "
             << "at least " << slowFlowMin_ << " (slowFlowJump, WP F.8k)" << nl;
+        if (!fullBlend_)
+        {
+            IOWarningInFunction(materialProperties_)
+                << "slowFlowJump yes without fullBlend yes can become unstable "
+                << "where cells are nearly full or cut by a wall "
+                << "(decision 0160)" << endl;
+        }
     }
     if (spreadLayers_)
     {

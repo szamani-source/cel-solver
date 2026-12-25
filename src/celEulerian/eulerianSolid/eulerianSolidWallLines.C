@@ -1,6 +1,7 @@
 /*---------------------------------------------------------------------------*\
-    eulerianSolid: straight-line velocity and stress in the cells at walls
-    (materialProperties linearWalls; decision 0158).
+    eulerianSolid: straight-line stress (materialProperties wallLines;
+    decision 0167) and velocity (linearWalls; decision 0158) in the cells at
+    walls.
 
     A wall cell whose neighbour across the wall is missing (mesh-patch wall)
     or covered (immersed wall) has a one-sided reconstruction. Taking the
@@ -16,6 +17,10 @@
     - the immersed wall face sees the line at its own centre (wallOffset);
     - a face cut by the wall moves with the velocity at the centre of its open
       part (openFaceVelocities).
+
+    wallLines (the default on axisymmetric wedge meshes) does this for the
+    stress only; every velocity stays as without lines. linearWalls adds the
+    velocity lines and the last point.
 \*---------------------------------------------------------------------------*/
 
 #include "eulerianSolid.H"
@@ -140,6 +145,7 @@ void Foam::eulerianSolid::wallGradients
     const boolList& use,
     const labelUList& group,
     const vectorField& x0,
+    const vectorField& xq,
     const List<const vectorField*>& q,
     const List<const vectorField*>& q0,
     List<tensorField>& G,
@@ -199,13 +205,13 @@ void Foam::eulerianSolid::wallGradients
         if (gP == gN || !filled(P) || !filled(N)) continue;
         if (use[gP])
         {
-            const vector d(C[N] - x0[gP]);
+            const vector d(xq[N] - x0[gP]);
             addM(gP, d);
             for (label k = 0; k < nq; ++k) add(gP, d, k, (*q[k])[N]);
         }
         if (use[gN])
         {
-            const vector d(C[P] - x0[gN]);
+            const vector d(xq[P] - x0[gN]);
             addM(gN, d);
             for (label k = 0; k < nq; ++k) add(gN, d, k, (*q[k])[P]);
         }
@@ -225,6 +231,9 @@ void Foam::eulerianSolid::wallGradients
             f[c] = filled(c) ? 1 : 0;
         }
         const tmp<volScalarField> tf(wallLines::exchanged(mesh, "f", f));
+        // Where the neighbour's values hold, from its cell centre
+        const vectorField xs(xq - C);
+        const tmp<volVectorField> tx(wallLines::exchanged(mesh, "x", xs));
         PtrList<volVectorField> tq(nq);
         for (label k = 0; k < nq; ++k)
         {
@@ -235,7 +244,11 @@ void Foam::eulerianSolid::wallGradients
             const fvPatch& p = mesh.boundary()[patchi];
             if (!p.coupled()) continue;
             const labelUList& fc = p.faceCells();
-            const vectorField pd(p.delta());
+            const vectorField pd
+            (
+                p.delta()
+              + tx().boundaryField()[patchi].patchNeighbourField()
+            );
             const scalarField fn
             (
                 tf().boundaryField()[patchi].patchNeighbourField()
@@ -317,8 +330,8 @@ void Foam::eulerianSolid::updateWallLines()
     const List<const vectorField*> q({&U, &sa, &sb});
     wallGradients
     (
-        use, identity(mesh_.nCells()), mesh_.C().primitiveField(), q, q,
-        lineG_, lineOk_
+        use, identity(mesh_.nCells()), mesh_.C().primitiveField(),
+        mesh_.C().primitiveField(), q, q, lineG_, lineOk_
     );
 }
 
@@ -381,17 +394,89 @@ void Foam::eulerianSolid::lineGroups()
         gs[t] /= gm[t];
     }
 
+    // The mixing left every member with the value of its group, which holds
+    // at the mean position of the group and not at the member's centre. At
+    // the member's centre the groups above and below would read as a zero
+    // slope across the wall column and flatten the line (decision 0167)
+    vectorField xq(C);
+    vectorField Uq(U);
+    symmTensorField sq(sigma);
+    forAll(group, c)
+    {
+        const label t = group[c];
+        if (use[t])
+        {
+            xq[c] = gx[t];
+            Uq[c] = gu[t];
+            sq[c] = gs[t];
+        }
+    }
     vectorField sa, sb, ga, gb;
-    splitStress(sigma, sa, sb);
+    splitStress(sq, sa, sb);
     splitStress(gs, ga, gb);
     List<tensorField> G;
     boolList ok;
-    const vectorField U0(U);
     wallGradients
     (
-        use, group, gx, List<const vectorField*>({&U0, &sa, &sb}),
+        use, group, gx, xq, List<const vectorField*>({&Uq, &sa, &sb}),
         List<const vectorField*>({&gu, &ga, &gb}), G, ok
     );
+    // Limit the lines (decision 0167): the slope of a group is the
+    // difference to the cells beside it. Where the next slope inward has the
+    // other sign the columns zigzag, and the line would carry the zigzag on
+    // to the wall, enlarged. Per stress component no slope there, elsewhere
+    // at most twice the next one
+    symmTensorField phi(nCells, symmTensor(1, 1, 1, 1, 1, 1));
+    {
+        const cellList& cells = mesh_.cells();
+        const labelUList& own = mesh_.owner();
+        const labelUList& nei = mesh_.neighbour();
+        vectorField D(nCells, Zero);
+        forAll(group, c)
+        {
+            const label t = group[c];
+            if (use[t] && c != t) D[t] += V[c]*cellOpen_[c]*(C[c] - C[t]);
+        }
+        // Open neighbour of cell k opposite to the direction e, outside
+        // the group t (-1: none on this processor)
+        auto inward = [&](const label k, const vector& e, const label t)
+        {
+            label best = -1;
+            scalar c0 = 0.9;
+            for (const label facei : cells[k])
+            {
+                if (!mesh_.isInternalFace(facei)) continue;
+                const label nb = own[facei] == k ? nei[facei] : own[facei];
+                if (cellOpen_[nb] <= coveredOpen || group[nb] == t) continue;
+                const vector d(C[k] - C[nb]);
+                const scalar ce = (d & e)/mag(d);
+                if (ce > c0)
+                {
+                    c0 = ce;
+                    best = nb;
+                }
+            }
+            return best;
+        };
+        forAll(use, t)
+        {
+            if (!use[t] || !ok[t] || magSqr(D[t]) <= 0) continue;
+            const vector e(D[t]/mag(D[t]));
+            const label j = inward(t, e, t);
+            const label jj = j < 0 ? -1 : inward(j, e, t);
+            if (jj < 0) continue;
+            const scalar d1 = (gx[t] - xq[j]) & e;
+            const scalar d2 = (xq[j] - xq[jj]) & e;
+            if (d1 <= 0 || d2 <= 0) continue;
+            for (direction k = 0; k < symmTensor::nComponents; ++k)
+            {
+                const scalar g1 = (gs[t][k] - sq[j][k])/d1;
+                const scalar g2 = (sq[j][k] - sq[jj][k])/d2;
+                phi[t][k] =
+                    g1*g2 <= 0 ? 0 : min(scalar(1), 2*mag(g2)/mag(g1));
+            }
+        }
+    }
     forAll(group, c)
     {
         const label t = group[c];
@@ -399,9 +484,19 @@ void Foam::eulerianSolid::lineGroups()
         const vector d(C[c] - gx[t]);
         const vector a(d & G[1][t]);
         const vector b(d & G[2][t]);
-        U[c] = gu[t] + (d & G[0][t]);
+        // The members keep one common velocity except with linearWalls: a
+        // velocity line across the pair unloads the wall cells of a
+        // sliding flow, as it does in full wall cells (decision 0167)
+        if (linearWalls_)
+        {
+            U[c] = gu[t] + (d & G[0][t]);
+        }
         sigma[c] =
-            gs[t] + symmTensor(a.x(), a.y(), a.z(), b.x(), b.y(), b.z());
+            gs[t]
+          + cmptMultiply
+            (
+                phi[t], symmTensor(a.x(), a.y(), a.z(), b.x(), b.y(), b.z())
+            );
     }
 }
 

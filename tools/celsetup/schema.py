@@ -88,12 +88,16 @@ MATERIAL = [
     E("overfillStress", "no", "", "a cell the remap overfills takes the excess as an elastic "
       "volume strain and pushes it back out (fluidised dam break, decision 0133)",
       ["yes", "no"], "advanced"),
-    E("wallCornerFaces", "yes", "", "STL walls: a cell at an inward corner (wall meeting "
-      "floor) gets one wall face per surface direction (decision 0143)", ["yes", "no"],
+    E("wallCornerFaces", "yes", "", "STL walls: a cell at an inward corner of more than "
+      "60 degrees (wall meeting floor) gets one wall face per surface direction "
+      "(decisions 0143, 0170)", ["yes", "no"],
       "advanced"),
     E("faceStatePosition", "no", "", "face states are taken where the face lies between "
       "the two cell centres, not half way (graded meshes, decision 0155)", ["yes", "no"],
       "advanced"),
+    E("wallLines", AUTO, "", "STL walls: the stress of the cells at the wall lies on a "
+      "straight line, so the wall stress does not depend on where the wall cuts the mesh "
+      "(decision 0167; auto: yes on axisymmetric meshes)", [AUTO, "yes", "no"], "advanced"),
     E("linearWalls", "no", "", "cells at walls: velocity and stress lie on straight lines "
       "through the cells beside them, so material sliding along an inclined or curved wall "
       "gets no false strain (decision 0158)", ["yes", "no"], "advanced"),
@@ -104,6 +108,10 @@ MATERIAL = [
       "correction, in the time a pressure wave needs to cross one cell. Only the part that lasts "
       "longer is cut, so waves keep their damping; 100 is a good value, 0 cuts everything "
       "(decision 0163)", level="advanced"),
+    E("stressExchange", AUTO, "", "exchange of the stress along the faces between neighbour "
+      "cells, as a fraction of the wave speed, 0 to 1: removes stress that alternates from "
+      "cell column to cell column (decision 0168; auto: 0.05 on axisymmetric meshes, else 0)",
+      level="advanced"),
     E("nodalStrain", "no", "", "cell-centred scheme: strain and volume change of a cell from "
       "velocities fitted at the mesh points (decision 0156, experimental)", ["yes", "no"],
       "advanced"),
@@ -152,8 +160,9 @@ MATERIAL = [
 # solver's default (key -> materialProperties keyword or sub-dictionary)
 MATERIAL_NUMERICS = ["yieldShearJump", "slowFlowJump", "slowFlowMin", "fullBlendVoid",
                      "overfillStress",
-                     "wallCornerFaces", "faceStatePosition", "linearWalls",
-                     "stressJumpVelocity", "stressJumpTime", "nodalStrain", "lagrangeScheme",
+                     "wallCornerFaces", "faceStatePosition", "wallLines", "linearWalls",
+                     "stressJumpVelocity", "stressJumpTime", "stressExchange", "nodalStrain",
+                     "lagrangeScheme",
                      "hourglass", "bulkViscosityLinear", "bulkViscosityQuadratic", "princetonFr", "princetonR", "princetonS",
                      "princetonMin", "princetonMax"]
 REMAP_LIMITERS = {"limiterRho": "rho", "limiterU": "U", "limiterSigma": "sigma",

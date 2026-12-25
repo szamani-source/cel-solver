@@ -29,6 +29,11 @@ Description
         sigma0      (-1e5 0 0 -1e5 0 -1e5);
                                     // optional (WP 4.4b): uniform initial
                                     //   stress (xx xy xz yy yz zz)
+        stressColumns { width 0.01; mean -1e4; slope 0; amplitude 1e3; }
+                                    // optional (WP SC.15): initial s_yy =
+                                    //   s_zz per column of cells: mean +
+                                    //   slope x +- amplitude, alternating;
+                                    //   plus step where x > stepAt (0)
         initK0      0.4286;         // optional: K0 stress of the weight
                                     //   above (g along -y, top at y1)
         tEnd        0.1;            // run to tEnd with dt = tEnd/ceil(...)
@@ -210,6 +215,23 @@ int main(int argc, char *argv[])
                 (
                     C[celli].y() - t.z(), -(C[celli].x() - t.y()), 0
                 );
+                if (dict.found("turningEnd"))
+                {
+                    // Straight sliding before the turning and after the
+                    // angle turningEnd [rad], the speed still omega times
+                    // the distance from the centre line: continuous, a
+                    // uniform shear rate omega in the straight parts
+                    const scalar b = dict.get<scalar>("turningEnd");
+                    const scalar dx = C[celli].x() - t.y();
+                    const scalar dy = C[celli].y() - t.z();
+                    const scalar th =
+                        min(max(::atan2(-dy, dx), scalar(0)), b);
+                    if (th <= 0 || th >= b)
+                    {
+                        U[celli] = t.x()*(dx*::cos(th) - dy*::sin(th))
+                           *vector(-::sin(th), -::cos(th), 0);
+                    }
+                }
             }
             s[celli] = Zero;
             if (a > 0 && dict.found("initK0"))
@@ -228,6 +250,22 @@ int main(int argc, char *argv[])
                 // uniform initial material stress (WP 4.4b): a confining
                 // pressure in weightless runs
                 s[celli] = dict.get<symmTensor>("sigma0");
+            }
+            if (a > 0 && dict.found("stressColumns"))
+            {
+                // Vertical and out-of-plane stress per cell column (WP
+                // SC.15): mean, slope along x and an alternation
+                const dictionary& sd = dict.subDict("stressColumns");
+                const scalar w = sd.get<scalar>("width");
+                const label i = label(::floor(C[celli].x()/w));
+                const scalar v =
+                    sd.get<scalar>("mean") + sd.get<scalar>("slope")*C[celli].x()
+                  + (i % 2 ? -1 : 1)*sd.get<scalar>("amplitude")
+                  + (
+                        C[celli].x() > sd.getOrDefault<scalar>("stepAt", 0)
+                      ? sd.getOrDefault<scalar>("step", 0) : 0
+                    );
+                s[celli] = symmTensor(0, 0, 0, v, 0, v);
             }
             if (a > 0 && dict.found("layer"))
             {

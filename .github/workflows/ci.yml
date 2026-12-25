@@ -5,8 +5,13 @@ on:
   pull_request:
 
 jobs:
+  # The whole test suite takes 4 to 6 h on GitHub's machines, whose job limit is 6 h: three parts
   build-and-test:
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ["1/3", "2/3", "3/3"]
     container:
       image: opencfd/openfoam-dev:2512
       options: --user root
@@ -29,6 +34,8 @@ jobs:
 
       - name: Regression tests
         shell: bash
+        env:
+          CELFOAM_TEST_SHARD: ${{ matrix.shard }}
         run: |
           source /usr/lib/openfoam/openfoam2512/etc/bashrc || true
           tests/run_tests.sh
@@ -37,7 +44,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: test-logs
+          name: test-logs-${{ strategy.job-index }}
           path: tests/*.log
 
   # The cluster check (decision 0152): glibc 2.34's libm (Rocky/RHEL 9) for the job below.
@@ -59,14 +66,14 @@ jobs:
           path: libm.so.6
 
   # The whole test suite with every libm double function taken from glibc 2.34
-  # (tests/libm/shim.c, LD_PRELOAD), as on the cluster; in two halves (6 h job limit)
+  # (tests/libm/shim.c, LD_PRELOAD), as on the cluster; in three parts too
   build-and-test-glibc234-libm:
     needs: libm-glibc234
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
-        shard: ["1/2", "2/2"]
+        shard: ["1/3", "2/3", "3/3"]
     container:
       image: opencfd/openfoam-dev:2512
       options: --user root

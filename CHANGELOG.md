@@ -3,6 +3,41 @@
 All notable changes to celFoam. Versions follow semantic versioning: the major number
 changes when case files stop working unchanged.
 
+## 2.3.0 (unreleased)
+
+Wall stress of silos and hoppers in flow, options for slow discharge, and theory curves for
+conical silos (decisions 0155 to 0170). Case files from 2.x run unchanged; results on
+axisymmetric wedge meshes change, because the first three items are on by default there.
+
+- STL walls: the stress of the cells at the wall lies on a straight line through the cells
+  beside them, so the wall stress in the cylinder no longer depends on where the wall cuts
+  the mesh (`wallLines`, decision 0167). Before, wall cells less than half open and an STL
+  wall exactly on a mesh line carried 7 to 15 % too much vertical stress in flow.
+- The stress no longer alternates from cell column to cell column above a hopper corner:
+  neighbouring cells exchange the alternating part (`stressExchange`, default 0.05,
+  decision 0168).
+- A cell at the corner of an STL surface gets two wall faces only at corners of more than 60
+  degrees, not at a cylinder-cone corner (decision 0170; all meshes).
+- STL walls: the wall stress extrapolation took a wrong width in cut cells that lean with a
+  cone wall and are much taller than wide; such cells drained at rest and could become
+  unstable (decision 0166).
+- The stable time step looks at the shortest side of stretched cells; before, it could be up
+  to 3.4 times too large and runs blew up while settling (decision 0161).
+- A run killed while it writes restarts from the last complete write with all its stored
+  state (decision 0162).
+- Slow flow, off by default: `yieldShearJump no; slowFlowJump yes; linearWalls yes;` removes
+  the face damping that holds slow flow back, also for Drucker-Prager (decision 0160).
+- Drucker-Prager: cohesion that follows the plastic strain (`cohesionCurve`, decision 0159);
+  a library outside celFoam can supply that strain (`strengthVariable`, decision 0164).
+- Options for study, off by default: `stressJumpVelocity` and `stressJumpTime` (decision
+  0163), `linearWalls` (0158), `faceStatePosition` (0155), a staggered Lagrange step (0156).
+- `tools/conical_silo_theory.py`: Janssen, Walters and Nedderman curves for conical silos,
+  with a rounded transition and the inertia of the flow (decision 0169).
+
+Known issue: in the first column of cells of the last five rows above a sharp hopper corner
+the vertical stress still depends on where the wall cuts the mesh (-7 to +10 % against a mesh
+twice as fine).
+
 ## 2.2.3 (unreleased)
 
 Same test results on glibc 2.34 clusters (Rocky/RHEL 9) as on Ubuntu, and the packaging

@@ -72,6 +72,12 @@ its header `fullWeight.H` are removed again.
   lower cone carry 1.00 to 1.23 times the pressure of the full cell beside them (0.00 to 1.23
   before; 1.00 to 9.18 with the withdrawn rule), largest speed of a cut cell 0.2 mm/s (4.1
   before). The test now also bounds the pressure ratio from above.
+- The full run that showed the defect, repeated on the failing mesh: at rest the lowest
+  60 mm carry 2.4 to 2.6 kPa as on the other meshes (4 to 8 kPa before), the cut cells on the
+  lower cone carry 0.97 to 1.05 times the pressure of the full cell beside them, none has
+  drained, largest speed of a cut cell 0.06 mm/s (0.2 m/s before). The discharge with the
+  default scheme runs through; 0.05 s after opening the mass discharged is 3.53 g against
+  3.49 g on the 2 mm mesh (decision 0165, point 8).
 - The other eight wall tests pass, `tests/test_stl_wall_rest.sh` with the numbers it had before
   (creep 0.0026 and 0.0023 mm/s, wall stress at the floor 1.2 and 1.7 % above the mesh-patch
   run): its wall cells do not lean.

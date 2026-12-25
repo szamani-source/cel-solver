@@ -62,23 +62,26 @@ the wall: t along the wall, n into the material, compression positive.
    geometry. Cells of 4 mm do not resolve a rounding of 5 or 10 mm; those two runs equal the
    sharp corner by construction. Picture: `radius-series-default-scheme.png` in the project
    files (`reports/wall-row-study/pictures`).
-8. Finer cells (1 mm at the wall, 0.05 s after opening). With the option of 0163 the extra
-   force of the first 8 mm is -14.5 N/m at the top of the rounding and +15.5 at its lower end,
-   against -14.5 and +16.1 on 2 mm cells and -17.4 and +13.7 on 4 mm cells: the layer does not
-   fade with refinement. With the default scheme the 1 mm run is valid to 0.02 s after opening (it
-   became unstable 0.027 s after opening in a cut cell at the outlet edge, far from the
-   rounding; see the known issues): there the extra force is -11.7 and +10.1 N/m, against -12.9
-   and +10.0 on 2 mm cells. With the option, at the lower end the layer is 3 mm wide (along-wall stress
-   11.7, 10.0, 7.1, 4.4 and 2.8 kPa in the first five cells, 2.2 kPa beyond; on 2 mm cells 10.4,
-   7.4, 3.0, then 2.5). At the top the stress is low over 4 mm and rises to the bulk value over
-   the next 3 mm. The default scheme spreads the same force over 4 mm at the lower end (4.7,
-   4.7, 4.7, 4.6, 4.0, 2.8 kPa, then 2.2). So the layer has a width of its own, set by the rounding, and it is one row
-   only on cells of 4 mm and more. Above the rounding the deficit fades faster with every
-   refinement: 13 mm above its top it is -10.7, -6.6 and -3.3 N/m on 4, 2 and 1 mm cells.
-   Caution: these 1 mm runs started from a rest state that was unsound in the lowest 60 mm of
-   the cone (4 to 8 kPa where the other meshes rest at 2.4 to 2.7 kPa; decision 0166). The
-   rounding lies 100 mm higher, where the rest state agreed with the 2 mm mesh, but the runs
-   are to be repeated with the corrected code before the 1 mm numbers are relied on.
+8. Finer cells (1 mm at the wall, 0.05 s after opening; runs with the wall position of
+   decision 0166 corrected). The layer does not fade with refinement. Extra force of the first
+   8 mm at the top of the rounding and at its lower end, on 4, 2 and 1 mm cells: default
+   scheme -16.6 and +14.7, -11.1 and +15.4, -17.0 and +14.0 N/m; with the option of 0163
+   -17.4 and +13.7, -14.5 and +16.1, -14.0 and +14.1 N/m. Vertical stress of the first 4 mm
+   at the wall, peak at the lower end of the rounding: default 6.2, 6.9, 6.8 kPa; option 6.8,
+   7.2, 6.8 kPa. At the lower end the layer has a width of its own, set by the rounding:
+   along-wall stress in the first cells from the wall on 1 mm cells 6.6, 6.9, 6.3, 4.3, 3.1,
+   2.6 kPa, then 2.5 (default) and 9.6, 6.7, 4.3, 2.7, then 2.5 (option); on 2 mm cells 6.5,
+   6.4, 5.4, 3.1, then 2.5 and 10.7, 8.0, 3.2, then 2.6. So it is 3 to 4 mm wide and one row
+   only on cells of 4 mm and more. At the top the stress is low over 3 to 4 mm and rises to
+   the bulk value over the next 3 mm. Above the rounding the dip of the vertical wall stress
+   narrows with every refinement (default scheme: it starts about 110 mm above the rounding
+   on 4 mm cells and about 50 mm above it on 1 mm cells). Mass discharged in the 0.05 s:
+   default 3.47, 3.49, 3.53 g; option 3.49, 3.53, 3.48 g; the cross-section averages of the
+   three meshes coincide (peak of the vertical average 2.47, 2.40, 2.42 kPa, default).
+   A first set of 1 mm runs started from a rest state that was unsound in the lowest 60 mm
+   of the cone (decision 0166): it gave 5.5 % more discharge and a 10 to 15 % lower
+   cross-section average than 2 mm, and its default-scheme run became unstable 0.027 s after
+   opening. None of that is left with the corrected wall position.
 9. Wall as a mesh boundary (Sia's question, after noticing that cells and STL wall do not line
    up in the stress maps). In the buffered mesh the wall does not sit at the same place of the
    cell column everywhere: it cuts the column in the middle along the cylinder (open fraction
