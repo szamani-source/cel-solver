@@ -57,7 +57,7 @@ compression, so its pressure pushes it out,
 
 `yes`, the form of 0133, takes all of ln(alpha) everywhere. In a dense flow cells are over- and underfilled
 in turn by small amounts, and only the first add stress. That pumped pressure into the flowing silo: the
-tutorial `siloFed` (E 10 MPa) gave 47 kg/s/m, against 62 before and @SFD@ now. With the second condition
+tutorial `siloFed` (E 10 MPa) gave 47 kg/s/m, against 62 before and 60.6 now (the unfed tank gives 60.2). With the second condition
 alone the rate jumped between 47 and 65. The density that the stress explains is the one the nearly full
 cells use already (0044, 0048). `max(1, ...)` lets loosened material pack again up to rho0 without stress and
 keeps the compaction of the cap (0113).

@@ -40,6 +40,12 @@ E. A small silo written by the setup tool, STL walls (celFoam).
       percentage point).
    11. Wrong input is refused: an inlet wider than the silo, and maxPressure
       below pressure.
+   12. The same silo hot (70 C, empty cells 20 C), with the pore gas, on wider
+      cells (one cell of wall between the bed and the empty cells behind it):
+      the feed comes in at 70 C, no cell shows a temperature outside 20 to
+      70 C or a gas pressure above 1 kPa. (Before, cells inside the wall
+      showed -102 C, the mean of the bed and an empty cell, and -42 or
+      +17 kPa.)
 
     python3 silo_inlet_checks.py WORKDIR
 """
@@ -76,7 +82,7 @@ mesh:
   outletCell: 0.006
   hopperTopCell: 0.010
   topCell: 0.012
-  columns: 20
+  columns: {columns}
   headroom: 0.15
 material:
   model: mohrCoulomb
@@ -94,6 +100,19 @@ run:
   endTime: {end}
   writeInterval: {end}
   nProcs: 1
+"""
+HOT = """gas:
+  model: poreGas
+  rhoP: 1380
+  d: 0.004
+thermal:
+  model: equilibrium
+  c: 1620
+  conductivity: constant
+  k: 0.16
+  T0: 343.15
+  voidT: 293.15
+  variableGas: yes
 """
 results = []
 
@@ -241,12 +260,12 @@ def check_landing(work):
            f"mean {100 * mean:.2f} % off the feed (<= 1), densest cell {100 * worst:+.1f} % (<= 3)")
 
 
-def silo(work, name, end, change=None, **inlet):
+def silo(work, name, end, change=None, more="", columns=20, **inlet):
     """Write a silo with the setup tool, run it, return (path, log)."""
     path = os.path.join(work, name)
     with open(f"{path}.yaml", "w") as f:
         f.write(SILO.format(end=end, inlet="".join(
-            f"  {k}: {v}\n" for k, v in inlet.items())))
+            f"  {k}: {v}\n" for k, v in inlet.items()), columns=columns) + more)
     r = subprocess.run([sys.executable, f"{ROOT}/tools/celSetup", f"{path}.yaml", path],
                        capture_output=True, text=True)
     if r.returncode != 0:
@@ -304,6 +323,21 @@ def check_silo(work):
     report("11 wrong input refused", refused and refused2,
            f"inlet wider than the silo: {'refused' if refused else 'ACCEPTED'}, "
            f"maxPressure below pressure: {'refused' if refused2 else 'ACCEPTED'}")
+
+
+    path, log = silo(work, "hot", 0.004, more=HOT, columns=14, inletDiameter=0.2, inletRate=10)
+    last = max((d for d in os.listdir(path) if re.fullmatch(r"0\.\d+", d)), key=float) if path else ""
+
+    def field(name):
+        s = open(f"{path}/{last}/{name}").read()
+        return np.array(s[s.index("(") + 1:s.index("\n)")].split(), float)
+
+    T, p, fed = (field(k) for k in ("T", "p", "fed")) if last else (np.zeros(1),) * 3
+    new = T[fed > 0.5]
+    report("12 with gas and heat", len(new) > 0 and np.abs(new - 343.15).max() < 0.01
+           and T.min() > 293.14 and T.max() < 343.16 and np.abs(p).max() < 1000,
+           f"fed material {new.min() if len(new) else 0:.2f} to {new.max() if len(new) else 0:.2f} K "
+           f"(343.15), all cells {T.min():.1f} to {T.max():.1f} K, gas pressure up to {np.abs(p).max():.0f} Pa")
 
 
 def main():

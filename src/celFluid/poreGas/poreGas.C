@@ -2013,6 +2013,8 @@ void Foam::poreGas::setGasTemperature
     scalarField& pc = p.primitiveFieldRef();
     const scalarField& vd = void_.primitiveField();
     const bool fixVoid = freeSurface_ && !flow_;
+    const tmp<scalarField> tOpen(solid_.cellOpen());
+    const scalarField& open = tOpen();
     bool changed = false;
     forAll(RT, celli)
     {
@@ -2023,8 +2025,13 @@ void Foam::poreGas::setGasTemperature
         }
         changed = true;
         // Each cell keeps its gas: (p0 + p)/(R T) unchanged (void cells of
-        // a poreGas case stay at the atmosphere's pressure)
-        if (rescale && !(fixVoid && vd[celli] > 0.5))
+        // a poreGas case stay at the atmosphere's pressure, cells inside a
+        // wall or body hold no gas)
+        if
+        (
+            rescale && !(fixVoid && vd[celli] > 0.5)
+         && open[celli] >= eulerianSolid::coveredOpen
+        )
         {
             const scalar f = RTnew/RT[celli];
             pc[celli] = (p0_ + pc[celli])*f - p0_;

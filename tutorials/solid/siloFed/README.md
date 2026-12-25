@@ -88,10 +88,10 @@ the tank drains through the floor. The flow towards the outlet is the same as in
 
 ![Mass](mass.png)
 
-From 0.35 s after opening (run of 2026-12-25 with 2.3.0): 62.3 kg/s/m out (Beverloo C = 0.75; the
-unfed tank gives 0.73) against 64.8 kg/s/m fed in, so the tank gains slowly (1.030 times
+From 0.35 s after opening (run of 2026-12-25 with 2.3.0): 60.6 kg/s/m out (Beverloo C = 0.73, as
+the unfed tank) against 64.8 kg/s/m fed in, so the tank gains slowly (1.027 times
 its mass at opening by 2.3 s) and the heap reaches the lid. Tank + discharged - fed is
-constant to 7e-13. Set `speed` to the outflow over rho times 0.06 m to hold the level,
+constant to 2e-13. Set `speed` to the outflow over rho times 0.06 m to hold the level,
 or lower to let the tank drain.
 
 `tests/test_fed_silo.sh` checks the same set-up at E = 0.1 MPa: the outflow with a

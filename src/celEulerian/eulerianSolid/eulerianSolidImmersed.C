@@ -963,9 +963,11 @@ void Foam::eulerianSolid::fillCovered()
         alpha_.correctBoundaryConditions();
     }
 
-    // Passengers (temperature, WP T.2b): the mean of the open neighbours,
-    // so the remap's reconstruction next to a wall sees a mirror-like
-    // value; covered cells hold no mass, so nothing is created
+    // Passengers (temperature, WP T.2b): the mean of the open neighbours
+    // that hold material, so the remap's reconstruction next to a wall sees a
+    // mirror-like value; covered cells hold no mass, so nothing is created.
+    // An empty neighbour has no value of its own (0 here): a wall between the
+    // bed and an empty cell would get half the bed's temperature.
     forAll(passengers_, k)
     {
         volScalarField& f = passengers_[k];
@@ -977,7 +979,7 @@ void Foam::eulerianSolid::fillCovered()
             const label P = own[facei];
             const label N = nei[facei];
             const bool oP = cellOpen_[P] > 0, oN = cellOpen_[N] > 0;
-            if (oP == oN) continue;
+            if (oP == oN || rho[oP ? P : N] <= 0) continue;
             if (oP) { sum[N] += fi[P]; cnt[N] += 1; }
             else { sum[P] += fi[N]; cnt[P] += 1; }
         }
@@ -989,9 +991,13 @@ void Foam::eulerianSolid::fillCovered()
             const labelUList& fc = p.faceCells();
             const scalarField on(to().boundaryField()[patchi].patchNeighbourField());
             const scalarField fn(f.boundaryField()[patchi].patchNeighbourField());
+            const scalarField rn
+            (
+                rho_.boundaryField()[patchi].patchNeighbourField()
+            );
             forAll(fc, i)
             {
-                if (cellOpen_[fc[i]] <= 0 && on[i] > 0)
+                if (cellOpen_[fc[i]] <= 0 && on[i] > 0 && rn[i] > 0)
                 {
                     sum[fc[i]] += fn[i];
                     cnt[fc[i]] += 1;
