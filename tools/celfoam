@@ -14,6 +14,8 @@
 #                                  (`celfoam slurm -h` lists the options)
 #   celfoam test                   smoke test: a 10x10x10 box, checks the time step; then
 #                                  the checks of the installed add-ons (decision 0171)
+#   celfoam test --all [args]      one check for each capability, without the internet, about
+#                                  25 minutes on 4 processors (`celfoam test --all -h`)
 #   celfoam version                print the version and the add-ons
 #   celfoam help                   this text
 set -eo pipefail
@@ -42,7 +44,7 @@ addonNames()
 
 case "${1:-}" in
     help|-h|--help)
-        sed -n '2,19p' "$self" | sed 's/^# \{0,1\}//'
+        sed -n '2,21p' "$self" | sed 's/^# \{0,1\}//'
         ;;
     version|--version)
         loadEnv > /dev/null 2>&1 || true
@@ -85,6 +87,10 @@ case "${1:-}" in
         ;;
     test)
         loadEnv
+        if [ "${2:-}" = --all ]; then
+            shift 2
+            exec bash "$prefix/tools/celfoam-test-all" "$prefix" "$@"
+        fi
         bash "$prefix/tests/test_smokeBox.sh"
         for a in $(addonNames); do
             [ -f "$prefix/addons/$a/run_tests.sh" ] || continue

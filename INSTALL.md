@@ -182,6 +182,7 @@ celfoam                            # a shell with OpenFOAM v2512 and celFoam loa
 celfoam <command>                  # one command, e.g. celfoam ./Allrun
 source /opt/celfoam-2.3.0/etc/celfoam.sh    # the same in the current shell (your prefix)
 celfoam test                       # smoke test, under a second
+celfoam test --all                 # one check for each capability, 25 minutes on 4 processors
 celfoam version
 celfoam manual                     # path of the HTML manual (opens it on a desktop)
 celfoam setup --gui                # the case setup page in your browser (manual: Setup tool)
@@ -217,6 +218,11 @@ and `solidFluidThermal/` (with gas and temperature). The solid ones
 | `conicalSilo`, `flatBottomedBin`, `wedgeHopper` | silos of Ngo et al. (2027) against Abaqus CEL | 10 min (1 core) to 1 h (4 cores) |
 | `setupPlaneTank` | a plane tank written by `celfoam setup` from a short YAML file | about 1 h (`./Allrun 0.1`: minutes) |
 | `stripFooting` | a rigid footing pushed into clay (coupled Eulerian-Lagrangian) | about 1 min |
+| `coutoHopperFed` | the Couto silo fed through a solid inlet | @TFED@ |
+| `importedMesh`, `squareSilo3D` | a mesh from Gmsh; a silo in three dimensions | 4 and 15 min |
+| `compactionColumn` | powder that packs under its own weight | seconds |
+| `fallingBlock`, `deformablePad`, `adhesivePile` | a free body, a soft body, clay that sticks to a pile | 2 to 10 min |
+| `clusterRun` | SLURM job with MPI, time limit and restart | 1 min |
 | `rigidBodyMotion` | prescribed rigid bodies from STL files | seconds |
 
 Every tutorial folder has a `README.md`. Results are standard OpenFOAM time folders: open
@@ -376,6 +382,14 @@ celfoam slurm -n 2 -t 00:10:00 -p <partition> -- ./Allrun && sbatch job.slurm
 ```
 
 `celfoam` loads the recorded modules itself, so job scripts need nothing else.
+
+**Check every capability** on a compute node (materials, silos, inlets, bodies, gas, temperature,
+MPI, restart, setup tool, tutorials, add-ons; no internet, decision 0174):
+
+```bash
+celfoam slurm -n 4 -t 01:00:00 -J celfoam-test -p <partition> -- celfoam test --all -j 2
+sbatch job.slurm                                # ends with ALL PASS, or names each failure and its log
+```
 
 **With an add-on** (a library outside this repository that adds a model, decision 0171): give
 its folder when you make the bundle, and it is installed, checked and copied by the same

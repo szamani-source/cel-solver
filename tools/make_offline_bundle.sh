@@ -296,6 +296,7 @@ On the cluster (full guide: INSTALL.md, "Clusters without internet"):
   ./install.sh                    # route 1: uses the loaded OpenFOAM module
   ./install.sh --apptainer        # route 3: the image in thirdparty/ (bundle made with --image)
   celfoam test                    # checks the install
+  celfoam test --all              # checks every capability (in a job: 25 min on 4 processors)
 EOF
 log "packing $out/$file.tar.gz"
 tar -czf "$out/$file.tar.gz" -C "$work" "$name"

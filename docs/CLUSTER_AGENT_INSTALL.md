@@ -209,6 +209,20 @@ In a **new login shell** with no modules loaded:
 If `celfoam` is not found, add `~/.local/bin` to the PATH (`echo 'export
 PATH=$HOME/.local/bin:$PATH' >> ~/.bashrc`, then a new shell).
 
+Then check that **everything celFoam can do works here**: one check for each capability (materials,
+silos, inlets, bodies, gas, temperature, MPI, restart, setup tool, tutorials, add-ons), without
+the internet, about 25 minutes on 4 processors. Run it in a job, not on the login node:
+
+```bash
+mkdir -p ~/celfoam-check && cd ~/celfoam-check
+celfoam slurm -n 4 -t 01:00:00 -J celfoam-test -- celfoam test --all -j 2     # add -p and -A
+sbatch job.slurm
+```
+
+The job's output ends with `ALL PASS`. If not, it names each capability that failed and its log in
+`celfoam-test-all/`; report those logs. `celfoam test --all -l` lists the checks, and `celfoam
+test --all gas` runs only those with that word.
+
 Then one small job through the scheduler (proves MPI and modules work on compute nodes):
 
 ```bash
@@ -347,7 +361,7 @@ and install by any route of section 4. Then check:
 
 ```bash
 celfoam version      # second line: add-ons: <name>
-celfoam test         # ends with "add-on <name>: PASS" and "celfoam test: PASS"
+celfoam test         # ends with "add-on <name>: PASS" and "celfoam test: PASS" (some minutes)
 celfoam tutorials ~/cases && ls ~/cases/addons/<name>
 ```
 

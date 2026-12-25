@@ -23,10 +23,16 @@ for sub in $(grep -o -E 'celfoam (tutorials|manual|setup|check|slurm|test|versio
     grep -q -E "^ +([a-z|-]+\|)?$sub(\|[a-z-]+)*\)" "$root/tools/celfoam" || bad "celfoam has no subcommand $sub"
 done
 
-# celfoam slurm options
-for opt in $(grep -E 'celfoam slurm|`-N`|`--srun`|`--mem`|`--sbatch' "$guide" | grep -o -E '(^| |`)(-N|-n|-t|-p|-A|--[a-z][a-z-]*[a-z])\b' | tr -d ' `' | sort -u); do
+# celfoam slurm options (what follows " -- " is the job's command, with options of its own)
+for opt in $(grep -E 'celfoam slurm|`-N`|`--srun`|`--mem`|`--sbatch' "$guide" | sed 's/ -- .*//' | grep -o -E '(^| |`)(-N|-n|-t|-p|-A|--[a-z][a-z-]*[a-z])\b' | tr -d ' `' | sort -u); do
     case "$opt" in --python|--image|--gui|--no-browser|--mpi|--build-openfoam|--jobs) continue ;; esac
     grep -q -E -- "(^|[ |])$opt(\||\))" "$root/tools/celfoam-slurm" || bad "celfoam slurm has no option $opt"
+done
+
+# celfoam test options
+for opt in $(grep -o -E 'celfoam test( -[a-z-]+( [0-9]+)?)+' "$guide" | grep -o -E -- ' --?[a-z-]+' | tr -d ' ' | sort -u); do
+    grep -q -E -- "(= $opt \]|^ +$opt\))" "$root/tools/celfoam" "$root/tools/celfoam-test-all" \
+        || bad "celfoam test has no option $opt"
 done
 
 # make_offline_bundle.sh options
