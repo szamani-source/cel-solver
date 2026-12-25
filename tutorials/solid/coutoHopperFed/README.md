@@ -78,15 +78,18 @@ Mass fed and discharged, and the mass in the silo.
 
 | Quantity | celFoam | Compare with |
 | --- | --- | --- |
-| Speed of the stream from 0.1 m below the inlet on | within @FS@ % | free fall, sqrt(v^2 + 2 g h) |
-| Discharge with the feed on | @FQ@ kg/s | 110 to 131 kg/s from Beverloo |
-| Density of the heap above the hopper | @FD@ kg/m^3 | 856, the feed |
-| Mass fed, discharged and left | balance to @FB@ |  |
+| Speed of the stream from 0.1 m below the inlet on | within 2.2 % | free fall, sqrt(v^2 + 2 g h) |
+| Discharge with the feed on | 128 kg/s | 110 to 131 kg/s from Beverloo |
+| Density of the heap above the hopper | 793 to 860 kg/m^3 | 856, the feed |
+| Mass fed, discharged and left | balance to 3e-13 |  |
 
 Run of 2026-12-25 with 2.3.0.
 
-- The first cell under the inlet is off by up to @FI@ %: the speed changes much within its
-  35 mm.
+- The first cell under the inlet is off by up to 8 %: the speed changes much within its 35
+  mm.
+- No cell is denser than the feed by more than 0.5 %. The looser part (793) is the flank of
+  the heap, 0.25 to 0.3 m from the axis: the material sheared as it spread, and shear
+  loosens it with a dilation angle above zero.
 - The heap keeps moving a little for as long as it is fed. Judge stresses at rest only after
   the feed has ended and `dampingStart` has calmed it, some 0.2 s later.
 - This mesh is coarse and the grain is soft. For wall stresses take the mesh and the

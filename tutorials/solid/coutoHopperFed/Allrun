@@ -2,7 +2,7 @@
 # coutoHopperFed: a silo filled and fed through a solid inlet
 # celSetup writes the case from celSetup.yaml into ./case (every file there is commented),
 # meshes, fills and checks it, then celFoam runs. Run again to resume after a stop.
-#   ./Allrun            # the whole run on 4 processors, about @TFEDM@
+#   ./Allrun            # the whole run on 4 processors, about 20 minutes
 #   ./Allrun 0.002      # a short check: 0.002 s simulated
 #   ./Allrun 2.5 8      # on 8 processors
 # Then: python3 plot.py   (needs numpy and matplotlib)

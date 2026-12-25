@@ -218,7 +218,7 @@ and `solidFluidThermal/` (with gas and temperature). The solid ones
 | `conicalSilo`, `flatBottomedBin`, `wedgeHopper` | silos of Ngo et al. (2027) against Abaqus CEL | 10 min (1 core) to 1 h (4 cores) |
 | `setupPlaneTank` | a plane tank written by `celfoam setup` from a short YAML file | about 1 h (`./Allrun 0.1`: minutes) |
 | `stripFooting` | a rigid footing pushed into clay (coupled Eulerian-Lagrangian) | about 1 min |
-| `coutoHopperFed` | the Couto silo fed through a solid inlet | @TFED@ |
+| `coutoHopperFed` | the Couto silo fed through a solid inlet | 20 min |
 | `importedMesh`, `squareSilo3D` | a mesh from Gmsh; a silo in three dimensions | 4 and 15 min |
 | `compactionColumn` | powder that packs under its own weight | seconds |
 | `fallingBlock`, `deformablePad`, `adhesivePile` | a free body, a soft body, clay that sticks to a pile | 2 to 10 min |

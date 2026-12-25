@@ -20,7 +20,7 @@ Start with `smokeBox` (seconds), then `siloDischarge`.
 | `cylindricalSilo` | A small flat-bottomed cylindrical silo of Couto wheat on the wedge; Janssen at rest, Beverloo on coarse and fine meshes (decision 0146); same silo in the other two categories | 22 min on 4 cores (fine 4.5 h) | `tests/test_cylindrical_silo.sh`, Janssen |
 | `setupPlaneTank` | The same kind of tank written by `celfoam setup` from a short YAML file | about 1 h (`./Allrun 0.1`: minutes) | `tests/test_celsetup.sh` |
 | `stripFooting` | Coupled Eulerian-Lagrangian: a rigid STL footing pushed into undrained clay | 1 min (`--fine`: 9 min) | `tests/test_footing.sh`, Prandtl 2 + pi |
-| `coutoHopperFed` | The Couto silo fed through a solid inlet: the stream falls, heaps up, and the silo discharges while it is fed | @TFED@ | `tests/test_silo_inlet.sh`, free fall, Beverloo |
+| `coutoHopperFed` | The Couto silo fed through a solid inlet: the stream falls, heaps up, and the silo discharges while it is fed | 20 min | `tests/test_silo_inlet.sh`, free fall, Beverloo |
 | `importedMesh` | A plane hopper on a mesh made in Gmsh: a role for each named side (`userMesh`) | 4 min on 1 core | `tests/test_celsetup_usermesh.sh`, Beverloo |
 | `squareSilo3D` | A square silo in three dimensions: a quarter of it between two symmetry planes | 15 min on 4 cores | Beverloo for a square opening, Janssen |
 | `compactionColumn` | Loose powder that packs under its own weight (compaction cap) | 11 s | `tests/test_cap.sh`, compression line |
