@@ -33,6 +33,10 @@ against theory. The work package also named a pile; that is split off as WP 4.4b
 The limit converges on Prandtl's value from below as the mesh is refined (B = 10 cells
 -8 %, 20 cells -2 %). Plot: `docs/wp/WP-4.4-footing.png`.
 
+Update 2026-12-25: with 2.3.0 the 10 mm run reads 4.73 (-8.0 %) as before, the 5 mm run 4.95
+(-3.7 %) instead of 5.04, rising by 4.2 % over the window. Which change between November and
+2.3.0 moved it is not known. The tutorial and the manual now give the new number.
+
 ## Consequences
 
 - `tests/test_footing.sh` is the done-when (CI). Its 10 % band holds at 10 mm with a
