@@ -39,6 +39,11 @@ that package (2026-12-25): it must include everything.
 
 ## Consequences
 
-- `tests/test_offline_install.sh` packs, installs and checks a small stand-in add-on.
+- `tests/addon` is the smallest complete add-on, a stand-in for the tests and a template to
+  copy. `tests/test_strength_variable.sh` checks the hook of decision 0164 with it (the strength
+  of a uniformly sheared layer against theory), `tests/test_offline_install.sh` packs, installs
+  and checks it.
+- That test found that celFoam crashed when a `strengthVariable` was asked for and no library was
+  named under `libs`. It now says which type is missing and where to look.
 - `--addon` goes with the native route; the container routes take the add-ons that their image
   was built with, and `install.sh --apptainer` warns when the image lacks one of the bundle's.

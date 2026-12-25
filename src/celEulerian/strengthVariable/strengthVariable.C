@@ -26,12 +26,16 @@ Foam::autoPtr<Foam::strengthVariable> Foam::strengthVariable::New
 
     if (!ctorPtr)
     {
+        // celFoam has no type of its own, so without a library there is no table
+        const dictionaryConstructorTableType none(0);
         FatalIOErrorInLookup
         (
             dict,
             "strengthVariable",
             modelType,
-            *dictionaryConstructorTablePtr_
+            dictionaryConstructorTablePtr_
+          ? *dictionaryConstructorTablePtr_
+          : none
         )   << nl << "Is its library named under libs in controlDict?"
             << exit(FatalIOError);
     }

@@ -1,0 +1,27 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+  celFoam test add-on, case hardeningLayer
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      materialProperties;
+}
+rho          1000;              // [kg/m^3]
+freeSurface  no;                // the layer fills the mesh: no void
+type         druckerPrager;     // the only model that takes a strengthVariable
+fit          plane_strain;      // cone matched to Mohr-Coulomb in plane strain
+E            1e6;               // [Pa]
+nu           0.3;               // Poisson's ratio
+phi          20;                // friction angle [deg]
+psi          0;                 // no dilation: the pressure stays at its start value
+c            2000;              // cohesion [Pa] before any plastic strain
+// (plastic strain, factor on c): the cohesion grows, so the shearing stays uniform
+cohesionCurve ((0 1) (1 6));
+
+// the add-on: the curve is read at twice the cell's own plastic strain
+strengthVariable
+{
+    type    doubledStrain;
+}

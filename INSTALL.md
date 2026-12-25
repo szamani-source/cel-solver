@@ -387,7 +387,7 @@ tools/make_offline_bundle.sh --image --addon ../my-addon   # celfoam-<version>-o
 
 With `--addon`, `--image` builds the image on the laptop (docker or podman, 10 to 20 minutes), so
 that the add-on is inside. Do not publish such a file if the add-on is private. Without a bundle:
-`./install.sh --addon ../my-addon`.
+`./install.sh --addon ../my-addon`. `tests/addon` is a small complete one to copy.
 
 **Case setup:** the setup GUI (`celfoam setup --gui`) is a local web page. Easiest is to
 set cases up on the laptop and copy the case folder over. On the cluster it works through
