@@ -99,7 +99,8 @@ temperature on leaning cells), sub-cycled if its stable step (about 20 s on 4 mm
 the solid's.</li>
 </ol>
 <p>At each write <code>log.celFoam</code> prints the thermal energy, the heat in through walls, the heat carried in
-and out, the plastic heat and the energy balance, which stays at round-off. Temperature costs 1.0 to 1.1 times a gas-on
+and out, the plastic heat and the energy balance. It stays at round-off without gas, in a full bed with gas and in gas alone;
+with pore gas under a free surface it closes to about 1e-5 of the thermal energy (decision 0146, cause not known). Temperature costs 1.0 to 1.1 times a gas-on
 step. Restarts and 2 or 4 processors match serial to 3e-13.</p>
 
 <h2 id="verification">Verification and validation</h2>

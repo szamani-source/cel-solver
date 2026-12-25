@@ -9,6 +9,8 @@ The wall loses heat to the room. Compared with the cold runs, with Crewdson et a
 
 ## What this case teaches
 
+- Mode: material, gas and temperature. The same silo stands in `solid` (dry) and `solidFluid`
+  (with cold air), so the three runs show what each file adds.
 - The full set: grains, air and heat in one run. Build such a case in steps, and check dry, then
   with air, then hot.
 - STL walls are insulated. The heat loss through the silo wall is set on a side of the mesh,

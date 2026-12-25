@@ -23,7 +23,7 @@ Cells are 10 mm unless stated.
 | 4 | Sand column collapse, a = 0.5 and 2 | Lube et al. 2005, Lajeunesse et al. 2005 run-out bands | run-out 0.40 / 1.70 (1 MPa), 0.30 / 1.30 (10 MPa) | bands 0.30 to 0.90, 1.2 to 3.6 | Pass (bottom of the bands; mesh dependent) | manual `test_collapse_mui.sh`; CI `test_collapse.sh` |
 | 5 | Cohesion: arching above the outlet | Jenike critical width, 109 mm (c 500 Pa), 55 mm (c 250 Pa) | stops at 80 / 100 mm, flows at 120 / 140 mm; c 250 Pa switches between 40 and 60 mm | bracket | Pass | CI `test_cohesion.sh` |
 | 6 | Tank with STL walls and floor | same tank with mesh walls | 68.8 against 65.8 kg/s/m (+4.4 %); hopper 60 deg 66.2 (Rose-Tanaka predicts 1.21 x flat, got 1.01; 1.07 at 5 mm, decision 0091) | 5 % | Pass (close to the limit) | CI `test_stl_silo.sh` |
-| 7 | Strip footing on Tresca clay | Prandtl, Nc = 2 + pi = 5.14 | 4.73 (-8.1 %) at 10 mm, 5.04 (-1.9 %) at 5 mm | 10 % | Pass | CI `test_footing.sh` |
+| 7 | Strip footing on Tresca clay | Prandtl, Nc = 2 + pi = 5.14 | 4.73 (-8.0 %) at 10 mm, 4.95 (-3.7 %) at 5 mm | 10 % | Pass | CI `test_footing.sh` |
 | 8 | Strip footing on sand (phi 30) | Martin 2005, N_gamma 7.653 | psi 30: 20 at 0.01 m/s, 11.9 at 0.00125 m/s (10 mm); psi 0 about 11 at 10 mm, 9.7 at 5 mm | 15 % | Known issue: numerical rate effect, rho c v (decision 0095) | manual `test_sand_footing.sh`; CI `test_body_above_surface.sh`, `test_sand_dilation.sh` |
 | 9 | Pile section through clay, smooth | Randolph and Houlsby 1984, 9.14 | 9.29 (+1.7 %) | 10 % | Pass | CI `test_pile.sh` |
 | 10 | Pile section, rough (adhesion) | Randolph and Houlsby, 11.94 | 10.47 (-12 %) at 10 mm, 11.26 (-5.7 %) at 5 mm | 15 % | Pass | CI `test_rough_pile.sh` |

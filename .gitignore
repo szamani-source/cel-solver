@@ -14,3 +14,4 @@ __pycache__/
 tutorials/coutoHopper/run/
 tutorials/coutoHopper/mesh.png
 tests/validation/**/run/
+/addons/

@@ -61,8 +61,8 @@ Run of 2026-12-25 with 2.3.0, 10 mm cells (70 s):
 | q / c_u | 2.17 | 3.17 | 4.06 | 4.68 | 4.73 | 4.72 |
 
 Mean over s = 0.10 B to 0.18 B: **4.73, -8.0 % from Prandtl's 5.14** (test band 10 %),
-flat within 0.6 % across that window. With 5 mm cells it reads 5.04 (-1.9 %, decision
-0055), so the gap closes with the mesh. Mass is kept to 3e-14 and nothing is lost when
+flat within 0.6 % across that window. With 5 mm cells (`./Allrun --fine`) it reads 4.95
+(-3.7 %), so the gap halves with the cells. Mass is kept to 3e-14 and nothing is lost when
 the footing covers cells.
 
 ![Pressure against settlement](q-s.png)

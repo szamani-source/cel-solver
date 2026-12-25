@@ -20,14 +20,15 @@ it does. Read this page for the reasons and the files for the details.
 6. [Walls, corners and outlets](#walls-corners-and-outlets)
 7. [The state before opening](#the-state-before-opening)
 8. [Time step, output, restart and parallel runs](#time-step-output-restart-and-parallel-runs)
-9. [Gas in the pores](#gas-in-the-pores)
-10. [Temperature](#temperature)
-11. [Judging a result](#judging-a-result)
-12. [Symptom, cause, cure](#symptom-cause-cure)
-13. [The false stress at silo walls](#the-false-stress-at-silo-walls)
-14. [Finding an error in the solver](#finding-an-error-in-the-solver)
-15. [Limits and open questions](#limits-and-open-questions)
-16. [Where things are](#where-things-are)
+9. [The four modes: material, gas, temperature](#the-four-modes-material-gas-temperature)
+10. [Gas in the pores](#gas-in-the-pores)
+11. [Temperature](#temperature)
+12. [Judging a result](#judging-a-result)
+13. [Symptom, cause, cure](#symptom-cause-cure)
+14. [The false stress at silo walls](#the-false-stress-at-silo-walls)
+15. [Finding an error in the solver](#finding-an-error-in-the-solver)
+16. [Limits and open questions](#limits-and-open-questions)
+17. [Where things are](#where-things-are)
 
 ## Where to start
 
@@ -227,31 +228,213 @@ fluidisedDamBreak is a mix: `mu2` and `flowImpedance` from set 1, `yieldShearJum
   because yielding switches amplify the last digit (0080). Compare results, not digits. Cut a
   tall silo into horizontal slabs.
 
+## The four modes: material, gas, temperature
+
+A case is always the material alone plus the files that switch something on. Without these files
+celFoam does not solve gas or temperature at all.
+
+| Mode | Files added to the material case | New results | Start from |
+| --- | --- | --- | --- |
+| Material alone | none | `alpha`, `rho`, `U`, `sigma`, `epsPEq` | [siloDischarge](solid/siloDischarge/README.md) |
+| Material and gas | `constant/gasProperties`, `0/p` | `p` (gauge), `qGas`, `phiS`, `phiG`, `k`; with `gasFlow` also `Ug` | [airImpededHopper](solidFluid/airImpededHopper/README.md) |
+| Material and temperature, no gas | `constant/thermalProperties` with `model equilibrium`, `0/T` | `T`; with `zehnerSchlunder` also `kBed` | [hotSiloDischarge](solidFluidThermal/hotSiloDischarge/README.md), [movingBedHeatedWall](solidFluidThermal/movingBedHeatedWall/README.md) |
+| Material, gas and temperature | both files, `0/p`, `0/T`; for `twoTemperature` also `0/Tg` | all of the above, `Tg` | [cylindricalSilo, hot](solidFluidThermal/cylindricalSilo/README.md), [hotAirPackedBed](solidFluidThermal/hotAirPackedBed/README.md) |
+
+[heatedAirChannel](solidFluidThermal/heatedAirChannel/README.md) is the odd one out: gas and
+temperature without any material. The two cases with temperature and no gas stay in the folder
+`solidFluidThermal`, because that folder holds everything that uses `thermalProperties`.
+
+**Go from left to right.** Run the material alone first and get it right. Add the gas, compare on
+the same mesh, then add the temperature. In this order each difference has one cause.
+
+What acts on what in one step:
+
+1. The material moves and is carried back to the mesh. It feels the gas pressure of the step
+   before.
+2. The gas pressure is solved with the new positions and the volume that the grains squeezed out
+   or opened up (0127, 0128).
+3. The temperature is carried with the material and the gas, exchanged between the two and
+   conducted (0136).
+
+The temperature does not act back on the material. It acts on the gas only with
+`variableGas yes`.
+
+In the setup tool the same modes are the sections `gas:` and `thermal:` of the YAML file; leave
+a section out to leave it off.
+
 ## Gas in the pores
 
-- Gas matters when the grains are fine. Permeability grows with the square of the grain
-  diameter, so air holds back 0.2 mm sand (54 against 74 kg/s per metre in
-  airImpededHopper) and hardly touches 4 mm wheat (cylindricalSilo).
-- `model poreGas` keeps the void at ambient pressure and is enough for silos.
-  `model gasFlow` also solves the air in the void; use it for blown beds and channels.
-- The gas works only while the bed stays packed (0135). Above minimum fluidisation the result
-  is meaningless. `liftCheck` prints a warning. For bubbling beds use a two-fluid solver.
-- The gas pressure is solved implicitly and does not limit the time step.
-  `pTolerance 1e-4` Pa is enough (0141).
-- `sigma` is the effective stress between the grains. Total stress is sigma minus p.
-- Check with Ergun for a fixed bed, Terzaghi for consolidation, Wen and Yu for minimum
-  fluidisation. `tools/gas_reference.py` has the formulas.
+### Does gas matter in my case?
+
+Decide this before you switch it on. It depends almost only on the grain size, because the
+permeability grows with the square of it. The same quartz hopper with gas and dry (0130):
+
+| Grain size | 4 mm | 1 mm | 0.5 mm | 0.2 mm | 0.1 mm |
+| --- | --- | --- | --- | --- | --- |
+| Rate with gas against dry | +0.1 % | -2 % | -5 % | -27 % | -64 % |
+
+Two estimates by hand; `tools/gas_reference.py` has the formulas:
+
+- The time the pore pressure needs to fade over a length H is H^2/c with c = k p0/(mu e), where
+  k is the permeability and e the gas fraction. For quartz and H = 0.5 m that is 1.5 s for
+  0.1 mm grains, 0.06 s for 0.5 mm and 1 ms for 4 mm. If the material needs much longer than this
+  to travel the same length, the gas keeps up and hardly acts.
+- Muite's number, the terminal speed of a grain over the outlet speed: above 10 the gas does not
+  matter. Below 10 it may; at 8 we saw only 2 %.
+
+### Adding gas to a case that works
+
+1. Write `constant/gasProperties`. Only `rhoP` (density of a grain) and `d` have no default. The
+   gas fraction 1 - `rho`/`rhoP` should come out at 0.35 to 0.5. If it does not, one of the two
+   densities is wrong: `rho` is the density of the bed with its pores.
+2. Write `0/p`. It is the gauge pressure, so the atmosphere is 0. `fixedValue 0` where the
+   material or the void meets the open air, `zeroGradient` at walls. An outlet must be
+   `fixedValue`; it stays shut for the gas until it opens. Without `0/p` every side is sealed.
+3. To blow gas in, make the side `fixedGradient` and name it under `inflow` with a superficial
+   speed in m/s. The speed may change with time (`table`). The solver works out the gradient.
+4. Run it dry and with gas on the same mesh, and quote the ratio. The absolute rate carries the
+   error of the outlet mesh; the ratio carries far less of it.
+
+### Which model
+
+| Setting | Use it for | Remember |
+| --- | --- | --- |
+| `model poreGas` | silos, hoppers, consolidation, gas through a fixed bed | the void stays at the ambient pressure |
+| `model gasFlow` | air in the void matters: blown beds, channels | needs `freeSurface yes`; costs more; the first step after a restart is not exact (0141) |
+| `coupled no` | a rigid bed, to check the drag law alone | the material does not feel the gas |
+| `poreGas` with `diffusivity` and `frictionOnly yes` | fast collapse of an aerated column | `sigma` is then the total stress, also in the start fields; pressure is carried, gas mass is not conserved (0133) |
+
+Keep `drag ergunWenYu`. All our checks use it. The other laws (`ergun`, `wenYu`, `diFelice`,
+`syamlalOBrien`, `beetstra`) agree with their formulas (0132), but no silo was checked with
+them.
+
+### Reading the result
+
+- `sigma` is the stress between the grains. The total stress is `sigma` minus `p`. Compare with a
+  load cell only after you know which of the two it measures.
+- In a flowing hopper `p` is *below* the ambient pressure: the material loosens as it speeds up
+  and sucks air in. The pressure rises again towards the open outlet, and this gradient holds fine
+  grains back.
+- Check the size of the effect with Crewdson: rate/dry rate = sqrt(1 + G/(rho g)), where G is the
+  pressure gradient at the outlet, negative when it holds the grains back. It fits our runs at 0.5
+  and 1 mm. Below that the outlet cells do not resolve the gradient and the formula with the
+  computed G gives too low a rate.
+- For a coarse material the effect is smaller than the scatter of a coarse mesh. The cylindrical
+  silo with 4 mm wheat gave 0.98 of the dry rate, Crewdson says 0.993. Do not call that a result.
+- `log.celFoam` prints `Pore gas:` with the gas mass and `net in`. Mass minus `net in` must stay
+  constant to round-off.
+
+### What we learned the hard way
+
+- **The bed must stay packed.** The grains keep their packed density: a bed that expands opens
+  void inside its cells instead of loosening. Up to minimum fluidisation the result follows Ergun;
+  beyond it the numbers mean nothing (0135). `Gas lift:` in the log shows the share of the
+  material whose weight the gas carries. Above 1 % for longer than 0.01 s it warns. For bubbling
+  beds or conveying use a two-fluid solver.
+- **A bed without contact stress is at a tipping point.** There round-off decides whether a cell
+  yields. In the dam break a change of 1e-13 in E moved the run-out by 8 %. Compare run-out and
+  front speed, never cell by cell (0134, 0141).
+- **Get the dry case right first.** We could not judge the fluidised dam break until the dry one
+  was right. What helped was to read how the published models of that experiment do it, and to do
+  the same (0133).
+- **`pTolerance 1e-4` Pa is enough.** A step then costs 1.4 to 1.5 times a dry one instead of 1.9
+  times. Use 1e-9 or less only to compare processor counts (0141).
+- **A few grains in an empty cell** count as a packed cell for the gas. In fluidisationOnset such
+  traces above the bed move the floor pressure by up to 5 %.
+- The gas pressure is solved implicitly and does not limit the step. `gasFlow` can still become
+  unstable at a large step. In heatedAirChannel, which has no material, the stiffness is chosen so
+  that the step is 4e-5 s; 2e-4 s was unstable (0136).
+- Overall, gas costs 1.3 to 2.5 times a dry step, more on very small meshes.
+
+### Not covered
+
+- Gas with STL walls: covered faces let no gas through, but we have no check against a reference.
+- The force reported on a body holds only the contact with the grains, not the gas pressure.
+- We ran the coupled gas only with E of 1 MPa or more. The pore air has a stiffness of its own of
+  about p0/e = 0.25 MPa that the time step does not count, so much softer grains are untested.
+
+### Checks, simplest first
+
+| Check | Formula | Case | Agreement |
+| --- | --- | --- | --- |
+| Pressure drop of a fixed bed | Ergun | [ergunPackedBed](solidFluid/ergunPackedBed/README.md) | 0.01 % |
+| Pressure decay under a load | Terzaghi | [consolidatingColumn](solidFluid/consolidatingColumn/README.md) | 0.7 % |
+| Onset of fluidisation | Wen and Yu | [fluidisationOnset](solidFluid/fluidisationOnset/README.md) | 4 % |
+| Hopper with fine sand | trend with grain size, Crewdson | [airImpededHopper](solidFluid/airImpededHopper/README.md) | right trend |
+| Collapse of an aerated column | Roche et al. | [fluidisedDamBreak](solidFluid/fluidisedDamBreak/README.md) | run-out 4.9 to 5.7 column heights from run to run, measured 5.5 to 6 |
 
 ## Temperature
 
-- Temperature follows the flow and does not act back on it: no thermal stress, no change of
-  friction (0136).
-- `equilibrium` has one temperature per cell. `twoTemperature` lets grains and gas exchange
-  heat; use it when hot gas is blown through a cooler bed.
-- STL walls are insulated. Heat passes through mesh sides only.
-- Use the limiter `MC`. `superbee` turns smooth profiles into steps: the local Nusselt number
-  was 20 % off with it.
-- `log.celFoam` prints an energy balance at each write. It must stay at round-off.
+### What it does and what it does not
+
+- The temperature is carried by the material, conducted through the bed, exchanged with the gas
+  and passed through walls, inlets and outlets. Friction, cohesion and stress do not change with
+  it, and nothing expands (0136).
+- In a silo that empties in seconds, heat moves with the material and hardly by conduction: sand
+  conducts over less than 1 mm in 2 s. Temperature then works like a dye that shows which
+  material leaves first ([hotSiloDischarge](solidFluidThermal/hotSiloDischarge/README.md)).
+
+### Adding temperature to a case that works
+
+1. Write `constant/thermalProperties`. `equilibrium` gives one temperature per cell and works with
+   and without gas. `twoTemperature` gives grains (`T`) and gas (`Tg`) their own and needs the
+   gas; use it where gas enters at another temperature than the bed.
+2. Give `c` of the grains and the conductivity of the *bed*, not of the grain. Take
+   `conductivity constant` with a measured `k`, or `zehnerSchlunder` with `kParticle`, which works
+   it out from the packing for a bed at rest. For quartz the grain has 3 W/(m K), the bed 0.25.
+3. Write `0/T` in kelvin. `fixedValue` holds a side at a temperature, `zeroGradient` insulates it.
+   An inlet needs `fixedValue`: the temperature of the material that comes in. With
+   `twoTemperature` do the same in `0/Tg` for the gas.
+4. Heat through a wall goes into `walls` of `thermalProperties`: `h` with `Tinf` for a wall that
+   loses heat to its surroundings, `q` for a heat flux. For a wall at a fixed temperature with a
+   resistance R in between, set h = 1/R. For a steel wall with insulation, put all layers into
+   one `h`.
+5. Add `variableGas yes` when the gas is hot: density, viscosity and conductivity then follow the
+   temperature. At 70 C air is 13 % more viscous. In 4 mm wheat that changes nothing you can
+   see; in a small silo with 0.2 mm sand the rate fell from 0.30 to 0.23 of the dry one (0146).
+
+### Checking a run
+
+`log.celFoam` prints at each write `Thermal energy`, `Heat in` (through walls), `Heat carried in`
+(through inlets and outlets, negative when it leaves) and `Energy balance`.
+
+- Without gas the balance is round-off. So it is with gas in a full bed or in an empty channel.
+- With pore gas under a free surface (the hot cylindricalSilo) it closes to about 1e-5 of the
+  thermal energy (0146). This is a known gap; anything larger is an error in the case.
+- Cells without material show `voidT`. Mask them with `alpha` before you average or plot. With
+  `poreGas`, `TgVoid` (default `voidT`) is also the temperature of the air drawn in from there.
+
+### What we learned the hard way
+
+- **Use the limiter `MC`,** the default. `superbee` keeps a front sharper (2 cells instead of 5)
+  but turns a smooth profile into steps: the local Nusselt number was 20 % off.
+- **Shorten slow problems by scaling.** A moving bed at 10 mm/s would take minutes to simulate.
+  movingBedHeatedWall runs 100 times faster with a `c` 100 times smaller: the Peclet number and
+  with it the dimensionless answer stay the same. hotAirPackedBed does the same with the speed of
+  the heat front. This works because temperature does not act on the flow.
+- **Work out the front speed first.** Gas at a pore speed u heats a bed at the speed
+  u e rho_g c_g/(e rho_g c_g + (1 - e) rho_s c_s), less than a thousandth of u in sand. Choose
+  the run time from it.
+- **STL walls are insulated.** Heat passes only through sides of the mesh. If the silo wall loses
+  heat, make it a side of the mesh, as cylindricalSilo does.
+- The layer of air between a wall and the grains next to it is not in the solver. Add it as a
+  resistance, in `h` or afterwards (movingBedHeatedWall).
+- The exchange between grains and gas is solved exactly within each cell, and conduction takes
+  smaller steps by itself if it must. Neither sets the time step.
+- `plasticHeating` turns friction work into heat. In a silo that is about 1e-5 K.
+- A restart continues the heat balance from the first start (`<time>/uniform/heatTransfer`); keep
+  that file with the fields.
+
+### Checks
+
+| Check | Formula | Case | Agreement |
+| --- | --- | --- | --- |
+| Hot gas into a cold bed | Schumann | [hotAirPackedBed](solidFluidThermal/hotAirPackedBed/README.md) | 0.5 % |
+| Moving bed along a heated plate | Adapa et al. | [movingBedHeatedWall](solidFluidThermal/movingBedHeatedWall/README.md) | 0.5 % |
+| Air between plates | Graetz, Nu 7.54 | [heatedAirChannel](solidFluidThermal/heatedAirChannel/README.md) | 1 % |
+| Silo wall that loses heat | h dT A | [cylindricalSilo](solidFluidThermal/cylindricalSilo/README.md) | 0.2 % |
+
+`tools/thermal_reference.py` has the formulas.
 
 ## Judging a result
 
@@ -308,7 +491,12 @@ and the difference. Never loosen a limit so that a check passes.
 | Two runs differ after a while | round-off at yielding switches | compare averages; see (0080) |
 | Restart does not repeat the run | ascii with few digits; a write cut short | binary; delete the incomplete time folder |
 | Very small time step | one small or flat cell | `celCheck` names it |
-| `Gas lift` warning | the gas carries the bed | outside the valid range |
+| `Gas lift` warning | the gas carries the bed | outside the valid range (0135) |
+| Gas has no effect at all | `coupled no`; coarse grains; `d` in mm instead of m | compare the time H^2/c with the time of the flow |
+| Stop at the start: outlet must be `fixedValue` in `0/p` | the gas needs a pressure outside | `fixedValue 0` on the outlet |
+| Pore pressure grows and never leaves | the bed has no free surface and no side with `fixedValue` in `0/p` | open the side where the gas may leave |
+| Temperatures are far off at a wall | `q` with the wrong sign, or a temperature given in C | `q` is positive into the material; kelvin everywhere |
+| `Energy balance` grows | gas with a free surface: up to 1e-5 of the energy is known (0146) | above that, look at inlets without `fixedValue` in `0/T` |
 
 ## The false stress at silo walls
 
@@ -371,11 +559,17 @@ Check such a claim with another code that uses the same model.
 - In the flat-bottomed bin the flow is about 15 % lower at the measured stiffness than at the
   ten times softer one that the tutorial uses.
 - stlSilo gives a lower rate with the slow-flow options.
-- Two of the eleven load-cell checks of the Couto silo are outside the measured band.
+- Two of the eleven load-cell checks of the Couto silo are outside the measured band with
+  Drucker-Prager, four with Mohr-Coulomb.
+- With Mohr-Coulomb the stress peak at a sharp hopper corner is higher and sharper than theory
+  (Couto silo, 12 mm cells: 26 against 20 kPa, and up to 22 against 12 in the first two or three
+  cells above the corner). Drucker-Prager gives 20.5. The cause is not known.
 - Footings on sand read too high (0095, 0096). On clay they are 8 % low with 10 cells across
-  the footing and 2 % low with 20.
+  the footing and 4 % low with 20.
 - Shear bands are as thin as the cells. The flow rate converges, the pattern of bands does not.
-- Temperature does not act on the flow, and gas needs a packed bed.
+- Temperature does not act on the flow, and gas needs a packed bed. Gas with STL walls has no
+  check against a reference yet, and the force on a body leaves out the gas pressure.
+- With pore gas under a free surface the heat balance closes to 1e-5, not to round-off (0146).
 
 ## Where things are
 

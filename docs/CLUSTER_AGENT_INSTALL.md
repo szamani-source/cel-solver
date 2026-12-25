@@ -15,7 +15,7 @@ checks in step 1; the route depends on them. The full reference is
 - When a step fails, match the message in the [Troubleshooting](#7-troubleshooting)
   table before trying anything else. Show the person the exact error.
 - `<version>` below means the celFoam version being installed (the `VERSION` file in the
-  source folder, e.g. `2.2.3`).
+  source folder, e.g. `2.3.0`).
 
 ## Does the package include the right OpenFOAM?
 
@@ -29,6 +29,8 @@ code line and never work). What each download contains:
 | `celfoam-<version>-with-openfoam.tar.gz` (release page) | **Yes, v2512 source** (`thirdparty/OpenFOAM-v2512.tgz`, the official 55 MB tarball, sha256 checked). `install.sh --build-openfoam` compiles it on the cluster (1 to 2 hours). Not a prebuilt binary. |
 | `celfoam-<version>-offline.tar.gz` (made on a laptop with `tools/make_offline_bundle.sh`) | **Yes, v2512 source**, same as above, plus numpy wheels; with `--image` also the container image below. |
 | Apptainer image `ghcr.io/szamani-source/celfoam:<version>` | **Yes, v2512 already built** (OpenCFD's own `opencfd/openfoam-dev:2512` image, pinned by digest) with celFoam built inside. Nothing to compile. |
+
+| `celfoam-<version>-offline-with-addons.tar.gz` | **Yes**, as the offline bundle. It also holds one or more add-on libraries in `addons/` (section 9). |
 
 So: the bundles carry the correct OpenFOAM (v2512), either as source the installer
 builds or as a ready image. The plain source does not.
@@ -335,6 +337,28 @@ The same commands work for both routes: native jobs use the module's `mpirun`, A
 jobs the ssh launcher (`log.celFoam` names both hosts; with InfiniBand, UCX picks
 `rc_mlx5`). The ssh launch was checked on one cluster with 2 nodes and short runs; runs on
 more nodes or for hours have not been tried yet.
+
+## 9. Add-ons
+
+An add-on is a library outside the celFoam repository that adds a model (decision 0171). The file
+`celfoam-<version>-offline-with-addons.tar.gz` holds them in `addons/<name>/`, and its
+`OFFLINE.txt` lists them. Nothing extra to do: unpack it as in section 3B (with this file name)
+and install by any route of section 4. Then check:
+
+```bash
+celfoam version      # second line: add-ons: <name>
+celfoam test         # ends with "add-on <name>: PASS" and "celfoam test: PASS"
+celfoam tutorials ~/cases && ls ~/cases/addons/<name>
+```
+
+- Read `~/celfoam-<version>/addons/<name>/README.md` and `CLAUDE.md` (route 3: `celfoam cat
+  /opt/celfoam/addons/<name>/README.md`) before you use the model: they say what it does, which
+  entries a case needs, and what to check.
+- An add-on may be private although celFoam is public. Do not upload the bundle, the image or
+  the `addons/` folder anywhere, and do not quote their code in a public issue.
+- To make such a bundle: `tools/make_offline_bundle.sh --image --addon DIR` on the laptop.
+- The add-on's checks may start 2 or 3 MPI processes. If the login node forbids that, run
+  `celfoam test` in a small job.
 
 Still stuck: collect the command, the full error, `module list`, `echo
 $WM_PROJECT_VERSION` and `cat ~/celfoam-<version>/etc/celfoam.sh`, and report them

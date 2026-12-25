@@ -10,6 +10,8 @@
 #      finds OpenFOAM from blockMesh on the PATH, installs numpy from thirdparty/wheels
 #      into <prefix>/python without pip, records both modules
 #   4. a clean shell (as in a batch job): celfoam test passes and numpy imports
+#   5. an add-on packed with --addon (decision 0171; here a small stand-in library) is in
+#      the file, is built and checked by the same commands, and its tutorials come along
 # About 4 minutes.
 set -eu
 root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -32,16 +34,59 @@ clean()
 }
 mkdir -p "$work/home" "$work/out"
 
+# a stand-in add-on: one library that registers a strengthVariable, one check, one case
+a="$work/demo-addon"
+mkdir -p "$a/src/Make" "$a/tutorials/demoCase"
+cat > "$a/src/doubledStrain.C" <<'EOF'
+#include "strengthVariable.H"
+#include "addToRunTimeSelectionTable.H"
+namespace Foam
+{
+    class doubledStrain : public strengthVariable
+    {
+    public:
+        TypeName("doubledStrain");
+        doubledStrain(const fvMesh& mesh, const dictionary&)
+        :
+            strengthVariable(mesh)
+        {}
+        virtual tmp<scalarField> evaluate(const scalarField& eps, const scalarField&) const
+        {
+            return 2*eps;
+        }
+    };
+    defineTypeNameAndDebug(doubledStrain, 0);
+    addToRunTimeSelectionTable(strengthVariable, doubledStrain, dictionary);
+}
+EOF
+echo 'doubledStrain.C
+LIB = $(FOAM_USER_LIBBIN)/libdemoAddon' > "$a/src/Make/files"
+echo 'EXE_INC = -I$(LIB_SRC)/finiteVolume/lnInclude -I$(LIB_SRC)/meshTools/lnInclude \
+    -I$(CEL_SOLVER)/src/celEulerian/strengthVariable
+LIB_LIBS = -lfiniteVolume -L$(FOAM_USER_LIBBIN) -lcelEulerian' > "$a/src/Make/options"
+printf '#!/bin/bash\ncd "${0%%/*}" && wmake libso src\n' > "$a/Allwmake"
+printf '#!/bin/bash\ncd "${0%%/*}" && test -f src/doubledStrain.C && echo "demo check done"\n' > "$a/run_tests.sh"
+echo "demo" > "$a/tutorials/demoCase/README.md"
+
 # 1. the bundle, then unpack it as on the cluster
 "$root/tools/make_offline_bundle.sh" --no-openfoam --no-python --out "$work/out" \
     > "$work/bundle.log" 2>&1 || { cat "$work/bundle.log"; exit 1; }
 v="$(cat "$root/VERSION")"
 test -f "$work/out/celfoam-$v-offline.tar.gz"
 (cd "$work/out" && sha256sum -c --quiet "celfoam-$v-offline.tar.gz.sha256")
+# with the add-on: another file name, so that the two cannot be mixed up
+"$root/tools/make_offline_bundle.sh" --no-openfoam --no-python --addon "$a" --out "$work/out" \
+    > "$work/bundle.log" 2>&1 || { cat "$work/bundle.log"; exit 1; }
+(cd "$work/out" && sha256sum -c --quiet "celfoam-$v-offline-with-addons.tar.gz.sha256")
+if tar -tzf "$work/out/celfoam-$v-offline.tar.gz" | grep -q "/addons/"; then
+    echo "the bundle without --addon holds an add-on"; exit 1
+fi
 mkdir -p "$work/cluster"
-tar -xzf "$work/out/celfoam-$v-offline.tar.gz" -C "$work/cluster"
+tar -xzf "$work/out/celfoam-$v-offline-with-addons.tar.gz" -C "$work/cluster"
 b="$work/cluster/celfoam-$v"
 test -x "$b/install.sh" && test -f "$b/OFFLINE.txt"
+test -f "$b/addons/demo-addon/src/doubledStrain.C"
+grep -q "add-ons: demo-addon" "$b/OFFLINE.txt"
 # the working tree's installer and tools (the bundle holds the last commit)
 cp "$root/install.sh" "$b/install.sh"
 cp "$root/tools/celfoam" "$b/tools/celfoam"
@@ -111,4 +156,20 @@ clean "$work/cf/bin/celfoam" bash -c 'command -v python3; python3 -c "import num
 grep -q "^$odd/py/bin/python3" "$work/env.log"
 grep -q "^$work/cf/python/numpy/__init__.py" "$work/env.log"
 clean "$work/cf/bin/celfoam" test > "$work/test.log" 2>&1 || { tail -20 "$work/test.log"; exit 1; }
+
+# 5. the add-on: built, checked by `celfoam test`, named by `celfoam version`, tutorials
+#    copied, and celFoam finds the new type through controlDict's libs
+test -f "$work/cf/platforms/lib/libdemoAddon.so"
+grep -q "demo check done" "$work/test.log"
+grep -q "add-on demo-addon: PASS" "$work/test.log"
+clean "$work/cf/bin/celfoam" version | grep -q "add-ons: demo-addon"
+clean "$work/cf/bin/celfoam" tutorials "$work/cases" > /dev/null
+test -f "$work/cases/addons/demo-addon/demoCase/README.md"
+test -f "$work/cases/solid/smokeBox/Allrun"
+# an add-on whose check fails makes `celfoam test` fail
+printf '#!/bin/bash\nexit 3\n' > "$work/cf/addons/demo-addon/run_tests.sh"
+if clean "$work/cf/bin/celfoam" test > "$work/test2.log" 2>&1; then
+    echo "celfoam test passes although the add-on's check fails"; exit 1
+fi
+grep -q "add-on demo-addon: FAIL" "$work/test2.log"
 echo "offline install test: PASS"

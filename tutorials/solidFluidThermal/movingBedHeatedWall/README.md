@@ -9,6 +9,8 @@ moving-bed heat exchangers, coolers and heaters.
 
 ## What this case teaches
 
+- Mode: material and temperature, no gas (`model equilibrium`). The conductivity is that of
+  the flowing bed with its air, so the air needs no equation of its own.
 - Material flows in at one end and out at the other, with heat through a side: the pattern for
   heat exchangers.
 - The remap carries the temperature with the material. Keep `limiter MC`; `superbee` made steps

@@ -9,6 +9,8 @@ heat storage.
 
 ## What this case teaches
 
+- Mode: material, gas and temperature, each with its own file: `gasProperties` and
+  `thermalProperties`, with `0/p`, `0/T` and `0/Tg`.
 - `model twoTemperature`: grains (`T`) and gas (`Tg`) have their own temperature and exchange
   heat. Use it where hot gas enters a cooler bed.
 - The exchange is solved implicitly, so it does not limit the time step.

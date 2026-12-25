@@ -95,34 +95,38 @@ again and it resumes from the latest checkpoint. Open the case in ParaView with
 
 ## Expected results
 
-Standard mesh, sharp corner, Drucker-Prager, celFoam 2.3.0 (runs of 2026-12-25; pressures in
-kPa):
+Standard mesh, sharp corner, celFoam 2.3.0 (runs of 2026-12-25; pressures in kPa):
 
-| Quantity | Couto | `./Allrun dp` | `./Allrun dp standard slowflow` |
-| --- | --- | --- | --- |
-| Discharge rate, kg/s | Beverloo 110 to 131, Abaqus CEL 131 | 115.2 | 133.7 |
-| GA0 at rest | 8.61 to 9.61 | 12.42 | 12.36 |
-| GA1 at rest | 4.00 to 4.49 | 4.68 | 4.66 |
-| GA2 at rest | 4.07 to 4.46 | 4.95 | 4.95 |
-| GA3 at rest | 3.67 to 4.16 | 4.42 | 4.41 |
-| GA4 at rest | 3.17 to 3.62 | 3.76 | 3.75 |
-| GA5 at rest | 2.78 to 3.24 | 3.06 | 3.05 |
-| GA0 in discharge, mean (max) | 18.65 to 24.77 | 20.57 (24.09) | 20.04 (23.90) |
-| GA1 in discharge, mean (max) | 7.14 to 8.23 | 6.65 (7.67) | 6.23 (7.33) |
-| GA2 in discharge, mean (max) | 5.81 to 6.45 | 4.80 (5.94) | 4.77 (5.70) |
-| GA3 in discharge, mean (max) | 4.42 to 5.59 | 4.17 (4.95) | 4.25 (5.59) |
-| GA4 in discharge, mean (max) | 3.21 to 4.01 | 3.62 (4.72) | 3.68 (4.76) |
-| GA5 in discharge, mean (max) | 2.88 to 3.72 | 3.00 (3.97) | 2.92 (4.39) |
-| Checks failed (of 11) |  | 2 | 2 |
+| Quantity | Couto | `./Allrun mc` (default) | `./Allrun dp` | `./Allrun dp standard slowflow` |
+| --- | --- | --- | --- | --- |
+| Discharge rate, kg/s | Beverloo 110 to 131, Abaqus CEL 131 | 113.6 | 115.2 | 133.7 |
+| GA0 at rest | 8.61 to 9.61 | 13.14 | 12.42 | 12.36 |
+| GA1 at rest | 4.00 to 4.49 | 4.01 | 4.68 | 4.66 |
+| GA2 at rest | 4.07 to 4.46 | 4.62 | 4.95 | 4.95 |
+| GA3 at rest | 3.67 to 4.16 | 4.09 | 4.42 | 4.41 |
+| GA4 at rest | 3.17 to 3.62 | 3.47 | 3.76 | 3.75 |
+| GA5 at rest | 2.78 to 3.24 | 2.82 | 3.06 | 3.05 |
+| GA0 in discharge, mean (max) | 18.65 to 24.77 | 20.67 (27.89) | 20.57 (24.09) | 20.04 (23.90) |
+| GA1 in discharge, mean (max) | 7.14 to 8.23 | 5.67 (7.18) | 6.65 (7.67) | 6.23 (7.33) |
+| GA2 in discharge, mean (max) | 5.81 to 6.45 | 4.17 (5.11) | 4.80 (5.94) | 4.77 (5.70) |
+| GA3 in discharge, mean (max) | 4.42 to 5.59 | 3.72 (4.69) | 4.17 (4.95) | 4.25 (5.59) |
+| GA4 in discharge, mean (max) | 3.21 to 4.01 | 3.31 (4.54) | 3.62 (4.72) | 3.68 (4.76) |
+| GA5 in discharge, mean (max) | 2.88 to 3.72 | 2.66 (3.90) | 3.00 (3.97) | 2.92 (4.39) |
+| Checks failed (of 11) |  | 4 | 2 | 2 |
 
-Load cells at rest and means in discharge pass within 15 % of the measured range. Both
-runs fail the same two: GA0 at rest (gravity comes on in a full silo, without the
-filling history) and GA2 in discharge. No material leaves the shell.
+A load cell passes within 15 % of the measured range, at rest and as the mean in
+discharge. All three runs fail GA0 at rest (gravity comes on in a full silo, without the
+filling history) and GA2 in discharge. Mohr-Coulomb also fails GA6 at rest (2.12 against
+2.47 to 2.66) and GA1 in discharge. No material leaves the shell.
 
-Against theory, both runs lie on Janssen in the upper cylinder and follow Walters in the
-cone, with the peak at the corner (20.5 and 20.4 kPa vertical, theory 19.7). In the last
+Against theory, the Drucker-Prager runs lie on Janssen in the upper cylinder and follow
+Walters in the cone, with the peak at the corner (20.5 and 20.4 kPa vertical, theory
+19.7). The Mohr-Coulomb run stays within 11 % of its own Janssen curve down to 0.07 m
+above the corner, but its peak at the corner is higher and sharper: 25.9 kPa in the cone
+and up to 22 kPa in the first cells above the corner, where theory gives about 20 and 12.
+Use Drucker-Prager when the stress right at the corner matters. In the last
 0.35 m above the corner the default rules read up to 30 % above Janssen in vertical
-stress; with the slow-flow options the curve stays within 5 % of it to 0.07 m above the
+stress (Drucker-Prager); with the slow-flow options the curve stays within 5 % of it to 0.07 m above the
 corner. The flow follows the same order: 115 kg/s with the default rules, 134 with the
 options, against 110 to 131 from Beverloo and 131 in the Abaqus runs of Ngo et al.
 (2027).

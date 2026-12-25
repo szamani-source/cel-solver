@@ -1,12 +1,18 @@
 # celFoam tutorials
 
-The tutorials are grouped in three categories, one folder each (decision 0140):
+celFoam runs in four modes. The tutorials for them are in three folders (decision 0140): the
+folder `solidFluidThermal` holds every case with a temperature, with and without gas.
 
-| Folder | Category | What is solved |
+| Mode | Files that switch it on | Tutorials |
 | --- | --- | --- |
-| [`solid/`](solid/README.md) | Solid only | The granular or solid material and void; walls, outlets, inlets, bodies |
-| [`solidFluid/`](solidFluid/README.md) | Solid and fluid | The above plus the gas in the pores and the void (version 2, decisions 0125-0135) |
-| [`solidFluidThermal/`](solidFluidThermal/README.md) | Solid, fluid and temperature | The above plus the energy equation (decision 0136) |
+| Material alone | none | all of [`solid/`](solid/README.md) |
+| Material and gas | `constant/gasProperties`, `0/p` | all of [`solidFluid/`](solidFluid/README.md) (decisions 0125-0135) |
+| Material and temperature | `constant/thermalProperties`, `0/T` | `hotSiloDischarge`, `movingBedHeatedWall` in [`solidFluidThermal/`](solidFluidThermal/README.md) (decision 0136) |
+| Material, gas and temperature | both, `0/p`, `0/T` (and `0/Tg`) | `cylindricalSilo`, `hotAirPackedBed` in [`solidFluidThermal/`](solidFluidThermal/README.md); `heatedAirChannel` there is gas and temperature without material |
+
+The small cylindrical silo comes dry, with gas and hot with gas: three runs that differ only in
+these files. How to add gas or temperature to your own case, and what to check, is in
+[LESSONS.md](LESSONS.md#the-four-modes-material-gas-temperature).
 
 **New here, or a Claude agent? Read [LESSONS.md](LESSONS.md) first.** It says which case to
 start from, what each group of settings does, how to compare with theory, which symptom has

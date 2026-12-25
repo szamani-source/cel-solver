@@ -7,12 +7,13 @@ outlet opens. The temperature moves with the sand, so it shows which material le
 first: in this flat-bottomed tank the flow is a funnel above the outlet, which draws the
 cold top layer down through the hot charge while the hot sand in the corners stays put.
 
-This case has no pore gas, so it is the simplest template of the solid-fluid-temperature
-category: add `constant/gasProperties` (see the `solidFluid` tutorials) and set
+This case has no pore gas, so it is the simplest template with a temperature: add `constant/gasProperties` (see the `solidFluid` tutorials) and set
 `model twoTemperature` to give the gas its own temperature.
 
 ## What this case teaches
 
+- Mode: material and temperature, no gas. The files that make the difference to
+  `solid/siloDischarge` are `constant/thermalProperties` and `0/T`.
 - Temperature as a tracer: layers of hot and cold sand show which material leaves first in
   funnel flow.
 - Conduction is slow in sand, under 1 mm in 2 s. On this time scale heat moves only with the

@@ -377,6 +377,18 @@ celfoam slurm -n 2 -t 00:10:00 -p <partition> -- ./Allrun && sbatch job.slurm
 
 `celfoam` loads the recorded modules itself, so job scripts need nothing else.
 
+**With an add-on** (a library outside this repository that adds a model, decision 0171): give
+its folder when you make the bundle, and it is installed, checked and copied by the same
+commands as above, on all three routes.
+
+```bash
+tools/make_offline_bundle.sh --image --addon ../my-addon   # celfoam-<version>-offline-with-addons.tar.gz
+```
+
+With `--addon`, `--image` builds the image on the laptop (docker or podman, 10 to 20 minutes), so
+that the add-on is inside. Do not publish such a file if the add-on is private. Without a bundle:
+`./install.sh --addon ../my-addon`.
+
 **Case setup:** the setup GUI (`celfoam setup --gui`) is a local web page. Easiest is to
 set cases up on the laptop and copy the case folder over. On the cluster it works through
 an SSH tunnel: `ssh -L 8765:127.0.0.1:8765 cluster`, then `celfoam setup --gui

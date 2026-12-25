@@ -97,7 +97,8 @@ the way.
 | Computed rate / dry (0.70 to 1.40 s) | 1 | 1.18 | 1.005 |
 | Lift check | | 0 % | 0 % |
 
-The hot run matches Crewdson to 1 %. The cold gas run follows the dry one to 0.95 s
+(Runs of 2026-11-30 to 12-03; with 2.3.0 see the table at the top.) The hot run matches Crewdson
+to 1 %. The cold gas run follows the dry one to 0.95 s
 (+2.7 %), then the cells at the edge of the outlet begin to flow faster and the rate
 rises by a fifth: a change of flow state in the coarse outlet, not an air effect (the
 air gradient stays at 1.4 % of the bulk weight; coarse-mesh silo rates scatter by up to

@@ -109,8 +109,9 @@ so the remaining discharge deficit there is not a resolution effect (Abaqus is a
 
 <h2 id="cylindrical-silo">Cylindrical silo in three modes</h2>
 <p>A small flat-bottomed silo of the same wheat, dry, with air in the pores and hot: Janssen within 2 % at rest,
-Beverloo &minus;18 %, +16 % and +21 % with 6, 12 and 30 cells across the outlet radius with \(\mu(I)\) (converged), air effects within 1 % of
-Crewdson's law, wall heat 0.998 of the wall law. Chapter: <a href="validation-cylindrical-silo.html">Cylindrical silo
+Beverloo &minus;18 %, +16 % and +21 % with 6, 12 and 30 cells across the outlet radius with \(\mu(I)\) (converged), the runs with air at 0.98 and 0.96 of the
+dry rate where Crewdson's law gives 0.993 (a difference within the scatter of the coarse outlet), wall heat 0.998 of the
+wall law. Chapter: <a href="validation-cylindrical-silo.html">Cylindrical silo
 validation</a>.</p>
 
 <h2 id="benchmarks">Benchmark summary</h2>
@@ -123,7 +124,7 @@ validation</a>.</p>
 <tr><td>4</td><td>Column collapse, aspect ratio 0.5 and 2</td><td>Lube et al.; Lajeunesse et al.</td><td>run-out 0.40 / 1.70 (1 MPa), 0.30 / 1.30 (10 MPa)</td><td>pass (low in the band)</td><td>manual <code>test_collapse_mui.sh</code></td></tr>
 <tr><td>5</td><td>Cohesive silo: arching over the outlet</td><td>Jenike critical width 109 / 55 mm</td><td>stops at 80 / 100 mm, flows at 120 / 140 mm (\(c\) = 500 Pa)</td><td>pass</td><td>CI <code>test_cohesion.sh</code></td></tr>
 <tr><td>6</td><td>Tank with STL walls</td><td>same tank with mesh walls</td><td>+4.4 %</td><td>pass</td><td>CI <code>test_stl_silo.sh</code></td></tr>
-<tr><td>7</td><td>Strip footing on Tresca clay</td><td>Prandtl, \(N_c = 2+\pi\)</td><td>&minus;8.1 % (10 cells across), &minus;1.9 % (20 cells)</td><td>pass</td><td>CI <code>test_footing.sh</code></td></tr>
+<tr><td>7</td><td>Strip footing on Tresca clay</td><td>Prandtl, \(N_c = 2+\pi\)</td><td>&minus;8.0 % (10 cells across), &minus;3.7 % (20 cells)</td><td>pass</td><td>CI <code>test_footing.sh</code></td></tr>
 <tr><td>8</td><td>Strip footing on sand, \(\varphi = 30^\circ\)</td><td>Martin, \(N_\gamma = 7.65\)</td><td>high, falls with push speed</td><td>known issue</td><td>manual <code>test_sand_footing.sh</code></td></tr>
 <tr><td>9</td><td>Pile section through clay, smooth</td><td>Randolph and Houlsby, 9.14</td><td>9.29 (+1.7 %)</td><td>pass</td><td>CI <code>test_pile.sh</code></td></tr>
 <tr><td>10</td><td>Pile section, rough</td><td>Randolph and Houlsby, 11.94</td><td>11.26 (&minus;5.7 %) at 5 mm</td><td>pass</td><td>CI <code>test_rough_pile.sh</code></td></tr>

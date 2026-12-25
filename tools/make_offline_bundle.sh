@@ -5,6 +5,7 @@
 #   tools/make_offline_bundle.sh                       # source + OpenFOAM source + wheels
 #   tools/make_offline_bundle.sh --image               # also the container image (route 3)
 #   tools/make_offline_bundle.sh --python "3.11"       # only these Python versions
+#   tools/make_offline_bundle.sh --image --addon ../my-addon   # also an add-on library
 #
 # Wheels are fetched for Python 3.9 to 3.14 by default, so whatever Python module the
 # cluster user loads later finds numpy (decision 0151). The result,
@@ -19,6 +20,8 @@
 #   celfoam-<version>/thirdparty/gl/       libGLU.so.1 and libOpenGL.so.0 for gmsh on
 #                                          compute nodes that lack them
 #   celfoam-<version>/thirdparty/celfoam-<version>.sif  or  ...-image.tar  (--image)
+#   celfoam-<version>/addons/<name>/       each --addon; the file is then called
+#                                          celfoam-<version>-offline-with-addons.tar.gz
 #   celfoam-<version>/OFFLINE.txt          what to do on the cluster
 # On the cluster: tar -xzf the file, cd into it, load modules, ./install.sh (with
 # --build-openfoam or --apptainer as INSTALL.md says). install.sh uses thirdparty/ by
@@ -38,6 +41,11 @@
 #                           from the source tree instead
 #   --build-image           always build the image here from the source tree (docker or
 #                           podman), never pull it
+#   --addon DIR             also pack the add-on library in DIR (a folder with an Allwmake,
+#                           git HEAD if it is a clone; repeatable). install.sh builds it
+#                           with celFoam; with --image the image is built here, with the
+#                           add-on inside (docker or podman). An add-on may be private:
+#                           do not publish a file or image that holds one (decision 0171)
 #   --source DIR            the source tree to pack (default: this repository)
 set -euo pipefail
 
@@ -52,6 +60,7 @@ withGmsh=yes
 withMpl=yes
 withImage=no
 buildImage=no
+addons=()
 
 log() { echo "[celfoam-bundle] $*"; }
 die() { echo "[celfoam-bundle] ERROR: $*" >&2; exit 1; }
@@ -67,6 +76,9 @@ while [ $# -gt 0 ]; do
         --no-matplotlib) withMpl=no; shift ;;
         --image) withImage=yes; shift ;;
         --build-image) withImage=yes; buildImage=yes; shift ;;
+        --addon)
+            [ -f "$2/Allwmake" ] || die "--addon $2: no Allwmake in that folder"
+            addons+=("$(cd "$2" && pwd)"); shift 2 ;;
         --source) src="$(cd "$2" && pwd)"; shift 2 ;;
         -h|--help) awk 'NR > 1 && /^#/ { sub(/^# ?/, ""); print; next } NR > 1 { exit }' "$0"; exit 0 ;;
         *) die "unknown option $1 (see --help)" ;;
@@ -78,6 +90,13 @@ name="celfoam-$version"
 foamTgzSha="$(sed -n 's/^foamTgzSha=//p' "$src/install.sh")"
 foamTgzUrl="$(sed -n 's/^foamTgzUrl=//p' "$src/install.sh")"
 image="ghcr.io/szamani-source/celfoam:$version"
+file="$name-offline"
+if [ ${#addons[@]} -gt 0 ]; then
+    # never the public image's name, and never pulled: the image must hold the add-ons
+    file="$name-offline-with-addons"
+    image="celfoam-with-addons:$version"
+    buildImage=yes
+fi
 mkdir -p "$out"
 out="$(cd "$out" && pwd)"
 work="$(mktemp -d "${TMPDIR:-/tmp}/celfoam-bundle.XXXXXX")"
@@ -85,19 +104,31 @@ trap 'rm -rf "$work"' EXIT
 tree="$work/$name"
 mkdir -p "$tree"
 
-# 1. the source tree: git HEAD if this is a clone (clean, no build files), else a copy
-if git -C "$src" rev-parse --git-dir > /dev/null 2>&1; then
-    if [ -n "$(git -C "$src" status --porcelain --untracked-files=no 2>/dev/null)" ]; then
-        log "WARNING: $src has uncommitted changes; the bundle holds the last commit only"
+# 1. the source tree and the add-ons: git HEAD if it is a clone's top folder (clean, no
+#    build files), else a copy
+packTree()
+{
+    # $1 = folder, $2 = where to, $3 = what it is
+    if [ "$(git -C "$1" rev-parse --show-toplevel 2>/dev/null)" = "$(cd "$1" && pwd -P)" ]; then
+        if [ -n "$(git -C "$1" status --porcelain --untracked-files=no 2>/dev/null)" ]; then
+            log "WARNING: $1 has uncommitted changes; the bundle holds the last commit only"
+        fi
+        log "$3: git HEAD $(git -C "$1" rev-parse --short HEAD) of $1"
+        git -C "$1" archive HEAD | tar -xf - -C "$2"
+    else
+        log "$3: copy of $1"
+        (cd "$1" && tar -cf - --exclude=.git --exclude=platforms --exclude=lnInclude \
+            --exclude='*/Make/linux64*' --exclude='*.o' --exclude='*.dep' --exclude=thirdparty \
+            --exclude=__pycache__ .) | tar -xf - -C "$2"
     fi
-    log "source: git HEAD $(git -C "$src" rev-parse --short HEAD) of $src (version $version)"
-    git -C "$src" archive HEAD | tar -xf - -C "$tree"
-else
-    log "source: copy of $src (version $version)"
-    (cd "$src" && tar -cf - --exclude=.git --exclude=platforms --exclude=lnInclude \
-        --exclude='*/Make/linux64*' --exclude='*.o' --exclude='*.dep' --exclude=thirdparty \
-        --exclude=__pycache__ .) | tar -xf - -C "$tree"
-fi
+}
+packTree "$src" "$tree" "source (version $version)"
+addonList=""
+for a in ${addons[@]+"${addons[@]}"}; do
+    mkdir -p "$tree/addons/$(basename "$a")"
+    packTree "$a" "$tree/addons/$(basename "$a")" "add-on $(basename "$a")"
+    addonList="$addonList $(basename "$a")"
+done
 mkdir -p "$tree/thirdparty"
 
 # 2. OpenFOAM v2512 source, checked against the sha256 install.sh pins
@@ -254,19 +285,20 @@ fi
 # 5. instructions and the file
 cat > "$tree/OFFLINE.txt" <<EOF
 celFoam $version offline bundle, made $(date -u +%Y-%m-%d) by tools/make_offline_bundle.sh.
-Contents of thirdparty/:
+${addonList:+add-ons:$addonList (in addons/, built and checked by install.sh; may be private: do not publish this file)
+}Contents of thirdparty/:
 $(cd "$tree/thirdparty" && { ls -1 | sed 's/^/  /'; [ -d wheels ] && ls -1 wheels | sed 's/^/    wheels\//'; } )
 
 On the cluster (full guide: INSTALL.md, "Clusters without internet"):
-  tar -xzf $name-offline.tar.gz && cd $name
+  tar -xzf $file.tar.gz && cd $name
   module reset (or purge); module load ...   # compiler + MPI + Python, or OpenFOAM, or apptainer
   ./install.sh --build-openfoam   # route 2: builds OpenFOAM v2512 here (1-2 h)
   ./install.sh                    # route 1: uses the loaded OpenFOAM module
   ./install.sh --apptainer        # route 3: the image in thirdparty/ (bundle made with --image)
   celfoam test                    # checks the install
 EOF
-log "packing $out/$name-offline.tar.gz"
-tar -czf "$out/$name-offline.tar.gz" -C "$work" "$name"
-(cd "$out" && sha256sum "$name-offline.tar.gz" > "$name-offline.tar.gz.sha256")
-log "done: $out/$name-offline.tar.gz ($(du -h "$out/$name-offline.tar.gz" | cut -f1))"
-log "copy it and its .sha256 to the cluster; check with: sha256sum -c $name-offline.tar.gz.sha256"
+log "packing $out/$file.tar.gz"
+tar -czf "$out/$file.tar.gz" -C "$work" "$name"
+(cd "$out" && sha256sum "$file.tar.gz" > "$file.tar.gz.sha256")
+log "done: $out/$file.tar.gz ($(du -h "$out/$file.tar.gz" | cut -f1))"
+log "copy it and its .sha256 to the cluster; check with: sha256sum -c $file.tar.gz.sha256"
