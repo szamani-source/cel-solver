@@ -98,13 +98,15 @@ the page's server, reopens the saved file, and checks that the written material,
 temperature dictionaries carry every entry of the tutorial's own, then runs 20 steps. Where
 the setup tool writes the case differently it says so:</p>
 <ul>
-<li><code>stlSilo</code>, <code>stlHopper</code>, <code>airImpededHopper</code>: body-fitted walls (box sides,
+<li><code>stlSilo</code>, <code>stlHopper</code>, <code>airImpededHopper</code>, <code>wedgeHopper</code>: body-fitted walls (box sides,
 or the hopper's wall-aligned mesh with a thin STL shell) instead of STL walls on a
 Cartesian mesh or the tutorial's own patch names;</li>
 <li><code>ergunPackedBed</code>, <code>hotAirPackedBed</code>: the box sides are written as walls (the
 tutorial lists none; its bed is held still);</li>
 <li><code>fluidisationOnset</code>: starts with gravity on instead of the at-rest stress its
 <code>initFields.py</code> writes;</li>
+<li><code>flatBottomedBin</code>: a symmetry patch on the centre plane instead of a frictionless
+wall;</li>
 <li>the meshes of the hopper and silo templates follow the template's grading, so the cell
 counts differ from the tutorial's hand-written <code>blockMeshDict</code>; the T0 tanks
 (<code>siloDischarge</code>, <code>siloCohesion</code>, <code>siloFed</code>, <code>hotSiloDischarge</code>)

@@ -484,6 +484,71 @@ def s_coutoHopper():
                   "follows the steel wall. Starts full with gravity on. GA0 to GA7 mark the normal wall pressure gauges.")
 
 
+def s_conicalSilo():
+    zt = 0.476
+    H = zt + 2.0
+    sk = Sketch(-0.5, 0.5, 0, H, h=330, ml=150, mr=200)
+    sk.gap["r"] = 64
+    sk.poly([(-0.175, 0), (-0.5, zt), (-0.5, H), (0.5, H), (0.5, zt), (0.175, 0)], "sk-mat", "mat")
+    sk.line([(0, -0.05), (0, H + 0.05)], "sk-axis", "axis")
+    sk.wall([(-0.5, H), (-0.5, zt), (-0.175, 0)], side=-1)
+    sk.wall([(0.175, 0), (0.5, zt), (0.5, H)], side=-1)
+    sk.line([(-0.175, 0), (0.175, 0)], "sk-shut", "closed")
+    sk.note(0.3, 0.2, "cone 34.3° to the vertical", "r", dy=10)
+    sk.note(0.5, zt, "sharp corner", "r")
+    sk.note(0.5, 1.9, "walls: friction\ncoefficient 0.2", "r")
+    sk.note(0.0, 0.0, "outlet 0.35 m:\nopens at 0.5 s", "l", dy=16)
+    sk.note(0.0, 2.2, "axis: wedge (axisymmetric)", "l")
+    sk.note(-0.5, 1.2, "wheat, ρ = 856 kg/m³\nDrucker-Prager\nβ = 41°, ψ = 1°", "l")
+    sk.dim((-0.5, H), (0.5, H), "1.0 m", off=10)
+    sk.dim((0.5, zt), (0.5, H), "2.0 m", off=-34)
+    sk.gravity(sk.P(0.5, 0)[0] + 60, sk.mt + 6)
+    return figure(sk, "Conical silo of Ngo et al. (2027), wedge model",
+                  "Section through the axis; the solver meshes a 1-cell wedge and an STL shell "
+                  "follows the steel wall. Starts full with gravity on.")
+
+
+def s_flatBottomedBin():
+    sk = Sketch(-0.25, 0.25, 0, 1.05, h=330, ml=160, mr=200)
+    sk.gap["r"] = 64
+    sk.rect(-0.25, 0, 0.25, 1.0, "sk-mat", "mat")
+    sk.rect(-0.25, 1.0, 0.25, 1.05, "sk-void", "void")
+    sk.line([(0, -0.02), (0, 1.07)], "sk-axis", "axis")
+    sk.wall([(-0.25, 1.05), (-0.25, 0), (-0.05, 0)], side=-1)
+    sk.wall([(0.05, 0), (0.25, 0), (0.25, 1.05)], side=-1)
+    sk.line([(-0.05, 0), (0.05, 0)], "sk-shut", "closed")
+    sk.note(0.25, 0.7, "walls and floor: friction\ncoefficient 0.2", "r")
+    sk.note(0.0, 0.0, "outlet 0.1 m:\nopens at 1.0 s", "r", dy=16)
+    sk.note(0.0, 0.9, "symmetry plane:\nonly the right half\nis meshed", "l")
+    sk.note(-0.25, 0.45, "wheat, ρ = 856 kg/m³\nDrucker-Prager\nβ = 41°, ψ = 5°", "l")
+    sk.dim((-0.25, 0), (0.25, 0), "0.5 m", off=-44)
+    sk.dim((0.25, 0), (0.25, 1.0), "fill 1.0 m", off=-34)
+    sk.gravity(sk.P(0.25, 0)[0] + 60, sk.mt + 6)
+    return figure(sk, "Flat-bottomed bin of Ngo et al. (2027)",
+                  "Plane strain, one cell deep; the bin is 0.142 m deep.")
+
+
+def s_wedgeHopper():
+    ht = 0.433
+    sk = Sketch(-0.3, 0.3, 0, 0.7, h=300, ml=160, mr=200)
+    sk.gap["r"] = 64
+    sk.poly([(-0.05, 0), (-0.3, ht), (-0.3, 0.59), (0.3, 0.59), (0.3, ht), (0.05, 0)], "sk-mat", "mat")
+    sk.rect(-0.3, 0.59, 0.3, 0.7, "sk-void", "void")
+    sk.line([(0, -0.02), (0, 0.72)], "sk-axis", "axis")
+    sk.wall([(-0.3, 0.7), (-0.3, ht), (-0.05, 0)], side=-1)
+    sk.wall([(0.05, 0), (0.3, ht), (0.3, 0.7)], side=-1)
+    sk.line([(-0.05, 0), (0.05, 0)], "sk-shut", "closed")
+    sk.note(0.19, 0.24, "walls 30° to the vertical,\nfriction coefficient 0.2", "r")
+    sk.note(0.0, 0.0, "outlet 0.1 m:\nopens at 0.3 s", "r", dy=16)
+    sk.note(0.0, 0.5, "symmetry plane:\nonly the right half\nis meshed", "l")
+    sk.note(-0.15, 0.2, "wheat, ρ = 856 kg/m³\nDrucker-Prager\nβ = 41°, ψ = 5°", "l")
+    sk.dim((-0.3, 0.7), (0.3, 0.7), "0.6 m", off=10)
+    sk.dim((0.3, 0), (0.3, 0.59), "fill 0.59 m", off=-34)
+    sk.gravity()
+    return figure(sk, "Plane wedge hopper of Ngo et al. (2027)",
+                  "Plane strain, a slice of 25 mm; the cells follow the hopper wall.")
+
+
 def s_airImpededHopper():
     yt, Ht = 0.1212, 0.3212
     sk = Sketch(-0.1, 0.1, 0, Ht, h=270)

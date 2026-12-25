@@ -123,6 +123,9 @@ def main():
         elif mesh == "aligned_buffered":
             # STL shell inside a wall-aligned mesh (Sia, 2026-11-20; WP G.5)
             import buffered_case as bc
+            # sharp cylinder-hopper corner, as in Couto's silo and the Abaqus models
+            # (decisions 0157, 0165); CEL_R_TRANS 0.05 gives the earlier 50 mm rounding
+            bc.R_TRANS = float(os.environ.get("CEL_R_TRANS", 0.002))
             CELL = 0.012
             # mesh knobs as in gap_case.py (decision 0115 addendum, 0117):
             # CEL_H_TOP, CEL_NCOLS, CEL_WALL_RATIO, CEL_H_HOP, CEL_OUTLET_WALL_RATIO

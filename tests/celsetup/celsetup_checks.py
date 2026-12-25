@@ -89,6 +89,7 @@ def main(work):
     print(r.stdout + r.stderr)
     check(r.returncode == 0, "celSetup writes, meshes and fills the Couto case")
     import buffered_case as bc
+    bc.R_TRANS = 0.002      # the Couto example has the sharp transition (decision 0165)
     ref, _ = bc.aligned_buffered_case(work, "reference", "mc",
                                       dict(tEnd=1e-6, maxCo=0.4, writeTimes=[]), {}, 1)
     sh(["blockMesh"], ref, "log.blockMesh")

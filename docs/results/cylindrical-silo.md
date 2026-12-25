@@ -4,6 +4,21 @@ WP CS.1, decision 0146, runs of 2026-11-30 and 2026-12-01. Tutorials:
 `tutorials/solid/cylindricalSilo`, `tutorials/solidFluid/cylindricalSilo`,
 `tutorials/solidFluidThermal/cylindricalSilo`.
 
+## Repeat with celFoam 2.3.0
+
+Coarse mesh, 2026-12-25, as shipped. The defaults of 2.3.0 on wedge meshes (decisions 0167, 0168)
+change the dry rate by 1.5 %, and the cold gas run no longer jumps by a fifth after 0.95 s. The
+sections below are the runs of 2026-11-30 to 12-03.
+
+| Coarse, mu(I) | Dry | Gas, 20 C | Gas, 70 C |
+| --- | --- | --- | --- |
+| Rate 0.70 to 1.40 s (kg/s) | 0.880 | 0.860 | 0.845 |
+| Rate 0.5 to 0.95 s (kg/s) | 0.886 | 0.927 | 0.890 |
+| Rate 0.95 to 1.4 s (kg/s) | 0.865 | 0.832 | 0.834 |
+| Crewdson, rate / dry | | 0.993 | 0.993 |
+| Computed rate / dry | 1 | 0.977 | 0.961 |
+| Janssen K fitted at rest | 0.421 | 0.420 | 0.420 |
+
 ## Case
 
 A flat-bottomed cylinder, 0.2 m across, filled to 0.5 m with the wheat of the validated

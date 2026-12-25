@@ -1,0 +1,46 @@
+# flatBottomedBin: the bin of Ngo et al. (2027), Fig. 35, as an input of the setup tool.
+# Open it in the setup GUI (celSetup --gui, Open...) or write the case with:
+#   celSetup celSetup.yaml case
+# The material and walls are the tutorial's; the mesh is the setup tool's own.
+case: case
+template: flatBottom
+
+geometry:
+  shape: plane
+  diameter: 0.5           # m, bin width
+  height: 1.05            # m
+  outletDiameter: 0.1     # m, slot
+  fillHeight: 1.0         # m
+
+walls:
+  friction: 11.3099       # deg, coefficient 0.2
+
+mesh:
+  preset: standard
+
+material:
+  model: druckerPrager    # linear cone, beta 41 deg, dilation 5 deg
+  fit: plane_strain
+  rho: 856                # kg/m^3
+  E: 1e6                  # Pa, softer than the paper's 10.674e6 (see README)
+  nu: 0.3
+  phi: 31.63              # deg
+  psi: 2.9                # deg
+  c: 80.48                # Pa at the peak
+  cohesionCurve: ((0 0.95) (0.0033 0.977) (0.0153 1) (0.03 0.985) (0.05 0.925) (0.1 0.79) (0.15 0.73) (0.168 0.719))
+  rules: none             # constant friction; the switches by hand
+  shearCap: yes
+  normalCap: yes
+  spreadLayers: yes
+  fullBlend: yes
+  # slow flow (decisions 0158 to 0160): off by default, switch the four on together
+  yieldShearJump: no
+  slowFlowJump: yes
+  linearWalls: yes
+  fullBlendVoid: (0.02 0.2)
+
+run:
+  openTime: 1.0           # s
+  endTime: 3.85           # s
+  writeInterval: 0.05     # s
+  nProcs: 4

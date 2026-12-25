@@ -8,8 +8,9 @@
 # [2] Each tutorial starts and runs a short stretch from a copy (soft material,
 #     short end time; about 3 minutes in all): the OpenFOAM-case tutorials end
 #     with "End" past the outlet opening and no NaN; coutoHopper builds its
-#     7,584-cell mesh (Mesh OK); setupPlaneTank writes, checks and runs its
-#     case to 0.02 s. stripFooting runs the case of tests/test_footing.sh, so it
+#     7,584-cell mesh (Mesh OK); setupPlaneTank and conicalSilo write, check
+#     and run their cases for a moment; flatBottomedBin and wedgeHopper run past
+#     the first steps on their full meshes. stripFooting runs the case of tests/test_footing.sh, so it
 #     is not run again here.
 set -u
 root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -86,6 +87,13 @@ cp -r "$tut/setupPlaneTank" "$work/setupPlaneTank"
 (cd "$work/setupPlaneTank" && sed -i "s#^tools=.*#tools=$root/tools#" Allrun \
     && ./Allrun 0.02 > log.Allrun 2>&1)
 ok_log "$work/setupPlaneTank/case" setupPlaneTank 0.02
+
+cp -r "$tut/conicalSilo" "$work/conicalSilo"
+(cd "$work/conicalSilo" && sed -i "s#^tools=.*#tools=$root/tools#" Allrun \
+    && ./Allrun 0.002 1 > log.Allrun 2>&1)
+ok_log "$work/conicalSilo/case" conicalSilo 0.002
+short flatBottomedBin 0.01 1 1 && ok_log "$work/flatBottomedBin" flatBottomedBin 0.01
+short wedgeHopper 0.01 10.674 1 && ok_log "$work/wedgeHopper" wedgeHopper 0.01
 
 if [ "$fail" -eq 0 ]; then echo "solid tutorials: PASS"; else echo "solid tutorials: FAILED"; fi
 exit $fail

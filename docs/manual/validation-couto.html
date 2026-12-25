@@ -135,6 +135,45 @@ earlier setup (Mohr-Coulomb with the nonlocal term), which shows the notch.</fig
 A shallow dip at rest remains just above the transition on the fine mesh (4.4 kPa at 0.54 m against 5.1 kPa at
 0.70 m); no load cell sits there.</p>
 
+<h2 id="wall-row">Cells at the wall, and silo theory (celFoam 2.3.0)</h2>
+<figure>
+<img src="figures/couto/wall-row-2.3.0.png" alt="Vertical stress beside the wall above the transition, version 2.2.3 against 2.3.0">
+<figcaption>Vertical stress beside the wall just above the transition, fine mesh, 0.1 s after opening. Version 2.2.3
+had a strip one cell wide at the STL wall: 11.5, 14.0, 13.3 kPa in the first three cells at 0.60 m. In 2.3.0 they
+carry 13.2, 13.2 and 13.3 kPa.</figcaption>
+</figure>
+<p>The strip came from the way cut cells at the wall estimated their stress, and from stress that alternated from cell
+column to cell column with nothing in the scheme to even it out (decisions 0167 and 0168). The load cells above read
+the stress <em>normal</em> to the wall, which is nearly the same in both versions (middle column of the next
+picture). The other results on this page were made with earlier versions and the 50 mm rounding.</p>
+<figure>
+<img src="figures/couto/theory-2.3.0.png" alt="Vertical and normal wall stress and section average against height, both versions, with the Janssen and Walters curves">
+<figcaption>The same run against Janssen (cylinder) and Walters (cone, passive state) from
+<code>tools/conical_silo_theory.py</code>, with the measured flow and its acceleration (decision 0169).</figcaption>
+</figure>
+<ul>
+<li><strong>Section average.</strong> The vertical stress is within 2 % of Janssen from the transition to 1.0 m and within
+13 % up to 2.1 m. In the cone it is 2 % above Walters at 0.45 m and falls to 20 to 30 % below it at 0.1 to 0.2 m.</li>
+<li><strong>Wall.</strong> The vertical wall stress is about 25 % above Janssen in the last 0.15 m above the
+transition. In a second silo this is the same on 4 and 2 mm cells.</li>
+<li><strong>Rounded transition.</strong> The peak of the vertical stress on the 50 mm rounding (30.5 kPa against 17.5) is a
+layer a few cells wide. The force balance requires it when a rounded wall is smoother than the material, and it grows
+with the radius (decision 0165). With the sharp corner of the real silo, now the default, it is absent.</li>
+</ul>
+<figure>
+<img src="figures/couto/sharp-corner-2.3.0.png" alt="Vertical wall stress against height with the sharp corner, before opening and 0.1 s after, 4 and 12 mm cells, with theory and a separate finite element model">
+<figcaption>Vertical stress in the 12 mm next to the wall with the sharp corner of the real silo, celFoam 2.3.0. Left:
+before opening. Right: 0.1 s after opening, with the theory at the flow of that moment.</figcaption>
+</figure>
+<p>With the sharp corner there is no strip at the wall in flow, above the corner or along the cone: at 0.56 m the first
+seven 4 mm cells from the wall carry 13.0 to 13.1 kPa. The stress jumps at the corner to 19.9 kPa (Walters: 20.2).
+The two meshes agree within 12 % in the cone and 14 % above the corner, the 12 mm run with the slow-flow options of the
+tutorial. Stress waves run through the silo at this time, so a single moment is no more exact than that.</p>
+<p>Before opening, the wall stress has a smooth dip just above the corner that Janssen's theory does not contain. A small
+elastic-plastic finite element model with the same material (<code>tests/validation/silo/rest_fe.py</code>), which shares
+no code with celFoam, has it too: 8.9 kPa just above the corner, against 9.4 kPa in celFoam and 11.6 kPa from Janssen. celFoam spreads
+the dip over a longer stretch of the wall (lowest at 0.55 m).</p>
+
 <h2 id="snapshot">Snapshot 0.5 s after opening</h2>
 <figure>
 <img src="figures/couto/height-stress-0.5s.png" alt="Wall normal stress against height 0.5 s after opening, with the Abaqus CEL profile of Zheng and Yu">

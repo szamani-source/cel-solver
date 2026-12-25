@@ -98,6 +98,7 @@ from 0.7 to 1.4 s, steady.</figcaption>
 <figcaption>Discharged mass on the xfine mesh with constant friction (run of 2026-12-02/03): 1.202 kg/s
 from 0.7 to 1.4 s, +14 % on Beverloo (\(C\) 0.66).</figcaption>
 </figure>
+<p>The coarse \(\mu(I)\) case as shipped with celFoam 2.3.0 gives 0.880 kg/s (&minus;17 %); the finer meshes were not repeated.</p>
 <p>With \(\mu(I)\) the rate rises with the outlet resolution and levels off: 0.867, 1.217 and 1.276 kg/s with 6, 12
 and 30 cells across the outlet radius (+40 % from 6 to 12, +5 % from 12 to 30). <strong>Verdict: the converged
 rate is about 21 % above Beverloo with \(C\) = 0.58, a Beverloo coefficient of 0.70, just above the usual band of
@@ -113,13 +114,13 @@ Janssen from 0.12 to 0.35 m (coarse and fine: within 4 %).</p>
 <p><a class="cite" href="references.html#ref-crewdson1977">Crewdson et al. 1977</a> replace \(g\) by
 \(g + (1/\rho_b)\,\mathrm{d}p/\mathrm{d}z\) at the outlet: \(W/W_\text{dry} = \sqrt{1 + (\mathrm{d}p/\mathrm{d}z)/(\rho_b g)}\).</p>
 <table>
-<thead><tr><th>Coarse, \(\mu(I)\)</th><th>Dry</th><th>Gas, 20 &deg;C</th><th>Gas, 70 &deg;C</th></tr></thead>
+<thead><tr><th>Coarse, \(\mu(I)\), celFoam 2.3.0</th><th>Dry</th><th>Gas, 20 &deg;C</th><th>Gas, 70 &deg;C</th></tr></thead>
 <tbody>
-<tr><td>Rate 0.5 to 0.95 s (kg/s)</td><td class="num">0.869</td><td class="num">0.892</td><td class="num">0.883</td></tr>
-<tr><td>Rate 0.95 to 1.4 s (kg/s)</td><td class="num">0.862</td><td class="num">1.067</td><td class="num">0.866</td></tr>
-<tr><td>Air gradient at the outlet / \(\rho_b g\)</td><td>&ndash;</td><td class="num">&minus;0.014</td><td class="num">&minus;0.009</td></tr>
-<tr><td>Crewdson, \(W/W_\text{dry}\)</td><td>&ndash;</td><td class="num">0.993</td><td class="num">0.996</td></tr>
-<tr><td>celFoam, \(W/W_\text{dry}\) (0.7 to 1.4 s)</td><td>1</td><td class="num">1.18</td><td class="num">1.005</td></tr>
+<tr><td>Rate 0.5 to 0.95 s (kg/s)</td><td class="num">0.886</td><td class="num">0.927</td><td class="num">0.890</td></tr>
+<tr><td>Rate 0.95 to 1.4 s (kg/s)</td><td class="num">0.865</td><td class="num">0.832</td><td class="num">0.834</td></tr>
+<tr><td>Air gradient at the outlet / \(\rho_b g\)</td><td>&ndash;</td><td class="num">&minus;0.013</td><td class="num">&minus;0.014</td></tr>
+<tr><td>Crewdson, \(W/W_\text{dry}\)</td><td>&ndash;</td><td class="num">0.993</td><td class="num">0.993</td></tr>
+<tr><td>celFoam, \(W/W_\text{dry}\) (0.7 to 1.4 s)</td><td>1</td><td class="num">0.977</td><td class="num">0.961</td></tr>
 <tr><td>Lift check</td><td>&ndash;</td><td class="num">0 %</td><td class="num">0 %</td></tr>
 </tbody>
 </table>
@@ -127,10 +128,10 @@ Janssen from 0.12 to 0.35 m (coarse and fine: within 4 %).</p>
 <img src="figures/tutorials/solidFluid/cylindricalSilo/snapshots.png" alt="Grain speed and gas pressure in the silo with air">
 <figcaption>Grain speed and gauge gas pressure with air at 20 &deg;C.</figcaption>
 </figure>
-<p>The hot run matches Crewdson within 1 %. The cold run follows the dry one until 0.95 s (+2.7 %); then the
-cells at the edge of the coarse outlet begin to flow faster and the rate rises by a fifth. The air gradient stays
-at 1.4 % of the bulk weight throughout, so this is a change of flow state in the coarse outlet, not an air effect
-(coarse-mesh silo rates scatter by up to 15 % from round-off). For a strongly air-impeded case see
+<p>Both runs with air discharge a little slower than the dry one, by 2 and 4 %, where Crewdson's law gives 0.7 %.
+Differences of a few per cent are within the scatter of this coarse outlet: the rates of the two half windows differ
+by 2 to 11 % within one run. The runs of 1 December 2026 with celFoam 2.0 gave 1.18 and 1.005: the cold run jumped by
+a fifth after 0.95 s, a change of flow state in the outlet cells that the defaults of 2.3.0 no longer show. For a strongly air-impeded case see
 <a href="tut-airImpededHopper.html">airImpededHopper</a>.</p>
 
 <h2 id="heat">Heat (hot mode)</h2>
@@ -138,8 +139,8 @@ at 1.4 % of the bulk weight throughout, so this is a change of flow state in the
 <thead><tr><th>Quantity</th><th>Reference</th><th>celFoam</th><th>Status</th></tr></thead>
 <tbody>
 <tr><td>Wall heat loss over the run</td><td>\(U\,\Delta T\,A\,t\), \(U = 1/(1/h + \delta/k)\) = 0.91 \(h\)</td><td>0.998 of it</td><td>pass</td></tr>
-<tr><td>Outflow temperature</td><td>charged at 70 &deg;C</td><td>69.95 &deg;C</td><td>pass</td></tr>
-<tr><td>Energy balance</td><td>0</td><td>\(1.4\times10^{-5}\) of the thermal energy</td><td>known issue</td></tr>
+<tr><td>Outflow temperature</td><td>charged at 70 &deg;C</td><td>69.93 &deg;C</td><td>pass</td></tr>
+<tr><td>Energy balance</td><td>0</td><td>\(9\times10^{-6}\) of the thermal energy</td><td>known issue</td></tr>
 <tr><td>Restart: heat in, carried in, energy</td><td>continuous run</td><td>within \(10^{-9}\)</td><td>pass</td></tr>
 </tbody>
 </table>
@@ -159,8 +160,8 @@ mobilised.</li>
 <li>The \(\mu(I)\) discharge rate converges with the outlet resolution to about 1.28 kg/s, 21 % above Beverloo
 (\(C\) 0.70): &minus;18 % with 6 cells across the outlet radius, +16 % with 12, +21 % with 30. Read coarse-mesh rates
 as &plusmn;20 %.</li>
-<li>Air in the pores of 4 mm wheat and hot air change the rate by under 1 %, as Crewdson's law predicts; the
-wall loses heat by the convective wall law.</li>
+<li>Air in the pores of 4 mm wheat changes the rate by under 1 % in Crewdson's law; the coarse runs read 2 and 4 %
+lower than the dry one, within their scatter. The wall loses heat by the convective wall law.</li>
 <li>Open: the energy balance with pore gas and temperature closes to \(10^{-5}\), not to round-off.</li>
 </ul>
 

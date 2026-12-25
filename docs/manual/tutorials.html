@@ -55,6 +55,9 @@ full runs of the tutorials as shipped, dated in each chapter.</p>
 <tr><td><a href="tut-stlSilo.html">stlSilo</a></td><td>The tank with walls and floor from STL files</td><td>10 min</td><td>mesh-wall tank</td></tr>
 <tr><td><a href="tut-stlHopper.html">stlHopper</a></td><td>A 60&deg; hopper from STL walls, mass flow to empty</td><td>2 min</td><td>flat STL tank</td></tr>
 <tr><td><a href="tut-coutoHopper.html">coutoHopper</a></td><td>The Couto wheat silo: wedge, wall-aligned mesh, STL shell, MC or DP</td><td>2 h or 8 h on 4 cores</td><td>Couto et al. 2013, Beverloo</td></tr>
+<tr><td><a href="tut-conicalSilo.html">conicalSilo</a></td><td>The conical wheat silo of Ngo et al. (2027): sharp corner, Drucker-Prager, slow-flow options</td><td>1 h on 4 cores</td><td>Abaqus CEL, Ngo et al. 2027</td></tr>
+<tr><td><a href="tut-flatBottomedBin.html">flatBottomedBin</a></td><td>Funnel flow with standing zones in a flat-bottomed bin; strength that softens with strain</td><td>20 min on 4 cores</td><td>Abaqus CEL, Ngo et al. 2027</td></tr>
+<tr><td><a href="tut-wedgeHopper.html">wedgeHopper</a></td><td>Mass flow in a steep plane hopper with wall-aligned cells</td><td>10 min on 1 core</td><td>Abaqus CEL, Ngo et al. 2027</td></tr>
 <tr><td><a href="tut-setupPlaneTank.html">setupPlaneTank</a></td><td>A tank written by the setup tool from a YAML file</td><td>about 1 h</td><td>Beverloo</td></tr>
 <tr><td><a href="tut-stripFooting.html">stripFooting</a></td><td>A rigid STL footing pushed into undrained clay</td><td>1 min</td><td>Prandtl \(2+\pi\)</td></tr>
 <tr><td><a href="tut-rigidBodyMotion.html">rigidBodyMotion</a></td><td>Prescribed rigid-body kinematics from STL files</td><td>seconds</td><td>exact motion</td></tr>
@@ -101,7 +104,9 @@ series, set up as templates.</p>
 <tr><td>STL walls</td><td><a href="tut-stlSilo.html">stlSilo</a>, <a href="tut-stlHopper.html">stlHopper</a>, <a href="tut-coutoHopper.html">coutoHopper</a></td></tr>
 <tr><td>Axisymmetric wedge, angled hex cells, Drucker-Prager</td><td><a href="tut-coutoHopper.html">coutoHopper</a></td></tr>
 <tr><td>Moving bodies and the force on them</td><td><a href="tut-stripFooting.html">stripFooting</a>, <a href="tut-rigidBodyMotion.html">rigidBodyMotion</a></td></tr>
-<tr><td>Case generator</td><td><a href="tut-setupPlaneTank.html">setupPlaneTank</a></td></tr>
+<tr><td>Slow Drucker-Prager flow, comparison with Abaqus CEL</td><td><a href="tut-conicalSilo.html">conicalSilo</a>, <a href="tut-flatBottomedBin.html">flatBottomedBin</a>, <a href="tut-wedgeHopper.html">wedgeHopper</a></td></tr>
+<tr><td>Strength that hardens and softens with plastic strain</td><td><a href="tut-flatBottomedBin.html">flatBottomedBin</a></td></tr>
+<tr><td>Case generator</td><td><a href="tut-setupPlaneTank.html">setupPlaneTank</a>, <a href="tut-conicalSilo.html">conicalSilo</a></td></tr>
 <tr><td>Gas through a rigid bed, inflow</td><td><a href="tut-ergunPackedBed.html">ergunPackedBed</a></td></tr>
 <tr><td>Pore pressure with two-way coupling, surface loads</td><td><a href="tut-consolidatingColumn.html">consolidatingColumn</a>, <a href="tut-airImpededHopper.html">airImpededHopper</a></td></tr>
 <tr><td>Gas momentum in the pores and the void, the lift check</td><td><a href="tut-fluidisationOnset.html">fluidisationOnset</a></td></tr>

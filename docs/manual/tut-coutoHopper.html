@@ -69,8 +69,9 @@ cells outside it, so any leak would show as mass outside the shell.</figcaption>
 with one cell in the hoop direction carries the full 3D stress state.</li>
 <li><strong>Mesh.</strong> Wall-aligned blockMesh blocks with angled, non-orthogonal hex cells
 (<a href="meshing.html#wall-aligned">meshing guide</a>); the solver treats every cell as a general hex
-(decisions 0103 to 0107). Rounded corners (50 mm fillet at the transition, 15 mm at the outlet edge) and a
-short 20 mm spout.</li>
+(decisions 0103 to 0107). The corner between cylinder and hopper is sharp, as in Couto's silo; up to release
+2.2.3 it had a 50 mm rounding (decision 0165). The outlet edge has a 15 mm rounding and a short 20 mm
+spout.</li>
 <li><strong>Material.</strong> <a href="theory-materials.html#drucker-prager">Drucker-Prager</a> must use the
 plane-strain fit to Mohr-Coulomb: the compression fit gave 45 kg/s (decision 0102). The friction is
 constant by default (decision 0144): the nonlocal term left a notch in the wall stress just above the hopper
@@ -98,6 +99,7 @@ cd coutoHopper
 ./Allrun mc mesh-fine        # the same for the fine mesh
 ./Allrun mc                  # standard mesh, about 2 h on 4 cores
 ./Allrun dp                  # Drucker-Prager: the closest to Couto's wall pressures
+./Allrun dp standard slowflow   # with the slow-flow options: the higher discharge rate
 ./Allrun dp fine             # the fine mesh, about 8 h on 4 cores
 ./Allrun mc standard rate    # mu(I) friction; "nonlocal" gives the celFoam 1.0 setup
 CEL_NPROCS=2 ./Allrun mc     # fewer cores (a 2-core laptop takes about 3.6 times longer)
@@ -107,7 +109,36 @@ Beverloo, the wall pressure at the eight load cells at rest and in discharge aga
 the leak check. Open the case in ParaView with <code>touch run/couto_mc_aligned_buffered/case.foam</code>.</p>
 
 <h2 id="results">Results</h2>
-<h3 id="results-fine">Fine mesh, Drucker-Prager, constant friction (default setup)</h3>
+<h3 id="results-sharp">Standard mesh, sharp corner, Drucker-Prager (release 2.3.0)</h3>
+<table>
+<thead><tr><th>Quantity</th><th>Couto (measured)</th><th><code>./Allrun dp</code></th><th><code>./Allrun dp standard slowflow</code></th></tr></thead>
+<tbody>
+<tr><td>Discharge rate, kg/s</td><td>Beverloo 110 to 131, Abaqus CEL 131</td><td class="num">115.2</td><td class="num">133.7</td></tr>
+<tr><td>GA0 at rest, kPa</td><td>8.61 to 9.61</td><td class="num fail">12.42</td><td class="num fail">12.36</td></tr>
+<tr><td>GA1 at rest, kPa</td><td>4.00 to 4.49</td><td class="num">4.68</td><td class="num">4.66</td></tr>
+<tr><td>GA2 at rest, kPa</td><td>4.07 to 4.46</td><td class="num">4.95</td><td class="num">4.95</td></tr>
+<tr><td>GA3 at rest, kPa</td><td>3.67 to 4.16</td><td class="num">4.42</td><td class="num">4.41</td></tr>
+<tr><td>GA4 at rest, kPa</td><td>3.17 to 3.62</td><td class="num">3.76</td><td class="num">3.75</td></tr>
+<tr><td>GA5 at rest, kPa</td><td>2.78 to 3.24</td><td class="num">3.06</td><td class="num">3.05</td></tr>
+<tr><td>GA0 in discharge, mean (max), kPa</td><td>18.65 to 24.77</td><td class="num">20.57 (24.09)</td><td class="num">20.04 (23.90)</td></tr>
+<tr><td>GA1 in discharge, mean (max), kPa</td><td>7.14 to 8.23</td><td class="num">6.65 (7.67)</td><td class="num">6.23 (7.33)</td></tr>
+<tr><td>GA2 in discharge, mean (max), kPa</td><td>5.81 to 6.45</td><td class="num fail">4.80 (5.94)</td><td class="num fail">4.77 (5.70)</td></tr>
+<tr><td>GA3 in discharge, mean (max), kPa</td><td>4.42 to 5.59</td><td class="num">4.17 (4.95)</td><td class="num">4.25 (5.59)</td></tr>
+<tr><td>GA4 in discharge, mean (max), kPa</td><td>3.21 to 4.01</td><td class="num">3.62 (4.72)</td><td class="num">3.68 (4.76)</td></tr>
+<tr><td>GA5 in discharge, mean (max), kPa</td><td>2.88 to 3.72</td><td class="num">3.00 (3.97)</td><td class="num">2.92 (4.39)</td></tr>
+<tr><td>Checks failed (of 11)</td><td></td><td class="num">2</td><td class="num">2</td></tr>
+</tbody>
+</table>
+<p>Load cells at rest and means in discharge pass within 15 % of the measured range. Both runs fail the same two: GA0 at rest (gravity comes on in a full silo, without the filling history) and GA2 in discharge. No material leaves the shell.</p>
+<p>Against theory, both runs lie on Janssen in the upper cylinder and follow Walters in the cone, with the peak at the corner (20.5 and 20.4 kPa vertical, theory 19.7). In the last 0.35 m above the corner the default rules read up to 30 % above Janssen in vertical stress; with the slow-flow options the curve stays within 5 % of it to 0.07 m above the corner. The flow follows the same order: 115 kg/s with the default rules, 134 with the options, against 110 to 131 from Beverloo and 131 in the Abaqus runs of Ngo et al. (2027).</p>
+<figure>
+<img src="figures/tutorials/solid/coutoHopper/wall-stress-2.3.0.png" alt="Vertical and normal wall stress of the Couto silo against height, with Janssen and Walters curves">
+<figcaption>Vertical and normal stress in the wall cells of the standard mesh at rest and as the mean of 16 outputs from 0.25 to 1.0 s after opening, with silo theory (Janssen, Walters; decision 0169) and the ranges measured by Couto et al. (2013).</figcaption>
+</figure>
+
+<h3 id="results-fine">Earlier runs with a 50 mm rounded corner (release 2.2 and older): fine mesh</h3>
+<p>A rounded wall carries a layer of high stress of its own (decision 0165), so the numbers near the corner do
+not carry over to the sharp one. The tables compare the meshes and the friction options with each other.</p>
 <table>
 <thead><tr><th>Quantity</th><th>Couto (measured)</th><th>Fine</th><th>Standard</th></tr></thead>
 <tbody>
@@ -130,7 +161,7 @@ meshes are GA0 at rest (the gravity-on start) and the GA2 mean in discharge (4.9
 discharge. Constant friction has no notch at opening; the earlier nonlocal setup did.</figcaption>
 </figure>
 
-<h3 id="results-options">Friction options on the standard mesh</h3>
+<h3 id="results-options">Friction options on the standard mesh (rounded corner)</h3>
 <table>
 <thead><tr><th>Quantity</th><th>Couto</th><th><code>dp</code> constant</th><th><code>mc</code> constant</th><th><code>mc rate</code></th><th><code>mc nonlocal</code></th></tr></thead>
 <tbody>
@@ -143,7 +174,7 @@ discharge. Constant friction has no notch at opening; the earlier nonlocal setup
 </tbody>
 </table>
 
-<h3 id="results-snapshots">Flow and inventory (celFoam 1.0 runs, nonlocal friction, fine mesh)</h3>
+<h3 id="results-snapshots">Flow and inventory (celFoam 1.0 runs, nonlocal friction, fine mesh, rounded corner)</h3>
 <figure>
 <img src="figures/tutorials/solid/coutoHopper/snapshots-fine.png" alt="Mean pressure and speed in the Couto silo at five times after opening">
 <figcaption>Mean pressure (top) and speed (bottom) at 0, 0.10, 0.25, 0.50 and 0.75 s after the outlet opens,
@@ -163,9 +194,8 @@ discharge, and 0.5 s after opening against the Abaqus CEL profile of Zheng and Y
 
 <h2 id="summary">Summary</h2>
 <ul>
-<li>Drucker-Prager with constant friction is the recommended setup: rate inside Beverloo, the three lower
-discharge maxima inside Couto's ranges, no notch at opening.</li>
-<li>Open points: GA0 at rest 30 % high (no filling history), GA2 mean in discharge 15 % low.</li>
+<li>With the sharp corner of the real silo, celFoam gives 115 kg/s (134 with the slow-flow options) and the wall stress of Janssen and Walters; 9 of 11 checks against the measurements pass.</li>
+<li>Open points: the hopper cell at rest (GA0) reads 30 % high because the filling is not modelled, and GA2 reads 17 % low in discharge.</li>
 <li>Outlet cells of 3 to 5 mm set the rate; keep them when you change the geometry.</li>
 <li>Full comparison, figures and discussion: <a href="validation-couto.html">Couto silo validation</a>.</li>
 </ul>

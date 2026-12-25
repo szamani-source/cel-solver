@@ -1,0 +1,51 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+  celFoam tutorial wedgeHopper (Ngo et al. 2027)
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      materialProperties;
+}
+// Wheat of Ngo et al. (2027), Table 2: linear Drucker-Prager, beta 41 deg, dilation
+// 5 deg, bulk density 856 kg/m^3. phi, psi and c below are the Mohr-Coulomb values that
+// give the same cone in plane strain (fit plane_strain).
+
+rho          856;
+freeSurface  yes;       // material plus void
+type         druckerPrager;
+fit          plane_strain;
+E            10.674e6;  // [Pa]
+nu           0.3;
+phi          30.65;   // friction angle [deg]
+psi          2.9;       // dilation angle [deg]
+c            48.4;     // cohesion [Pa]: uniaxial strength about 100 Pa
+// The paper's hopper uses K = 0.95 (a rounded section), which celFoam does not have:
+// phi is 30.65 instead of 31.63 deg to match its mean strength (decision 0160)
+
+// Rules for partly filled cells and sliding (decision 0050)
+shearCap     yes;
+spreadLayers yes;
+normalCap    yes;
+fullBlend    yes;
+
+// Slow flow (decisions 0158 to 0160): less damping between flowing cells, straight
+// velocity lines up to inclined walls, and loosened cells above the outlet stay at
+// second order. Off by default; switch the four on together for Drucker-Prager silos.
+yieldShearJump no;
+slowFlowJump   yes;
+linearWalls    yes;
+fullBlendVoid  (0.02 0.2);
+
+walls
+{
+    hopperWall { friction 11.3099; }   // friction coefficient 0.2 [deg]
+    right      { friction 11.3099; }
+    left       { friction 0; }         // symmetry plane
+    top        { friction 0; }
+}
+outlets
+{
+    outlet { friction 11.3099; openTime 0.3; }   // closed (a wall) until 0.3 s
+}

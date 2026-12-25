@@ -1,0 +1,32 @@
+#!/bin/sh
+# Plane wedge hopper of Ngo et al. (2027), Fig. 32: mass flow.
+#   ./Allrun                 # E 10.674 MPa, 2 processors
+#   ./Allrun 10.674 1        # on one processor
+# A stopped run continues from its last write: run ./Allrun again.
+# Then: python3 plot.py   (needs numpy and matplotlib)
+cd "${0%/*}" || exit
+. ${WM_PROJECT_DIR:?}/bin/tools/RunFunctions
+E_MPa="${1:-10.674}"
+nProcs="${2:-2}"
+foamDictionary -entry E -set "${E_MPa}e6" constant/materialProperties > /dev/null
+
+if [ ! -d 0 ]
+then
+    restore0Dir
+    runApplication blockMesh
+    runApplication setFields
+fi
+if [ "$nProcs" -gt 1 ]
+then
+    if [ ! -d processor0 ]
+    then
+        foamDictionary -entry numberOfSubdomains -set "$nProcs" system/decomposeParDict > /dev/null
+        foamDictionary -entry coeffs.n -set "(1 $nProcs 1)" system/decomposeParDict > /dev/null
+        runApplication decomposePar
+    fi
+    # append to the log when continuing
+    mpirun --oversubscribe -np "$nProcs" celFoam -parallel >> log.celFoam 2>&1
+    runApplication -o reconstructPar -newTimes
+else
+    celFoam >> log.celFoam 2>&1
+fi

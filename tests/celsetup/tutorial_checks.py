@@ -47,6 +47,7 @@ RENAME = {
     "solidFluid/fluidisedDamBreak": {"bottomLeft": "floorRes", "bottomRight": "bottom"},
     "solidFluidThermal/movingBedHeatedWall": {"bottom": "wall", "top": "mid",
                                               "right": "outlet", "left": "inlet"},
+    "solid/flatBottomedBin": {"bottom": "floor", "wall": "right"},
 }
 STL_WALLS = ("the tutorial's walls are STL bodies (constant/rigidBodies) or its own "
              "patches; the setup tool builds body-fitted walls")
@@ -56,6 +57,9 @@ HELD_BED = ("the box sides are written as walls; the tutorial lists none and its
 ALLOWED = {
     "solid/stlSilo": (["walls"], STL_WALLS),
     "solid/stlHopper": (["walls"], STL_WALLS),
+    "solid/wedgeHopper": (["walls"], STL_WALLS),
+    "solid/flatBottomedBin": (["walls.left"], "the tutorial's symmetry plane is a frictionless "
+                              "wall; the setup tool writes a symmetryPlane patch"),
     "solidFluid/airImpededHopper": (["walls"], STL_WALLS),
     "solidFluid/ergunPackedBed": (["walls"], HELD_BED),
     "solidFluidThermal/hotAirPackedBed": (["walls"], HELD_BED),

@@ -5,7 +5,8 @@ hopper (wall at 34.3 deg to the vertical, outlet 0.35 m), full of wheat. The mat
 settles with the outlet closed for 0.5 s, then the outlet opens and the silo discharges
 until 1.5 s. The case runs on an axisymmetric wedge with a wall-aligned blockMesh mesh,
 and the silo wall is an STL shell inside the mesh with three buffer cells outside it,
-so any leak shows up (decisions 0100, 0107, 0115, 0117).
+so any leak shows up (decisions 0100, 0107, 0115, 0117). The corner between cylinder and
+hopper is sharp, as in Couto's silo; up to celFoam 2.2.3 this case had a 50 mm rounding there.
 
 ## Setup
 
@@ -13,7 +14,7 @@ so any leak shows up (decisions 0100, 0107, 0115, 0117).
 | --- | --- |
 | Material | wheat: rho 856 kg/m3, E 10.7 MPa, nu 0.3, phi 30.17 deg, psi 1 deg, c 0 |
 | Models | Mohr-Coulomb (`mc`) or Drucker-Prager, plane-strain fit (`dp`) |
-| Flow rules | constant friction angle, T0 rule set without the rate terms, fullBlend (default). Options: `rate` = mu(I) (mu2 0.8412, I0 0.279, d 4 mm) with flowImpedance; `nonlocal` = `rate` plus nonlocal fluidity A 0.48 (the celFoam 1.0 setup) |
+| Flow rules | constant friction angle, T0 rule set without the rate terms, fullBlend (default). Options: `slowflow` = the slow-flow options of decision 0160; `rate` = mu(I) (mu2 0.8412, I0 0.279, d 4 mm) with flowImpedance; `nonlocal` = `rate` plus nonlocal fluidity A 0.48 (the celFoam 1.0 setup) |
 | Walls | STL shell `shell` with friction atan(0.20); outlet `openTime 0.5` |
 | Start | gravity on in a full silo (no filling history) |
 | Mesh (standard) | 7,584 cells: 25 mm rows in the upper cylinder, outlet cells 3 to 5 mm |
@@ -40,6 +41,9 @@ heights of Couto's sensors.
 - Internal friction (decision 0144), third argument of `./Allrun`:
   `constant` (default): the friction angle phi, rate independent, with `shearCap`,
   `spreadLayers`, `normalCap` (decision 0050) and `fullBlend` for partly filled cells.
+  `slowflow`: `constant` plus `yieldShearJump no`, `slowFlowJump yes`, `linearWalls yes`
+  and `fullBlendVoid (0.02 0.2)` (decision 0160). They remove face damping that holds slow
+  flow back; the discharge rate rises towards Beverloo and Abaqus CEL.
   `rate`: adds the wheat mu(I) law (mu2 0.8412, I0 0.279, d 4 mm) and `flowImpedance`.
   `nonlocal`: `rate` plus the nonlocal fluidity A 0.48 (decision 0111), the setup of
   the celFoam 1.0 validation runs. The nonlocal term is off by default because it
@@ -60,6 +64,7 @@ cd coutoHopper
 ./Allrun mc mesh-fine        # the same for the fine mesh
 ./Allrun mc                  # standard mesh, about 2 h on 4 cores
 ./Allrun dp                  # Drucker-Prager: the closest to Couto's wall pressures
+./Allrun dp standard slowflow   # with the slow-flow options: the higher discharge rate
 ./Allrun dp fine             # the fine mesh, about 8 h on 4 cores
 ./Allrun mc standard rate    # mu(I) friction; "nonlocal" gives the celFoam 1.0 setup
 CEL_NPROCS=2 ./Allrun mc     # fewer cores (a 2-core laptop takes about 3.6 times longer)
@@ -74,6 +79,46 @@ again and it resumes from the latest checkpoint. Open the case in ParaView with
 `touch run/couto_mc_aligned_buffered/case.foam`.
 
 ## Expected results
+
+Standard mesh, sharp corner, Drucker-Prager, celFoam 2.3.0 (runs of 2026-12-25; pressures in
+kPa):
+
+| Quantity | Couto | `./Allrun dp` | `./Allrun dp standard slowflow` |
+| --- | --- | --- | --- |
+| Discharge rate, kg/s | Beverloo 110 to 131, Abaqus CEL 131 | 115.2 | 133.7 |
+| GA0 at rest | 8.61 to 9.61 | 12.42 | 12.36 |
+| GA1 at rest | 4.00 to 4.49 | 4.68 | 4.66 |
+| GA2 at rest | 4.07 to 4.46 | 4.95 | 4.95 |
+| GA3 at rest | 3.67 to 4.16 | 4.42 | 4.41 |
+| GA4 at rest | 3.17 to 3.62 | 3.76 | 3.75 |
+| GA5 at rest | 2.78 to 3.24 | 3.06 | 3.05 |
+| GA0 in discharge, mean (max) | 18.65 to 24.77 | 20.57 (24.09) | 20.04 (23.90) |
+| GA1 in discharge, mean (max) | 7.14 to 8.23 | 6.65 (7.67) | 6.23 (7.33) |
+| GA2 in discharge, mean (max) | 5.81 to 6.45 | 4.80 (5.94) | 4.77 (5.70) |
+| GA3 in discharge, mean (max) | 4.42 to 5.59 | 4.17 (4.95) | 4.25 (5.59) |
+| GA4 in discharge, mean (max) | 3.21 to 4.01 | 3.62 (4.72) | 3.68 (4.76) |
+| GA5 in discharge, mean (max) | 2.88 to 3.72 | 3.00 (3.97) | 2.92 (4.39) |
+| Checks failed (of 11) |  | 2 | 2 |
+
+Load cells at rest and means in discharge pass within 15 % of the measured range. Both
+runs fail the same two: GA0 at rest (gravity comes on in a full silo, without the
+filling history) and GA2 in discharge. No material leaves the shell.
+
+Against theory, both runs lie on Janssen in the upper cylinder and follow Walters in the
+cone, with the peak at the corner (20.5 and 20.4 kPa vertical, theory 19.7). In the last
+0.35 m above the corner the default rules read up to 30 % above Janssen in vertical
+stress; with the slow-flow options the curve stays within 5 % of it to 0.07 m above the
+corner. The flow follows the same order: 115 kg/s with the default rules, 134 with the
+options, against 110 to 131 from Beverloo and 131 in the Abaqus runs of Ngo et al.
+(2027).
+
+![Wall stress against height with silo theory](wall-stress-2.3.0.png)
+
+### Earlier runs with a 50 mm rounded corner (celFoam 2.2 and older)
+
+A rounded wall carries a layer of high stress of its own (decision 0165), so the numbers near the
+corner do not carry over to the sharp one. The tables compare the friction options and the
+meshes with each other.
 
 Standard mesh (decision 0144, runs of 2026-11-29, with the STL wall corrections of
 decisions 0142 and 0143; pressures in kPa):
@@ -93,7 +138,7 @@ Drucker-Prager with constant friction is the closest: it fails GA0 at rest (the 
 gravity-on gap) and the GA2 discharge mean. Mohr-Coulomb reads 1 to 2 kPa low at GA1 and
 GA2 in discharge with every friction option.
 
-Fine mesh, `./Allrun dp fine` (Drucker-Prager, constant friction; run of 2026-11-30,
+Fine mesh, `./Allrun dp fine` (Drucker-Prager, constant friction; run of 2026-11-30, rounded corner,
 7.8 h on 4 cores; pressures in kPa):
 
 | Quantity | Couto | `dp` constant, fine | `dp` constant, standard |

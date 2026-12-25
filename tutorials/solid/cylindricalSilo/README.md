@@ -62,22 +62,25 @@ python3 plot.py   # wallStress.png, discharge.png, snapshots.png and silo.txt
 
 ## Expected results
 
-Runs of 2026-11-30 and 2026-12-01 (figures: coarse mesh).
+Coarse mesh with mu(I): run of 2026-12-25 with celFoam 2.3.0 (figures). The other runs are of
+2026-11-30 to 12-03 with celFoam 2.0; the defaults of 2.3.0 changed the coarse rate by 1.5 %
+(0.867 before).
 
 **At rest (0.4 s, outlet closed).** The column is at rest and the wall normal stress
 follows Janssen's circular-section solution (Nedderman 1992, eq. 3.13) with
 K = nu/(1 - nu) = 0.43, the ratio an elastic column takes when gravity is switched on:
-within 2 % from the floor up to 0.30 m and 4 % to 0.35 m (fitted K 0.422); the top 0.15 m, under 0.5 kPa,
-reads up to 15 % low. The wall friction is fully mobilised (tau/sigma = 0.200) and the
-wall stress at the floor is 1.22 kPa against Janssen's 1.21 kPa. Coarse and fine meshes
+within 2.5 % from the floor up to 0.30 m and 4 % to 0.35 m (fitted K 0.421); the top 0.15 m, under 0.5 kPa,
+reads 4 to 22 % low. The wall friction is fully mobilised (tau/sigma = 0.200) and the
+wall stress at the floor is 1.21 kPa, as Janssen's. Coarse and fine meshes
 agree.
 
 ![Wall normal stress](wallStress.png)
 
 **Discharge.** The whole column moves down (figure below): a flowing core over the outlet
 fed from above, with stagnant wheat in the floor corners. Over the bottom 0.2 m the wall
-stress rises to 1.3 times its at-rest value at the floor and peaks near 0.14 m, about
-where the stagnant corner zone meets the wall: the switch peak at the top of a hopper,
+stress rises: to 1.3 times its at-rest value at the floor, and 1.5 to 1.7 kPa up to 0.16 m,
+about where the stagnant corner zone meets the wall; the largest single value, 2.1 kPa, is at
+0.145 m. This is the switch peak at the top of a hopper,
 here the effective hopper formed by the dead zone (Nedderman 1992, ch. 6, qualitative).
 Higher up it falls below the at-rest curve.
 
@@ -90,7 +93,7 @@ Higher up it falls below the at-rest curve.
 
 | Friction | Coarse (6 cells across the outlet radius) | Fine (12 cells) | xfine (30 cells) |
 | --- | --- | --- | --- |
-| mu(I) (shipped) | 0.867 kg/s (-18 %) | 1.217 kg/s (+16 %, C 0.67) | 1.276 kg/s (+21 %, C 0.70) |
+| mu(I) (shipped) | 0.880 kg/s (-17 %) | 1.217 kg/s (+16 %, C 0.67) | 1.276 kg/s (+21 %, C 0.70) |
 | Constant | 1.601 kg/s (+52 %) | 1.435 kg/s (+36 %) | 1.202 kg/s (+14 %, C 0.66) |
 
 With mu(I) the rate converges with the outlet resolution (+5 % from 12 to 30 cells) to

@@ -49,34 +49,33 @@ python3 plot.py   # wallStress.png, discharge.png, snapshots.png, silo.txt
 
 ## Expected results
 
-Coarse mesh, run of 2026-12-01.
+Coarse mesh, run of 2026-12-25 with celFoam 2.3.0.
 
 ![Discharge](discharge.png)
 
 The pore pressure stays within a few pascals of atmospheric (figure below); the mean gas
-gradient across the bottom row over the outlet is -115 Pa/m, 1.4 % of the bulk weight
+gradient across the bottom row over the outlet is -111 Pa/m, 1.3 % of the bulk weight
 rho_b g. Crewdson et al. (1977) replace g by g + (1/rho_b) dp/dz at the outlet
 (Barletta et al. 2003, eq. 3), which gives 0.993 of the dry rate.
 
 | Rate (kg/s) | 0.5 to 0.95 s | 0.95 to 1.4 s |
 | --- | --- | --- |
-| Dry (`solid/cylindricalSilo`) | 0.869 | 0.862 |
-| With air (this case) | 0.892 | 1.067 |
-| Hot, with air (`solidFluidThermal/cylindricalSilo`) | 0.883 | 0.866 |
+| Dry (`solid/cylindricalSilo`) | 0.886 | 0.865 |
+| With air (this case) | 0.927 | 0.832 |
+| Hot, with air (`solidFluidThermal/cylindricalSilo`) | 0.890 | 0.834 |
 
-Up to 0.95 s the run with air follows the dry one (+2.7 %, against Crewdson's -0.7 %);
-after that the cells at the edge of the outlet begin to flow faster and the rate rises
-by a fifth. The hot run, with the same small air effect, stays on the dry rate, so this
-is a change of the flow state in the coarse outlet (six cells across its radius), not
-an effect of the air: coarse-mesh silo rates are known to scatter by up to 15 % from
-round-off (decision 0045). Read the rate of this case with that in mind.
+From 0.7 to 1.4 s the run with air gives 0.860 kg/s, 0.98 of the dry 0.880, against
+Crewdson's 0.993. The rates of single windows differ by 4 to 5 % in both directions: that is the
+scatter of the coarse outlet (six cells across its radius), not an effect of the air. Up to
+celFoam 2.2 the rate of this case jumped by a fifth after 0.95 s; with the defaults of 2.3.0 it
+does not.
 
 ![Grain speed and gas pressure](snapshots.png)
 
-Wall stress at rest as in the dry silo (Janssen K 0.43 within 2 % up to 0.30 m, wall
+Wall stress at rest as in the dry silo (Janssen K 0.43 within 2.5 % up to 0.30 m, wall
 friction fully mobilised); in discharge the switch-like peak near 0.14 m as in the dry
 silo.
 
 ![Wall normal stress](wallStress.png)
 
-Mass is conserved to 4e-14 kg.
+Mass is conserved to 1e-14 kg.

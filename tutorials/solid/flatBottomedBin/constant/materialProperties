@@ -1,0 +1,51 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+  celFoam tutorial flatBottomedBin (Ngo et al. 2027)
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      materialProperties;
+}
+// Wheat of Ngo et al. (2027), Table 2: linear Drucker-Prager, beta 41 deg, dilation
+// 5 deg, bulk density 856 kg/m^3. phi, psi and c below are the Mohr-Coulomb values that
+// give the same cone in plane strain (fit plane_strain).
+
+rho          856;
+freeSurface  yes;       // material plus void
+type         druckerPrager;
+fit          plane_strain;
+E            1e6;  // [Pa] softer than the paper's 10.674e6, to save time (see README)
+nu           0.3;
+phi          31.63;   // friction angle [deg]
+psi          2.9;       // dilation angle [deg]
+c            80.48;     // cohesion [Pa] at the peak: uniaxial strength 160 Pa
+// Strength against plastic strain, times c: hardening to a peak, then softening (Fig. 15b)
+cohesionCurve ((0 0.95) (0.0033 0.977) (0.0153 1) (0.03 0.985) (0.05 0.925) (0.1 0.79) (0.15 0.73) (0.168 0.719));
+
+// Rules for partly filled cells and sliding (decision 0050)
+shearCap     yes;
+spreadLayers yes;
+normalCap    yes;
+fullBlend    yes;
+
+// Slow flow (decisions 0158 to 0160): less damping between flowing cells, straight
+// velocity lines up to inclined walls, and loosened cells above the outlet stay at
+// second order. Off by default; switch the four on together for Drucker-Prager silos.
+yieldShearJump no;
+slowFlowJump   yes;
+linearWalls    yes;
+fullBlendVoid  (0.02 0.2);
+
+walls
+{
+    right { friction 11.3099; }   // friction coefficient 0.2 [deg]
+    floor { friction 11.3099; }
+    left  { friction 0; }         // symmetry plane
+    top   { friction 0; }
+}
+outlets
+{
+    outlet { friction 11.3099; openTime 1.0; }   // closed (a wall) until 1 s
+}

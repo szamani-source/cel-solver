@@ -1,0 +1,27 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+  celFoam tutorial wedgeHopper (Ngo et al. 2027)
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      setFieldsDict;
+}
+defaultFieldValues
+(
+    volScalarFieldValue alpha 0
+    volScalarFieldValue rho 0
+);
+regions
+(
+    boxToCell
+    {
+        box (-1 -1 -1) (1 0.59 1);   // filled to 0.59 m
+        fieldValues
+        (
+            volScalarFieldValue alpha 1
+            volScalarFieldValue rho 856
+        );
+    }
+);

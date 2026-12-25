@@ -46,8 +46,9 @@ SCHEMA = {
           "(a rough wall in clay: the undrained strength cu); 0: friction only",
           level="advanced"),
         E("thickness", 0.02, "m", "thickness of the STL shell that forms the wall"),
-        E("filletTransition", 0.05, "m", "radius of the rounded cylinder-hopper corner "
-          "(rounded corners raised the rate without changing wall pressures)"),
+        E("filletTransition", 0.002, "m", "radius of the cylinder-hopper corner; 0.002 is a sharp "
+          "corner. On a larger rounding the cells at the wall carry a layer of stress of their "
+          "own, a few mm wide, when the wall is smoother than the material (decision 0165)"),
         E("filletOutlet", 0.015, "m", "radius of the rounded outlet edge"),
         E("spout", 0.02, "m", "short vertical lip below the outlet; the outlet patch is its end"),
     ],

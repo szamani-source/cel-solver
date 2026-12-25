@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>wedgeHopper · celFoam manual</title>
+<link rel="stylesheet" href="assets/katex/katex.min.css">
+<link rel="stylesheet" href="assets/manual.css">
+<script defer src="assets/katex/katex.min.js"></script>
+<script defer src="assets/katex/contrib/auto-render.min.js"></script>
+<script defer src="assets/manual.js"></script>
+</head>
+<body>
+<main>
+
+<h1>wedgeHopper: the plane wedge hopper of Ngo et al. (2027)</h1>
+<p class="lead">A small wedge hopper with steep walls that empties in mass flow. The speed and the mass flow at the outlet are compared with the Abaqus CEL run of <a class="cite" href="references.html#ref-ngo2027">Ngo et al. (2027)</a>.</p>
+
+<dl class="facts">
+<dt>Category</dt><dd><span class="tag">Solid only</span></dd>
+<dt>Folder</dt><dd><code>tutorials/solid/wedgeHopper</code></dd>
+<dt>Shows</dt><dd>Angled wall-aligned cells, plane strain, half model with a symmetry plane, Drucker-Prager, slow-flow options, comparison with Abaqus</dd>
+<dt>Run time</dt><dd>about 10 minutes on one core</dd>
+<dt>Checked by</dt><dd>Ngo et al. 2027 (Abaqus CEL)</dd>
+</dl>
+
+<!-- setup-sketch:begin -->
+<figure class="setup-sketch" id="setup-sketch">
+<div class="sk-scroll"><svg class="sk" viewBox="-10 -9 689 375" width="689" height="375" style="--skw: 689px" role="img" aria-label="Plane wedge hopper of Ngo et al. (2027)"><defs><pattern id="sk-hatchp" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" class="sk-hatchline"/></pattern><marker id="sk-ah-load" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-load"/></marker><marker id="sk-ah-flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-flow"/></marker><marker id="sk-ah-feed" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-feed"/></marker><marker id="sk-ah-heat" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-heat"/></marker><marker id="sk-ah-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-g"/></marker><marker id="sk-ah-dim" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-dim"/></marker></defs><polygon class="sk-mat" points="267.1,326.0 160.0,140.4 160.0,73.1 417.1,73.1 417.1,140.4 310.0,326.0"/><polygon class="sk-void" points="160.0,73.1 417.1,73.1 417.1,26.0 160.0,26.0"/><polyline class="sk-axis" points="288.6,334.6 288.6,17.4"/><polygon class="sk-hatch" points="160.0,26.0 160.0,140.4 153.0,140.4 153.0,26.0"/><polygon class="sk-hatch" points="160.0,140.4 267.1,326.0 261.1,329.5 153.9,143.9"/><polyline class="sk-wall" points="160.0,26.0 160.0,140.4 267.1,326.0"/><polygon class="sk-hatch" points="310.0,326.0 417.1,140.4 423.2,143.9 316.1,329.5"/><polygon class="sk-hatch" points="417.1,140.4 417.1,26.0 424.1,26.0 424.1,140.4"/><polyline class="sk-wall" points="310.0,326.0 417.1,140.4 417.1,26.0"/><polyline class="sk-shut" points="267.1,326.0 310.0,326.0"/><polyline class="sk-lead" points="370.0,223.1 477.1,223.1 477.1,223.1"/><circle class="sk-dot" cx="370.0" cy="223.1" r="2.2"/><text class="sk-label" x="481.1" y="220.1" text-anchor="start"><tspan x="481.1" dy="0">walls 30° to the vertical,</tspan><tspan x="481.1" dy="15">friction coefficient 0.2</tspan></text><polyline class="sk-lead" points="288.6,326.0 477.1,342.0 477.1,342.0"/><circle class="sk-dot" cx="288.6" cy="326.0" r="2.2"/><text class="sk-label" x="481.1" y="339.0" text-anchor="start"><tspan x="481.1" dy="0">outlet 0.1 m:</tspan><tspan x="481.1" dy="15">opens at 0.3 s</tspan></text><polyline class="sk-lead" points="288.6,111.7 148.0,111.7 148.0,111.7"/><circle class="sk-dot" cx="288.6" cy="111.7" r="2.2"/><text class="sk-label" x="144.0" y="101.2" text-anchor="end"><tspan x="144.0" dy="0">symmetry plane:</tspan><tspan x="144.0" dy="15">only the right half</tspan><tspan x="144.0" dy="15">is meshed</tspan></text><polyline class="sk-lead" points="224.3,240.3 148.0,240.3 148.0,240.3"/><circle class="sk-dot" cx="224.3" cy="240.3" r="2.2"/><text class="sk-label" x="144.0" y="229.8" text-anchor="end"><tspan x="144.0" dy="0">wheat, ρ = 856 kg/m³</tspan><tspan x="144.0" dy="15">Drucker-Prager</tspan><tspan x="144.0" dy="15">β = 41°, ψ = 5°</tspan></text><line class="sk-dim" x1="160.0" y1="16.0" x2="417.1" y2="16.0" marker-start="url(#sk-ah-dim)" marker-end="url(#sk-ah-dim)"/><text class="sk-dimtext" x="288.6" y="7.0" text-anchor="middle">0.6 m</text><line class="sk-dim" x1="451.1" y1="326.0" x2="451.1" y2="73.1" marker-start="url(#sk-ah-dim)" marker-end="url(#sk-ah-dim)"/><text class="sk-dimtext" x="442.1" y="199.6" text-anchor="middle" transform="rotate(-90 442.1 199.6)">fill 0.59 m</text><line class="sk-g" x1="451.1" y1="32.0" x2="451.1" y2="62.0" marker-end="url(#sk-ah-g)"/><text class="sk-label sk-it" x="460.1" y="52.0" text-anchor="start"><tspan x="460.1" dy="0">g</tspan></text></svg></div>
+<figcaption><strong>Case setup.</strong> Plane strain, a slice of 25 mm; the cells follow the hopper wall. <span class="sk-legend"><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><rect class="sk-mat" x="1" y="2" width="20" height="11"/></svg>granular material</span><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><rect class="sk-void" x="1" y="2" width="20" height="11"/></svg>void (empty cells)</span><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><line class="sk-axis" x1="1" y1="8" x2="21" y2="8"/></svg>symmetry plane or axis</span><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><rect class="sk-hatch" x="1" y="7" width="20" height="6"/><line class="sk-wall" x1="1" y1="7" x2="21" y2="7"/></svg>wall (friction as listed)</span><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><line class="sk-shut" x1="1" y1="8" x2="21" y2="8"/></svg>outlet: wall until it opens</span></span></figcaption>
+</figure>
+<!-- setup-sketch:end -->
+
+<h2 id="problem">Problem</h2>
+<p>A slice, 25 mm thick, of a wedge hopper with walls at 30 degrees to the vertical and a 0.1 m slot. It is filled to 0.59 m. The wheat settles for 0.3 s, then the slot opens and the hopper discharges for 0.3 s. Compared with the paper: the mean speed and the mass flow at the outlet (Fig. 34).</p>
+
+<h2 id="setup">Case setup</h2>
+<table>
+<thead><tr><th>Item</th><th>Value</th></tr></thead>
+<tbody>
+<tr><td>Geometry</td><td>half of the hopper: outlet half width 0.05 m, wall at 30 &deg; to the vertical up to a half width of 0.3 m, filled to 0.59 m; slice of 25 mm</td></tr>
+<tr><td>Material</td><td>wheat, linear Drucker-Prager: beta 41 deg, dilation 5 deg, uniaxial strength about 100 Pa; inputs phi 30.65 deg, psi 2.9 deg, c 48.4 Pa; rho 856 kg/m&sup3;, E 10.674 MPa, nu 0.3</td></tr>
+<tr><td>Walls</td><td>friction coefficient 0.2; <code>left</code> is the symmetry plane</td></tr>
+<tr><td>Mesh</td><td>1,400 cells that follow the wall, 3 mm at the outlet growing to 17 mm</td></tr>
+<tr><td>Run</td><td>outlet opens at 0.3 s, end 0.6 s, writes every 0.025 s</td></tr>
+</tbody>
+</table>
+
+<h2 id="modelling">Modelling approach</h2>
+<ul>
+<li><strong>Yield surface.</strong> The paper's run uses a rounded cross-section of the cone (K = 0.95). celFoam has the circular one only, so phi is lowered from 31.63 to 30.65 &deg; to match its mean strength (decision 0160).</li>
+<li><strong>Mesh.</strong> The rows of cells follow the hopper wall; the solver treats every cell as a general hex.</li>
+<li><strong>Inclined walls.</strong> <code>linearWalls</code> matters here: it takes the velocity at the wall from a straight line through the neighbouring cells.</li>
+</ul>
+
+<h2 id="numerics">Numerics</h2>
+<ul>
+<li>Explicit Lagrange step plus remap, <code>maxCo 0.4</code>.</li>
+<li>Rules for partly filled cells: <code>shearCap</code>, <code>spreadLayers</code>, <code>normalCap</code>, <code>fullBlend</code>; constant friction.</li>
+<li>The four slow-flow options <code>yieldShearJump no</code>, <code>slowFlowJump yes</code>, <code>linearWalls yes</code> and <code>fullBlendVoid (0.02 0.2)</code> (decisions 0158 to 0160). They need <code>fullBlend yes</code> and are off by default. Without them the damping meant for fast waves holds slow Drucker-Prager flow back.</li>
+<li>Gravity ramps in over 0.1 s, and the velocity is damped until the outlet opens.</li>
+</ul>
+
+<h2 id="run">Running the case</h2>
+<pre><code>./Allrun             # E 10.674 MPa on 2 processors
+./Allrun 10.674 1    # on one processor
+python3 plot.py      # outlet.png, snapshots.png and rate.txt
+./Allclean</code></pre>
+<p>A stopped run continues from its last write: run <code>./Allrun</code> again.</p>
+
+<h2 id="results">Results</h2>
+<p>Run of 2026-12-24 on the shipped settings:</p>
+<table>
+<thead><tr><th></th><th>celFoam</th><th>Abaqus, paper</th></tr></thead>
+<tbody>
+<tr><td>Mean outlet speed 0.1 s after opening, m/s</td><td class="num">0.86</td><td class="num">0.87</td></tr>
+<tr><td>Mean outlet speed 0.2 s after opening, m/s</td><td class="num">1.11</td><td class="num">1.16</td></tr>
+<tr><td>Mean mass flow 0.15 to 0.25 s after opening, kg/s</td><td class="num">1.11</td><td class="num">1.14</td></tr>
+</tbody>
+</table>
+<figure>
+<img src="figures/tutorials/solid/wedgeHopper/outlet.png" alt="Outlet speed and mass flow">
+<figcaption>Mean speed and mass flow at the outlet against Fig. 34 of the paper.</figcaption>
+</figure>
+<figure>
+<img src="figures/tutorials/solid/wedgeHopper/snapshots.png" alt="Speed in the hopper">
+<figcaption>Speed in the hopper at the end of the run: the whole width moves (mass flow).</figcaption>
+</figure>
+<p>celFoam stays within about 3 % of the Abaqus speed from 0.05 to 0.15 s after opening and is 5 % slower at 0.3 s; the mass flow is 2 to 4 % lower from 0.15 s on.</p>
+
+<h2 id="summary">Summary</h2>
+<ul>
+<li>celFoam gives the outlet speed and flow of the Abaqus hopper within a few per cent.</li>
+<li>With the default settings this hopper flows at less than half the rate; switch the slow-flow options on for cases like it.</li>
+</ul>
+
+</main>
+</body>
+</html>

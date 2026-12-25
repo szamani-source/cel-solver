@@ -3,7 +3,7 @@
 All notable changes to celFoam. Versions follow semantic versioning: the major number
 changes when case files stop working unchanged.
 
-## 2.3.0 (unreleased)
+## 2.3.0 (2026-12-25)
 
 Wall stress of silos and hoppers in flow, options for slow discharge, and theory curves for
 conical silos (decisions 0155 to 0170). Case files from 2.x run unchanged; results on
@@ -25,20 +25,24 @@ axisymmetric wedge meshes change, because the first three items are on by defaul
   to 3.4 times too large and runs blew up while settling (decision 0161).
 - A run killed while it writes restarts from the last complete write with all its stored
   state (decision 0162).
-- Slow flow, off by default: `yieldShearJump no; slowFlowJump yes; linearWalls yes;` removes
-  the face damping that holds slow flow back, also for Drucker-Prager (decision 0160).
+- Slow flow, off by default: `yieldShearJump no; slowFlowJump yes; linearWalls yes; fullBlend
+  yes; fullBlendVoid (0.02 0.2);` removes the face damping that holds slow flow back, also for
+  Drucker-Prager. Use the entries together: without `fullBlend yes` a run can become unstable,
+  and the solver warns at start-up (decision 0160).
 - Drucker-Prager: cohesion that follows the plastic strain (`cohesionCurve`, decision 0159);
   a library outside celFoam can supply that strain (`strengthVariable`, decision 0164).
 - Options for study, off by default: `stressJumpVelocity` and `stressJumpTime` (decision
   0163), `linearWalls` (0158), `faceStatePosition` (0155), a staggered Lagrange step (0156).
+- New tutorials `conicalSilo`, `flatBottomedBin` and `wedgeHopper`, set up as in Ngo et al.
+  (2027); `coutoHopper` has the sharp corner of the real silo.
 - `tools/conical_silo_theory.py`: Janssen, Walters and Nedderman curves for conical silos,
   with a rounded transition and the inertia of the flow (decision 0169).
 
-Known issue: in the first column of cells of the last five rows above a sharp hopper corner
-the vertical stress still depends on where the wall cuts the mesh (-7 to +10 % against a mesh
-twice as fine).
+Known issue: above a sharp hopper corner the wall cells of the last five rows read up to 25 %
+too high unless the STL wall lies where the tutorials and the setup tool put it (wall cells just
+over half open); the excess halves with the cell size.
 
-## 2.2.3 (unreleased)
+## 2.2.3 (2026-12-14)
 
 Same test results on glibc 2.34 clusters (Rocky/RHEL 9) as on Ubuntu, and the packaging
 fixes from the first cluster's report (decisions 0152 to 0154).
@@ -74,7 +78,7 @@ fixes from the first cluster's report (decisions 0152 to 0154).
 - CI: a second job runs the whole suite with every libm double function from glibc 2.34
   (AlmaLinux 9.8, as the cluster; `tests/libm/shim.c` by LD_PRELOAD).
 
-## 2.2.2 (unreleased)
+## 2.2.2 (2026-12-12)
 
 Installs and runs on module-based HPC clusters such as Rocky 9 with EasyBuild toolchains
 (decision 0151), from a cluster report. The solver is unchanged.

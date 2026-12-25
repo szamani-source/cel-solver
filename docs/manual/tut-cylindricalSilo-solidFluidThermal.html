@@ -92,7 +92,7 @@ python3 plot.py   # wallStress.png, discharge.png, snapshots.png, silo.txt
 <h2 id="results">Results</h2>
 <figure>
 <img src="figures/tutorials/solidFluidThermal/cylindricalSilo/discharge.png" alt="Discharged mass of the hot run against the dry and cold runs">
-<figcaption>Discharge of the hot run (coarse mesh, 2026-12-01).</figcaption>
+<figcaption>Discharge of the hot run (coarse mesh, celFoam 2.3.0).</figcaption>
 </figure>
 <figure>
 <img src="figures/tutorials/solidFluidThermal/cylindricalSilo/snapshots.png" alt="Grain speed and gas pressure in the hot silo">
@@ -101,20 +101,22 @@ python3 plot.py   # wallStress.png, discharge.png, snapshots.png, silo.txt
 <table>
 <thead><tr><th>Quantity</th><th>Reference</th><th>celFoam</th></tr></thead>
 <tbody>
-<tr><td>Rate</td><td>dry 0.867 kg/s; Crewdson 0.996 of it</td><td class="num">0.871 kg/s (1.005 of dry)</td></tr>
-<tr><td>Air gradient at the outlet</td><td>&ndash;</td><td class="num">&minus;73 Pa/m (0.9 % of \(\rho_b g\))</td></tr>
+<tr><td>Rate</td><td>dry 0.880 kg/s; Crewdson 0.993 of it</td><td class="num">0.845 kg/s (0.96 of dry)</td></tr>
+<tr><td>Air gradient at the outlet</td><td>&ndash;</td><td class="num">&minus;115 Pa/m (1.4 % of \(\rho_b g\))</td></tr>
 <tr><td>Wall heat loss over the run</td><td>\(U\,\Delta T\,A\,t\), \(U\) = 0.91 \(h\)</td><td class="num">0.998 of it</td></tr>
-<tr><td>Outflow temperature</td><td>charged at 70 &deg;C</td><td class="num">69.95 &deg;C</td></tr>
-<tr><td>Energy balance</td><td>0</td><td class="num">\(1.4\times10^{-5}\) of the thermal energy</td></tr>
+<tr><td>Outflow temperature</td><td>charged at 70 &deg;C</td><td class="num">69.93 &deg;C</td></tr>
+<tr><td>Energy balance</td><td>0</td><td class="num">\(9\times10^{-6}\) of the thermal energy</td></tr>
 </tbody>
 </table>
 <p>The wall cells stay within about 1 K of 70 &deg;C over 1.4 s, so the wall loss is set by the film. The energy
 balance (energy &minus; start &minus; heat in &minus; carried in) is not round-off: a known issue with pore gas next to
-the void, not traced. Wall stress at rest as in the dry silo; mass conserved to \(4\times10^{-14}\) kg.</p>
+the void, not traced. Wall stress at rest as in the dry silo; mass conserved to \(2\times10^{-14}\) kg.
+The rate reads 4 % under the dry run, against 0.7 % from Crewdson's law: differences of a few per cent are within the
+scatter of this coarse outlet (six cells across its radius).</p>
 
 <h2 id="summary">Summary</h2>
 <ul>
-<li>Hot air slows 4 mm wheat by under 1 %, as Crewdson's law gives with the computed gradient.</li>
+<li>Hot air slows 4 mm wheat by about 1 % in Crewdson's law with the computed gradient; the coarse run reads 4 % lower, within its scatter.</li>
 <li>The wall loss follows the convective wall law to 0.2 %; the bookkeeping survives a restart.</li>
 <li>Template for a heated or cooled silo: change <code>T_HOT</code>, \(c\), \(k\) and \(h\) in
 <code>tests/cylsilo/make_cases.py</code>.</li>

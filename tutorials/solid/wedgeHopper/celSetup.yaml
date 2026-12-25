@@ -1,0 +1,48 @@
+# wedgeHopper: the hopper of Ngo et al. (2027), Fig. 34, as an input of the setup tool.
+# Open it in the setup GUI (celSetup --gui, Open...) or write the case with:
+#   celSetup celSetup.yaml case
+# The hopper walls are a thin STL shell inside a wall-aligned mesh (the setup tool's
+# hopper), not mesh patches.
+case: case
+template: conicalHopper
+
+geometry:
+  shape: plane
+  diameter: 0.6           # m, width above the hopper
+  cylinderHeight: 0.267   # m
+  hopperAngle: 30         # deg from the vertical
+  outletDiameter: 0.1     # m, slot
+  fillHeight: 0.59        # m above the outlet
+
+walls:
+  filletTransition: 0.002 # m, a sharp corner
+  friction: 11.3099       # deg, coefficient 0.2
+
+mesh:
+  preset: standard
+
+material:
+  model: druckerPrager    # linear cone, beta 41 deg, dilation 5 deg
+  fit: plane_strain
+  rho: 856                # kg/m^3
+  E: 10.674e6             # Pa
+  nu: 0.3
+  phi: 30.65              # deg, lowered to stand for K = 0.95 (decision 0160)
+  psi: 2.9                # deg
+  c: 48.4                 # Pa
+  rules: none             # constant friction; the switches by hand
+  shearCap: yes
+  normalCap: yes
+  spreadLayers: yes
+  fullBlend: yes
+  # slow flow (decisions 0158 to 0160): off by default, switch the four on together
+  yieldShearJump: no
+  slowFlowJump: yes
+  linearWalls: yes
+  fullBlendVoid: (0.02 0.2)
+
+run:
+  openTime: 0.3           # s
+  endTime: 0.6            # s
+  writeInterval: 0.025    # s
+  nProcs: 2
