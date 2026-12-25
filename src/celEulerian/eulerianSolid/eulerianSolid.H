@@ -448,8 +448,8 @@ class eulerianSolid
 
         //- Exchange of the stress along a face between its two cells, as a
         //  fraction of the wave speed (materialProperties stressExchange,
-        //  default 0.05 on wedge meshes with the second-order scheme, else
-        //  0: none; decision 0168)
+        //  default 0.05 on wedge meshes with the second-order cell-centred step,
+        //  else 0: none; decision 0168)
         scalar stressExchange_;
 
         //- Part of the acoustic velocity correction (stress jump over

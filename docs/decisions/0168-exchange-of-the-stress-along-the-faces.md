@@ -81,8 +81,25 @@ Vertical stress [kPa] in the first five columns from the wall, 84 mm above the c
   not carried there.
 - The same silo on 2 mm cells with this version (usual position) lies on the 4 mm curves above that:
   2.71 kPa in the wall cells 84 mm above the corner, 3.19 at 40 mm (4 mm cells 3.14 to 3.33). Its
-  own uneven first column is again about five rows high, 10 instead of 20 mm. In the wall cells of the
-  last 20 mm the 4 mm runs differ from it by -7 % (usual position) to +10 % (48 % open).
+  own uneven first column is again about five rows high, 10 instead of 20 mm.
+- At the usual wall position the stress at the corner no longer depends on the cell size (added
+  2026-12-25). In that 2 mm run the wall lies almost on a mesh line (the last wall cells are 5 % open and
+  merged), a position that reads high at the corner like the other three. A run with 2 mm cells only
+  within 30 mm of the wall and of the corner, wall cells 54 % open, gives the 4 mm values. Vertical
+  stress [kPa] in the first 6 mm at the wall, by height above the corner:
+
+  | Wall | Cells | 2-6 mm | 6-10 mm | 10-14 mm | 14-20 mm | 20-30 mm | 60-100 mm |
+  |---|---|---|---|---|---|---|---|
+  | STL, 52 % open (usual) | 4 mm | 2.99 | 3.12 | 3.19 | 3.21 | 3.23 | 2.74 |
+  | STL, 54 % open | 2 mm at the corner | 2.99 | 3.09 | 3.17 | 3.24 | 3.25 | 2.71 |
+  | STL, 5 % open | 2 mm | 3.40 | 3.40 | 3.41 | 3.39 | 3.34 | 2.76 |
+  | STL on a mesh line | 4 mm | 3.70 | 3.86 | 3.71 | 3.54 | 3.36 | 2.74 |
+  | STL, 48 % open | 4 mm | 3.70 | 3.85 | 3.74 | 3.62 | 3.50 | 2.79 |
+  | Mesh boundary | 4 mm | 3.48 | 3.61 | 3.51 | 3.39 | 3.29 | 2.76 |
+
+  So the positions other than the usual one read up to 25 % high in the last 20 mm above the corner,
+  and that excess halves with the cell size (the 5 % open run used version 2.2.3 until 0.06 s after the
+  opening). The tutorials and the setup tool use the usual one.
 - Against theory (decision 0169) the cone follows Walters within about 10 %. In the cylinder the
   wall stress leaves the Janssen curve 200 mm above the corner and is 20 to 30 % above it near the
   corner, on 4 and 2 mm cells alike.
@@ -98,7 +115,8 @@ Vertical stress [kPa] in the first five columns from the wall, 84 mm above the c
 
   The strip one cell wide is gone, and the section averages of both versions coincide. The layer
   on the rounding stays, as the force balance requires (0165): its peak in the wall cells is 30.5
-  instead of 26.1 kPa. The strip along the lower cone does not change (its option: 0163).
+  instead of 26.1 kPa. The hoop stress of the wall cells along the cone, 60 mm below the corner, is
+  16 % above that of the third cell instead of 33 %; with a sharp corner (12 mm cells) it is 0 to 6 %.
 - Against a 1 mm mesh (version 2.2.3, 0.05 s after the opening, 10 mm above the corner, columns to
   10 mm from the wall: 2.99 to 3.35 kPa) the usual position gives 3.00, 3.04, 3.47 kPa.
 - `tests/manual/test_cut_wall_alignment.sh` checks four wall positions with these means.
@@ -107,3 +125,10 @@ Vertical stress [kPa] in the first five columns from the wall, 84 mm above the c
   down give mirror images, two ranks give the serial result.
 - Merging only cells less than 30 % open was tried again with the exchange and rejected: the wall
   cell then reads 12 % low 0.02 s after the opening (ratio 0.77, 1 mm mesh 0.88).
+- The staggered step (`lagrangeScheme staggered`, 0156, optional) keeps `stressExchange` 0 by
+  default. The exchange was built for the face velocities of the cell-centred step. In the
+  staggered step the silo of `tests/test_staggered_step.sh` crept at 0.0102 mm/s at rest with it
+  (limit 0.01) and at 0.0026 mm/s without it.
+- `tests/test_graded_wall.sh` (0155) compares the two face positions without the exchange now: with
+  it the jump in the wall column is 0.1 to 2.5 Pa for both, instead of 7 to 22 Pa. It also checks
+  that the default settings stay below 5 Pa.

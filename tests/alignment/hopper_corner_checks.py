@@ -40,7 +40,7 @@ def corner_cells(path):
 
 def main():
     work = sys.argv[1]
-    cw.T_OPEN, cw.T_CHECK, cw.T_FLOW = T_END / 2, (T_END / 2,), T_END / 2
+    cw.T_OPEN, cw.T_CHECK, cw.T_FLOW = T_END / 2, {"at the end": (T_END / 2,)}, T_END / 2
     ok = True
     for name in ("line", "half"):
         n = corner_cells(cw.build(work, name, 0.004, cw.CASES[name]))

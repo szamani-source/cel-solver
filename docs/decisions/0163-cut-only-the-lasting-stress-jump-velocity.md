@@ -90,3 +90,18 @@ option has an error of its own at a sharp corner: a false dip of the vertical wa
 about six cells above the corner (12 mm silo, 0.1 s after opening: 13.3 falling to 10.4 kPa where
 the default scheme rises steadily to 15.3 kPa). Do not use the option on silos with a sharp
 transition.
+
+Tested again 2026-12-25 together with the wall treatment of decisions 0167, 0168 and 0170 (small silo
+with a sharp corner, 4 mm cells, 0.05 s after the opening; vertical stress in the first 4 mm at the
+wall, 6 mm above the corner; 1 mm cells give 2.99 kPa):
+
+| Wall | Option off | Option on |
+|---|---|---|
+| mesh boundary | 3.00 | 3.24 |
+| STL, wall cells 52 % open (usual) | 2.97 | 2.50 |
+| STL, wall cells 48 % open | 3.45 | 3.00 |
+
+With the usual wall position the false dip above a sharp corner is smaller than before but still
+there, and `linearWalls yes` makes it deeper (2.15 kPa). Along the cone below a sharp corner the wall
+cells carry no strip that the option would have to remove: 4 mm and 2 mm cells agree within 5 % from
+30 mm below the corner down. The advice stays: do not use the option on silos with a sharp transition.
