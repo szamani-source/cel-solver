@@ -6,5 +6,8 @@ FoamFile
     object      createPatchDict;
 }
 
-pointSync false;
+// Makes the faces of the set floorRes (system/topoSetDict) a mesh side of their own, so that
+// constant/gasProperties can blow air through it
+pointSync false;                // nothing to merge
+// name and type of the new side, and the set its faces come from
 patches ( { name floorRes; patchInfo { type patch; } constructFrom set; set floorRes; } );

@@ -6,8 +6,11 @@ FoamFile
     object      p;
 }
 
+// Gauge pressure of the gas [Pa], 0 = ambient pressure p0
 dimensions [1 -1 -2 0 0 0 0];
-internalField uniform 0;
+internalField uniform 0;        // at ambient pressure
+// fixedValue 0: open to the atmosphere. zeroGradient: no gas passes. fixedGradient: floor that
+// blows gas in; the solver sets the gradient that carries the inflow of constant/gasProperties
 boundaryField
 {
     ".*" { type zeroGradient; }

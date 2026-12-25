@@ -8,7 +8,8 @@ cd "${0%/*}" || exit
 . ${WM_PROJECT_DIR:?}/bin/tools/RunFunctions
 E_MPa="${1:-10.674}"
 nProcs="${2:-2}"
-foamDictionary -entry E -set "${E_MPa}e6" constant/materialProperties > /dev/null
+# sed, not foamDictionary: it keeps the comments of the dictionary
+sed -i "s/^\(E  *\)[^;]*;/\1${E_MPa}e6;/" constant/materialProperties
 
 if [ ! -d 0 ]
 then
@@ -20,8 +21,8 @@ if [ "$nProcs" -gt 1 ]
 then
     if [ ! -d processor0 ]
     then
-        foamDictionary -entry numberOfSubdomains -set "$nProcs" system/decomposeParDict > /dev/null
-        foamDictionary -entry coeffs.n -set "(1 $nProcs 1)" system/decomposeParDict > /dev/null
+        sed -i "s/^\(numberOfSubdomains *\)[0-9]*;/\1$nProcs;/; s/\bn\( *\)([0-9 ]*)/n\1(1 $nProcs 1)/" \
+            system/decomposeParDict
         runApplication decomposePar
     fi
     # append to the log when continuing

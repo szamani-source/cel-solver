@@ -6,6 +6,17 @@ inertial (Forchheimer) term, for a compressible gas. This is gas validation pack
 (WP F.2, decision 0127) set up as a template for any rigid porous bed with a gas flowing
 through it: filters, packed columns, the pressure drop of a bin before it moves.
 
+## What this case teaches
+
+- The smallest gas case: `constant/gasProperties`, the field `p` and one inflow side. Start here
+  when you add gas to a case.
+- `coupled no` gives a rigid bed, which isolates the drag law. Compare with Ergun before you let
+  the bed move.
+- `sweep` runs several speeds and prints the difference from the formula: a pattern to copy for
+  your own drag law.
+
+More: [gas in the pores](../../LESSONS.md#gas-in-the-pores).
+
 ## Setup
 
 | | |

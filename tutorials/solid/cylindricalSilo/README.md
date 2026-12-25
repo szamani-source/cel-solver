@@ -10,6 +10,21 @@ The same silo, with the same mesh and material, is in the two other categories:
 `solidFluid/cylindricalSilo` adds the air in the pores, `solidFluidThermal/cylindricalSilo`
 makes the wheat and its air hot. Each adds one dictionary to this case.
 
+## What this case teaches
+
+- The dry member of three cases with the same silo: dry, with air
+  ([solidFluid](../../solidFluid/cylindricalSilo/README.md)) and hot
+  ([solidFluidThermal](../../solidFluidThermal/cylindricalSilo/README.md)). Compare them to see
+  what each addition changes.
+- At rest the wall stress follows Janssen with K = nu/(1 - nu). This is the check to make before
+  opening any silo.
+- The outlet mesh decides the rate: 40 % more from 6 to 12 cells across the radius, 5 % more
+  from 12 to 30.
+- Wall and floor are sides of the mesh here. Where the shape allows it this is the simplest
+  choice, and it has no cut cells.
+
+More: [mesh](../../LESSONS.md#mesh), [judging a result](../../LESSONS.md#judging-a-result).
+
 ## Setup
 
 | | |
@@ -94,6 +109,7 @@ Higher up it falls below the at-rest curve.
 | Friction | Coarse (6 cells across the outlet radius) | Fine (12 cells) | xfine (30 cells) |
 | --- | --- | --- | --- |
 | mu(I) (shipped) | 0.880 kg/s (-17 %) | 1.217 kg/s (+16 %, C 0.67) | 1.276 kg/s (+21 %, C 0.70) |
+| mu(I) with the slow-flow options of decision 0160 | 1.111 kg/s (+5 %, C 0.61) | not run | not run |
 | Constant | 1.601 kg/s (+52 %) | 1.435 kg/s (+36 %) | 1.202 kg/s (+14 %, C 0.66) |
 
 With mu(I) the rate converges with the outlet resolution (+5 % from 12 to 30 cells) to

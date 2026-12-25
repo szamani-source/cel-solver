@@ -6,8 +6,10 @@ FoamFile
     object      Ug;
 }
 
+// Velocity of the gas [m/s]
 dimensions [0 1 -1 0 0 0 0];
-internalField uniform (0 0 0);
+internalField uniform (0 0 0);  // initFields.py writes the developed profile
+// fixedValue 0: the gas sticks to the plates. zeroGradient: open ends
 boundaryField
 {
     left { type zeroGradient; }

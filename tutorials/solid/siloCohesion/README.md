@@ -5,6 +5,17 @@ instead of 0. The material settles for 0.3 s with the outlet closed, then the ou
 opens. With a narrow outlet the material arches over it and the flow stops; with a wide
 one it flows. Allrun runs two outlet widths side by side.
 
+## What this case teaches
+
+- Cohesion needs only `c`. The material then carries tension up to c/tan(phi) and tears where it
+  exceeds that.
+- A tank that stops flowing can be right: below Jenike's critical width the material arches over
+  the outlet. Run the wide and the narrow outlet side by side to see that the solver knows the
+  difference.
+- A stopped tank still creeps slowly. The remaining 1 % is not flow (0097).
+
+More: [material](../../LESSONS.md#material).
+
 ## Setup
 
 | | |

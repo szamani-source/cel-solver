@@ -6,6 +6,16 @@ with blockMesh, filled, checked with `celfoam check` and run. The material settl
 the outlet closed, then the outlet opens and the tank discharges. Use it as the template
 for your own tank: edit `planeTank.yaml` (or open it in the setup page) and run again.
 
+## What this case teaches
+
+- The quickest way to a new case: a YAML file with sizes, material and outlet. The tool writes
+  all files, with a comment on every entry.
+- The tool also writes `Allrun`, which restarts a stopped run from its last complete write.
+- Change the YAML file and write the case again instead of editing the written files, so that
+  the two never disagree.
+
+More: [where to start](../../LESSONS.md#where-to-start).
+
 ## Setup
 
 Everything is in `planeTank.yaml`:

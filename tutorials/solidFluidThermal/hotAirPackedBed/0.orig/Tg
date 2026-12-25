@@ -6,8 +6,10 @@ FoamFile
     object      Tg;
 }
 
+// Temperature of the gas [K], used by model twoTemperature
 dimensions [0 0 0 1 0 0 0];
-internalField uniform 293.15;
+internalField uniform 293.15;   // start temperature
+// fixedValue: gas entering at this temperature. zeroGradient: no conduction through the side
 boundaryField
 {
     right { type zeroGradient;  }

@@ -1,5 +1,5 @@
 /*--------------------------------*- C++ -*----------------------------------*\
-  celFoam tutorial hotSiloDischarge (WP T.8)
+  celFoam tutorial hotSiloDischarge
 \*---------------------------------------------------------------------------*/
 FoamFile
 {
@@ -22,6 +22,7 @@ rhoP         2650;            // [kg/m^3] quartz
 limiter      MC;              // remap limiter of T (the default)
 voidT        293.15;          // written in empty cells [K]
 
+// Heat through walls: h [W/(m^2 K)] and outside temperature Tinf [K]
 walls
 {
     left  { h 10; Tinf 293.15; }   // still air outside a thin steel wall

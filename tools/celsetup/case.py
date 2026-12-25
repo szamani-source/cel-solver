@@ -10,7 +10,7 @@ import subprocess
 
 import numpy as np
 
-from . import box, conical, flat, foam, schema, usermesh
+from . import box, conical, explain, flat, foam, schema, usermesh
 
 TEMPLATES = {"conicalHopper": conical, "flatBottom": flat, "box": box, "userMesh": usermesh}
 TOOLS = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -441,11 +441,11 @@ def write_case(cfg, out_dir, src="celSetup"):
             raise ValueError(f"run: {k}: {v!r} is not a number")
     foam.write(f"{out_dir}/system/controlDict", H("dictionary", "controlDict") + f"""
 application     celFoam;
-startFrom       {rv('startFrom')};     // latestTime: a second Allrun resumes from the last write
+startFrom       {rv('startFrom')};
 startTime       {rv('startTime', float)!r};
 stopAt          {rv('stopAt')};
 endTime         {float(run['endTime'])!r};
-deltaT          {rv('deltaT', float)!r};           // celFoam sets the stable step itself
+deltaT          {rv('deltaT', float)!r};
 writeControl    adjustableRunTime;
 writeInterval   {float(run['writeInterval'])!r};
 purgeWrite      {int(run['keepWrites'])};
@@ -498,6 +498,7 @@ solveMomentum   {yesno(run.get('solveMomentum', 'yes'))};
                .replace("@MIRROREVERY@", str(int(float(run["mirrorEvery"]))))
                .replace("@MESH_STEP@", MESH_STEP[meta["mesher"]]), 0o755)
     foam.write(f"{out_dir}/Allstop", ALLSTOP, 0o755)
+    explain.case(out_dir)
     foam.write(f"{out_dir}/Allclean", """#!/bin/sh
 # Removes the mesh, results and logs; keeps the setup.
 cd "${0%/*}" || exit

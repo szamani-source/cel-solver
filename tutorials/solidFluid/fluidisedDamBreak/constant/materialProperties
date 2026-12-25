@@ -7,18 +7,21 @@ FoamFile
 }
 // Glass beads, expanded packing (gas fraction 0.42)
 rho            1450.0000000000002;   // bulk density (1 - 0.42) x 2500 [kg/m^3]
+// cells hold material plus void (field alpha); needed for outlets and inlets
 freeSurface    yes;
 
-type           mohrCoulomb;
+type           mohrCoulomb;     // phi is the friction angle of the data sheet
 E              1000000.0;   // [Pa]
-nu             0.3;
+nu             0.3;             // Poisson's ratio; 0.3 gives the at-rest stress ratio K = 0.43
 phi            24.0;        // static angle of the beads (Gueugneau et al. 2017)
-c              0;
+c              0;               // cohesion [Pa]; with 0 the material separates instead of pulling
+// dilation angle [deg]; keep it at 0 to 1, a large one slows a discharge (0109)
 psi            0;
 mu2            0.6494075931975106;  // mu(I): tan 33 deg, I0 0.3 (Jop et al. 2006)
+// mu(I) law: inertial number at half of that rise; 0.279 for glass beads
 I0             0.3;
-d              7.5e-05;
-rhoS           2500.0;
+d              7.5e-05;         // grain diameter [m]: mu(I) law and gas drag
+rhoS           2500.0;          // density of a grain, not of the bulk [kg/m^3]
 flowImpedance  yes;         // decision 0050
 fullBlend      yes;         // decision 0049
 capLambda      0.0044;      // compaction cap (WP K.1): the expanded packing
@@ -27,6 +30,8 @@ overfillStress yes;         // an overfilled cell pushes back (WP F.8c)
 yieldShearJump no;          // no elastic shear jump between yielding cells (0137)
 slowFlowJump   yes;         // normal jump scaled by the Mach number (0138)
 
+// Mesh sides that act as walls. friction is the angle [deg] between material and wall, not the
+// coefficient: 11.31 deg is a coefficient of 0.2; 0 is a smooth wall. Sides not named are smooth
 walls
 {
     left     { friction 0; }      // smooth glass side walls

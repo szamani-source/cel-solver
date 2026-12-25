@@ -9,9 +9,10 @@ FoamFile
 // Loose sand: Mohr-Coulomb, no cohesion
 rho  1643.0;            // bulk density (1 - 0.38) x 2650 [kg/m^3]
 freeSurface yes;        // material and void
-type mohrCoulomb;
+type mohrCoulomb;               // phi is the friction angle of the data sheet
+// Young's modulus [Pa]; sets the time step: 10 times softer runs 3 times faster
 E    1.0e7;
-nu   0.3;
+nu   0.3;                       // Poisson's ratio; 0.3 gives the at-rest stress ratio K = 0.43
 phi  30;                // friction angle [deg]
 c    0;                 // cohesion [Pa]
 psi  0;                 // dilation angle [deg]

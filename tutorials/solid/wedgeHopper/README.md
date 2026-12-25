@@ -3,6 +3,17 @@
 A small wedge hopper with steep walls that empties in mass flow. The speed and the mass
 flow at the outlet are compared with the Abaqus CEL run of Ngo et al. (2027).
 
+## What this case teaches
+
+- Mass flow in a steep hopper on a mesh of leaning cells. One family of mesh lines stays
+  horizontal, which the free surface rules need.
+- This case showed that the default face solver holds slow, stiff material back: 0.45 kg/s on
+  the first mesh we tried, against 1.0 with the slow-flow options and about 1.1 in Abaqus
+  (0160).
+- To find such an error, change only `E`. A slow flow of grains should hardly depend on it.
+
+More: [flow rules](../../LESSONS.md#flow-rules).
+
 ## Setup
 
 A slice, 25 mm thick, of a wedge hopper with walls at 30 degrees to the vertical and a 0.1

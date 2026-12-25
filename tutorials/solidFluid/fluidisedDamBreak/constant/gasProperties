@@ -10,13 +10,14 @@ FoamFile
 // Denlinger 2001, Gueugneau et al. 2017, Aravena et al. 2021), and only
 // lowers the friction of the grains.
 
-model        poreGas;
+model        poreGas;           // air in the pores; the void stays at p0 (0127, 0129)
 rhoP         2500.0;        // glass density [kg/m^3]
 d            7.5e-05;       // bead diameter [m] (75 um)
 T            293.15;        // [K]
 p0           101325.0;      // [Pa]; p is gauge
+// Ergun in packed beds, Wen and Yu in dilute ones; used in all our tests (0132)
 drag         ergunWenYu;
-coupled      yes;
+coupled      yes;               // the gas pushes the grains and they squeeze the gas (0128)
 diffusivity  0.11;          // pore pressure diffusivity [m^2/s]: the packing's
                             // k p0/(mu e) = 0.110, no fit (WP F.8k)
 frictionOnly yes;           // p only lowers the friction: the grains carry

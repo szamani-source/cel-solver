@@ -7,6 +7,15 @@ form of Schumann (1929). This is the T.4 validation case (decision 0136) and the
 template for gas flowing through a heated or cooled bed: regenerators, dryers, packed-bed
 heat storage.
 
+## What this case teaches
+
+- `model twoTemperature`: grains (`T`) and gas (`Tg`) have their own temperature and exchange
+  heat. Use it where hot gas enters a cooler bed.
+- The exchange is solved implicitly, so it does not limit the time step.
+- The front speed follows from the heat capacities. Check it by hand before you look at details.
+
+More: [temperature](../../LESSONS.md#temperature).
+
 ## Setup
 
 | | |

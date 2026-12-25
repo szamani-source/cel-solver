@@ -12,21 +12,21 @@ FoamFile
     class       dictionary;
     object      controlDict;
 }
-application     celFoam;
+application     celFoam;        // the solver
 startFrom       latestTime;     // a stopped run continues from its last write
-startTime       0;
-stopAt          endTime;
-endTime         1.4;
-deltaT          1e-6;
-writeControl    adjustableRunTime;
-writeInterval   0.05;
-purgeWrite      0;
-writeFormat     ascii;
+startTime       0;              // [s]
+stopAt          endTime;        // run until endTime
+endTime         1.4;      // [s] of simulated time
+deltaT          1e-6;           // only a start value: celFoam sets the stable step itself
+writeControl    adjustableRunTime;  // steps are shortened to land on each write time
+writeInterval   0.05;         // [s] between writes; every write is a restart point
+purgeWrite      0;              // keep all writes
+writeFormat     ascii;          // readable; binary is smaller and restarts exactly
 writePrecision  17;     // 17 digits: a restart matches the continuous run
-timeFormat      general;
-timePrecision   8;
-runTimeModifiable false;
-maxCo           0.4;
+timeFormat      general;        // form of the time folder names
+timePrecision   8;              // digits in the time folder names
+runTimeModifiable false;        // do not read this file again during the run
+maxCo           0.4;            // fraction of the stable step; tested up to 0.4 (0018)
 gravityRamp     0.1;    // gravity ramps in over 0.1 s
 damping         100;    // velocity damping [1/s] while the outlet is closed
 

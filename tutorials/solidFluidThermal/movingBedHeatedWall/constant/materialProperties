@@ -9,10 +9,18 @@ FoamFile
 // Plug flow of CARBO HSP 40/70 particles between plates: fed through the inlet
 // at 1 m/s, out through the open outlet; no gravity and no wall friction
 rho 2090.0;             // flowing bulk density [kg/m^3] (Adapa et al., Table 5)
+// cells hold material plus void (field alpha); needed for outlets and inlets
 freeSurface yes;
-type linearElastic;
+type linearElastic;             // no yielding: for beds at rest and for checks
+// Young's modulus [Pa]; sets the time step: 10 times softer runs 3 times faster
 E 1e4;
-nu 0.3;
+nu 0.3;                         // Poisson's ratio; 0.3 gives the at-rest stress ratio K = 0.43
+// Mesh sides that act as walls. friction is the angle [deg] between material and wall, not the
+// coefficient: 11.31 deg is a coefficient of 0.2; 0 is a smooth wall. Sides not named are smooth
 walls { wall { friction 0; } mid { friction 0; } }
+// Openings. An outlet is a wall with this friction angle [deg] until openTime [s]; then material
+// leaves freely and the settling damping stops
 outlets { outlet { friction 0; openTime 0; } }
+// Feed. Material enters at speed [m/s] from startTime [s] with this density [kg/m^3] and normal
+// pressure [Pa]; friction [deg] acts between the feed and the pipe wall
 inlets { inlet { speed 1.0; startTime 0; endTime 100; density 2090.0; friction 0; } }

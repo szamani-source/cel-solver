@@ -6,6 +6,19 @@ cut the 10 mm mesh at a quarter and three quarters of a cell, there is void abov
 material, and the outlet is the mesh patch under the gap in the STL floor: closed while
 the material settles for 0.3 s, then open for 2 s.
 
+## What this case teaches
+
+- Walls and floor come from STL files and cut the cells of a plain box mesh. No meshing of the
+  shape is needed.
+- The outlet is a side of the mesh, with the hole of the STL floor above it. Material must not
+  leave while it is closed: the mass is the leak check.
+- The STL reaches past the front and back of the mesh, so that no gap opens at the edges.
+- This is the case where the slow-flow options do *not* help at full stiffness (50 against 69
+  kg/s per metre). The reason is open, so it keeps the general set.
+
+More: [mesh](../../LESSONS.md#mesh), [walls, corners and
+outlets](../../LESSONS.md#walls-corners-and-outlets).
+
 ## Setup
 
 | | |
@@ -25,8 +38,8 @@ the material settles for 0.3 s, then open for 2 s.
 - Remap: unsplit, face based; default limiters (MC for the main fields, superbee for the
   plastic history, decision 0017).
 - Material plus void with the free-surface rules (decisions 0021-0028); the T0 rule set:
-  mu(I) friction with `shearCap`, `spreadLayers`, `flowImpedance` and `normalCap`
-  (decision 0050).
+  mu(I) friction with `shearCap`, `spreadLayers` and `flowImpedance` (decision 0050).
+  `normalCap`, the fourth rule of that set, is not on in this case.
 - Settling: gravity ramps in over 0.1 s (`gravityRamp`) and the velocity is damped at
   250 1/s (`damping`) until the outlet opens (decision 0020). The outlet is a wall with
   friction until `openTime`, then an outflow face (decisions 0026, 0027).

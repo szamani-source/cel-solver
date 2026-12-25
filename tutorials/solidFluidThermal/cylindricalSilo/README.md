@@ -7,6 +7,18 @@ The wall loses heat to the room. Compared with the cold runs, with Crewdson et a
 (1977), with the convective wall law and with the energy balance (WP CS.1, decision
 0146).
 
+## What this case teaches
+
+- The full set: grains, air and heat in one run. Build such a case in steps, and check dry, then
+  with air, then hot.
+- STL walls are insulated. The heat loss through the silo wall is set on a side of the mesh,
+  with the resistance of the steel wall in `h`.
+- Hot air is more viscous, but for 4 mm grains the rate changes by less than the scatter of this
+  mesh.
+
+More: [temperature](../../LESSONS.md#temperature), [gas in the
+pores](../../LESSONS.md#gas-in-the-pores).
+
 ## Setup
 
 | | |

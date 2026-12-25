@@ -46,8 +46,8 @@ do
         fi
         if [ "$nProcs" -gt 1 ]
         then
-            foamDictionary -entry numberOfSubdomains -set "$nProcs" system/decomposeParDict > /dev/null
-            foamDictionary -entry coeffs.n -set "($nProcs 1 1)" system/decomposeParDict > /dev/null
+            sed -i "s/^\(numberOfSubdomains *\)[0-9]*;/\1$nProcs;/; s/\bn\( *\)([0-9 ]*)/n\1($nProcs 1 1)/" \
+                system/decomposeParDict
             runApplication decomposePar
             runParallel celFoam
             runApplication reconstructPar

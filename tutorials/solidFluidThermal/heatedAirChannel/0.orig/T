@@ -6,8 +6,11 @@ FoamFile
     object      T;
 }
 
+// Temperature [K] of the grains, and of the gas where the model has one temperature
 dimensions [0 0 0 1 0 0 0];
-internalField uniform 293.15;
+internalField uniform 293.15;   // start temperature
+// fixedValue: held at this temperature. zeroGradient: insulated, or heated as walls { } in
+// constant/thermalProperties says
 boundaryField
 {
     left { type zeroGradient;  }

@@ -4,6 +4,9 @@ Read this file, then `docs/STATUS.md`, at the start of every session. Together t
 what this code is, where the work stands and what to do next. Do not rely on memory of
 earlier conversations.
 
+To set up, change or judge a case, also read `tutorials/LESSONS.md`: what we learned about
+mesh, material, flow rules, walls and checks, with the cause and cure of each symptom.
+
 ## What this is
 
 `celFoam` is an explicit Coupled Eulerian-Lagrangian (CEL) solver for large-deformation
@@ -69,4 +72,6 @@ Bulk-solid material models (Mohr-Coulomb, Drucker-Prager) are core scope: see
 - SI units throughout (m, kg, s, Pa). Stress positive in tension.
 - OpenFOAM code style (4 spaces, Allman braces, `Info<<` for output).
 - New dictionaries and fields are documented in the tutorial that first uses them.
+- Every entry of a tutorial input file has a comment (`tools/check_tutorial_comments.py`). A new
+  setting also gets its explanation in `tools/celsetup/explain.py`, which the setup tool writes.
 - Tutorials live in `tutorials/`, each with `Allrun` and `Allclean`.

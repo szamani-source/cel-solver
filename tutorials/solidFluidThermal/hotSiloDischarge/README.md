@@ -11,6 +11,17 @@ This case has no pore gas, so it is the simplest template of the solid-fluid-tem
 category: add `constant/gasProperties` (see the `solidFluid` tutorials) and set
 `model twoTemperature` to give the gas its own temperature.
 
+## What this case teaches
+
+- Temperature as a tracer: layers of hot and cold sand show which material leaves first in
+  funnel flow.
+- Conduction is slow in sand, under 1 mm in 2 s. On this time scale heat moves only with the
+  material.
+- The heat balance in the log stays at round-off. Check it in every thermal run.
+- Temperature does not change the flow, so the rate is that of the cold tank.
+
+More: [temperature](../../LESSONS.md#temperature).
+
 ## Setup
 
 | | |

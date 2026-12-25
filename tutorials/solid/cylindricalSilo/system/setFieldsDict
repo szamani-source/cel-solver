@@ -18,6 +18,7 @@ defaultFieldValues
     volScalarFieldValue alpha 0
     volScalarFieldValue rho 0
 );
+// Cells whose centre lies in the box are filled
 regions
 (
     boxToCell

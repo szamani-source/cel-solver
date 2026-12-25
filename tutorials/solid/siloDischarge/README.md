@@ -4,6 +4,21 @@ A 2D rectangular tank of granular material empties through a small opening in it
 The material settles under gravity for 0.3 s with the outlet closed, then the outlet
 opens and the material flows out for 2 s.
 
+## What this case teaches
+
+- The basic discharge: fill at once, let gravity grow with damping, open the outlet, compare
+  with Beverloo. Every silo case follows this order.
+- It uses the general set of flow rules for tanks (mu(I) friction with `flowImpedance`). Take
+  the set as a whole: single lines of it give wrong rates.
+- The outlet is only 6 cells wide. With cells half the size the rate at 0.1 MPa is 19 % higher,
+  so this mesh shows the method and not the final rate.
+- One 10 mm run scatters by about 15 % from round-off alone. Compare means of several runs
+  before you call a change an improvement.
+- `rate_vs_E.py` shows how to test whether a result depends on the stiffness.
+
+More: [flow rules](../../LESSONS.md#flow-rules), [judging a
+result](../../LESSONS.md#judging-a-result).
+
 ## Setup
 
 | | |

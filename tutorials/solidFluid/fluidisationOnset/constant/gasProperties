@@ -14,6 +14,7 @@ T       293.15;         // gas temperature [K]
 p0      101325.0;       // ambient pressure [Pa]; p is the gauge pressure
 drag    ergunWenYu;     // drag law (also: wenYu, diFelice, syamlalOBrien, beetstra)
 coupled yes;            // the drag pushes the grains
+// Sides that blow gas in; field p has fixedGradient there
 inflow
 {
     // superficial speed through the floor [m/s]: ramped from 0 to 1.4 times

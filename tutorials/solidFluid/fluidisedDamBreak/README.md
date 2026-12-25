@@ -8,6 +8,20 @@ case reproduces the experiments of Roche et al. (2008, J. Geophys. Res. 113, B12
 with the published model of the same experiments (route B: Gueugneau et al. 2017,
 Aravena et al. 2021; WP F.8, decisions 0133, 0137, 0138).
 
+## What this case teaches
+
+- A fast collapse. Both flow-rule sets meet here: mu(I) friction, and no elastic damping between
+  yielding cells. Without the second part the run-out changes with the mesh (0137, 0138).
+- The gas is not solved from the drag here. The pore pressure is carried with the grains and
+  fades with one `diffusivity`, as published models of this experiment do (0133). Reading them
+  first saved us from inventing our own.
+- The dry collapse comes first. Only when it is right does the fluidised one tell something
+  about the gas.
+- Define the front before you compare: continuous material, without grains sprayed ahead.
+
+More: [gas in the pores](../../LESSONS.md#gas-in-the-pores), [flow
+rules](../../LESSONS.md#flow-rules).
+
 ## Setup
 
 | | |

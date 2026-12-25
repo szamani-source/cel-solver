@@ -14,43 +14,53 @@ FoamFile
     object          materialProperties;
 }
 
-rho             1800;
+rho             1800;           // bulk density as placed, grains and pores [kg/m^3]
 
+// cells hold material plus void (field alpha); needed for outlets and inlets
 freeSurface     yes;
 
-type            mohrCoulomb;
+type            mohrCoulomb;    // phi is the friction angle of the data sheet
 
+// Young's modulus [Pa]; sets the time step: 10 times softer runs 3 times faster
 E               1e+07;
 
-nu              0.3;
+nu              0.3;            // Poisson's ratio; 0.3 gives the at-rest stress ratio K = 0.43
 
-phi             35;
+phi             35;             // internal friction angle [deg]
 
 // Cohesion [Pa] (WP 3.5, decision 0054). The tensile strength is c cot(phi)
 // unless sigmaT is given; cohesive material carries tension up to it at
 // contact faces and tears (opens void) beyond it.
 c               500;
 
+// dilation angle [deg]; keep it at 0 to 1, a large one slows a discharge (0109)
 psi             0;
 
+// mu(I) law: friction coefficient in fast flow; at rest it is tan(phi) (0037)
 mu2             0.961813;
 
+// mu(I) law: inertial number at half of that rise; 0.279 for glass beads
 I0              0.279;
 
-d               0.001;
+d               0.001;          // grain diameter [m]: mu(I) law and gas drag
 
-rhoS            2650;
+rhoS            2650;           // density of a grain, not of the bulk [kg/m^3]
 
+// a face carries at most the yield shear stress, then it slips (0023)
 shearCap        yes;
 
+// a partly filled top cell spreads along the surface: no staircase (0024)
 spreadLayers    yes;
 
+// flowing faces resist with the mu(I) viscosity, not with E (0040); needs mu2
 flowImpedance   yes;
 
 // Normal Riemann jump capped at yield (rule 12, decision 0035); part of the
 // T0 rule set with mu(I) and flowImpedance (decision 0050)
 normalCap       yes;
 
+// Mesh sides that act as walls. friction is the angle [deg] between material and wall, not the
+// coefficient: 11.31 deg is a coefficient of 0.2; 0 is a smooth wall. Sides not named are smooth
 walls
 {
     left
@@ -71,6 +81,8 @@ walls
     }
 }
 
+// Openings. An outlet is a wall with this friction angle [deg] until openTime [s]; then material
+// leaves freely and the settling damping stops
 outlets
 {
     outlet

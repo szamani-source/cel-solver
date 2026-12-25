@@ -8,11 +8,13 @@ FoamFile
     class       dictionary;
     object      setFieldsDict;
 }
+// Values of all cells: void
 defaultFieldValues
 (
     volScalarFieldValue alpha 0
     volScalarFieldValue rho 0
 );
+// Cells whose centre lies in the box are filled: alpha 1 and the bulk density
 regions
 (
     boxToCell

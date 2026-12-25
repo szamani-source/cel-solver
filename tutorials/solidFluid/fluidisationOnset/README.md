@@ -12,6 +12,16 @@ the onset nears, the bed starts to lift and `log.celFoam` warns about it (lift c
 here from 0.168 s, when the gas carries more than 1 % of the grain mass, first the loose
 surface layer). The run stops at 1.4 U_mf, at the start of the lift.
 
+## What this case teaches
+
+- It marks the edge of what the gas model can do. Up to the point where the gas carries the bed,
+  the pressure follows Ergun. Beyond it the results have no meaning (0135).
+- `liftCheck` warns in the log when a run gets there. Look for `Gas lift` in every gas case.
+- The minimum fluidisation speed comes from a fit below the onset, not from watching the bed
+  rise.
+
+More: [gas in the pores](../../LESSONS.md#gas-in-the-pores).
+
 ## Setup
 
 | | |

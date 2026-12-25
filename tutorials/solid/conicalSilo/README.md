@@ -4,6 +4,20 @@ A full-scale cylindrical silo on a conical hopper, computed with Abaqus CEL by N
 (2027). This tutorial runs the same silo in celFoam and compares the wall stress and the
 outlet flow with the published curves.
 
+## What this case teaches
+
+- How to repeat an Abaqus CEL case: conversion of the material, the same corner, the same
+  averaging of the wall stress. The published curve is a mean over 100 mm of wall.
+- The full set of slow-flow options, with constant friction. It is the closest to Abaqus and the
+  best start for a new conical silo.
+- A silo is one short YAML file: `celfoam setup celSetup.yaml case` builds the wall-aligned
+  mesh, the STL shell and all dictionaries.
+- Stress waves run through the silo after the opening. Compare means over 20 ms, or the same
+  moment in both codes.
+
+More: [judging a result](../../LESSONS.md#judging-a-result), [flow
+rules](../../LESSONS.md#flow-rules).
+
 ## Setup
 
 A steel cylinder, 1.0 m across and 2.0 m tall, stands on a cone at 34.3 degrees to the

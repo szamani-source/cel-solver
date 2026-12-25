@@ -35,6 +35,9 @@ axisymmetric wedge meshes change, because the first three items are on by defaul
   0163), `linearWalls` (0158), `faceStatePosition` (0155), a staggered Lagrange step (0156).
 - New tutorials `conicalSilo`, `flatBottomedBin` and `wedgeHopper`, set up as in Ngo et al.
   (2027); `coutoHopper` has the sharp corner of the real silo.
+- Every entry of every tutorial input file has a comment, every tutorial page says what the case
+  teaches, and `tutorials/LESSONS.md` collects what we learned, for an AI agent or an engineer
+  without our history. The setup tool writes the same comments into its cases.
 - `tools/conical_silo_theory.py`: Janssen, Walters and Nedderman curves for conical silos,
   with a rounded transition and the inertia of the flow (decision 0169).
 

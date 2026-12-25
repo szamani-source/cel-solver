@@ -6,6 +6,17 @@ air has to flow in through the narrow pores to fill the new pore volume, and the
 pressure drop that drives it holds the grains back. The finer the grains, the slower
 the discharge (WP F.5, decision 0130).
 
+## What this case teaches
+
+- When gas matters: 0.2 mm sand is slowed by 27 %, 4 mm grains not at all. The permeability
+  grows with the square of the grain size.
+- Run the case dry and with gas on the same mesh. The ratio is far more certain than either
+  rate.
+- The gas sucks at the grains: the pressure in the bed falls *below* the ambient pressure while
+  it flows.
+
+More: [gas in the pores](../../LESSONS.md#gas-in-the-pores).
+
 ## Setup
 
 | | |

@@ -16,7 +16,7 @@ then
         d="sweep/U$U"
         rm -rf "$d"; mkdir -p "$d"
         cp -r 0.orig constant system Allrun "$d"/
-        foamDictionary -entry inflow.bottom -set "$U" "$d/constant/gasProperties" > /dev/null
+        sed -i "s/^\( *bottom  *\)[^;]*;/\1$U;/" "$d/constant/gasProperties"
         "$d/Allrun" 1
     done
 fi
@@ -26,8 +26,8 @@ runApplication blockMesh
 
 if [ "$nProcs" -gt 1 ]
 then
-    foamDictionary -entry numberOfSubdomains -set "$nProcs" system/decomposeParDict > /dev/null
-    foamDictionary -entry coeffs.n -set "(1 $nProcs 1)" system/decomposeParDict > /dev/null
+    sed -i "s/^\(numberOfSubdomains *\)[0-9]*;/\1$nProcs;/; s/\bn\( *\)([0-9 ]*)/n\1(1 $nProcs 1)/" \
+        system/decomposeParDict
     runApplication decomposePar
     runParallel celFoam
     runApplication reconstructPar

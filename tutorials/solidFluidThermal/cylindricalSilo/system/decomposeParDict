@@ -12,8 +12,9 @@ FoamFile
     class       dictionary;
     object      decomposeParDict;
 }
+// Parts of the mesh, one per processor; ./Allrun sets the number
 numberOfSubdomains 4;
-method simple;
+method simple;                  // straight cuts
 coeffs { n (1 4 1); }   // horizontal slabs
 
 // ************************************************************************* //

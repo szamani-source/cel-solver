@@ -98,7 +98,8 @@ from 0.7 to 1.4 s, steady.</figcaption>
 <figcaption>Discharged mass on the xfine mesh with constant friction (run of 2026-12-02/03): 1.202 kg/s
 from 0.7 to 1.4 s, +14 % on Beverloo (\(C\) 0.66).</figcaption>
 </figure>
-<p>The coarse \(\mu(I)\) case as shipped with celFoam 2.3.0 gives 0.880 kg/s (&minus;17 %); the finer meshes were not repeated.</p>
+<p>The coarse \(\mu(I)\) case as shipped with celFoam 2.3.0 gives 0.880 kg/s (&minus;17 %), and 1.111 kg/s (+5 %) with the slow-flow options
+(<code>yieldShearJump no</code> and the entries that go with it); the finer meshes were not repeated.</p>
 <p>With \(\mu(I)\) the rate rises with the outlet resolution and levels off: 0.867, 1.217 and 1.276 kg/s with 6, 12
 and 30 cells across the outlet radius (+40 % from 6 to 12, +5 % from 12 to 30). <strong>Verdict: the converged
 rate is about 21 % above Beverloo with \(C\) = 0.58, a Beverloo coefficient of 0.70, just above the usual band of

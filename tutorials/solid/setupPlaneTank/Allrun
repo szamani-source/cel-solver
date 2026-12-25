@@ -13,7 +13,7 @@ tools=../../../tools
 if [ ! -d case ]; then
     python3 "$tools/celSetup" planeTank.yaml case || exit 1
     if [ -n "$1" ]; then
-        foamDictionary -entry endTime -set "$1" case/system/controlDict > /dev/null
+        sed -i "s/^\(endTime  *\)[^;]*;/\1$1;/" case/system/controlDict
     fi
     python3 "$tools/celCheck" case
 fi

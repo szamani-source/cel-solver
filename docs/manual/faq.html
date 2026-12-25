@@ -90,8 +90,6 @@ the axis). Remesh with blockMesh (<a href="meshing.html">Meshing guide</a>).</td
 <tr><td><code>flowImpedance needs mu2 &gt; tan(phi)</code></td><td>The rule needs a \(\mu(I)\) law: set
 <code>mu2</code> above \(\tan\varphi\), with <code>I0</code> and <code>d</code>.</td></tr>
 <tr><td><code>restRelax needs gravity</code></td><td>Set a gravity vector in <code>constant/g</code>.</td></tr>
-<tr><td><code>capLambda ... is not yet remapped with immersed bodies</code></td><td>The cap cannot be used with
-STL or deformable bodies yet; use mesh walls, or switch the cap off.</td></tr>
 <tr><td><code>Body ... cannot start at t = ... without its state</code></td><td>Restart a free or
 deformable body only from a time that celFoam wrote.</td></tr>
 <tr><td><code>Inlet ...: negative speed</code></td><td>An inlet only feeds material in; use an outlet to let

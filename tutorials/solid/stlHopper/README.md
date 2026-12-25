@@ -6,6 +6,16 @@ leaving a 0.06 m gap over the mesh outlet patch (WP 4.5, decisions 0047, 0051, 0
 The hopper walls cut the 10 mm mesh at every angle. Material settles for 0.3 s with the
 outlet closed, then the hopper runs empty.
 
+## What this case teaches
+
+- Inclined STL walls in a plain mesh: quick to set up, right for the flow rate.
+- For wall stresses use a mesh that follows the hopper wall, as
+  [wedgeHopper](../wedgeHopper/README.md) or [conicalSilo](../conicalSilo/README.md) do. Here
+  the wall cuts every cell differently, so the stress of a single wall cell is less certain.
+- On steep walls the whole fill moves (mass flow) and nothing stays behind.
+
+More: [mesh](../../LESSONS.md#mesh).
+
 ## Setup
 
 | | |
@@ -23,8 +33,8 @@ outlet closed, then the hopper runs empty.
 - Remap: unsplit, face based; default limiters (MC for the main fields, superbee for the
   plastic history, decision 0017).
 - Material plus void with the free-surface rules (decisions 0021-0028); the T0 rule set:
-  mu(I) friction with `shearCap`, `spreadLayers`, `flowImpedance` and `normalCap`
-  (decision 0050).
+  mu(I) friction with `shearCap`, `spreadLayers` and `flowImpedance` (decision 0050).
+  `normalCap`, the fourth rule of that set, is not on in this case.
 - Settling: gravity ramps in over 0.1 s (`gravityRamp`) and the velocity is damped at
   250 1/s (`damping`) until the outlet opens (decision 0020). The outlet is a wall with
   friction until `openTime`, then an outflow face (decisions 0026, 0027).

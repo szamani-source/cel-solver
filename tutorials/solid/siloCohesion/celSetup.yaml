@@ -1,6 +1,6 @@
 # siloCohesion # from celSetup (WP UI.8): open this file in the setup GUI (celSetup --gui,
 case: case
-template: box
+template: box             # a rectangular tank; `celfoam setup --describe box` lists its keys
 
 geometry:
   width: 0.4              # m
@@ -15,14 +15,15 @@ mesh:
   cellSize: 0.01          # m: 40 x 62 cells, as the tutorial
 
 boundaries:
-  top: {type: wall, friction: 0}
+  top: {type: wall, friction: 0}  # a lid without friction; the material does not touch it
 
 material:
-  model: mohrCoulomb
+  model: mohrCoulomb      # Mohr-Coulomb: phi is the friction angle of the data sheet
   rho: 1800               # kg/m^3
   E: 1e7                  # Pa (T0)
-  nu: 0.3
+  nu: 0.3                 # Poisson's ratio; 0.3 gives the at-rest stress ratio K = 0.43
   phi: 35                 # deg
+  # dilation angle [deg]; keep it at 0 to 1, a large one slows a discharge (0109)
   psi: 0
   c: 500                  # Pa
   sigmaT: none            # no tension cut-off, as the tutorial

@@ -1,7 +1,7 @@
 # ergunPackedBed from celSetup (WP UI.8): open this file in the setup GUI (celSetup --gui,
 # Open...) or write the case with: celSetup celSetup.yaml case
 case: case
-template: box
+template: box             # a rectangular tank; `celfoam setup --describe box` lists its keys
 
 geometry:
   width: 0.05             # m
@@ -12,19 +12,19 @@ mesh:
 
 boundaries:               # left and right: walls; top: free (the defaults)
   bottom:
-    type: wall
-    friction: 0
+    type: wall            # for the grains; the gas is blown in here (gas section)
+    friction: 0           # deg, smooth
 
 material:
-  model: linearElastic
+  model: linearElastic    # no yielding: the bed stays as it is
   rho: 1590               # kg/m^3, bulk (gas fraction 0.40)
   E: 1e6                  # Pa
-  nu: 0.3
-  rules: none
+  nu: 0.3                 # Poisson's ratio; 0.3 gives the at-rest stress ratio K = 0.43
+  rules: none             # no rules for flowing grains, the case has no granular flow
   freeSurface: no         # the bed fills the box
 
 gas:
-  model: poreGas
+  model: poreGas          # air in the pores; the void stays at p0 (0127, 0129)
   rhoP: 2650              # kg/m^3, quartz
   d: 0.0005               # m
   coupled: no             # the bed is held still
@@ -35,5 +35,5 @@ run:
   openTime: 0             # no outlet
   endTime: 0.1            # s
   writeInterval: 0.05     # s
-  gravityRamp: 0
-  damping: 0
+  gravityRamp: 0          # no ramp: the case starts in balance or has no gravity
+  damping: 0              # no damping: nothing has to settle

@@ -19,6 +19,12 @@ sections below are the runs of 2026-11-30 to 12-03.
 | Computed rate / dry | 1 | 0.977 | 0.961 |
 | Janssen K fitted at rest | 0.421 | 0.420 | 0.420 |
 
+The dry coarse case with the slow-flow options (decision 0160) discharges 1.111 kg/s from 0.70 to
+1.40 s, 5 % above Beverloo with C 0.58 (C 0.61; without the options 17 % below), the same in both
+halves of the discharge (1.118 and 1.115 kg/s). At rest the wall stress lies on Janssen as before.
+In the discharge the mean wall stress is highest 0.12 m above the floor, 1.8 kPa, against 1.2 kPa
+at rest.
+
 ## Case
 
 A flat-bottomed cylinder, 0.2 m across, filled to 0.5 m with the wheat of the validated

@@ -13,11 +13,11 @@ tEnd="${1:-1}"
 nProcs="${2:-4}"
 if [ ! -d case ]; then
     python3 "$tools/celSetup" celSetup.yaml case || exit 1
-    foamDictionary -entry endTime -set "$tEnd" case/system/controlDict > /dev/null
+    sed -i "s/^\(endTime  *\)[^;]*;/\1$tEnd;/" case/system/controlDict
     sed -i "s/^NP=.*/NP=$nProcs/" case/Allrun
     if [ "$nProcs" -gt 1 ]; then
-        foamDictionary -entry numberOfSubdomains -set "$nProcs" case/system/decomposeParDict > /dev/null
-        foamDictionary -entry coeffs.n -set "(1 $nProcs 1)" case/system/decomposeParDict > /dev/null
+        sed -i "s/^\(numberOfSubdomains *\)[0-9]*;/\1$nProcs;/; s/\bn\( *\)([0-9 ]*)/n\1(1 $nProcs 1)/" \
+            case/system/decomposeParDict
     fi
     python3 "$tools/celCheck" case
 fi

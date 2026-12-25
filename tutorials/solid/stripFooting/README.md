@@ -5,6 +5,18 @@ body, is pushed into undrained clay held on the fixed Eulerian mesh, and the for
 the footing is compared with Prandtl's bearing capacity q = (2 + pi) c_u (WP 4.4,
 decisions 0053, 0055). This is the classic CEL benchmark of Abaqus/Explicit.
 
+## What this case teaches
+
+- The coupled part of the solver: a rigid body from an STL file moves through material on a
+  fixed mesh. The force on it is the sum over its wall faces; this case writes it to
+  `run/footing/q.dat`, a celFoam run to `postProcessing/bodyForces.dat`.
+- Undrained clay is Mohr-Coulomb with `phi 0` and `c` equal to the undrained strength (Tresca).
+- The result converges with the cells across the footing: 8 % low with 10, 2 % low with 20.
+- Push slowly: at twice the speed the force is 4 % higher.
+- On sand the force reads too high (0095, 0096). Use it as an upper estimate there.
+
+More: [limits and open questions](../../LESSONS.md#limits-and-open-questions).
+
 ## Setup
 
 | | |

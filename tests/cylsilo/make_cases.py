@@ -108,19 +108,23 @@ def block_mesh(level):
 // growing to {ht * 1000:g} mm at the top. The mesh is body fitted: the wall,
 // the floor and the outlet are mesh boundaries.
 
-scale 1;
+scale 1;                        // the vertices are in metres
 
+// Corner points: the axis, then the points of the two sides of the wedge
 vertices
 (
 """ + "\n".join("    " + x for x in v) + f"""
 );
 
+// The flow through the outlet depends on the columns over it: {n0} here (README)
 blocks
 (
     hex (0 1 2 3 0 4 5 3) ({n0} {ny1 + ny2} 1) simpleGrading (1 {gy} 1)
     hex (1 6 7 2 4 8 9 5) ({n1} {ny1 + ny2} 1) simpleGrading ({wr} {gy} 1)
 );
 
+// Names of the mesh sides; walls and outlet are set under these names in
+// constant/materialProperties. wedge: axisymmetric, one cell around
 boundary
 (
     outlet  {{ type patch; faces ((0 1 4 0)); }}           // r < {R_OUT}
@@ -135,11 +139,29 @@ boundary
     return body
 
 
+HEAD = {
+    "alpha": "Material volume fraction: 0 void, 1 full",
+    "rho": "Cell density [kg/m^3]: alpha times the bulk density of the material",
+    "p": "0 is the ambient pressure p0 of constant/gasProperties",
+    "T": "Used by grains and pore gas alike (model equilibrium)",
+}
+START = {"alpha": "void; Allrun fills it (setFields)", "rho": "as alpha",
+         "p": "at ambient pressure", "T": "start temperature of the empty cells"}
+SIDES = {
+    "alpha": "What walls and the outlet do is set in constant/materialProperties, not here",
+    "rho": "What walls and the outlet do is set in constant/materialProperties, not here",
+    "p": "fixedValue 0: open to the atmosphere; zeroGradient: no gas passes",
+    "T": "zeroGradient: insulated, or heated as walls { } in constant/thermalProperties says",
+}
+
+
 def field(name, dims, extra=""):
-    b = f"""dimensions      {dims};
+    b = f"""// {HEAD[name]}
+dimensions      {dims};
 
-internalField   uniform 0;
+internalField   uniform 0;      // {START[name]}
 
+// {SIDES[name]}
 boundaryField
 {{
     ".*"
@@ -169,35 +191,37 @@ def material(mode):
 // angle 30.17 deg, dilation 1 deg, E 10.674 MPa, nu 0.3, wall friction coefficient
 // 0.20 (11.3 deg). Decision 0146.
 
-rho          {RHO_B};
+rho          {RHO_B};     // bulk density as placed, grains and pores [kg/m^3]
 freeSurface  yes;       // material plus void
-type         mohrCoulomb;
-E            {E!r};   // [Pa]
-nu           {NU};
+type         mohrCoulomb;   // phi is the friction angle of the data sheet
+E            {E!r};    // Young's modulus [Pa]; sets the time step
+nu           {NU};       // Poisson's ratio; 0.3 gives the at-rest stress ratio K = 0.43
 phi          {PHI!r};     // friction angle [deg]
-c            0;
-psi          {PSI:g};         // dilation angle [deg]
-sigmaT       0;
+c            0;         // cohesion [Pa]
+psi          {PSI:g};         // dilation angle [deg]; a large one slows a discharge (0109)
+sigmaT       0;         // tensile strength [Pa]
 // Rule set: the T0 rules without the nonlocal term (decision 0144), with the
 // Couto wheat mu(I) (decision 0102; Jop et al. 2006 form, as Staron et al. 2013
 // for silo discharge) and flowImpedance. Fine mesh: 16 % above Beverloo, against
 // 36 % with constant friction (remove mu2, I0, d, rhoS, flowImpedance), decision 0146.
-mu2          0.8412;
-I0           0.279;
+mu2          0.8412;    // friction coefficient in fast flow; at rest it is tan(phi)
+I0           0.279;     // inertial number at half of that rise
 d            0.004;     // grain diameter [m]
 rhoS         1380;      // kernel density [kg/m^3]
-flowImpedance yes;
-shearCap     yes;
-spreadLayers yes;
-normalCap    yes;
-fullBlend    yes;
+flowImpedance yes;      // flowing faces resist with the mu(I) viscosity, not with E (0040)
+shearCap     yes;       // a face carries at most the yield shear stress, then it slips (0023)
+spreadLayers yes;       // a partly filled top cell spreads along the surface (0024)
+normalCap    yes;       // the same limit for the normal stress jump (0035)
+fullBlend    yes;       // smooth change from full to partly filled cells (0049)
 
+// Mesh sides that act as walls; friction is an angle [deg], not the coefficient
 walls
 {{
     wall   {{ friction {WALL_FRICTION:.4f}; }}   // wall friction angle [deg], atan 0.20
     bottom {{ friction {WALL_FRICTION:.4f}; }}
     top    {{ friction 0; }}
 }}
+// A wall until openTime [s], then material leaves freely and the damping stops
 outlets
 {{
     outlet {{ friction {WALL_FRICTION:.4f}; openTime {T_OPEN:g}; }}   // closed (a wall) until {T_OPEN:g} s
@@ -221,12 +245,13 @@ K_WHEAT = 0.16     # [W/(m K)] bulk wheat (Tavman and Tavman 1998: 0.159 to 0.20
 
 THERMAL = f"""model          equilibrium;      // one temperature per cell, grains and pore gas
 c              {C_WHEAT:g};             // wheat [J/(kg K)] (Viravanichai 1971, 11.7 % w.b.)
-conductivity   constant;
+conductivity   constant;         // the bed conducts with k
 k              {K_WHEAT:g};             // bulk wheat [W/(m K)] (Tavman and Tavman 1998)
 variableGas    yes;              // gas density, viscosity and conductivity at the
                                  // local temperature (ideal gas, Sutherland; T.7)
-limiter        MC;
+limiter        MC;               // keeps smooth profiles smooth
 voidT          293.15;           // written in empty cells [K]
+// Heat through walls: h [W/(m^2 K)] and outside temperature Tinf [K]
 walls
 {{
     wall {{ h 10; Tinf 293.15; }}  // free convection to 20 C outside
@@ -236,21 +261,21 @@ walls
 
 def control():
     wt = 0.05
-    return f"""application     celFoam;
+    return f"""application     celFoam;        // the solver
 startFrom       latestTime;     // a stopped run continues from its last write
-startTime       0;
-stopAt          endTime;
-endTime         {T_END:g};
-deltaT          1e-6;
-writeControl    adjustableRunTime;
-writeInterval   {wt:g};
-purgeWrite      0;
-writeFormat     ascii;
+startTime       0;              // [s]
+stopAt          endTime;        // run until endTime
+endTime         {T_END:g};      // [s] of simulated time
+deltaT          1e-6;           // only a start value: celFoam sets the stable step itself
+writeControl    adjustableRunTime;  // steps are shortened to land on each write time
+writeInterval   {wt:g};         // [s] between writes; every write is a restart point
+purgeWrite      0;              // keep all writes
+writeFormat     ascii;          // readable; binary is smaller and restarts exactly
 writePrecision  17;     // 17 digits: a restart matches the continuous run
-timeFormat      general;
-timePrecision   8;
-runTimeModifiable false;
-maxCo           0.4;
+timeFormat      general;        // form of the time folder names
+timePrecision   8;              // digits in the time folder names
+runTimeModifiable false;        // do not read this file again during the run
+maxCo           0.4;            // fraction of the stable step; tested up to 0.4 (0018)
 gravityRamp     0.1;    // gravity ramps in over 0.1 s
 damping         100;    // velocity damping [1/s] while the outlet is closed
 """
@@ -262,6 +287,7 @@ defaultFieldValues
     volScalarFieldValue alpha 0
     volScalarFieldValue rho 0
 );
+// Cells whose centre lies in the box are filled
 regions
 (
     boxToCell
@@ -276,7 +302,9 @@ regions
 );
 """
 
-SCHEMES = """ddtSchemes { default Euler; }
+UNUSED = """// OpenFOAM needs this file to start; the solid step has its own scheme and does not use it
+"""
+SCHEMES = UNUSED + """ddtSchemes { default Euler; }
 gradSchemes { default Gauss linear; }
 divSchemes { default none; }
 laplacianSchemes { default none; }
@@ -293,9 +321,11 @@ def make(mode):
     write(f"{d}/system/blockMeshDict.xfine", "dictionary", "blockMeshDict", block_mesh("xfine"))
     write(f"{d}/system/controlDict", "dictionary", "controlDict", control())
     write(f"{d}/system/fvSchemes", "dictionary", "fvSchemes", SCHEMES)
-    write(f"{d}/system/fvSolution", "dictionary", "fvSolution", "")
+    write(f"{d}/system/fvSolution", "dictionary", "fvSolution", UNUSED)
     write(f"{d}/system/decomposeParDict", "dictionary", "decomposeParDict",
-          "numberOfSubdomains 4;\nmethod simple;\ncoeffs { n (1 4 1); }   // horizontal slabs\n")
+          "// Parts of the mesh, one per processor; ./Allrun sets the number\n"
+          "numberOfSubdomains 4;\nmethod simple;                  // straight cuts\n"
+          "coeffs { n (1 4 1); }   // horizontal slabs\n")
     sf = SET_FIELDS
     if mode == "thermal":
         sf = sf.replace("volScalarFieldValue rho 0\n", "volScalarFieldValue rho 0\n    volScalarFieldValue T 293.15\n") \
@@ -303,7 +333,8 @@ def make(mode):
         sf = sf.replace("// Fill to", "// Hot wheat (70 C) filled to")
     write(f"{d}/system/setFieldsDict", "dictionary", "setFieldsDict", sf)
     write(f"{d}/constant/g", "uniformDimensionedVectorField", "g",
-          "dimensions [0 1 -2 0 0 0 0];\nvalue (0 -9.81 0);\n")
+          "// Gravity [m/s^2]; the free-surface rules take \"up\" from its direction\n"
+          "dimensions [0 1 -2 0 0 0 0];\nvalue (0 -9.81 0);              // y is up\n")
     write(f"{d}/constant/materialProperties", "dictionary", "materialProperties", material(mode))
     write(f"{d}/0.orig/alpha", "volScalarField", "alpha", field("alpha", "[0 0 0 0 0 0 0]"))
     write(f"{d}/0.orig/rho", "volScalarField", "rho", field("rho", "[1 -3 0 0 0 0 0]"))

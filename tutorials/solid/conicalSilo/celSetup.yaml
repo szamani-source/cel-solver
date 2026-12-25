@@ -2,6 +2,7 @@
 # Open it in the setup GUI (celSetup --gui, Open...) or write the case with:
 #   celSetup celSetup.yaml case
 case: case
+# cylinder or bin on a hopper; `celfoam setup --describe conicalHopper` lists its keys
 template: conicalHopper
 
 geometry:
@@ -16,34 +17,39 @@ walls:
   filletTransition: 0.002 # m: a sharp cylinder-hopper corner, as in the paper (decision 0157)
   filletOutlet: 0.015     # m, rounded outlet edge
   spout: 0.02             # m, short vertical lip below the outlet
+  # wall friction as a coefficient; the tool writes the angle, 11.31 deg for 0.2
   frictionCoefficient: 0.2
 
 mesh:
   preset: standard        # 12 mm in the hopper, outlet cells 3 to 5 mm
-  columns: 44
+  columns: 44             # cells across the radius
 
 material:
   model: druckerPrager    # linear cone, beta 41 deg, dilation 1 deg (paper, Fig. 44)
   fit: plane_strain       # phi, psi and c give the same cone in plane strain
   rho: 856                # kg/m^3
   E: 10.674e6             # Pa
-  nu: 0.3
+  nu: 0.3                 # Poisson's ratio; 0.3 gives the at-rest stress ratio K = 0.43
   phi: 31.63              # deg
   psi: 0.577              # deg
   c: 1.2                  # Pa: uniaxial strength 2 Pa
   rules: none             # constant friction: no mu(I), so no flowImpedance; the others by hand
-  shearCap: yes
+  shearCap: yes           # a face carries at most the yield shear stress, then it slips (0023)
+  # the normal stress jump at a face is limited at yield; without it stiff grains flow slowly (0035)
   normalCap: yes
-  spreadLayers: yes
+  spreadLayers: yes       # a partly filled top cell spreads along the surface: no staircase (0024)
+  # nearly full cells change smoothly to partly filled ones: no speed spikes (0049)
   fullBlend: yes
   # slow flow (decisions 0158 to 0160): off by default, switch the four on together
   yieldShearJump: no
+  # normal damping scaled down to the flow speed (0138); needs yieldShearJump no
   slowFlowJump: yes
-  linearWalls: yes
+  linearWalls: yes        # speed and stress on straight lines up to inclined walls (0158)
+  # void range over which fullBlend acts; (0.02 0.2) keeps loosened cells second order (0160)
   fullBlendVoid: (0.02 0.2)
 
 run:
   openTime: 0.5           # s
   endTime: 1.0            # s
   writeInterval: 0.05     # s
-  nProcs: 4
+  nProcs: 4               # processors

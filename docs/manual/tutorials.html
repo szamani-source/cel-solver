@@ -14,7 +14,7 @@
 <main>
 
 <h1>Tutorials</h1>
-<p class="lead">Nineteen ready-to-run cases in three categories, each built from a validated or regression-tested case.
+<p class="lead">Twenty-five ready-to-run cases in three categories, each built from a validated or regression-tested case.
 Every tutorial has its own chapter with the problem, the case setup, the modelling approach, the numerics, how to
 run it, snapshots and results, and a summary.</p>
 
@@ -30,6 +30,13 @@ inlets and bodies. No gas, no temperature.</span></a>
 <p>The categories build on each other: a case of the second category is a solid-only case plus one dictionary, and
 a case of the third adds one more. Without <code>gasProperties</code> or <code>thermalProperties</code> celFoam runs
 exactly as the category before.</p>
+
+<h2 id="lessons">What the tutorials teach</h2>
+<p>Every tutorial explains itself: each README has a section <em>What this case teaches</em>, and every entry of
+every input file has a comment that says what it does. The file <code>tutorials/LESSONS.md</code>, copied with the
+tutorials, puts it together: which case to start from, what each group of settings does, how to compare with
+theory, which symptom has which cause, and what is still wrong. It is written for an AI agent or an engineer who
+starts without our history. The setup tool writes the same comments into the cases it makes.</p>
 
 <h2 id="running">Running a tutorial</h2>
 <p>Copy the tutorials before running them, then run <code>Allrun</code> in a tutorial folder:</p>
@@ -121,7 +128,8 @@ series, set up as templates.</p>
 <p><code>tests/test_solid_tutorials.sh</code>, <code>tests/test_gas_tutorials.sh</code> and
 <code>tests/test_thermal_tutorials.sh</code> check each folder's layout and README and run a short stretch of
 every case on each change. <code>tests/test_manual.sh</code> checks that every tutorial folder has its chapter in
-this manual, with the same sections.</p>
+this manual, with the same sections, and <code>tests/test_tutorial_comments.sh</code> that no entry of an input
+file is without its explanation.</p>
 
 </main>
 </body>

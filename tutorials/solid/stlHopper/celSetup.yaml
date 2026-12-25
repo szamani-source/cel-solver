@@ -4,6 +4,7 @@
 # thin STL shell inside it (the validated Couto setup), not STL walls on a
 # Cartesian mesh.
 case: case
+# cylinder or bin on a hopper; `celfoam setup --describe conicalHopper` lists its keys
 template: conicalHopper
 
 geometry:
@@ -18,16 +19,17 @@ walls:
   friction: 20            # deg
 
 mesh:
-  preset: standard
+  preset: standard        # coarse, standard or fine: cell sizes at the outlet, the walls and above
 
 material:
-  model: mohrCoulomb
+  model: mohrCoulomb      # Mohr-Coulomb: phi is the friction angle of the data sheet
   rho: 1800               # kg/m^3
   E: 1e5                  # Pa (the tutorial's default 0.1 MPa)
-  nu: 0.3
+  nu: 0.3                 # Poisson's ratio; 0.3 gives the at-rest stress ratio K = 0.43
   phi: 35                 # deg
+  # dilation angle [deg]; keep it at 0 to 1, a large one slows a discharge (0109)
   psi: 0
-  c: 0
+  c: 0                    # cohesion [Pa]; with 0 the material separates instead of pulling
   d: 0.001                # m
   rhoS: 2650              # kg/m^3
   mu2: 0.961813           # as the tutorial (auto: tan(phi) + 0.26)

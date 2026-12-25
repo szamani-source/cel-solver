@@ -4,6 +4,19 @@ A flat-bottomed bin discharging in funnel flow: a fast core over the outlet betw
 standing material. The speed across the bin is compared with the Abaqus CEL curves of Ngo
 et al. (2027).
 
+## What this case teaches
+
+- Funnel flow: a fast core beside material that stands still. The edge between them forms
+  because the strength falls with strain (`cohesionCurve`).
+- Softening makes the shear band as thin as the cells. Compare meshes of the same cell size, as
+  the paper does.
+- The stiffness is ten times lower than in the paper to save time. At the paper's stiffness the
+  flow is about 15 % lower: this is an open point, not a free choice.
+- The outlet needs low cells: the rate depends on their height.
+
+More: [material](../../LESSONS.md#material), [limits and open
+questions](../../LESSONS.md#limits-and-open-questions).
+
 ## Setup
 
 The bin is 0.5 m wide, 0.142 m deep and filled to 1.0 m, with a 0.1 m slot in the middle

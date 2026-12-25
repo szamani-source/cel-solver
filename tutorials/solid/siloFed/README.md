@@ -4,6 +4,17 @@ Sia's target tank (T0, as `siloDischarge`) with a **solid inlet** in its lid, so
 Abaqus CEL cannot do (WP 3.7a/3.7b, decision 0060). The material settles for 0.3 s with
 the outlet closed; then the outlet opens and the inlet starts feeding fresh material.
 
+## What this case teaches
+
+- An inlet is a side of the mesh with a speed, a density and a pressure. The pressure gives
+  fresh material a stress to start from.
+- Mass balance with an inlet: tank + discharged - fed stays constant to round-off. Use it as the
+  first check.
+- Feeding from the top is for running silos. To *start* a silo, place the material at once:
+  poured material keeps the stress of its impact (0108).
+
+More: [the state before opening](../../LESSONS.md#the-state-before-opening).
+
 ## Setup
 
 | | |

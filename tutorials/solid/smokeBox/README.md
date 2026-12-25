@@ -4,6 +4,16 @@ The smallest celFoam case: a 1 m elastic cube, half of it denser and moving at 1
 It runs in about a second and is the install's smoke test (`celfoam test` runs
 `tests/test_smokeBox.sh` on it). Use it to check that celFoam starts and writes fields.
 
+## What this case teaches
+
+- The smallest complete case: mesh, `0.orig` fields, one material, `controlDict`. Read it first
+  to see which files celFoam needs.
+- The pressure wave crosses the box at sqrt(M/rho), here 87 m/s. The same speed sets the time
+  step of every case, so a stiffer or finer case needs more steps.
+- The total mass in `log.celFoam` must stay the same to round-off. Check this line in every run.
+
+More: [what the solver does](../../LESSONS.md#what-the-solver-does).
+
 ## Setup
 
 | | |

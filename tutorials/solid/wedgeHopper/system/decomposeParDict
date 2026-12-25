@@ -8,6 +8,10 @@ FoamFile
     class       dictionary;
     object      decomposeParDict;
 }
+// Parts of the mesh, one per processor. Serial and parallel runs agree to round-off (decision 0080)
+// or differ only where the case itself is sensitive to it
 numberOfSubdomains 2;
+// Straight cuts; coeffs n: parts along x, y and z
 method simple;
+// Parts along x, y and z: cut a tall case into slabs across its height
 coeffs { n (1 2 1); }   // horizontal slabs

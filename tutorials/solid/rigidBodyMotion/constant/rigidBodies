@@ -53,6 +53,7 @@ FoamFile
 // Output: postProcessing/rigidBodies/<name>.dat (t, centre, rotation, v,
 // omega at write times) and postProcessing/rigidBodies/<time>/<name>.stl.
 
+// One entry per body; the name is free and appears in the output
 bodies
 {
     // Fixed inclined wall (hopper side), 45 degrees

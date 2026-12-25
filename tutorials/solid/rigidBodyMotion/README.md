@@ -5,6 +5,16 @@ cube pushed down, and a cube that translates and spins. It shows the
 `constant/rigidBodies` dictionary (WP 4.1, decision 0041), the kinematics every
 moving body uses, and the body output in `postProcessing/rigidBodies`.
 
+## What this case teaches
+
+- A closed STL surface becomes a body through one entry in `constant/rigidBodies`. Without
+  `velocity` it is a fixed wall, with it the body follows a path.
+- Bodies do not need a mesh that fits them. They cut the cells of the fixed mesh.
+- Bodies move and read forces the same way in a case with material: continue with
+  [stripFooting](../stripFooting/README.md).
+
+More: [walls, corners and outlets](../../LESSONS.md#walls-corners-and-outlets).
+
 ## Setup
 
 | | |

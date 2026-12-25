@@ -7,6 +7,17 @@ moving bed. The local and mean heat transfer coefficients match the slug-flow so
 of Adapa et al. This is the T.6 validation case (decision 0136) and the template for
 moving-bed heat exchangers, coolers and heaters.
 
+## What this case teaches
+
+- Material flows in at one end and out at the other, with heat through a side: the pattern for
+  heat exchangers.
+- The remap carries the temperature with the material. Keep `limiter MC`; `superbee` made steps
+  in the profile and put the local Nusselt number off by 20 %.
+- The thin gap between wall and grains is not in the solver. It is added afterwards as a
+  resistance, as in the paper.
+
+More: [temperature](../../LESSONS.md#temperature).
+
 ## Setup
 
 | | |

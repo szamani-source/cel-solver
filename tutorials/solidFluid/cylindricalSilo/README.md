@@ -9,6 +9,17 @@ case shows the gas coupling in a silo and checks that it stays out of the way wh
 should (WP CS.1, decision 0146). For a strongly air-impeded discharge see
 `airImpededHopper` (0.2 mm sand).
 
+## What this case teaches
+
+- A gas run is the dry case plus one file, `constant/gasProperties`, and the field `p`. The
+  solid part stays the same.
+- For 4 mm wheat the air changes the rate by 1 %, less than the scatter of this mesh. An effect
+  smaller than the scatter cannot be read from one run; the gas gradient at the outlet shows it
+  better.
+
+More: [gas in the pores](../../LESSONS.md#gas-in-the-pores), [judging a
+result](../../LESSONS.md#judging-a-result).
+
 ## Setup
 
 | | |
