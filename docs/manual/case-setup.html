@@ -204,7 +204,7 @@ face per surface direction (decision 0143). At a flatter corner, such as a cylin
 <tr><td><code>lagrangeScheme</code></td><td>cellCentred</td><td><code>cellCentred</code>: velocity in the cells and a Riemann solver on the faces, the scheme all validation cases use. <code>staggered</code>: velocity and mass on the mesh points and one stress per cell, the step of Abaqus/Explicit and LS-DYNA (decision 0156). Under test: mesh-patch walls only, no STL walls, surface loads, gas or inlets yet.</td></tr>
 <tr><td><code>hourglass</code></td><td>0.1</td><td>Staggered scheme: coefficient of the viscous hourglass control.</td></tr>
 <tr><td><code>bulkViscosityLinear</code>, <code>bulkViscosityQuadratic</code></td><td>0.06, 1.2</td><td>Staggered scheme: linear and quadratic bulk viscosity coefficients (the defaults of Abaqus/Explicit).</td></tr>
-<tr><td><code>overfillStress</code></td><td>yes with <code>inlets</code>, else no</td><td><code>yes</code>: a cell the remap overfills (more material volume than the cell) takes the excess as an elastic volume strain, so its stress pushes the excess back out. <code>no</code>: the excess mass stays in the cell with no stress, so the packing densifies where fast material lands (up to 18 % under a 0.7 m fall) or in a long fast flow. Needed with an inlet (decision 0173) and in the fluidised dam break (decision 0133).</td></tr>
+<tr><td><code>overfillStress</code></td><td><code>landing</code> with <code>inlets</code>, else <code>no</code></td><td>What a cell does that the remap overfills (more material volume than the cell). <code>no</code>: the excess mass stays in the cell with no stress, so the packing densifies where fast material lands (24 % after a fall of 0.8 m) or in a long fast flow. <code>landing</code> (decision 0173): near the cells that fast material hits, the part that makes a cell denser than its stress explains becomes an elastic volume strain, so its pressure pushes the excess out again. <code>yes</code> (decision 0133, the fluidised dam break): all of the excess does, in every cell; in a dense discharge this pumps pressure into the material and lowers the flow rate by a quarter.</td></tr>
 <tr><td><code>princetonFr</code></td><td>0 (off)</td><td>Pa. Packing-dependent frictional pressure (Princeton law, as Breard et al. 2019; WP F.8f, decision 0133): the effective mean stress of a cell is kept at or below P<sub>c</sub> = Fr (&epsilon;<sub>s</sub> &minus; &epsilon;<sub>min</sub>)<sup>r</sup> / (&epsilon;<sub>max</sub> &minus; &epsilon;<sub>s</sub>)<sup>s</sup>, &epsilon;<sub>s</sub> = rho/(alpha rhoS) the solid fraction (0 below &epsilon;<sub>min</sub>). A loose packing carries little stress and compacts under load; a dilating flow loses its friction. Needs <code>rhoS</code>. Breard: 0.05</td></tr>
 <tr><td><code>princetonR</code>, <code>princetonS</code></td><td>2, 5</td><td>exponents r and s of the Princeton law</td></tr>
 <tr><td><code>princetonMin</code>, <code>princetonMax</code></td><td>0.49, 0.64</td><td>solid fractions &epsilon;<sub>min</sub> (no frictional stress below) and &epsilon;<sub>max</sub> (random close packing)</td></tr>
@@ -292,6 +292,18 @@ the share of a cell's material that came in through an inlet; it also shows wher
 \(U = \sqrt{v^2 + 2gh}\) and <code>alpha</code> \(= v/U\). <code>looseFall</code>, on by default in a case with an
 inlet, makes thin streams fall that way; <code>overfillStress</code>, also on by default there, keeps the heap at the
 density of the feed where they land (decision 0173).</li>
+</ul>
+<p>The same inlet works with the pore gas and with temperature:</p>
+<ul>
+<li><strong>Temperature:</strong> the feed comes in at the value of the inlet patch in <code>0/T</code> (and
+<code>0/Tg</code>), so make it <code>fixedValue</code>. With <code>zeroGradient</code> it gets the temperature of the
+cell inside, which is empty at first; the log warns. The setup tool writes the start temperature, or what
+<code>fixedT</code> gives, such as <code>inlet=360</code>.</li>
+<li><strong>Gas:</strong> the feed brings its pore gas with it. The stream still falls freely (within 1 % in the Couto
+silo), but it gets narrower than without gas, there 0.15 instead of 0.19 m in radius after half a metre: a stream
+that speeds up draws air in from the side, and the solver lets that air pass as through a packing, with too much
+resistance. The gas model is made for packed beds. Take the width of a falling stream from a run without
+gas.</li>
 </ul>
 
 <h3 id="loads">Surface loads: <code>loads</code></h3>

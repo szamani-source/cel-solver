@@ -495,7 +495,7 @@ and the difference. Never loosen a limit so that a check passes.
 | Material behind the wall | STL not closed, or it ends inside the mesh; an inlet wider than the silo | `surfaceCheck`; extend the STL past the mesh; end the inlet inside the wall |
 | Material hangs in the air or packs under the inlet | settling damping holds the feed, or versions before 2.3.0 | version 2.3.0 or later; `dampingStart` only after the fill (0172) |
 | The falling stream has gaps or does not speed up | thin streams were treated as solid slabs before 2.3.0 | version 2.3.0 or later (`looseFall`, 0173); compare with U = sqrt(v^2 + 2 g h), alpha = v/U |
-| Material is too dense where it lands, without pressure | a cell got more than it holds (before 2.3.0) | version 2.3.0 or later; without an inlet set `overfillStress yes` for a fast impact (0173) |
+| Material is too dense where it lands, without pressure | a cell got more than it holds (before 2.3.0) | version 2.3.0 or later; without an inlet set `overfillStress landing` for a fast impact (0173) |
 | Pressure under the inlet rises without end | the silo is full and the inlet goes on pushing | `maxPressure` in `inlets`, a few hundred Pa |
 | One column of cells at the wall in another colour | see [the next section](#the-false-stress-at-silo-walls) | version 2.3.0 or later; sharp corner; wall cells more than half open |
 | High stress on a rounded corner | real for that shape | model the real corner |

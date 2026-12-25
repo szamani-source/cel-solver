@@ -341,6 +341,27 @@ def thermal_text(th, gas, mat):
     return txt
 
 
+def fixed_temperatures(text, what, T0, b):
+    """{patch: K}: what the entry gives; an inlet it leaves out feeds at T0
+    (zeroGradient there would feed at the temperature of the empty cell below)."""
+    out = {p: T0 for p in b.get("inlets", {})}
+    out.update(patch_values(text, what=what))
+    check_patches(out, what, b)
+    return out
+
+
+def check_patches(names, what, b):
+    """Refuse thermal boundary conditions on sides the mesh does not have."""
+    known = set(b["walls"]) | set(b["outlets"]) | set(b.get("patchTypes", {}))
+    for k in ("inlets", "loads", "openPatches"):
+        known |= set(b.get(k) or ())
+    wrong = sorted(set(names) - known)
+    if wrong:
+        raise ValueError(f"thermal: {what}: {', '.join(wrong)} is not a side of the mesh "
+                         f"({', '.join(sorted(known))})"
+                         + ("; STL walls and bodies are adiabatic" if b["bodies"] else ""))
+
+
 def t_field(name, internal, fixed, H):
     ent = "".join(f"    {p} {{ type fixedValue; value uniform {v!r}; }}\n" for p, v in fixed.items())
     return (H("volScalarField", name) + "dimensions      [0 0 0 1 0 0 0];\n"
@@ -417,12 +438,14 @@ def write_case(cfg, out_dir, src="celSetup"):
         foam.write(f"{out_dir}/constant/thermalProperties", H("dictionary", "thermalProperties")
                    + "// Temperature; keywords: manual, case setup, thermal\n"
                    + thermal_text(th, gas, mat))
-        foam.write(f"{out_dir}/0.orig/T", t_field("T", float(th["T0"]),
-                                                  patch_values(th.get("fixedT"), what="fixedT"), H))
-        gft = patch_values(th.get("gasFixedT"), what="gasFixedT")
+        T0 = float(th["T0"])
+        check_patches(wall_heat(th.get("wallHeat")), "wallHeat", b)
+        foam.write(f"{out_dir}/0.orig/T",
+                   t_field("T", T0, fixed_temperatures(th.get("fixedT"), "fixedT", T0, b), H))
         if th["model"] == "twoTemperature":
-            foam.write(f"{out_dir}/0.orig/Tg", t_field("Tg", float(th["T0"]), gft, H))
-        elif gft:
+            foam.write(f"{out_dir}/0.orig/Tg",
+                       t_field("Tg", T0, fixed_temperatures(th.get("gasFixedT"), "gasFixedT", T0, b), H))
+        elif patch_values(th.get("gasFixedT")):
             raise ValueError("thermal: gasFixedT needs model twoTemperature")
     if b["bodies"]:
         bodies = "".join(f"    {n}\n    {{\n" + "".join(

@@ -23,6 +23,9 @@ Checks:
    over the window (the level holds).
 4. No stress in empty cells, every run.
 
+CEL_FED_E sets another stiffness: tests/manual/test_fed_silo_stiff.sh runs 10 MPa, where
+a wrong pressure in the flowing material shows (decision 0173).
+
 Run by tests/test_fed_silo.sh after celVoidCheck is built:
 
     python3 fed_silo_checks.py WORKDIR
@@ -32,6 +35,7 @@ import math
 import os
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 
@@ -41,7 +45,7 @@ sys.path.insert(0, os.path.join(HERE, "..", "lagrange"))
 import void_checks as vc  # noqa: E402  (make_case, run)
 import cases as cs  # noqa: E402  (HEADER, write)
 
-RHO, NU, PHI, E = 1800.0, 0.3, 35.0, 1.0e5
+RHO, NU, PHI, E = 1800.0, 0.3, 35.0, float(os.environ.get("CEL_FED_E", 1.0e5))
 CELL = vc.CELL
 W, H, D = 0.40, 0.60, 0.06
 HEADROOM = 10                      # cells of void between fill and lid
@@ -150,8 +154,8 @@ def main():
     t_all = time.perf_counter()
     ref = run_case(work, "unfed", 0.0)
     R = float(ref["r_out"])
-    half = run_case(work, "half", 0.5 * R)
-    full = run_case(work, "matched", R)
+    with ThreadPoolExecutor(2) as pool:
+        half, full = pool.map(lambda c: run_case(work, *c), [("half", 0.5 * R), ("matched", R)])
     runs = (ref, half, full)
 
     print(f"T0 tank W = {W} m, H = {H} m, outlet D = {D} m, 10 mm cells, Mohr-Coulomb "

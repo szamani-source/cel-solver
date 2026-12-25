@@ -127,6 +127,25 @@ def main():
           and "bottom { type fixedValue; value uniform 330.0; }" in t,
           "0/Tg: hot air in at the outlet; 0/T: bottom held at 330 K")
 
+    # fed material: an inlet brings it at T0, or at the temperature fixedT gives
+    fed = miniyaml.load(os.path.join(ROOT, "tutorials", "solid", "coutoHopperFed", "celSetup.yaml"))
+    fed["gas"] = {"model": "poreGas"}
+    fed["thermal"] = dict(model="twoTemperature", c=1620, conductivity="constant", k=0.16,
+                          T0=343.15, voidT=293.15)
+    for fixed, want in ((None, 343.15), ("inlet=360", 360.0)):
+        if fixed:
+            fed["thermal"]["fixedT"] = fixed
+        c = os.path.join(WORK, "fed")
+        case.write_case(case.resolve(fed), c)
+        t, tg = (open(f"{c}/0.orig/{f}").read() for f in ("T", "Tg"))
+        check(f"inlet {{ type fixedValue; value uniform {want!r}; }}" in t
+              and "inlet { type fixedValue; value uniform 343.15; }" in tg,
+              f"a silo fed through an inlet: the feed comes in at {want:g} K "
+              f"({'given with fixedT' if fixed else 'T0, nothing given'})")
+    bad = copy.deepcopy(fed)
+    bad["thermal"]["wallHeat"] = "wall: h=10 Tinf=293.15"
+    raises(bad, ["wallHeat", "wall", "STL"], "heat through a wall that is an STL shell, not a side of the mesh")
+
     # refused
     bad = copy.deepcopy(hot)
     bad["thermal"].pop("c")

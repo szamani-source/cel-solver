@@ -101,6 +101,10 @@ Run of 2026-12-25 with 2.3.0.
   `dampingStart` at the same time (in `run`), and `openTime` 0.2 s later.
 - A feed in kg/s (`inletRate`) or as a speed (`inletSpeed`). The speed is the rate over
   density and area; keep it below about 1.5 m/s or make the inlet wider.
+- With gas or temperature: add the sections `gas` and `thermal` of
+  [cylindricalSilo](../../solidFluidThermal/cylindricalSilo/README.md). The feed enters at
+  the start temperature `T0`; `fixedT: inlet=360` sets another. With gas the falling stream
+  comes out too narrow, see the inlets section of the manual.
 - Another shape: in a case with your own mesh give a side the role `inlet`
   ([importedMesh](../importedMesh/README.md)), or write `inlets` in
   `constant/materialProperties`.

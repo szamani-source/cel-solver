@@ -1115,6 +1115,9 @@ static const scalar looseVoid = 0.01;
 static const scalar looseEdge = 0.1;
 static const scalar looseDust = 1e-6;
 
+//- Cells deep that an impact of falling material counts (decision 0173)
+static const label hitDepth = 4;
+
 
 //- Weight of the full rules for a cell of volume fraction a, with the
 //  blend (WP 3.6h, decision 0049): 1 for void <= v1, 0 for void >= v2
@@ -1564,6 +1567,118 @@ void looseSides
         }
     }
     loose.correctBoundaryConditions();
+}
+
+
+//- Cells that fast material hits (decision 0173, overfillStress landing): the
+//  material on the two sides of a face closes in faster than sqrt(g h), h the
+//  distance of the cell centres (a fall over about one cell). The impact runs on through
+//  the packing and throws material aside, so hitDepth - 1 further cells in
+//  each direction are marked too.
+void hitCells
+(
+    const fvMesh& mesh,
+    const volScalarField& alpha,
+    const volVectorField& U,
+    const scalar g,
+    boolList& hit,
+    const surfaceScalarField* faceOpen = nullptr
+)
+{
+    const labelUList& own = mesh.owner();
+    const labelUList& nei = mesh.neighbour();
+    const vectorField& Sf = mesh.Sf().primitiveField();
+    const surfaceScalarField& rh = mesh.deltaCoeffs();
+
+    // hitDepth in a hit cell, one less in each cell further away
+    tmp<volScalarField> tdepth = workField<scalar>(mesh, "hit", dimless);
+    volScalarField& depth = tdepth.ref();
+    scalarField& dep = depth.primitiveFieldRef();
+    dep = 0;
+
+    // cell c, the other side of its face (a, u), S out of c, rh = 1/h
+    auto closing = [&]
+    (
+        const label c, const scalar a, const vector& u, const vector& S,
+        const scalar rhf
+    )
+    {
+        return
+            a > alphaEmpty && alpha[c] > alphaEmpty
+         && ((U[c] - u) & S) > mag(S)*sqrt(g/rhf);
+    };
+    auto open = [&](const label patchi, const label i)
+    {
+        return
+            !faceOpen
+         || (patchi < 0 ? (*faceOpen)[i] : faceOpen->boundaryField()[patchi][i]) > 0;
+    };
+
+    for (label pass = 0; pass < hitDepth; ++pass)
+    {
+        const scalarField old(dep);
+        forAll(own, facei)
+        {
+            const label P = own[facei], N = nei[facei];
+            if (!open(-1, facei))
+            {
+                continue;
+            }
+            if (pass == 0)
+            {
+                if (closing(P, alpha[N], U[N], Sf[facei], rh[facei]))
+                {
+                    dep[P] = dep[N] = hitDepth;
+                }
+            }
+            else
+            {
+                dep[P] = max(dep[P], old[N] - 1);
+                dep[N] = max(dep[N], old[P] - 1);
+            }
+        }
+        forAll(mesh.boundary(), patchi)
+        {
+            const fvPatch& p = mesh.boundary()[patchi];
+            if (!p.coupled())
+            {
+                continue;
+            }
+            const labelUList& fc = p.faceCells();
+            const vectorField& pS = p.Sf();
+            const scalarField aN(alpha.boundaryField()[patchi].patchNeighbourField());
+            const vectorField UN(U.boundaryField()[patchi].patchNeighbourField());
+            const scalarField dN(depth.boundaryField()[patchi].patchNeighbourField());
+            forAll(fc, i)
+            {
+                if (!open(patchi, i))
+                {
+                    continue;
+                }
+                if (pass > 0)
+                {
+                    dep[fc[i]] = max(dep[fc[i]], dN[i] - 1);
+                }
+                else if
+                (
+                    closing
+                    (
+                        fc[i], aN[i], UN[i], pS[i],
+                        rh.boundaryField()[patchi][i]
+                    )
+                )
+                {
+                    dep[fc[i]] = hitDepth;
+                }
+            }
+        }
+        depth.correctBoundaryConditions();
+    }
+    hit.setSize(dep.size());
+    forAll(hit, celli)
+    {
+        hit[celli] = dep[celli] > 0.5;
+    }
 }
 
 
@@ -2197,6 +2312,19 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
                 imm ? &faceOpen_() : nullptr,
                 lineDirs_.empty() ? nullptr : &lineDirs_
             );
+        }
+
+        if (overfillLanding_ && mag(g) > 0)
+        {
+            hitCells
+            (
+                mesh, alpha_, U_, mag(g), hit_, imm ? &faceOpen_() : nullptr
+            );
+        }
+        else if (overfillLanding_)
+        {
+            hit_.setSize(mesh.nCells());
+            hit_ = false;
         }
 
         tsmooth = workField<scalar>(mesh, "smooth", dimless);

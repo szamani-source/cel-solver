@@ -242,6 +242,20 @@ Foam::heatTransfer::heatTransfer
             << "c must be positive" << exit(FatalIOError);
     }
 
+    // Fed material comes in at the temperature of its patch; zeroGradient
+    // there is that of the cell inside, empty at first (decision 0172)
+    forAll(mesh_.boundary(), patchi)
+    {
+        const word& pname = mesh_.boundary()[patchi].name();
+        if (solid_.isInlet(pname) && !T_.boundaryField()[patchi].fixesValue())
+        {
+            WarningInFunction
+                << "inlet " << pname << " is not fixedValue in 0/T: the "
+                << "material it feeds gets the temperature of the cell inside"
+                << endl;
+        }
+    }
+
     // Wall heat transfer (WP T.3): walls { patch { h; Tinf; } or { q; } }
     if (const dictionary* wd = dict_.findDict("walls"))
     {

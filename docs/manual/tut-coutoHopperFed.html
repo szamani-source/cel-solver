@@ -128,6 +128,10 @@ href="tut-coutoHopper.html">coutoHopper</a>.</li>
 later.</li>
 <li>A feed in kg/s (<code>inletRate</code>) or as a speed (<code>inletSpeed</code>). The speed is the rate
 over density and area; keep it below about 1.5 m/s or make the inlet wider.</li>
+<li>With gas or temperature: add the sections <code>gas</code> and <code>thermal</code> of <a
+href="tut-cylindricalSilo-solidFluidThermal.html">cylindricalSilo</a>. The feed enters at the start
+temperature <code>T0</code>; <code>fixedT: inlet=360</code> sets another. With gas the falling stream comes
+out too narrow, see the inlets section of the manual.</li>
 <li>Another shape: in a case with your own mesh give a side the role <code>inlet</code> (<a
 href="tut-importedMesh.html">importedMesh</a>), or write <code>inlets</code> in
 <code>constant/materialProperties</code>.</li>

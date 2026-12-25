@@ -304,9 +304,16 @@ class eulerianSolid
         //  A cell the remap overfills (alpha above 1 before the clip)
         //  takes the excess as an elastic volume strain ln(alpha) (mean
         //  stress -K ln(alpha)) instead of a stress-free densification.
-        //  Default yes with inlets (decision 0173): a fed heap is hit by
-        //  fast material and densified by up to 18 %
-        Switch overfillStress_;
+        //  landing, the default with inlets (decision 0173): only where
+        //  falling material hits (hit_), and only the part that makes the
+        //  cell denser than its stress explains. A fed heap is densified by
+        //  up to 24 % without it; yes pumps pressure into a discharging
+        //  silo, as overfilled cells act and underfilled ones do not
+        bool overfillStress_;
+        bool overfillLanding_;
+
+        //- Cells hit by falling material, and the ones below them
+        boolList hit_;
 
         //- WP F.8f (decision 0133): packing-dependent frictional pressure
         //  (Princeton / Srivastava-Sundaresan, as Breard et al. 2019).

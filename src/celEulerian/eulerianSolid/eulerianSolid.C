@@ -305,13 +305,9 @@ Foam::eulerianSolid::eulerianSolid(const fvMesh& mesh)
     (
         materialProperties_.getOrDefault<Switch>("fullBlend", false)
     ),
-    overfillStress_
-    (
-        materialProperties_.getOrDefault<Switch>
-        (
-            "overfillStress", materialProperties_.found("inlets")
-        )
-    ),
+    overfillStress_(false),
+    overfillLanding_(false),
+    hit_(mesh_.nCells(), false),
     voidPlasticFlow_
     (
         materialProperties_.getOrDefault<Switch>("voidPlasticFlow", false)
@@ -622,10 +618,21 @@ Foam::eulerianSolid::eulerianSolid(const fvMesh& mesh)
             << ", solid fraction " << princetonMin_ << " to "
             << princetonMax_ << ", rhoS " << princetonRhoS_ << nl;
     }
+    const word overfill
+    (
+        materialProperties_.getOrDefault<word>
+        (
+            "overfillStress",
+            materialProperties_.found("inlets") ? "landing" : "no"
+        )
+    );
+    overfillLanding_ = overfill == "landing";
+    overfillStress_ = overfillLanding_ || Switch(overfill);
     if (overfillStress_)
     {
-        Info<< "Overfilled cells take the excess as elastic volume strain "
-            << "(overfillStress)" << nl;
+        Info<< "Overfilled cells take the excess as elastic volume strain"
+            << (overfillLanding_ ? " where falling material lands" : "")
+            << " (overfillStress " << overfill << ")" << nl;
     }
     if (fullBlend_)
     {

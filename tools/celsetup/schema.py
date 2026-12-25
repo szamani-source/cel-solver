@@ -86,8 +86,9 @@ MATERIAL = [
       "'(0.0001 0.01)'; (0.02 0.2) keeps loosened cells above an outlet at second order "
       "(slow Drucker-Prager flow, decision 0160)", level="advanced"),
     E("overfillStress", AUTO, "", "a cell the remap overfills takes the excess as an elastic "
-      "volume strain and pushes it back out (decisions 0133, 0173; auto: yes with an inlet)",
-      [AUTO, "yes", "no"], "advanced"),
+      "volume strain and pushes it back out; landing: only where fast material hits "
+      "(decisions 0133, 0173; auto: landing with an inlet)",
+      [AUTO, "landing", "yes", "no"], "advanced"),
     E("looseFall", AUTO, "", "a thin falling stream is spread over its cells and lands without "
       "its void (decision 0173; auto: yes with an inlet)", [AUTO, "yes", "no"], "advanced"),
     E("wallCornerFaces", "yes", "", "STL walls: a cell at an inward corner of more than "
@@ -271,7 +272,7 @@ THERMAL = [
       "(h in W/(m^2 K) to the surrounding Tinf in K; q a heat flux into the material in W/m^2). "
       "Other patches are adiabatic"),
     E("fixedT", None, "K", "patches held at a temperature, as 'bottom=350' (an inlet brings "
-      "material at this temperature)"),
+      "material at this temperature; left out: at T0)"),
     E("gasFixedT", None, "K", "twoTemperature: patches where the gas temperature is held, as "
       "'left=393.15' (air blown in at this temperature)"),
     E("variableGas", "no", "", "with the gas: an ideal gas at its own temperature (density, "

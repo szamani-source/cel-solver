@@ -45,8 +45,22 @@ gravity a loose cell is treated by what is above and below it (`looseSides`, eul
 4. Next to a full cell, for the last of a stream with nothing above it, and for traces below 1e-6, the old
    rules hold: they are right for solid blocks, and nothing is left hanging in the air.
 
-`overfillStress` (0133, so far off by default) is on by default too in a case with `inlets`: the volume
-that does not fit is taken as an elastic compression ln(alpha), and its pressure pushes it out.
+`overfillStress` (0133, so far off by default) gets a third form, `landing`, the default in a case with
+`inlets`. A cell that receives more than it holds (alpha > 1 before the clip) takes the excess as elastic
+compression, so its pressure pushes it out,
+
+- only where fast material hits: the two sides of a face close in faster than sqrt(g h), h the distance of
+  the cell centres; those two cells and three more in every direction count (`hitCells`);
+- only the part that makes the cell denser than its stress explains:
+
+      e = min( ln(alpha), ln( rho / ( rho0 (1 + p/K) max(1, exp(-tr(epsP))) ) ) ),  sigma -= K e I  for e > 0
+
+`yes`, the form of 0133, takes all of ln(alpha) everywhere. In a dense flow cells are over- and underfilled
+in turn by small amounts, and only the first add stress. That pumped pressure into the flowing silo: the
+tutorial `siloFed` (E 10 MPa) gave 47 kg/s/m, against 62 before and @SFD@ now. With the second condition
+alone the rate jumped between 47 and 65. The density that the stress explains is the one the nearly full
+cells use already (0044, 0048). `max(1, ...)` lets loosened material pack again up to rho0 without stress and
+keeps the compaction of the cap (0113).
 
 Point 3 is needed. With point 1 alone the lower face moved at U and pushed (1 - alpha) U dt of
 void into the landing cell in each step. That void closed, then the material was squeezed, then the
@@ -60,7 +74,7 @@ remap brought new void: 88 kPa in a cell that carries 200 Pa, and a heap 4 to 7 
 | Tall box: mass flux in each row | 310 % off | 3.3 % | v |
 | Tall box: fall of the centre of mass at 0.38 s | +29 % | +1.5 % | v t/2 + g t^2/6 |
 | Box of 0060: density of the heap | +0.9 % | -0.5 % | the inlet's |
-| Stream landing after 0.8 m, E 10 MPa: densest cell; mean | +24 %; 4 % | +1.1 %; 0.5 % | 0 |
+| Stream landing after 0.8 m, E 10 MPa: densest cell; mean | +24 %; 4 % | +0.3 %; 0.1 % | 0 |
 | Couto silo: speed 0.6 m below the inlet | 1.57 m/s | 3.56 m/s | 3.56 m/s |
 
 Each of the two alone is not enough for the landing: with `looseFall` alone the densest cell is 7 % off, with
@@ -70,14 +84,17 @@ Each of the two alone is not enough for the landing: with `looseFall` alone the 
 
 - Spreading every cell between two partly filled ones (the 0.5 rule of 0028 without its limit):
   it also acts on resting surfaces and in silos without a stream, whose results are validated.
-- `overfillStress` on for all cases: the slow flows of the validated silos never overfill a cell by
-  more than round-off, and their results stay as they are.
+- `overfillStress yes` with inlets: see above. It stays for the fluidised dam break, which was validated with it.
+- `overfillStress landing` for all cases: nothing lands fast in the validated silos, and their results stay
+  as they are.
+- Marking only the cells below the impact: material thrown aside by the stream stayed 5 % too dense.
 - `looseFall` on for all cases: material that has left an outlet inside the mesh would fall better too, but all silo
   results would have to be made again. `looseFall yes` switches it on there.
 
 ## Consequences
 
 - `tests/test_silo_inlet.sh` checks the stream (6, 7) and the density where it lands (8); version 2.2.3 fails all
-  three. `tests/test_inlet.sh` checks the density of the heap at rest.
+  three. `tests/test_inlet.sh` checks the density of the heap at rest,
+  `tests/manual/test_fed_silo_stiff.sh` that a feed does not change the discharge at E 10 MPa.
 - Cases without inlets do not change. Cases with inlets do: `siloFed` was run again.
 - The front of a stream smears by the upwind flux: about 0.15 m after a fall of 0.8 m on 10 mm cells.
