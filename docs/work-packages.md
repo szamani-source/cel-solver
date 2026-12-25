@@ -249,6 +249,7 @@ only, solid-fluid, solid-fluid-temperature), then the manual rebuild. Brief:
 | TU.3 | Solid-fluid-temperature tutorials in `tutorials/solidFluidThermal/` | the same checks for that folder | Done 2026-11-28 (hotAirPackedBed, movingBedHeatedWall, heatedAirChannel, hotSiloDischarge) |
 | TU.4 | Tutorials of version 2.3.0: new `conicalSilo`, `flatBottomedBin` and `wedgeHopper` (Ngo et al. 2027), `coutoHopper` with the sharp corner of the real silo, `cylindricalSilo` run again; theory curves beside the results | `tests/test_solid_tutorials.sh` and `tools/check_manual.py` pass with all results filled in | Done 2026-12-25 |
 | TU.5 | The tutorials explain themselves (Sia, 2026-12-25): a comment on every entry of every input file, "What this case teaches" on every page, one guide for a new Claude agent (`tutorials/LESSONS.md`); all 25 tutorials run again in full with 2.3.0 | `tests/test_tutorial_comments.sh`; results on the pages from the new runs | Done 2026-12-25 |
+| TU.6 | A tutorial for every capability (Sia, 2026-12-25: "each capability would need a tutorial, which will serve as a template for future users"): nine for those without one | `tests/test_solid_tutorials.sh` and `tests/test_thermal_tutorials.sh` pass with them (short run of each, figures, sections) | Done 2026-12-25 |
 
 ## User manual (M series, decision 0116)
 
