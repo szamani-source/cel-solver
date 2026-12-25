@@ -99,12 +99,12 @@ ratios, is written in `<time>/uniform/poreGas`, WP F.9).
 
 The front of the deposit (the end of the continuous material from the gate; grains
 sprayed ahead do not count) against time, in Roche's units, from the run of this
-tutorial as shipped (10 mm, default `pTolerance`, 2026-11-28):
+tutorial as shipped (10 mm, default `pTolerance`, 2026-12-25 with 2.3.0):
 
 | | Run-out from the gate | Front speed, t/sqrt(h0/g) 1.5 to 4 |
 | --- | --- | --- |
-| Fluidised, 10 mm (this run) | 4.90 h0 (-15 % of 5.75) | 2.13 m/s (-24 % of sqrt(2 g h0) = 2.80) |
-| Dry, 10 mm (this run) | 2.85 h0 (+8 % of 2.63, Breard et al. 2019) | 1.24 m/s |
+| Fluidised, 10 mm (this run) | 5.52 h0 (-4 % of 5.75) | 2.15 m/s (-23 % of sqrt(2 g h0) = 2.80) |
+| Dry, 10 mm (this run) | 2.88 h0 (+9 % of 2.63, Breard et al. 2019) | 1.23 m/s |
 | Fluidised, 5 mm (WP F.8k, `tests/manual/test_fluidised_collapse.sh`) | 6.24 h0 (+8.5 %) | 2.26 m/s (-19.5 %) |
 | Dry, 5 mm (WP F.8k) | 2.73 h0 (+5 %) | |
 | Roche et al. (2008), fluidised | 5.5 to 6 h0, stops at about 6.5 sqrt(h0/g) | sqrt(2 g h0) |
@@ -116,7 +116,9 @@ the flow is supported, then slows and stops. It is 20 to 24 % slower than Roche'
 sqrt(2 g h0): a column kept fully supported throughout reaches Fr 1.54, the
 frictionless value 1.55 (Roche 1.41), so full support alone does not close the gap
 (decision 0133). The front curve steps back where the thin sheet behind
-the front breaks into patches less than half a cell thick.
+the front breaks into patches less than half a cell thick. On 10 mm cells the end value
+therefore moves between 4.9 and 5.7 h0 from round-off alone (4.90 in the run of 2026-11-28):
+read it as that band and use the 5 mm mesh for comparisons.
 
 ![Snapshots](snapshots.png)
 

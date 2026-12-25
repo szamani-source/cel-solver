@@ -61,7 +61,7 @@ python3 plot.py   # snapshots.png, mass.png, rate.txt (needs numpy, matplotlib)
 
 - Mass flow: the whole fill moves and the hopper empties completely (no dead zones on
   the 60 deg walls), 5 s after opening.
-- Steady rate 65.7 kg/s per metre of depth (C = 0.79, run of 2026-11-27), the same as the flat STL tank (68.8, bands of
-  three runs, `tests/test_stl_silo.sh`). The Rose-Tanaka correlation predicts about
+- Steady rate 65.7 kg/s per metre of depth (C = 0.79, run of 2026-12-25 with 2.3.0),
+  about the same as the flat STL tank (68.8, bands of three runs, `tests/test_stl_silo.sh`). The Rose-Tanaka correlation predicts about
   1.2 times the flat-bottom rate for a 30 deg half angle; the correlations are for 3D
   orifices and measured materials, so no pass band is set until Sia agrees one.

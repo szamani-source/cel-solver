@@ -72,7 +72,8 @@ the stream are void: the material loosens as it speeds up towards the outlet.
 ![Mass in the tank](mass.png)
 
 After a short start the tank empties at a steady rate (the Beverloo regime, rate
-independent of the fill height): 60.2 kg/s per metre of depth here (C = 0.73; run of 2026-11-27).
+independent of the fill height): 60.2 kg/s per metre of depth here (C = 0.73;
+run of 2026-12-25 with 2.3.0).
 The tank holds 432.0 kg per metre at opening and 73 % of it at 2.3 s.
 
 ### Rate against stiffness

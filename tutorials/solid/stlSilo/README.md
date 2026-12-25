@@ -13,7 +13,7 @@ the material settles for 0.3 s, then open for 2 s.
 - The outlet is a side of the mesh, with the hole of the STL floor above it. Material must not
   leave while it is closed: the mass is the leak check.
 - The STL reaches past the front and back of the mesh, so that no gap opens at the edges.
-- This is the case where the slow-flow options do *not* help at full stiffness (50 against 69
+- This is the case where the slow-flow options do *not* help at full stiffness (50 against 71
   kg/s per metre). The reason is open, so it keeps the general set.
 
 More: [mesh](../../LESSONS.md#mesh), [walls, corners and
@@ -72,7 +72,8 @@ body). Field `alphaBody` (written with the others) shows the walls in ParaView.
   through the settling, so nothing leaks through the STL walls or floor.
 - The flow looks like the mesh-wall tank: a fast stream over the gap, a slower
   converging zone, the top coming down nearly level.
-- Steady rate 74.6 kg/s per metre of depth (Beverloo C = 0.90, run of 2026-11-27);
+- Steady rate 71.1 kg/s per metre of depth (Beverloo C = 0.86, run of
+  2026-12-25 with 2.3.0; 74.6 in the run of 2026-11-27);
   the mesh-wall tank (`siloDischarge`) gave 60.2 in the same session. Single 10 mm
   rates scatter by about 15 % from round-off (decision 0046); in bands of three runs
   the STL tank reads 4.4 % above the mesh-wall tank (68.8 against 65.8 at 0.1 MPa,

@@ -49,7 +49,7 @@ celfoam python3 plot.py   # bodies.png (needs numpy, matplotlib)
 ![Bodies](bodies.png)
 
 Front and top views at the first body output (2.9 ms, pale) and the last (8.7 ms,
-dark), run of 2026-11-27. Over those 5.8 ms the spinner has moved 2.9 mm along x and
+dark), run of 2026-12-25 with 2.3.0. Over those 5.8 ms the spinner has moved 2.9 mm along x and
 turned by 0.58 rad (33 deg) about its vertical edge (top view); the pusher has moved
 down 5.8 mm (too little to see at this scale); the wall has not moved.
 `postProcessing/rigidBodies/<name>.dat` lists the centre, rotation and velocities at

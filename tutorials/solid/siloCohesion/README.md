@@ -81,7 +81,7 @@ tensile strength.
 | 100 mm | 1.0 % of the fill | 4.2 kg/s/m (2.3 % of Beverloo with C = 1): stopped |
 | 140 mm | 35 % of the fill | 183 kg/s/m (62 % of Beverloo with C = 1): flows |
 
-Run of 2026-11-27 (E 10 MPa, 10 mm).
+Run of 2026-12-25 with 2.3.0 (E 10 MPa, 10 mm); the run of 2026-11-27 gave the same numbers.
 
 The stopped tank still creeps slowly (a known issue, decision 0054). The test
 `tests/test_cohesion.sh` brackets the critical width at c = 500 Pa between 100 and

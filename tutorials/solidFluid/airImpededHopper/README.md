@@ -96,7 +96,7 @@ for bit.
 
 The outlet opens at 0.15 s. Dry, the hopper settles into a steady rate of
 74.4 kg/(m s) (Beverloo's slot rate 75.1). With the gas, the 0.2 mm sand flows at
-54.3 kg/(m s), 27 % slower (run of 2026-11-28).
+54.3 kg/(m s), 27 % slower (run of 2026-12-25 with 2.3.0).
 
 ![Grain speed and gas pressure](snapshots.png)
 

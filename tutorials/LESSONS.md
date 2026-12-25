@@ -158,7 +158,7 @@ numerical damping from slow flow. The default face solver damps with the elastic
 which has nothing to do with material that is yielding. In a plane hopper this damping
 let the flow fall from 1.06 to 0.45 kg/s when E rose from 0.1 to 10.7 MPa; with set 2 it is
 1.0 to 1.1, as in Abaqus. Set 2 is not the default, because it is checked on slow flow only
-and because stlSilo gives a lower rate with it (50 against 69 kg/s per metre at full
+and because stlSilo gives a lower rate with it (50 against 71 kg/s per metre at full
 stiffness). **Always use it with `fullBlend yes`.** With `slowFlowJump` alone the same tank
 became unstable.
 
