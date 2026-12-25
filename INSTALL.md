@@ -387,7 +387,7 @@ celfoam slurm -n 2 -t 00:10:00 -p <partition> -- ./Allrun && sbatch job.slurm
 MPI, restart, setup tool, tutorials, add-ons; no internet, decision 0174):
 
 ```bash
-celfoam slurm -n 4 -t 01:00:00 -J celfoam-test -p <partition> -- celfoam test --all -j 2
+celfoam slurm -n 4 -t 01:00:00 -J celfoam-test -p <partition> -- celfoam test --all
 sbatch job.slurm                                # ends with ALL PASS, or names each failure and its log
 ```
 

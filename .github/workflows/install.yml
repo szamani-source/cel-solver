@@ -116,7 +116,7 @@ jobs:
           sudo -u tester -H bash -lc '~/.local/bin/celfoam version'
       - name: Every capability in that installation (decision 0174)
         shell: bash
-        run: sudo -u tester -H bash -lc 'cd ~ && ~/.local/bin/celfoam test --all -j 2'
+        run: sudo -u tester -H bash -lc 'cd ~ && ~/.local/bin/celfoam test --all'
       - name: Run a job script made by celfoam slurm (2 ranks, outside SLURM)
         shell: bash
         run: |

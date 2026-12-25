@@ -5,14 +5,14 @@
 #
 #   celfoam test --all [-j N] [-o DIR] [WORD ...]
 #
-#     -j N     N checks at a time (default: half the processors, at least 1; some checks start
-#              2 to 4 MPI processes)
+#     -j N     N checks at a time (default: a quarter of the processors, at least 1: many checks
+#              start 2 to 4 MPI processes, and those crawl when they share a processor)
 #     -o DIR   folder for the logs (default ./celfoam-test-all)
 #     WORD     only the checks whose line holds one of these words, e.g. gas or restart
 #     -l       list the checks
 #
 # About 25 minutes on 4 processors, best inside a job:
-#   celfoam slurm -n 4 -t 01:00:00 -J celfoam-test -- celfoam test --all -j 2
+#   celfoam slurm -n 4 -t 01:00:00 -J celfoam-test -- celfoam test --all
 # Ends with ALL PASS, or names what failed and where its log is (exit code 1).
 set -u
 prefix="$1"; shift
@@ -55,7 +55,7 @@ tutorials: with temperature | thermal_tutorials
 LIST
 }
 
-jobs=$(( $(nproc) / 2 )); [ "$jobs" -ge 1 ] || jobs=1
+jobs=$(( $(nproc) / 4 )); [ "$jobs" -ge 1 ] || jobs=1
 out="$PWD/celfoam-test-all"
 words=()
 while [ $# -gt 0 ]; do

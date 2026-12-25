@@ -215,7 +215,7 @@ the internet, about 25 minutes on 4 processors. Run it in a job, not on the logi
 
 ```bash
 mkdir -p ~/celfoam-check && cd ~/celfoam-check
-celfoam slurm -n 4 -t 01:00:00 -J celfoam-test -- celfoam test --all -j 2     # add -p and -A
+celfoam slurm -n 4 -t 01:00:00 -J celfoam-test -- celfoam test --all     # add -p and -A
 sbatch job.slurm
 ```
 

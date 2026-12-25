@@ -134,6 +134,13 @@ the boundary fluxes whatever the tolerance.</li>
 (decision 0134). Each write stores the gas solver's state in <code>&lt;time&gt;/uniform/poreGas</code>, and a
 restarted run matches the continuous one bit for bit (decision 0141). Gas on costs about 1.3 to 2.5 times a dry step on
 hopper-sized meshes (up to 3.8 times on tiny ones), depending on how fast the pressure changes.</p>
+<p><strong>Walls inside the mesh</strong> (STL walls and bodies, decision 0175). Gas passes only through the open
+part of a face that a wall cuts, also on an <code>inflow</code> patch. A cell wholly inside a wall holds no gas.
+Its pressure is a ghost value, the mean of the gas cells beside it, so that no pressure gradient stands across the
+wall. Up to version 2.2.3 it kept the pressure of the start: the gas speed along the wall was then 7 % off on
+straight cells and up to half on leaning ones, and with <code>variableGas yes</code> a false pressure pushed the
+bed. Repeat runs of those versions that had gas and STL walls. Make a wall between two gas-filled spaces at least
+two cells thick.</p>
 
 <h2 id="validity">Range of validity and the lift check</h2>
 <p>The grains keep their packed density: a bed that stretches opens void inside its cells instead of loosening,
@@ -145,6 +152,7 @@ whose upward gas force is at least their weight and prints the carried share of 
 <thead><tr><th>Situation</th><th>Valid?</th><th>Evidence</th></tr></thead>
 <tbody>
 <tr><td>Pore pressure in a packed or consolidating bed</td><td class="pass">yes</td><td>Ergun bed 0.008 %; Terzaghi column 0.66 % <a class="cite" href="references.html#ref-terzaghi1943">Terzaghi 1943</a></td></tr>
+<tr><td>Gas along STL walls</td><td class="pass">yes, since 2.3.0</td><td>Ergun within 1 % on straight and leaning cells (<code>tests/test_gas_stl_walls.sh</code>)</td></tr>
 <tr><td>Gas through a packed bed up to \(U_{mf}\)</td><td class="pass">yes</td><td>\(U_{mf}\) &minus;3.05 % of Wen and Yu</td></tr>
 <tr><td>Air-impeded discharge of fine powder</td><td class="pass">yes</td><td>trend of the experiments; lift check quiet</td></tr>
 <tr><td>Gas flow in the void</td><td class="pass">yes</td><td>Poiseuille 0.25 %</td></tr>
