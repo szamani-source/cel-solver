@@ -139,7 +139,9 @@ part of a face that a wall cuts, also on an <code>inflow</code> patch. A cell wh
 Its pressure is a ghost value, the mean of the gas cells beside it, so that no pressure gradient stands across the
 wall. Up to version 2.2.3 it kept the pressure of the start: the gas speed along the wall was then 7 % off on
 straight cells and up to half on leaning ones, and with <code>variableGas yes</code> a false pressure pushed the
-bed. Repeat runs of those versions that had gas and STL walls. Make a wall between two gas-filled spaces at least
+bed. The silos and hoppers of the setup tool have STL walls. In its hopper with gas the discharge changed by 0.6 %
+and the gas pressure at the wall by up to 14 %. Repeat older runs where that matters, and all with
+<code>variableGas yes</code>. Make a wall between two gas-filled spaces at least
 two cells thick.</p>
 
 <h2 id="validity">Range of validity and the lift check</h2>

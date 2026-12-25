@@ -350,6 +350,13 @@ them.
   times. Use 1e-9 or less only to compare processor counts (0141).
 - **A few grains in an empty cell** count as a packed cell for the gas. In fluidisationOnset such
   traces above the bed move the floor pressure by up to 5 %.
+- **Gas beside STL walls** was wrong up to 2.2.3: the speed in the cells along the wall by 7 % on
+  straight cells and by up to half on leaning ones, and with `variableGas yes` a false pressure
+  from inside the wall pushed the bed. Since 2.3.0 a packed channel between STL walls follows
+  Ergun's law within 1 % (decision 0175). Silos and hoppers of the setup tool have STL walls. In
+  its hopper with gas the discharge changed by 0.6 %, the gas pressure at the wall by up to 14 %.
+  Repeat older runs where that matters, and all with `variableGas yes`. Make a wall between two
+  gas-filled spaces at least two cells thick.
 - The gas pressure is solved implicitly and does not limit the step. `gasFlow` can still become
   unstable at a large step. In heatedAirChannel, which has no material, the stiffness is chosen so
   that the step is 4e-5 s; 2e-4 s was unstable (0136).
@@ -357,11 +364,6 @@ them.
 
 ### Not covered
 
-- Gas with STL walls: up to 2.2.3 the gas speed in the cells beside the wall was wrong by 7 % on
-  straight cells and by up to half on leaning ones, and with `variableGas yes` a false pressure
-  from inside the wall pushed the bed. Since 2.3.0 a packed channel between STL walls follows
-  Ergun's law within 1 % (decision 0175). Repeat older runs that had gas and STL walls. Make a wall
-  between two gas-filled spaces at least two cells thick.
 - The force reported on a body holds only the contact with the grains, not the gas pressure.
 - We ran the coupled gas only with E of 1 MPa or more. The pore air has a stiffness of its own of
   about p0/e = 0.25 MPa that the time step does not count, so much softer grains are untested.
