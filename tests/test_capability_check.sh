@@ -1,8 +1,8 @@
 #!/bin/bash
 # WP L.13 (decision 0174): `celfoam test --all` checks every capability of an installation.
 # 1. Every check it lists is a script of this suite. 2. It runs a check and ends with ALL PASS.
-# 3. A check that fails is named with its log, and the exit code is 1. 4. An unknown word
-# is refused. The checks themselves are part of this suite. About 20 s.
+# 3. A check that fails is named with its log, and the exit code is 1. 4. No check of the
+# list is left out. 5. An unknown word is refused. The checks themselves are part of this suite. About 20 s.
 set -u
 root="$(cd "$(dirname "$0")/.." && pwd)"
 tool="$root/tools/celfoam-test-all"
@@ -36,9 +36,17 @@ printf 'echo "the reason"\nexit 1\n' > "$work/p/tests/test_drag_laws.sh"
     && grep -q "1 of 1 FAILED" "$work/b.out" && grep -q "$work/b/drag_laws.log" "$work/b.out"
 ok $? "3 a failing check is named"
 
+# a check that reads its input (mpirun does) must not swallow the rest of the list
+for t in gas_flow pore_pressure consolidation drag_laws; do
+    printf 'cat > /dev/null\n' > "$work/p/tests/test_$t.sh"
+done
+"$tool" "$work/p" -j 1 -o "$work/d" gas: > "$work/d.out" 2>&1
+[ $? = 0 ] && [ "$(grep -c "^PASS  gas:" "$work/d.out")" = 4 ] && grep -q "ALL PASS (4 " "$work/d.out"
+ok $? "4 every check of the list runs"
+
 "$tool" "$root" -o "$work/c" nosuchword > "$work/c.out" 2>&1
 [ $? = 2 ] && grep -q "no check holds" "$work/c.out"
-ok $? "4 an unknown word is refused"
+ok $? "5 an unknown word is refused"
 
 if [ "$fail" -eq 0 ]; then echo "capability check: PASS"; else echo "capability check: FAILED"; fi
 exit $fail

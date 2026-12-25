@@ -88,24 +88,28 @@ wanted()
 run()   # name shown, log, script
 {
     local t0=$SECONDS state=PASS
-    bash "$3" > "$2" 2>&1 || state=FAIL
+    # no input: mpirun would read, and so swallow, the rest of the list of checks
+    bash "$3" > "$2" 2>&1 < /dev/null || state=FAIL
     printf '%s  %-58s %4d s\n' "$state" "$1" $((SECONDS - t0))
+    echo "$1" >> "$out/done"
     [ "$state" = PASS ] || { echo "$1 | $2" >> "$out/failed"; tail -n 5 "$2" | sed 's/^/      /'; }
 }
 
-rm -f "$out/failed"
+rm -f "$out/failed" "$out/done"
 echo "celFoam $(cat "$prefix/VERSION"): every capability, $jobs checks at a time, logs in $out"
 # the test drivers first: checks that run side by side must not build them at the same time
 wmake "$prefix/tests/void/voidCheck" > "$out/build.log" 2>&1 || {
     echo "FAIL  building the test driver, see $out/build.log"; exit 1; }
 n=0
-while IFS='|' read -r what name; do
+mapfile -t list < <(checks)
+for line in "${list[@]}"; do
+    IFS='|' read -r what name <<< "$line"
     what="${what% }"; name="${name# }"
     wanted "$what $name" || continue
     n=$((n + 1))
     while [ "$(jobs -rp | wc -l)" -ge "$jobs" ]; do wait -n; done
     run "$what" "$out/$name.log" "$prefix/tests/test_$name.sh" &
-done < <(checks)
+done
 wait
 for a in "$prefix"/addons/*/run_tests.sh; do        # one after the other, with all processors
     [ -f "$a" ] || continue
@@ -121,4 +125,6 @@ if [ -f "$out/failed" ]; then
     sed 's/^\(.*\) | \(.*\)$/  \1: \2/' "$out/failed"
     exit 1
 fi
+[ "$(wc -l < "$out/done")" -eq "$n" ] || {
+    echo "celfoam test --all: FAILED, only $(wc -l < "$out/done") of $n checks ended"; exit 1; }
 echo "celfoam test --all: ALL PASS ($n capabilities)"
