@@ -46,8 +46,9 @@ the OpenFOAM case from it into `case/`.
   the density of the feed.
 - A falling cell that is partly filled passes on its share times its speed. Where the stream
   lands, only the material enters the heap, not the air of the stream (`looseFall`).
-- A cell that receives more material than it holds pushes the rest out again
-  (`overfillStress`). Without this rule a landing stream packed up to 24 % too dense.
+- Where fast material hits, a cell that receives more than it holds pushes the rest out
+  again (`overfillStress landing`). Without this rule a landing stream packed up to 24 % too
+  dense.
 - The field `fed` tells which share of a cell came in through the inlet. It shows in
   ParaView how the feed spreads.
 
@@ -56,7 +57,7 @@ the OpenFOAM case from it into `case/`.
 ```bash
 source /usr/lib/openfoam/openfoam2512/etc/bashrc   # not needed with an installed celFoam
 cd tutorials/solid/coutoHopperFed
-./Allrun          # 2.5 s simulated, 4 processors, about 15 minutes
+./Allrun          # 2.5 s simulated, 4 processors, about 20 minutes
 python3 plot.py   # snapshots.png, stream.png, balance.png
 ./Allclean
 ```
@@ -79,7 +80,7 @@ Mass fed and discharged, and the mass in the silo.
 | Quantity | celFoam | Compare with |
 | --- | --- | --- |
 | Speed of the stream from 0.1 m below the inlet on | within 2.2 % | free fall, sqrt(v^2 + 2 g h) |
-| Discharge with the feed on | 128 kg/s | 110 to 131 kg/s from Beverloo |
+| Discharge with the feed on | 127 kg/s | 110 to 131 kg/s from Beverloo |
 | Density of the heap above the hopper | 793 to 860 kg/m^3 | 856, the feed |
 | Mass fed, discharged and left | balance to 3e-13 |  |
 

@@ -622,6 +622,12 @@ public:
         //  after correctFractions()
         void solve(const scalar dt);
 
+        //- Pressure of the cells without open space (inside a wall or a
+        //  body): the mean of the gas cells beside them, so that no
+        //  pressure gradient stands across the wall (decision 0175). They
+        //  hold no gas; 0 where no gas cell is beside them.
+        void mirrorCovered();
+
         //- Face pressures pFace() from p (WP F.4)
         void correctFacePressure();
 

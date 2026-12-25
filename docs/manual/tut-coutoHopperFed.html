@@ -22,7 +22,7 @@ through, and for any stream that falls onto something.</p>
 <dt>Category</dt><dd><span class="tag">Solid only</span></dd>
 <dt>Folder</dt><dd><code>tutorials/solid/coutoHopperFed</code></dd>
 <dt>Shows</dt><dd>Solid inlet by diameter and kg/s, choke feed, a falling stream that thins out, landing and heaping, discharge with the feed on</dd>
-<dt>Run time</dt><dd>about 15 min on 4 processors</dd>
+<dt>Run time</dt><dd>about 20 min on 4 processors</dd>
 <dt>Checked by</dt><dd><code>tests/test_silo_inlet.sh</code>, <code>tests/test_inlet.sh</code>, free fall, Beverloo</dd>
 </dl>
 
@@ -73,8 +73,8 @@ Both are on by themselves in a case with an inlet (decision 0173).</li>
 the feed.</li>
 <li>A falling cell that is partly filled passes on its share times its speed. Where the stream lands, only
 the material enters the heap, not the air of the stream (<code>looseFall</code>).</li>
-<li>A cell that receives more material than it holds pushes the rest out again
-(<code>overfillStress</code>). Without this rule a landing stream packed up to 24 % too dense.</li>
+<li>Where fast material hits, a cell that receives more than it holds pushes the rest out again
+(<code>overfillStress landing</code>). Without this rule a landing stream packed up to 24 % too dense.</li>
 <li>The field <code>fed</code> tells which share of a cell came in through the inlet. It shows in ParaView
 how the feed spreads.</li>
 </ul>
@@ -82,7 +82,7 @@ how the feed spreads.</li>
 <h2 id="run">Running the case</h2>
 <pre><code>source /usr/lib/openfoam/openfoam2512/etc/bashrc   # not needed with an installed celFoam
 cd tutorials/solid/coutoHopperFed
-./Allrun          # 2.5 s simulated, 4 processors, about 15 minutes
+./Allrun          # 2.5 s simulated, 4 processors, about 20 minutes
 python3 plot.py   # snapshots.png, stream.png, balance.png
 ./Allclean</code></pre>
 
@@ -103,7 +103,7 @@ python3 plot.py   # snapshots.png, stream.png, balance.png
 <thead><tr><th>Quantity</th><th>celFoam</th><th>Compare with</th></tr></thead>
 <tbody>
 <tr><td>Speed of the stream from 0.1 m below the inlet on</td><td>within 2.2 %</td><td>free fall, sqrt(v<sup>2</sup> + 2 g h)</td></tr>
-<tr><td>Discharge with the feed on</td><td>128 kg/s</td><td>110 to 131 kg/s from Beverloo</td></tr>
+<tr><td>Discharge with the feed on</td><td>127 kg/s</td><td>110 to 131 kg/s from Beverloo</td></tr>
 <tr><td>Density of the heap above the hopper</td><td>793 to 860 kg/m<sup>3</sup></td><td>856, the feed</td></tr>
 <tr><td>Mass fed, discharged and left</td><td>balance to 3e-13</td><td></td></tr>
 </tbody>

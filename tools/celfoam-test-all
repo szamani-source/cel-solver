@@ -38,6 +38,7 @@ gas: air through and over the material | gas_flow
 gas: pore pressure | pore_pressure
 gas: consolidation | consolidation
 gas: drag laws | drag_laws
+gas: along STL walls | gas_stl_walls
 temperature: conduction | conduction
 temperature: heat through walls | thermal_walls
 temperature: gas and material exchange heat | gas_heat

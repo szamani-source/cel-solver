@@ -3,6 +3,7 @@
 \*---------------------------------------------------------------------------*/
 
 #include "poreGas.H"
+#include "syncTools.H"
 #include "Time.H"
 #include "fvm.H"
 #include "fvc.H"
@@ -413,6 +414,7 @@ Foam::poreGas::poreGas(const eulerianSolid& solid, const IOobject& io)
             << alphaVoid_ << " at p0, " << gSum(void_.primitiveField())
             << " void cells" << endl;
     }
+    mirrorCovered();
     correctFacePressure();
     readState();        // WP F.9: restart
     if (freeSurface_ && surfaceCarry_)
@@ -1374,6 +1376,10 @@ void Foam::poreGas::solve(const scalar dt)
         p.correctBoundaryConditions();
     }
 
+    // Cells without open space (decision 0175): ghosts of the gas beside
+    // them, not unknowns
+    const bool covered = solid_.faceOpenPtr();
+
     // First guess (WP F.3): the pressure extrapolated linearly from the
     // last two steps, so a smooth evolution needs fewer iterations. The
     // converged result does not depend on it beyond pTolerance.
@@ -1437,6 +1443,7 @@ void Foam::poreGas::solve(const scalar dt)
         predictMomentum(dt, pOld);
     }
     const label nCorr = flow_ ? max(nCorr_, label(1)) : 1;
+    mirrorCovered();
 
     // Pore gas momentum (WP F.7): the old relative fluxes of this step
     startInertia(dt);
@@ -1484,9 +1491,14 @@ void Foam::poreGas::solve(const scalar dt)
             // WP T.7: U is the volume flux at p0 and the inflow's gas
             // temperature (rho_g0 = p0/(R T) of the patch)
             const scalarField& RTB = RT_.boundaryField()[patchi];
+            // D holds the open part of a face that a wall cuts, so the
+            // gradient needs it too: gas comes in through the open part only
+            const surfaceScalarField* faceOpen = solid_.faceOpenPtr();
             forAll(g, i)
             {
-                g[i] = D[i] > 0 ? (p0_/RTB[i])*Uin/D[i] : 0;
+                const scalar fo =
+                    faceOpen ? faceOpen->boundaryField()[patchi][i] : 1;
+                g[i] = D[i] > 0 ? fo*(p0_/RTB[i])*Uin/D[i] : 0;
             }
             pB.evaluate();
         }
@@ -1553,6 +1565,16 @@ void Foam::poreGas::solve(const scalar dt)
                 p.boundaryField().scalarInterfaces(),
                 0
             );
+        }
+        if (covered)
+        {
+            forAll(r, celli)
+            {
+                if (open[celli] < eulerianSolid::coveredOpen)
+                {
+                    r[celli] = 0;
+                }
+            }
         }
         if (fixVoid)
         {
@@ -1758,6 +1780,7 @@ void Foam::poreGas::solve(const scalar dt)
 
         p.primitiveFieldRef() = g;
         p.correctBoundaryConditions();
+        mirrorCovered();
     }
 
     if (outer == nOuter_)
@@ -1817,6 +1840,7 @@ void Foam::poreGas::solve(const scalar dt)
               - (netOut[celli] + X[celli]/(dt*mesh.V()[celli]))/SdtV[celli];
         }
         p.correctBoundaryConditions();
+        mirrorCovered();
         if (fixVoid)
         {
             fromVoid = returnReduce(fromVoid, sumOp<scalar>());
@@ -1895,6 +1919,88 @@ void Foam::poreGas::solve(const scalar dt)
             << "pore pressure not converged in " << nOuter_
             << " iterations (last change " << change << " Pa)" << endl;
     }
+}
+
+
+void Foam::poreGas::mirrorCovered()
+{
+    if (!solid_.faceOpenPtr())
+    {
+        return;
+    }
+    const fvMesh& mesh = solid_.mesh();
+    const labelUList& own = mesh.owner();
+    const labelUList& nei = mesh.neighbour();
+    const tmp<scalarField> tOpen(solid_.cellOpen());
+    const scalarField& open = tOpen();
+    const scalarField& vd = void_.primitiveField();
+    volScalarField& p = *pPtr_;
+    scalarField& pc = p.primitiveFieldRef();
+
+    auto covered = [&](const label c)
+    {
+        return open[c] < eulerianSolid::coveredOpen;
+    };
+    // Cells that give their pressure: open, and not held at the void
+    // pressure (without gas flow the void has no gradient to feel, and a
+    // thin wall between the bed and the void must mirror the bed)
+    auto gives = [&](const label c)
+    {
+        return !covered(c) && !(freeSurface_ && !flow_ && vd[c] > 0.5);
+    };
+
+    scalarField sum(pc.size(), Zero), n(pc.size(), Zero);
+    forAll(own, facei)
+    {
+        const label P = own[facei], N = nei[facei];
+        if (covered(P) && gives(N))
+        {
+            sum[P] += pc[N];
+            n[P] += 1;
+        }
+        else if (covered(N) && gives(P))
+        {
+            sum[N] += pc[P];
+            n[N] += 1;
+        }
+    }
+
+    // Neighbours on other processors; GREAT marks one that gives nothing
+    scalarField give(pc.size());
+    forAll(give, celli)
+    {
+        give[celli] = gives(celli) ? pc[celli] : GREAT;
+    }
+    scalarField giveN;
+    syncTools::swapBoundaryCellList(mesh, give, giveN);
+    forAll(mesh.boundary(), patchi)
+    {
+        const fvPatch& pp = mesh.boundary()[patchi];
+        if (!pp.coupled())
+        {
+            continue;
+        }
+        const labelUList& fc = pp.faceCells();
+        const label start = pp.start() - mesh.nInternalFaces();
+        forAll(fc, i)
+        {
+            const scalar g = giveN[start + i];
+            if (covered(fc[i]) && g < 0.5*GREAT)
+            {
+                sum[fc[i]] += g;
+                n[fc[i]] += 1;
+            }
+        }
+    }
+
+    forAll(pc, celli)
+    {
+        if (covered(celli))
+        {
+            pc[celli] = n[celli] > 0 ? sum[celli]/n[celli] : 0;
+        }
+    }
+    p.correctBoundaryConditions();
 }
 
 
@@ -2065,6 +2171,7 @@ void Foam::poreGas::setGasTemperature
     if (rescale && returnReduce(changed, orOp<bool>()))
     {
         p.correctBoundaryConditions();
+        mirrorCovered();
         correctFacePressure();
     }
 }

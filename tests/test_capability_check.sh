@@ -37,11 +37,14 @@ printf 'echo "the reason"\nexit 1\n' > "$work/p/tests/test_drag_laws.sh"
 ok $? "3 a failing check is named"
 
 # a check that reads its input (mpirun does) must not swallow the rest of the list
-for t in gas_flow pore_pressure consolidation drag_laws; do
-    printf 'cat > /dev/null\n' > "$work/p/tests/test_$t.sh"
-done
+gas=0
+while read -r script; do
+    printf 'cat > /dev/null\n' > "$work/p/$script"
+    gas=$((gas + 1))
+done < <("$tool" "$root" -l | sed -n '/^gas:/s/.* \(tests\/.*\)/\1/p')
 "$tool" "$work/p" -j 1 -o "$work/d" gas: > "$work/d.out" 2>&1
-[ $? = 0 ] && [ "$(grep -c "^PASS  gas:" "$work/d.out")" = 4 ] && grep -q "ALL PASS (4 " "$work/d.out"
+[ $? = 0 ] && [ "$gas" -ge 5 ] && [ "$(grep -c "^PASS  gas:" "$work/d.out")" = "$gas" ] \
+    && grep -q "ALL PASS ($gas " "$work/d.out"
 ok $? "4 every check of the list runs"
 
 "$tool" "$root" -o "$work/c" nosuchword > "$work/c.out" 2>&1

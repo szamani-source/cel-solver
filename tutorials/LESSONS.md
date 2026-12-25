@@ -357,7 +357,11 @@ them.
 
 ### Not covered
 
-- Gas with STL walls: covered faces let no gas through, but we have no check against a reference.
+- Gas with STL walls: up to 2.2.3 the gas speed in the cells beside the wall was wrong by 7 % on
+  straight cells and by up to half on leaning ones, and with `variableGas yes` a false pressure
+  from inside the wall pushed the bed. Since 2.3.0 a packed channel between STL walls follows
+  Ergun's law within 1 % (decision 0175). Repeat older runs that had gas and STL walls. Make a wall
+  between two gas-filled spaces at least two cells thick.
 - The force reported on a body holds only the contact with the grains, not the gas pressure.
 - We ran the coupled gas only with E of 1 MPa or more. The pore air has a stiffness of its own of
   about p0/e = 0.25 MPa that the time step does not count, so much softer grains are untested.
@@ -580,8 +584,8 @@ Check such a claim with another code that uses the same model.
 - Footings on sand read too high (0095, 0096). On clay they are 8 % low with 10 cells across
   the footing and 4 % low with 20.
 - Shear bands are as thin as the cells. The flow rate converges, the pattern of bands does not.
-- Temperature does not act on the flow, and gas needs a packed bed. Gas with STL walls has no
-  check against a reference yet, and the force on a body leaves out the gas pressure.
+- Temperature does not act on the flow, and gas needs a packed bed. The force on a body
+  leaves out the gas pressure.
 - With pore gas under a free surface the heat balance closes to 1e-5, not to round-off (0146).
 
 ## Where things are
