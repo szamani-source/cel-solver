@@ -11,7 +11,7 @@
 #     WORD     only the checks whose line holds one of these words, e.g. gas or restart
 #     -l       list the checks
 #
-# About 25 minutes on 4 processors, best inside a job:
+# About half an hour on 4 processors, best inside a job:
 #   celfoam slurm -n 4 -t 01:00:00 -J celfoam-test -- celfoam test --all
 # Ends with ALL PASS, or names what failed and where its log is (exit code 1).
 set -u

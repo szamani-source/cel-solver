@@ -15,7 +15,7 @@
 #   celfoam test                   smoke test: a 10x10x10 box, checks the time step; then
 #                                  the checks of the installed add-ons (decision 0171)
 #   celfoam test --all [args]      one check for each capability, without the internet, about
-#                                  25 minutes on 4 processors (`celfoam test --all -h`)
+#                                  half an hour on 4 processors (`celfoam test --all -h`)
 #   celfoam version                print the version and the add-ons
 #   celfoam help                   this text
 set -eo pipefail

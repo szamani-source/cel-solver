@@ -182,7 +182,7 @@ celfoam                            # a shell with OpenFOAM v2512 and celFoam loa
 celfoam <command>                  # one command, e.g. celfoam ./Allrun
 source /opt/celfoam-2.3.0/etc/celfoam.sh    # the same in the current shell (your prefix)
 celfoam test                       # smoke test, under a second
-celfoam test --all                 # one check for each capability, 25 minutes on 4 processors
+celfoam test --all                 # one check for each capability, half an hour on 4 processors
 celfoam version
 celfoam manual                     # path of the HTML manual (opens it on a desktop)
 celfoam setup --gui                # the case setup page in your browser (manual: Setup tool)

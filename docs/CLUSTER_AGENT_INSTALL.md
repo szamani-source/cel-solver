@@ -211,7 +211,7 @@ PATH=$HOME/.local/bin:$PATH' >> ~/.bashrc`, then a new shell).
 
 Then check that **everything celFoam can do works here**: one check for each capability (materials,
 silos, inlets, bodies, gas, temperature, MPI, restart, setup tool, tutorials, add-ons), without
-the internet, about 25 minutes on 4 processors. Run it in a job, not on the login node:
+the internet, about half an hour on 4 processors. Run it in a job, not on the login node:
 
 ```bash
 mkdir -p ~/celfoam-check && cd ~/celfoam-check
