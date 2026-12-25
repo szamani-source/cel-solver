@@ -23,7 +23,9 @@ import hopper_case as hc  # noqa: E402
 cs, vc = hc.cs, hc.vc
 
 TS = 0.02           # shell thickness [m]
-R_TRANS = 0.05      # fillet radius at the cylinder-hopper transition [m]
+# fillet radius at the cylinder-hopper transition [m]; CEL_R_TRANS 0.002 is a sharp corner,
+# as in the test silo and the Abaqus models (decision 0157)
+R_TRANS = float(os.environ.get("CEL_R_TRANS", 0.05))
 R_OUT = 0.015       # fillet radius at the outlet edge [m]
 BUFFER = 3          # cells of buffer outside the shell
 
@@ -385,7 +387,7 @@ def outer_path(c, D, y_top):
 
 def aligned_buffered_mesh(path, c, ncols=44, wall_ratio=0.6, h_out=0.004, h_hop=0.012,
                           h_top=0.025, y_t=0.55, n_buf=4, head_rows=3,
-                          outlet_wall_ratio=None):
+                          outlet_wall_ratio=None, wall_offset=None, patch_wall=False):
     """Four curved blocks in the wedge: inside the shell's mid-line M (the
     inner wall offset by TS/2) the hopper block (axis to M, its right edge
     follows the lip, both fillets and the cone, so the columns lean with the
@@ -399,15 +401,21 @@ def aligned_buffered_mesh(path, c, ncols=44, wall_ratio=0.6, h_out=0.004, h_hop=
     hopper block's bottom edge, the outlet; the top edge keeps wall_ratio,
     so the columns match the cylinder block and blockMesh blends the two
     down the cone (edgeGrading). 1 keeps the outlet cells at the block
-    width over ncols (decision 0117: >= 3 mm with 58 columns)."""
+    width over ncols (decision 0117: >= 3 mm with 58 columns).
+    wall_offset (default TS/2): distance of the block edge M outside the
+    inner wall, which sets where the wall cuts the last columns (0: the
+    wall lies on a mesh line). patch_wall: no buffer blocks, the inner
+    blocks end at the inner wall and their sides are the patches
+    hopperWall and cylinderWall (a mesh-boundary wall for comparison)."""
     b, ht = hc.hopper_geometry(c)
     R, Htop = c["R"], ht + c["Hc"]
     Hm = Htop + head_rows * h_top
     D = TS + 3 * 0.007
     t = math.radians(hc.THETA)
     co, si = math.cos(t), math.sin(t)
+    off = 0.0 if patch_wall else 0.5 * TS if wall_offset is None else wall_offset
     W = wall_path(c, y_t)
-    M = offset_path(W, 0.5 * TS)
+    M = offset_path(W, off)
     M[0, 1], M[-1, 1] = Y0, y_t
     O = outer_path(c, D, y_t)
 
@@ -415,7 +423,7 @@ def aligned_buffered_mesh(path, c, ncols=44, wall_ratio=0.6, h_out=0.004, h_hop=
         r, y = float(r), float(y)
         return (r * co, y, sg * r * si)
     a = [(0.0, Y0), (0.0, y_t), (0.0, Hm)]
-    m = [tuple(M[0]), tuple(M[-1]), (R + 0.5 * TS, Hm)]
+    m = [tuple(M[0]), tuple(M[-1]), (R + off, Hm)]
     o = [tuple(O[0]), tuple(O[-1]), (R + D, Hm)]
     v = [P(r, y, 0) for r, y in a]
     for sg in (-1, 1):
@@ -438,7 +446,17 @@ def aligned_buffered_mesh(path, c, ncols=44, wall_ratio=0.6, h_out=0.004, h_hop=
         inner = " ".join("({!r} {!r} {!r})".format(*P(r, y, sg)) for r, y in pts[1:-1])
         return f"    polyLine {i} {j} ({inner})\n"
     edges = (pl(3, 4, M, -1) + pl(9, 10, M, 1) + pl(6, 7, O, -1) + pl(12, 13, O, 1))
+    if patch_wall:
+        blocks = "".join(blocks.splitlines(True)[:2])
+        edges = pl(3, 4, M, -1) + pl(9, 10, M, 1)
     patches = {
+        "outlet": ("patch", "(0 3 9 0)"),
+        "hopperWall": ("patch", "(3 4 10 9)"),
+        "cylinderWall": ("patch", "(4 5 11 10)"),
+        "top": ("patch", "(2 5 11 2)"),
+        "front": ("wedge", "(0 1 4 3) (1 2 5 4)"),
+        "back": ("wedge", "(0 9 10 1) (1 10 11 2)"),
+    } if patch_wall else {
         "outlet": ("patch", "(0 3 9 0)"),
         "bottom": ("patch", "(3 6 12 9)"),
         "outer": ("patch", "(6 7 13 12) (7 8 14 13)"),
@@ -472,17 +490,24 @@ def aligned_buffered_case(work, name, model="mc", check=None, c=None, nProcs=1, 
                      + [[H + 1.0, (c["R"] + 0.4 * TS) * ct]])
     p = vc.make_case(f"{work}/{name}", 1, 1, hc.material(c, model), check, nProcs=nProcs)
     Hm = aligned_buffered_mesh(p, c, **mesh)
-    cs.write(f"{p}/constant/triSurface/shell.stl", shell_stl(c, y_top=Hm + 0.05))
     dw = math.degrees(math.atan(c["mu"]))
-    cs.write(f"{p}/constant/rigidBodies",
-             cs.HEADER.format(cls="dictionary", obj="rigidBodies")
-             + "bodies\n{\n    shell\n    {\n        surface shell.stl;\n"
-             f"        friction {dw!r};\n    }}\n}}\n")
+    patch_wall = mesh.get("patch_wall", False)
+    if not patch_wall:
+        cs.write(f"{p}/constant/triSurface/shell.stl", shell_stl(c, y_top=Hm + 0.05))
+        cs.write(f"{p}/constant/rigidBodies",
+                 cs.HEADER.format(cls="dictionary", obj="rigidBodies")
+                 + "bodies\n{\n    shell\n    {\n        surface shell.stl;\n"
+                 f"        friction {dw!r};\n    }}\n}}\n")
     mp = f"{p}/constant/materialProperties"
     txt = open(mp).read()
     i = txt.index("walls\n{")
-    txt = txt[:i] + ("walls\n{\n    outer { friction 0; }\n    bottom { friction 0; }\n"
-                     "    top { friction 0; }\n}\n")
+    if patch_wall:
+        txt = txt[:i] + (f"walls\n{{\n    hopperWall {{ friction {dw!r}; }}\n"
+                         f"    cylinderWall {{ friction {dw!r}; }}\n"
+                         "    top { friction 0; }\n}\n")
+    else:
+        txt = txt[:i] + ("walls\n{\n    outer { friction 0; }\n    bottom { friction 0; }\n"
+                         "    top { friction 0; }\n}\n")
     txt = txt.replace(f"rho {vc.RHO};", f"rho {c['rho']!r};")
     t_open = check.get("tOpen", 1e9)
     txt += f"outlets\n{{\n    outlet {{ friction {dw!r}; openTime {t_open!r}; }}\n}}\n"

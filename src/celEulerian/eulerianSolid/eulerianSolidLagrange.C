@@ -2354,6 +2354,156 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
         facePosition_
     );
 
+    // Exchange of the stress along the faces (decision 0168), added to the
+    // stress at the end of the step
+    //
+    // The stress components that do not act on a face (along it, P s P with
+    // P = I - nn) exert no force between its two cells, so the force balance
+    // and the wave solution let them drift apart from cell to cell (a
+    // stationary contact). Between cells side by side across gravity the
+    // alternating part of the difference, (2 d - dP - dN)/4 with d the
+    // difference across the face and dP, dN the next ones along the row, is
+    // exchanged with the speed stressExchange*c. It is linear in the stress:
+    // a switch that depends on the sign of the differences pumps stress out
+    // of the wall cells as the pressure waves pass
+    symmTensorField dSexchange;
+    const bool rows = stressExchange_ > 0 && magSqr(g) > 0;
+    if (rows)
+    {
+        dSexchange.setSize(mesh.nCells(), Zero);
+        const scalar M = material_->waveModulus();
+        const vector ez(g/mag(g));
+        // Area of an open face between two full cells across gravity, zero
+        // for a horizontal face
+        auto sideArea = [&](const vector& S, const bool full) -> scalar
+        {
+            const scalar mS = mag(S);
+            return full && mS > 0 ? mS*(1 - sqr((S & ez)/mS)) : 0;
+        };
+        auto filled = [&](const label c)
+        {
+            return Vo[c] > 0 && (!fs || alpha_[c] >= alphaFull);
+        };
+
+        // Second difference of the stress along the row, dN - dP, in each
+        // cell; zero where the neighbour on one side is missing (wall, void)
+        tmp<volSymmTensorField> tL
+        (
+            workField<symmTensor>(mesh, "rowDifference", dimPressure)
+        );
+        volSymmTensorField& L = tL.ref();
+        scalarField side(mesh.nCells(), Zero), side2(mesh.nCells(), Zero);
+        vectorField sum(mesh.nCells(), Zero);
+        auto addL = [&]
+        (
+            const label c, const vector& S, const scalar a, const vector& dx,
+            const symmTensor& ds
+        )
+        {
+            side[c] += a;
+            side2[c] += sqr(a);
+            sum[c] += a*S/mag(S);
+            L[c] +=
+                (a/mag(dx))*(ds - equilibriumJump<symmTensor>(rho_[c], dx, g));
+        };
+        // Exchange through a face, positive into the owner
+        auto exchange = [&]
+        (
+            const symmTensor& dL, const vector& S, const scalar a,
+            const scalar rho
+        ) -> symmTensor
+        {
+            const symmTensor P(symmTensor::I - sqr(S/mag(S)));
+            return
+                (dt*stressExchange_*a*sqrt(M/max(rho, SMALL)))
+               *symm(P & (0.25*dL) & P);
+        };
+
+        forAll(own, facei)
+        {
+            const label P = own[facei];
+            const label N = nei[facei];
+            const vector& S = Sfo[facei];
+            const scalar a = sideArea(S, filled(P) && filled(N));
+            if (a <= 0) continue;
+            const vector dx(mesh.C()[N] - mesh.C()[P]);
+            const symmTensor ds(sref[N] - sref[P]);
+            addL(P, S, a, dx, ds);
+            addL(N, -S, a, -dx, -ds);
+        }
+        PtrList<scalarField> pa(mesh.boundary().size());
+        forAll(mesh.boundary(), patchi)
+        {
+            const fvPatch& pp = mesh.boundary()[patchi];
+            if (!pp.coupled()) continue;
+            const labelUList& fc = pp.faceCells();
+            const vectorField& pS = Sfo.boundaryField()[patchi];
+            const symmTensorField sn
+            (
+                sref.boundaryField()[patchi].patchNeighbourField()
+            );
+            const vectorField dx(pp.delta());
+            pa.set(patchi, new scalarField(pp.size(), Zero));
+            forAll(fc, i)
+            {
+                const scalar a = pa[patchi][i] = sideArea
+                (
+                    pS[i],
+                    filled(fc[i]) && (!fs || aNbr[patchi][i] >= alphaFull)
+                );
+                if (a > 0) addL(fc[i], pS[i], a, dx[i], sn[i] - sref[fc[i]]);
+            }
+        }
+        forAll(side, celli)
+        {
+            // A: mean area of a side face. Neighbours on both sides: the
+            // areas balance. Differences per length to differences per cell:
+            // times the cell's width V/A
+            const scalar A = side2[celli]/max(side[celli], VSMALL);
+            const bool both = A > 0 && mag(sum[celli]) < 0.5*A;
+            L[celli] *= both ? Vo[celli]/sqr(A) : 0;
+        }
+        L.correctBoundaryConditions();
+
+        forAll(own, facei)
+        {
+            const label P = own[facei];
+            const label N = nei[facei];
+            const vector& S = Sfo[facei];
+            const scalar a = sideArea(S, filled(P) && filled(N));
+            if (a <= 0) continue;
+            const symmTensor q
+            (
+                exchange(L[P] - L[N], S, a, 0.5*(rho_[P] + rho_[N]))
+            );
+            dSexchange[P] += q/Vo[P];
+            dSexchange[N] -= q/Vo[N];
+        }
+        forAll(mesh.boundary(), patchi)
+        {
+            if (!pa.set(patchi)) continue;
+            const labelUList& fc = mesh.boundary()[patchi].faceCells();
+            const vectorField& pS = Sfo.boundaryField()[patchi];
+            const symmTensorField Ln
+            (
+                L.boundaryField()[patchi].patchNeighbourField()
+            );
+            const scalarField rn
+            (
+                rho_.boundaryField()[patchi].patchNeighbourField()
+            );
+            forAll(fc, i)
+            {
+                const label P = fc[i];
+                const scalar a = pa[patchi][i];
+                if (a <= 0) continue;
+                dSexchange[P] +=
+                    exchange(L[P] - Ln[i], pS[i], a, 0.5*(rho_[P] + rn[i]))
+                   /Vo[P];
+            }
+        }
+    }
+
     // Cell state the wall face of an immersed wall cell sees: the cell
     // value plus the Hancock predictor increment (second order)
     vectorField Uwall;
@@ -2387,7 +2537,7 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
     {
         return magG <= 0 || mag(A & g) < 0.707*mag(A)*magG;
     };
-    if (imm && (wallExtrap_ || (linearWalls_)))
+    if (imm && (wallExtrap_ || wallLines_))
     {
         dSwall.setSize(mesh.nCells(), Zero);
         forAll(wallA_, celli)
@@ -4117,6 +4267,12 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
                 s *= (P > 0 ? Pc/P : 0);
             }
         }
+    }
+
+    // 7. Exchange of the stress along the faces (increments from step 0)
+    if (rows)
+    {
+        sigma += dSexchange;
     }
 
     rho_.correctBoundaryConditions();

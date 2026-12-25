@@ -354,6 +354,8 @@ Foam::eulerianSolid::eulerianSolid(const fvMesh& mesh)
             "wallStressExtrapolation", true
         )
     ),
+    wallLines_(linearWalls_),
+    stressExchange_(0),
     jumpVelocity_
     (
         materialProperties_.getCheckOrDefault<scalar>
@@ -503,6 +505,31 @@ Foam::eulerianSolid::eulerianSolid(const fvMesh& mesh)
     if (wedge_)
     {
         hoopRate_.setSize(mesh.nCells(), Zero);
+    }
+    // Stress lines at immersed walls and in mixing groups (decision 0167):
+    // by default where the wall stress extrapolation of decision 0142
+    // acted, which they replace (axisymmetric wedge meshes)
+    wallLines_ =
+        linearWalls_
+     || (
+            secondOrder_
+         && materialProperties_.getOrDefault<Switch>
+            (
+                "wallStressExtrapolation", true
+            )
+         && materialProperties_.getOrDefault<Switch>("wallLines", wedge_)
+        );
+    // Exchange of the stress along the faces (decision 0168)
+    stressExchange_ = materialProperties_.getCheckOrDefault<scalar>
+    (
+        "stressExchange",
+        wedge_ && secondOrder_ ? 0.05 : 0,
+        scalarMinMax::zero_one()
+    );
+    if (stressExchange_ > 0)
+    {
+        Info<< "Stress along the faces exchanged between cells at "
+            << stressExchange_ << " of the wave speed" << nl;
     }
     angled_ = meshHasAngledFaces();
     if (angled_)

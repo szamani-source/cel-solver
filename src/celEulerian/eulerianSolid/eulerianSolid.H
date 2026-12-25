@@ -436,8 +436,21 @@ class eulerianSolid
         bool nodalStrain_;
 
         //- Velocity and stress on straight lines in the cells at walls
-        //  (decision 0158; materialProperties linearWalls)
+        //  (decision 0158; materialProperties linearWalls, default no)
         bool linearWalls_;
+
+        //- Stress on straight lines in the cells at immersed walls and
+        //  inside the mixing groups of small cut cells; velocities are not
+        //  changed (decision 0167; materialProperties
+        //  wallLines, default yes on an axisymmetric wedge mesh and no
+        //  otherwise; always on with linearWalls)
+        bool wallLines_;
+
+        //- Exchange of the stress along a face between its two cells, as a
+        //  fraction of the wave speed (materialProperties stressExchange,
+        //  default 0.05 on wedge meshes with the second-order scheme, else
+        //  0: none; decision 0168)
+        scalar stressExchange_;
 
         //- Part of the acoustic velocity correction (stress jump over
         //  impedance) that enters the strain and the volume change of the
@@ -694,12 +707,14 @@ class eulerianSolid
 
         //- Least-squares gradients of the fields q in the marked rows. A row
         //  is one cell or a mixing group (group: the row of each cell) with
-        //  values q0 at x0; its open neighbours give the slopes.
+        //  values q0 at x0; its open neighbours, with values q at xq, give
+        //  the slopes.
         void wallGradients
         (
             const boolList& use,
             const labelUList& group,
             const vectorField& x0,
+            const vectorField& xq,
             const List<const vectorField*>& q,
             const List<const vectorField*>& q0,
             List<tensorField>& G,

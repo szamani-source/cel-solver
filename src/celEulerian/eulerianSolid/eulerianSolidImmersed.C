@@ -238,7 +238,12 @@ void Foam::eulerianSolid::setImmersedWalls
 
     // Corner cells (decision 0143): the wall face in two parts, along the
     // two directions of the body surface in the cell. Both parts must hold
-    // 5 % of the face and stand more than 30 deg apart
+    // 5 % of the face and stand more than 60 deg apart (decision 0170): the
+    // cell has one velocity, and in flow that cannot follow two walls. Where
+    // a cylinder meets a cone the material slides past the corner, and two
+    // faces there pump false stress into the wall cells above; a wall and a
+    // floor hold it at rest, and need both
+    const scalar cosCorner = 0.501;
     wallA2_.setSize(nCells);
     wallA2_ = Zero;
     wallPhi2_.setSize(nCells);
@@ -263,7 +268,7 @@ void Foam::eulerianSolid::setImmersedWalls
             n1.normalise();
             n2.normalise();
             const scalar c = n1 & n2;
-            if (mag(c) > 0.866)
+            if (mag(c) > cosCorner)
             {
                 continue;
             }
@@ -277,7 +282,7 @@ void Foam::eulerianSolid::setImmersedWalls
             }
             const vector A2(a2*n2);
             const vector A1(A - A2);
-            if ((A1 & A2) > 0.866*mag(A1)*mag(A2))
+            if ((A1 & A2) > cosCorner*mag(A1)*mag(A2))
             {
                 continue;
             }
@@ -583,7 +588,7 @@ Foam::symmTensor Foam::eulerianSolid::wallExtrapolation
     const label k
 ) const
 {
-    if (linearWalls_)
+    if (wallLines_)
     {
         return
             lineOk_[k] && magSqr(wallA2_[k]) <= 0
@@ -630,7 +635,7 @@ Foam::symmTensor Foam::eulerianSolid::wallExtrapolation
 
 void Foam::eulerianSolid::fillCovered()
 {
-    if (linearWalls_)
+    if (wallLines_)
     {
         updateWallLines();
     }
@@ -699,11 +704,16 @@ void Foam::eulerianSolid::fillCovered()
         vector d(C[c] - C[k]);
         symmTensor sk(sigma[k]);
         vector uk(U[k]);
-        if (linearWalls_)
+        if (wallLines_)
         {
             if (lineOk_[k])
             {
-                uk += d & lineG_[0][k];
+                // The stress always; the velocity only with linearWalls
+                // (decision 0167)
+                if (linearWalls_)
+                {
+                    uk += d & lineG_[0][k];
+                }
                 sk += lineStress(k, d);
                 d = Zero;
             }
@@ -745,7 +755,7 @@ void Foam::eulerianSolid::fillCovered()
         symmTensorField sx(nCells, Zero);
         vectorField ux(U);
         scalarField fx(nCells, Zero);
-        if (wallExtrap_ || linearWalls_)
+        if (wallExtrap_ || wallLines_)
         {
             forAll(mesh.boundary(), patchi)
             {
@@ -760,11 +770,14 @@ void Foam::eulerianSolid::fillCovered()
                 forAll(fc, i)
                 {
                     const label k = fc[i];
-                    if (linearWalls_)
+                    if (wallLines_)
                     {
                         if (cellOpen_[k] > 0 && on[i] <= 0 && lineOk_[k])
                         {
-                            ux[k] = U[k] + (d[i] & lineG_[0][k]);
+                            if (linearWalls_)
+                            {
+                                ux[k] = U[k] + (d[i] & lineG_[0][k]);
+                            }
                             sx[k] = sigma[k] + lineStress(k, d[i]);
                             fx[k] = 1;
                         }
@@ -1089,7 +1102,7 @@ void Foam::eulerianSolid::mixSmallCells()
             set(t, t);
         }
     }
-    if (linearWalls_)
+    if (wallLines_)
     {
         lineGroups();
     }
