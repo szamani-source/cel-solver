@@ -3,11 +3,30 @@
 All notable changes to celFoam. Versions follow semantic versioning: the major number
 changes when case files stop working unchanged.
 
-## 2.3.0 (2026-12-25)
+## 2.3.0 (2026-12-26)
 
-Wall stress of silos and hoppers in flow, options for slow discharge, and theory curves for
-conical silos (decisions 0155 to 0170). Case files from 2.x run unchanged; results on
-axisymmetric wedge meshes change, because the first three items are on by default there.
+Wall stress and discharge of silos and hoppers, faults found by running every tutorial again
+and comparing it with theory, a tutorial for every capability, and a package for clusters
+with everything in it (decisions 0155 to 0197). Case files from 2.x run unchanged; results
+change. `docs/release-notes/v2.3.0.md` says which runs of older versions to repeat.
+
+Faults corrected, all of them also in 2.2.3 and older:
+
+- Contact: a cell with a hair of void touches a neighbour that closes in on it (pressure
+  bursts in flowing silos, heaps that ran flat; decision 0180). A cell has one void, not one
+  per axis (stiff sand flowed too slowly, dense spots at free surfaces; 0181, 0187).
+  Material is not sheared across a gap (0187).
+- Friction of a rough floor or wall under flowing material with `flowImpedance` (0191).
+- Principal stresses at cell faces by celFoam's own formula (0183). Thin layers (0182, 0184).
+- Gas: cells beside STL walls (0175), a free surface that sinks, and the heat the gas
+  carries (0176).
+- Heat of plastic work where material turns (0189). STL walls on turned meshes (0190).
+- Bodies whose sides lie on mesh faces (0179), and the room a turning body takes (0188).
+- Inlets: fed material falls freely and lands at the density of the feed; `maxPressure`
+  (0172, 0173, 0178).
+
+Walls, flow and theory:
+
 
 - STL walls: the stress of the cells at the wall lies on a straight line through the cells
   beside them, so the wall stress in the cylinder no longer depends on where the wall cuts
@@ -39,9 +58,24 @@ axisymmetric wedge meshes change, because the first three items are on by defaul
   teaches, and `tutorials/LESSONS.md` collects what we learned, for an AI agent or an engineer
   without our history. The setup tool writes the same comments into its cases.
 - `tools/conical_silo_theory.py`: Janssen, Walters and Nedderman curves for conical silos,
-  with a rounded transition and the inertia of the flow (decision 0169).
+  with a rounded transition and the inertia of the flow (decision 0169). `tools/silo_reference.py`:
+  hour-glass theory and Beverloo. `tools/density_check.py CASE`: is every full cell as dense as its
+  pressure says?
+- Nine tutorials for capabilities that had none (`coutoHopperFed`, `squareSilo3D`,
+  `deformablePad`, `fallingBlock`, `adhesivePile`, `compactionColumn`, `importedMesh`,
+  `clusterRun`, `heatedMetalPunch`). Silo tutorials and the setup tool use the slow-flow rules
+  (decision 0185); the fluidised dam break runs on published values (0192).
 
-Known issue: above a sharp hopper corner the wall cells of the last five rows read up to 25 %
+Installation:
+
+- `install.sh --addon DIR` and `tools/make_offline_bundle.sh --addon DIR` (decision 0171);
+  `celfoam test --all` checks every capability without the internet (0174).
+- The container route gives MPI 2 GB of shared memory (0195). `--apptainer` takes the image from
+  a file, an offline package or `CELFOAM_IMAGE` (0197).
+- Every code file names the author, Sia Zamani, and its dates; the log of a run starts with
+  version, date and author (0196, `CITATION.cff`).
+
+Known issues: round silos with a flat floor flow 25 to 50 % faster than Beverloo's formula. Above a sharp hopper corner the wall cells of the last five rows read up to 25 %
 too high unless the STL wall lies where the tutorials and the setup tool put it (wall cells just
 over half open); the excess halves with the cell size.
 

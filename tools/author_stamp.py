@@ -121,6 +121,8 @@ def main():
     page = re.compile(rf"{re.escape(c['name'])}, version (\S+) of (\d{{4}}-\d\d-\d\d)")
     pages = [f for f in (x.format(**c) for x in PAGES) if os.path.isfile(f"{a.root}/{f}")]
     files, bad = code_files(a.root), []
+    log = f"{a.root}/CHANGELOG.md"                 # its heading "## 2.3.0 (2026-12-29)"
+    heading = re.compile(rf"(?m)^## {re.escape(c['version'])} \((\S+)\)")
     if a.check:
         for f, _ in files:
             m = pattern.search(open(f"{a.root}/{f}", errors="replace").read(HEAD))
@@ -132,6 +134,8 @@ def main():
         for f in pages:
             if page.findall(open(f"{a.root}/{f}").read()) != [(c["version"], c["date"])]:
                 bad.append(f"{f}: not the author with this version and date, once")
+        if os.path.isfile(log) and heading.findall(open(log).read()) != [c["date"]]:
+            bad.append(f"CHANGELOG.md: no heading '## {c['version']} ({c['date']})'")
         for b in bad:
             print(b)
         if not bad and pages:
@@ -162,6 +166,9 @@ def main():
         text = open(f"{a.root}/{f}").read()
         open(f"{a.root}/{f}", "w").write(
             page.sub(f"{c['name']}, version {c['version']} of {c['date']}", text))
+    if os.path.isfile(log):
+        text = open(log).read()
+        open(log, "w").write(heading.sub(f"## {c['version']} ({c['date']})", text))
     print(f"{n} of {len(files)} files written")
 
 
