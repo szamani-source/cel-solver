@@ -353,8 +353,8 @@ them.
 - **Gas beside STL walls** was wrong up to 2.2.3: the speed in the cells along the wall by 7 % on
   straight cells and by up to half on leaning ones, and with `variableGas yes` a false pressure
   from inside the wall pushed the bed. Since 2.3.0 a packed channel between STL walls follows
-  Ergun's law within 1 % (decision 0175). Silos and hoppers of the setup tool have STL walls. In
-  its hopper with gas the discharge changed by 0.6 %, the gas pressure at the wall by up to 14 %.
+  Ergun's law within 1 % (decision 0175). The hoppers of the setup tool have STL walls. In
+  one of them with gas the discharge changed by 0.6 %, the gas pressure at the wall by up to 14 %.
   Repeat older runs where that matters, and all with `variableGas yes`. Make a wall between two
   gas-filled spaces at least two cells thick.
 - The gas pressure is solved implicitly and does not limit the step. `gasFlow` can still become

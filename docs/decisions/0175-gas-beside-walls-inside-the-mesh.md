@@ -21,7 +21,7 @@ at 70 C with 20 C around it had 17 kPa or -42 kPa inside the wall, and material 
 A third: where a wall cuts a face of an `inflow` patch, the gas came in through the whole face.
 
 Found on the fed Couto silo with gas and temperature (0172, 0173), whose wall cells showed 172 K. The case files
-of the gas tutorials have no STL walls, but the silos and hoppers of the setup tool do (also the `celSetup.yaml`
+of the gas tutorials have no STL walls, but the hoppers of the setup tool do (also the `celSetup.yaml`
 of `airImpededHopper`). LESSONS.md said that no reference check existed.
 
 ## Decision
@@ -52,7 +52,7 @@ discharge 39.3 and 39.0 g in 0.35 s (0.6 %), gas pressure beside the wall -650 a
 
 ## Consequences
 
-- Runs with gas and STL walls change: every silo or hopper with gas from the setup tool. Repeat those of 2.2.3 or
+- Runs with gas and STL walls change: every hopper with gas from the setup tool (its flat-bottomed silos have mesh walls). Repeat those of 2.2.3 or
   older when the gas pressure near the wall matters, and all that had `variableGas yes`.
 - Runs without STL walls or bodies, and runs without gas, do not change.
 - A wall of one cell between two gas-filled spaces at different pressure (`gasFlow`) mirrors the mean of both.
