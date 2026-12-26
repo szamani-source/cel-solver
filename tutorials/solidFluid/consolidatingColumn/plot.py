@@ -123,7 +123,7 @@ def main():
     ax.set_ylabel("depth below the drained top z / H")
     ax.set_xlim(0, 1.05)
     ax.legend(frameon=False, fontsize=9, title="celFoam (dots), Terzaghi (dashed)",
-              title_fontsize=9, loc="lower left")
+              title_fontsize=9, loc="upper right")
     ax.set_title("Gas pressure leaving a loaded powder column", fontsize=10, color=INK, loc="left")
     fig.tight_layout()
     fig.savefig(f"{HERE}/profiles.png")

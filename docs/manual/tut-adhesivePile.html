@@ -81,6 +81,10 @@ python3 plot.py   # snapshots.png, force.png
 <img src="figures/tutorials/solid/adhesivePile/snapshots.png" alt="Clay around the rough and the smooth pile">
 <figcaption>Clay round the pile. The rough pile drags it down, beside it the surface rises by 17 mm.</figcaption>
 </figure>
+<p>Do not read the speed of the one column of cells beside the smooth pile (dark red on the right). The shear stress
+falls to zero there within a cell, and the scheme lets such a cell run ahead of its neighbour by about the difference of the
+shear stress over \(\rho c_s\), here 0.05 m/s, half the speed of the pile. This hardly touches the stress and the force, and by
+its formula it halves with the cells.</p>
 <figure>
 <img src="figures/tutorials/solid/adhesivePile/force.png" alt="Force on the rough and on the smooth pile against depth">
 <figcaption>Force on both piles, and their difference against the adhesion on the two sides.</figcaption>

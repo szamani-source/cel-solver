@@ -72,6 +72,11 @@ Run of 2026-12-26 with 2.3.0.
   smooth one, and the hand value counts only the sides.
 - Five cells across the pile read the force high. `tests/test_rough_pile.sh` compares a deep
   section with the exact solution (11.94 c B, within 15 % at this cell size).
+- Do not read the speed of the one column of cells beside the smooth pile. The shear stress falls to
+  zero there within a cell, and the scheme lets such a cell run ahead of its neighbour by about the
+  difference of the shear stress over (shear wave speed x density): 2 kPa / (24 m/s x 1800 kg/m3) = 0.05 m/s
+  between the two cells, half the speed of the pile. This hardly touches the stress and the force. It is
+  small wherever material flows faster than that, and by its formula it halves with the cells.
 
 ## Make it your own case
 
