@@ -290,6 +290,7 @@ sbatch job.slurm
 | `celfoam: no module command` | The job or shell has no `module` function. Add `source /etc/profile.d/modules.sh` (or the cluster's equivalent) to `~/.bashrc`, or set `CELFOAM_MODULES` in `~/celfoam-<version>/etc/celfoam.sh`. |
 | Recorded modules wrong or renamed later | Edit `CELFOAM_MODULES` in `~/celfoam-<version>/etc/celfoam.sh`, or install again with `--modules "A B C"`. |
 | `sha256sum -c` says FAILED | The copy is damaged. Copy the file again. |
+| `Bus error` or `signal 7` in runs with several processors | MPI has too little shared memory: `df -h /dev/shm`. A node normally gives it half of its memory. Remove files of dead jobs there, ask SLURM for more memory, and start a Docker or Podman container with `--shm-size=2g`. Not a fault of the build. |
 | MPI errors about slots, PMI or PMIx in a job | Native: try `celfoam slurm ... --srun`; ask the admins which launcher the cluster wants. Apptainer on several nodes: use the default `--launch ssh`. |
 | `srun: error: ... mpi/pmix ... cannot load plugin` (or `srun --mpi=list` has no pmix) | The cluster's SLURM PMIx plugin is broken or missing (only admins can fix it). Native: the default `mpirun` works. Apptainer: the default `--launch ssh`. |
 | `MPI_Init` aborts under `srun --mpi=pmi2` or `--mpi=none` with the Apptainer route | The image's Open MPI has PMIx but no PMI-2. Use the default `--launch ssh`. |

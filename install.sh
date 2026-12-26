@@ -124,6 +124,7 @@ if [ "$container" = yes ]; then
         if command -v "$e" > /dev/null; then engine=$e; break; fi
     done
     [ -n "$engine" ] || die "--container needs docker or podman (see INSTALL.md, route C)"
+    [ "$link" = yes ] || bindir="${prefix:-$HOME/celfoam-$version}/bin"
     image="celfoam:$version"
     log "building image $image with $engine (downloads the OpenFOAM v2512 image, about 1 GB)"
     "$engine" build -t "$image" -t celfoam:latest "$src"
@@ -131,9 +132,10 @@ if [ "$container" = yes ]; then
     cat > "$bindir/celfoam" <<EOF
 #!/bin/sh
 # celfoam $version, container route (install.sh --container). Runs the celfoam command
-# inside the image $image with the current folder mounted as /work.
+# inside the image $image with the current folder mounted as /work. MPI passes its messages
+# through /dev/shm, of which a container has 64 MB unless told otherwise (decision 0195).
 tty=""; [ -t 0 ] && [ -t 1 ] && tty="-t"
-exec $engine run --rm -i \$tty -u "\$(id -u):\$(id -g)" -e HOME=/tmp \\
+exec $engine run --rm -i --shm-size=2g \$tty -u "\$(id -u):\$(id -g)" -e HOME=/tmp \\
     -v "\$PWD":/work -w /work $image "\$@"
 EOF
     chmod +x "$bindir/celfoam"

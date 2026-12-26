@@ -26,4 +26,14 @@ cd "$work"
 (cd cases/solid/setupPlaneTank && "$cf" setup planeTank.yaml case > setup.log 2>&1 \
     && { "$cf" check case > check.log 2>&1 || true; } && grep -q "PASS  time step" check.log)
 "$cf" setup --describe flatBottom | grep -q outletDiameter
+
+# the container route, with an engine that only writes down how it is called: the current folder is
+# mounted, and MPI gets more shared memory than docker's 64 MB
+mkdir -p "$work/fake"
+printf '#!/bin/sh\necho "$*" >> "%s/calls"\n' "$work" > "$work/fake/docker"
+chmod +x "$work/fake/docker"
+PATH="$work/fake:$PATH" "$root/install.sh" --container --prefix "$work/image" --no-link > "$work/container.log"
+PATH="$work/fake:$PATH" "$work/image/bin/celfoam" version
+grep -q "^build -t celfoam:" "$work/calls"
+grep -q "^run .*--shm-size=[1-9][0-9]*g .*:/work .*version$" "$work/calls"
 echo "install test: PASS"

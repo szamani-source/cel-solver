@@ -455,7 +455,7 @@ inside; run from the case folder or a parent of it. By hand:
 
 ```bash
 docker build -t celfoam:2.3.0 .
-docker run --rm -it -u "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD":/work celfoam:2.3.0
+docker run --rm -it --shm-size=2g -u "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD":/work celfoam:2.3.0
 ```
 
 Apptainer / Singularity (HPC clusters): see [HPC clusters](#hpc-clusters-modules-no-root-slurm),
@@ -475,6 +475,7 @@ route 3. The same image is published with each release as
 | `celFoam: command not found` | Load the environment (`celfoam`, or step 2 after a by-hand build). |
 | `celVoidCheck not found` (coutoHopper) | By-hand builds: `wmake tests/void/voidCheck`. Route B builds it. |
 | `No module named 'numpy'` | Install python3-numpy (step 1 for your distribution). |
+| `Bus error`, `signal 7`, in runs with several processors | MPI has too little shared memory (`df -h /dev/shm`). A container gets 64 MB unless it is started with `--shm-size=2g`, which the `celfoam` command of Route C does. |
 | MPI error about slots, or about running as root | See Parallel runs in step 5. |
 | `numpy for Python X.Y ... is not in .../wheels` | The offline bundle has no numpy for the cluster's Python: make it again on the laptop without `--python` (3.9 to 3.14), or with `--python X.Y`. |
 | `... does not build a working MPI program` | The MPI on the PATH is broken (some clusters' system `/usr/bin/mpicc`) or does not match the compiler: load a compiler and the MPI built with it from one toolchain. |
