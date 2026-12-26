@@ -32,6 +32,11 @@ D. The same stream, E 10 MPa, lands on the floor 0.8 m below at 4 m/s.
       (Its weight and the impact compress it by 0.05 %. Before 0173 it was
       3 % too dense on average, up to 18 % in single cells, without any
       pressure: the remap put more material into a cell than it holds.)
+   8b. Material that slides into a wall at 2 m/s is no landing: a block between
+      floor and roof moves with `overfillStress landing` as with `no`, digit by digit.
+      (Before 0178 every fast closing face counted, also the material that
+      closes in from both sides above an outlet: pressure up to 30 times the
+      weight in single cells of a fed, flowing tank.)
 E. A small silo written by the setup tool, STL walls (celFoam).
    9. inletDiameter 0.2, inletRate 10: the patch inlet exists, the log's fed
       mass is the rate times the time (wedge part) to 1e-6, no warning.
@@ -260,6 +265,24 @@ def check_landing(work):
            f"mean {100 * mean:.2f} % off the feed (<= 1), densest cell {100 * worst:+.1f} % (<= 3)")
 
 
+def check_sideways(work):
+    print("D2. A block slides into a wall")
+    n, last = 30, {}
+    for rule in ("landing", "no"):
+        path = f"{work}/sideways_{rule}"
+        vc.make_case(path, n, 5, "type mohrCoulomb;\nE 1e7;\nnu 0.3;\nphi 35;\nc 0;\npsi 0;\n"
+                     f"sigmaT 0;\nshearCap yes;\nspreadLayers yes;\noverfillStress {rule};\n",
+                     dict(fill=[0.1, 0.0, 0.255, 0.05], U0=[2.0, 0.0, 0.0], tEnd=0.03, maxCo=0.4,
+                          writeTimes=[0.025, 0.03]))
+        vc.run(path)
+        last[rule] = [np.loadtxt(f"{path}/cells_{t}.dat") for t in (0.025, 0.03)]
+    gap = max(np.abs(a - b).max() for a, b in zip(last["landing"], last["no"]))
+    a = last["no"][0]
+    dense = (a[:, 3] / np.maximum(a[:, 2], 0.5)).max() / 1800 - 1
+    report("8b sideways", gap == 0 and dense > 0.001,
+           f"largest difference {gap:.2g} (= 0), wall cells {100 * dense:.1f} % compressed (> 0.1)")
+
+
 def silo(work, name, end, change=None, more="", columns=20, **inlet):
     """Write a silo with the setup tool, run it, return (path, log)."""
     path = os.path.join(work, name)
@@ -346,7 +369,7 @@ def main():
     t0 = time.perf_counter()
     for name, f in (("heap", check_heap), ("choke", check_choke),
                     ("stream", check_stream), ("landing", check_landing),
-                    ("silo", check_silo)):
+                    ("sideways", check_sideways), ("silo", check_silo)):
         if not only or name in only:
             f(work)
     ok = all(results)

@@ -50,7 +50,8 @@ gravity a loose cell is treated by what is above and below it (`looseSides`, eul
 compression, so its pressure pushes it out,
 
 - only where fast material hits: the two sides of a face close in faster than sqrt(g h), h the distance of
-  the cell centres; those two cells and three more in every direction count (`hitCells`);
+  the cell centres; those two cells and three more in every direction count (`hitCells`). Since decision
+  0178 only faces across gravity count, with the upper side falling that fast;
 - only the part that makes the cell denser than its stress explains:
 
       e = min( ln(alpha), ln( rho / ( rho0 (1 + p/K) max(1, exp(-tr(epsP))) ) ) ),  sigma -= K e I  for e > 0

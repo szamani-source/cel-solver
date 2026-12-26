@@ -1570,17 +1570,19 @@ void looseSides
 }
 
 
-//- Cells that fast material hits (decision 0173, overfillStress landing): the
-//  material on the two sides of a face closes in faster than sqrt(g h), h the
-//  distance of the cell centres (a fall over about one cell). The impact runs on through
-//  the packing and throws material aside, so hitDepth - 1 further cells in
-//  each direction are marked too.
+//- Cells that falling material hits (decisions 0173 and 0178, overfillStress
+//  landing): on a face across gravity the upper side falls faster than
+//  sqrt(g h), h the distance of the cell centres (a fall over about one cell),
+//  and closes in on the lower side as fast. Faces along gravity do not count:
+//  above an outlet the material closes in from both sides at that speed without
+//  any landing. The impact runs on through the packing and throws material
+//  aside, so hitDepth - 1 further cells in each direction are marked too.
 void hitCells
 (
     const fvMesh& mesh,
     const volScalarField& alpha,
     const volVectorField& U,
-    const scalar g,
+    const vector& g,
     boolList& hit,
     const surfaceScalarField* faceOpen = nullptr
 )
@@ -1596,16 +1598,30 @@ void hitCells
     scalarField& dep = depth.primitiveFieldRef();
     dep = 0;
 
+    const scalar magG = mag(g);
+    const vector down(g/magG);
+
     // cell c, the other side of its face (a, u), S out of c, rh = 1/h
-    auto closing = [&]
+    auto lands = [&]
     (
         const label c, const scalar a, const vector& u, const vector& S,
         const scalar rhf
     )
     {
+        const scalar Sg = S & down;
+        if
+        (
+            a <= alphaEmpty || alpha[c] <= alphaEmpty
+         || mag(Sg) < 0.5*mag(S)
+        )
+        {
+            return false;
+        }
+        // speed that a fall over one cell gives, upper side, both sides
+        const scalar fall = sqrt(magG/rhf);
         return
-            a > alphaEmpty && alpha[c] > alphaEmpty
-         && ((U[c] - u) & S) > mag(S)*sqrt(g/rhf);
+            ((Sg > 0 ? U[c] : u) & down) > fall
+         && ((U[c] - u) & S) > mag(S)*fall;
     };
     auto open = [&](const label patchi, const label i)
     {
@@ -1626,7 +1642,7 @@ void hitCells
             }
             if (pass == 0)
             {
-                if (closing(P, alpha[N], U[N], Sf[facei], rh[facei]))
+                if (lands(P, alpha[N], U[N], Sf[facei], rh[facei]))
                 {
                     dep[P] = dep[N] = hitDepth;
                 }
@@ -1661,7 +1677,7 @@ void hitCells
                 }
                 else if
                 (
-                    closing
+                    lands
                     (
                         fc[i], aN[i], UN[i], pS[i],
                         rh.boundaryField()[patchi][i]
@@ -2318,7 +2334,7 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
         {
             hitCells
             (
-                mesh, alpha_, U_, mag(g), hit_, imm ? &faceOpen_() : nullptr
+                mesh, alpha_, U_, g, hit_, imm ? &faceOpen_() : nullptr
             );
         }
         else if (overfillLanding_)

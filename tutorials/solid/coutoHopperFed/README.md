@@ -46,7 +46,7 @@ the OpenFOAM case from it into `case/`.
   the density of the feed.
 - A falling cell that is partly filled passes on its share times its speed. Where the stream
   lands, only the material enters the heap, not the air of the stream (`looseFall`).
-- Where fast material hits, a cell that receives more than it holds pushes the rest out
+- Where falling material lands, a cell that receives more than it holds pushes the rest out
   again (`overfillStress landing`). Without this rule a landing stream packed up to 24 % too
   dense.
 - The field `fed` tells which share of a cell came in through the inlet. It shows in

@@ -21,7 +21,7 @@ drains through its floor. A solid inlet is something Abaqus CEL does not offer.<
 <dt>Category</dt><dd><span class="tag">Solid only</span></dd>
 <dt>Folder</dt><dd><code>tutorials/solid/siloFed</code></dd>
 <dt>Shows</dt><dd>The <code>inlets</code> dictionary: material fed through a patch at a set speed, with a mass balance</dd>
-<dt>Run time</dt><dd>30 to 60 min on one core; minutes with <code>./Allrun 0.1</code></dd>
+<dt>Run time</dt><dd>About 12 min on one core; a minute or two with <code>./Allrun 0.1</code></dd>
 <dt>Checked by</dt><dd><code>tests/test_fed_silo.sh</code></dd>
 </dl>
 
@@ -75,7 +75,7 @@ so the mass fed in is exact: <code>log.celFoam</code> prints <code>Fed mass</cod
 <h2 id="run">Running the case</h2>
 <pre><code>source /usr/lib/openfoam/openfoam2512/etc/bashrc
 cd tutorials/solid/siloFed
-./Allrun          # E = 10 MPa, about an hour on one core
+./Allrun          # E = 10 MPa, about 12 minutes on one core
 ./Allrun 0.1      # softer material, a few minutes
 ./Allrun 10 4     # on 4 processors
 python3 plot.py   # snapshots.png, mass.png, rate.txt

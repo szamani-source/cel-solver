@@ -67,7 +67,7 @@ MATERIAL = {
     "stressJumpTime": "memory of that correction, in cell crossing times (0163)",
     "nodalStrain": "strain from velocities at the mesh points, experimental (0156)",
     "lagrangeScheme": "cellCentred is the validated scheme (0156)",
-    "overfillStress": "an overfilled cell pushes the excess out; landing: only where fast material hits (0133, 0173)",
+    "overfillStress": "an overfilled cell pushes the excess out; landing: only where falling material lands (0133, 0178)",
     "walls": "Mesh sides that act as walls. friction is the angle [deg] between material and wall, not the\n"
              "coefficient: 11.31 deg is a coefficient of 0.2; 0 is a smooth wall",
     "outlets": "Openings. An outlet is a wall with this friction angle [deg] until openTime [s]; then material\n"

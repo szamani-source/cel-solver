@@ -86,8 +86,8 @@ MATERIAL = [
       "'(0.0001 0.01)'; (0.02 0.2) keeps loosened cells above an outlet at second order "
       "(slow Drucker-Prager flow, decision 0160)", level="advanced"),
     E("overfillStress", AUTO, "", "a cell the remap overfills takes the excess as an elastic "
-      "volume strain and pushes it back out; landing: only where fast material hits "
-      "(decisions 0133, 0173; auto: landing with an inlet)",
+      "volume strain and pushes it back out; landing: only where falling material lands "
+      "(decisions 0133, 0173, 0178; auto: landing with an inlet)",
       [AUTO, "landing", "yes", "no"], "advanced"),
     E("looseFall", AUTO, "", "a thin falling stream is spread over its cells and lands without "
       "its void (decision 0173; auto: yes with an inlet)", [AUTO, "yes", "no"], "advanced"),
@@ -202,8 +202,8 @@ GAS = [
     E("nAnderson", 5, "", "depth of the Anderson acceleration (0: off)", level="advanced"),
     E("poreInertia", "yes", "", "gasFlow: the gas in the pores has momentum too",
       ["yes", "no"], "advanced"),
-    E("surfaceCarry", "no", "", "the moving free surface carries gas to and from the void "
-      "(decision 0133)", ["yes", "no"], "advanced"),
+    E("surfaceCarry", "yes", "", "the moving free surface carries gas to and from the void "
+      "(decision 0176); no: as up to 2.2.3, for comparisons only", ["yes", "no"], "advanced"),
     E("eMin", 0.2, "", "smallest gas fraction of the filled part of a cell", level="advanced"),
     E("diffusivity", None, "m^2/s", "poreGas, route B (Gueugneau 2017): the pore pressure is "
       "carried with the grains and diffuses with this coefficient; empty: off (gas "

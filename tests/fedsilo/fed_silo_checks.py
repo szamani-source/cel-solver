@@ -22,6 +22,11 @@ Checks:
 3. Matched feed: the tank mass stays within 3 % of its mass at the opening
    over the window (the level holds).
 4. No stress in empty cells, every run.
+5. At E of 5 MPa and more: the feed makes no pressure peaks in the material that flows to
+   the outlet (cells below 0.25 m, every 0.02 s after the opening). Largest mean pressure
+   in a cell at most 8 times the weight of the column. Without a feed it reaches 3 to 4
+   times (small gaps that close). With the landing rule of 0173 acting on every fast closing
+   face it was 17 times (decision 0178).
 
 CEL_FED_E sets another stiffness: tests/manual/test_fed_silo_stiff.sh runs 10 MPa, where
 a wrong pressure in the flowing material shows (decision 0173).
@@ -53,6 +58,9 @@ DELTA_W = 20.0
 T_RAMP, DAMPING, T_OPEN = 0.1, 250.0, 0.3
 T_DIS = 1.0
 WINDOW = (0.35, 1.0)               # after opening
+STIFF = E >= 5e6                   # check 5
+PEAK_TIMES = [round(T_OPEN + 0.02 * k, 2) for k in range(1, 51)]
+PEAK_BELOW, PEAK_LIMIT = 0.25, 8.0
 MAXCO = 0.4
 RULES = ("mu2 0.961813;\nI0 0.279;\nd 0.001;\nrhoS 2650;\nshearCap yes;\n"
          "spreadLayers yes;\nflowImpedance yes;\nnormalCap yes;\n")
@@ -106,7 +114,7 @@ def setup(work, name, feed):
     material = (f"type mohrCoulomb;\nE {E!r};\nnu {NU!r};\nphi {PHI!r};\nc 0;\npsi 0;\n"
                 "sigmaT 0;\n" + RULES)
     check = dict(fill=[0.0, 0.0, W, H], U0=[0.0, 0.0, 0.0], tEnd=T_OPEN + T_DIS,
-                 maxCo=MAXCO, writeTimes=[T_OPEN])
+                 maxCo=MAXCO, writeTimes=[T_OPEN] + (PEAK_TIMES if STIFF else []))
     vc.make_case(path, nx, ny, material, check)
     block_mesh(path, nx, ny)
     mp = f"{path}/constant/materialProperties"
@@ -131,6 +139,17 @@ def rate(t, y):
     return np.polyfit(t[sel], y[sel], 1)[0]
 
 
+def largest_pressure(path):
+    """Largest mean pressure of a cell below PEAK_BELOW, over PEAK_TIMES, in weights of the
+    column."""
+    top = 0.0
+    for t in PEAK_TIMES:
+        a = np.loadtxt(f"{path}/cells_{t!r}.dat")     # x y alpha rho Ux Uy sxx syy sxy szz
+        a = a[(a[:, 1] < PEAK_BELOW) & (a[:, 2] > 0.5)]
+        top = max(top, (-(a[:, 6] + a[:, 7] + a[:, 9]) / 3).max())
+    return top / (RHO * vc.G_ACC * H)
+
+
 def run_case(work, name, feed):
     path = setup(work, name, feed)
     sec = vc.run(path)
@@ -146,6 +165,7 @@ def run_case(work, name, feed):
     return dict(name=name, feed=feed, sec=sec, steps=int(h[-1, STEP]), t=t, m=m,
                 before=before, bal=bal, r_out=rate(t, out), r_tank=rate(t, m),
                 m_open=m[i_open], dm_win=np.abs(m[sel] / m[i_open] - 1.0).max(),
+                peak=largest_pressure(path) if STIFF else 0.0,
                 s_empty=h[:, SEMPTY].max(), fed_end=fed[-1], out_end=out[-1])
 
 
@@ -187,6 +207,11 @@ def main():
            f"tank mass within {100 * full['dm_win']:.2f} % of its mass at opening (<= 3 %)")
     se = max(r["s_empty"] for r in runs)
     report("4 empty cells", se == 0.0, f"largest stress in empty cells {se:.0e} Pa (0)")
+    if STIFF:
+        report("5 no pressure peaks", max(r["peak"] for r in runs) <= PEAK_LIMIT,
+               "largest pressure above the outlet " + ", ".join(
+                   f"{r['peak']:.1f} ({r['name']})" for r in runs)
+               + f" times the weight of the column (<= {PEAK_LIMIT:g})")
     ok = all(res)
     print(f"\nFed silo checks: {'ALL PASS' if ok else 'FAILED'} "
           f"({time.perf_counter() - t_all:.0f} s)")

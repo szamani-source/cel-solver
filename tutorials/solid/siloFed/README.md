@@ -71,7 +71,7 @@ filled with fresh material (no plastic history). The mass fed in is printed as
 source /usr/lib/openfoam/openfoam2512/etc/bashrc
 ./Allwmake                    # from the repository root, once
 cd tutorials/solid/siloFed
-./Allrun                      # E = 10 MPa, about an hour on one core
+./Allrun                      # E = 10 MPa, about 12 minutes on one core
 ./Allrun 0.1                  # softer material, a few minutes
 ./Allrun 10 4                 # on 4 processors
 python3 plot.py               # snapshots.png, mass.png, rate.txt (numpy, matplotlib)
