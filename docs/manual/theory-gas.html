@@ -94,7 +94,22 @@ by exactly its volume change and the gas mass changes only through the boundarie
 <p>With a <code>freeSurface</code> solid, cells with less material than <code>alphaVoid</code> (default 1e-4) are
 void at the ambient pressure (decision 0129). The gas vents through the free surface, walls carry no gas, and an
 outlet is sealed for the gas until it opens, then held at the pressure of its <code>fixedValue</code> patch in
-<code>0/p</code>. With <code>surfaceCarry yes</code> the moving surface carries gas to and from the void.</p>
+<code>0/p</code>.</p>
+<p>The surface lies somewhere inside a cell, and two rules follow from that (decision 0176):</p>
+<ul>
+<li><strong>Resistance.</strong> The pressure falls over the material of a cell, not over its void. The resistances of
+the two cells of a face are taken in series, each over the thickness that its material fills,
+$$q = -\frac{p_N - p_P}{\dfrac{\alpha_P d_P}{\lambda_P} + \dfrac{\alpha_N d_N}{\lambda_N}} ,$$
+with \(d\) the distance from the centre to the face, \(\lambda\) the mobility and \(\alpha\) the filled fraction (at
+least 0.01; a void cell adds nothing).</li>
+<li><strong>Moving surface.</strong> Only the strain of the material moves gas through its pores. The void that a
+sinking surface leaves in its cell fills from the void above, and a rising surface pushes gas out into it.</li>
+</ul>
+<p>A bed that falls freely therefore takes its gas along at zero gauge pressure, and only sand that loosens, as above an
+open outlet, sucks gas in. <code>surfaceCarry no</code> switches the second rule off (the rule up to version 2.2.3, for
+comparisons only: a sinking surface then draws its gas through the grains).</p>
+<p>The heat of the gas goes with the same fluxes, through outlets too, so the energy balance closes to round-off
+(<a href="theory-thermal.html">heat transfer</a>).</p>
 
 <h2 id="gas-flow">Gas flow in the void and the pores</h2>
 <p><code>model gasFlow</code> (decisions 0131, 0132) gives the gas in the void its own velocity \(\mathbf U_g\) and

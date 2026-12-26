@@ -67,7 +67,9 @@ Zehner-Schl&uuml;nder, \((1-\sqrt{\phi_s})\,k_g\).</p>
 series with the half cell, or a heat flux \(\{q;\}\). A wall at a fixed temperature with a contact resistance
 \(R\) is \(h = 1/R\).</li>
 <li>Open outlets carry the leaving material's heat out; an open inlet brings material at the value of its patch in
-<code>0/T</code>; void cells hold <code>voidT</code> and no heat.</li>
+<code>0/T</code>; void cells hold no material heat and show <code>voidT</code>. With <code>poreGas</code> the air in them is
+the atmosphere: at <code>voidT</code> (<code>TgVoid</code> with two temperatures), and the heat it brings to the bed or takes counts as
+heat carried in. With <code>gasFlow</code> it has a temperature of its own.</li>
 <li>Immersed STL walls are adiabatic; heat is stored in the open part of each cut cell.</li>
 </ul>
 
@@ -89,8 +91,11 @@ temperature of <code>gasProperties</code>.</p>
 <li><strong>Carried with the material.</strong> The remap carries \(T\) mass weighted, as a passenger of the solid,
 so \(\sum m c T\) is conserved to round-off. The limiter is <code>limiter</code> (MC by default: smooth profiles stay
 smooth; superbee keeps a sharp front within 2 cells but turns long smooth slopes into steps).</li>
-<li><strong>Carried with the gas.</strong> \(T_g\) is transported upwind in advective form with the gas mass fluxes,
-so a uniform temperature stays uniform under any flow, sub-cycled to a Courant number of 0.5.</li>
+<li><strong>Carried with the gas.</strong> \(T_g\) is transported upwind in advective form with all the gas that
+crosses a face: relative to the grains, carried by them, and carried by a moving surface (the gas solver keeps both
+fluxes, outlets included; decision 0176). A uniform temperature stays uniform under any flow; sub-cycled to a Courant
+number of 0.5. With one temperature for grains and gas, the gas that stays in a cell first shares its heat with the
+grains that the remap brought in.</li>
 <li><strong>Exchange.</strong> Solved implicitly and exactly per cell: the difference \(T_s - T_g\) decays as
 \(\exp\!\big(-H(1/C_s + 1/C_g)\,\Delta t\big)\) with \(C_s T_s + C_g T_g\) kept. For 0.1 mm grains the gas relaxes in
 1e-5 s, the solid's own step, so an explicit exchange would limit the step.</li>
@@ -99,8 +104,8 @@ temperature on leaning cells), sub-cycled if its stable step (about 20 s on 4 mm
 the solid's.</li>
 </ol>
 <p>At each write <code>log.celFoam</code> prints the thermal energy, the heat in through walls, the heat carried in
-and out, the plastic heat and the energy balance. It stays at round-off without gas, in a full bed with gas and in gas alone;
-with pore gas under a free surface it closes to about 1e-5 of the thermal energy (decision 0146, cause not known). Temperature costs 1.0 to 1.1 times a gas-on
+and out, the plastic heat and the energy balance. It stays at round-off in every mode, about 1e-14 of the thermal energy
+(<code>tests/test_gas_heat_balance.sh</code>; up to version 2.2.3 gas under a free surface left 1e-5). Temperature costs 1.0 to 1.1 times a gas-on
 step. Restarts and 2 or 4 processors match serial to 3e-13.</p>
 
 <h2 id="verification">Verification and validation</h2>

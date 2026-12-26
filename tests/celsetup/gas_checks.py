@@ -116,12 +116,12 @@ def main():
 
     # route B
     rb = copy.deepcopy(air)
-    rb["gas"].update(diffusivity=0.11, frictionOnly="yes", surfaceCarry="yes")
+    rb["gas"].update(diffusivity=0.11, frictionOnly="yes", surfaceCarry="no")
     c = os.path.join(WORK, "routeB")
     case.write_case(case.resolve(rb), c)
     e = entries(f"{c}/constant/gasProperties")
     check(e.get("diffusivity") == "0.11" and e.get("frictionOnly") == "yes"
-          and e.get("surfaceCarry") == "yes", "route B entries written")
+          and e.get("surfaceCarry") == "no", "route B entries written")
 
     # every template takes the section
     hop = miniyaml.load(os.path.join(EX, "coutoHopper.yaml"))

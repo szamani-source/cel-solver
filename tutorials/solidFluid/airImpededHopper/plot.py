@@ -8,7 +8,7 @@ cell centres):
 
 Writes discharge.png (mass discharged per metre of slot, with gas and dry),
 snapshots.png (grain speed and gas pressure at four times) and
-discharge.txt (the steady rates).
+discharge.txt (the steady rates, their ratio and the published formula).
 """
 
 import math
@@ -62,6 +62,14 @@ def rate(t, m):
     return float(np.polyfit(t[s], m[s], 1)[0])
 
 
+def published():
+    """Rate / dry rate of narrowly graded sand, fitted to experiments by
+    Verghese and Nedderman (1995): sqrt(1 - 1.48e-8 m^2 / d^2)."""
+    txt = open(f"{HERE}/constant/gasProperties").read()
+    d = float(re.search(r"^d\s+([0-9.eE+-]+)\s*;", txt, re.M).group(1))
+    return d, math.sqrt(max(1.0 - 1.48e-8 / d ** 2, 0.0))
+
+
 def style(ax):
     ax.set_facecolor(SURFACE)
     for s in ("top", "right"):
@@ -83,9 +91,11 @@ def main():
     tg, mg = discharge(HERE)
     td, md = discharge(f"{HERE}/dry")
     wg, wd = rate(tg, mg), rate(td, md)
+    d, wf = published()
     with open(f"{HERE}/discharge.txt", "w") as f:
         f.write(f"# steady rate {WINDOW[0]}-{WINDOW[1]} s [kg/(m s)]\n")
         f.write(f"with gas {wg:.2f}\ndry {wd:.2f}\nratio {wg / wd:.3f}\n")
+        f.write(f"formula {wf:.3f}   # Verghese and Nedderman (1995), {1e3 * d:g} mm sand\n")
     fig, ax = plt.subplots(figsize=(6.4, 3.8), dpi=150)
     fig.patch.set_facecolor(SURFACE)
     style(ax)
@@ -116,7 +126,9 @@ def main():
         p = read_internal(f"{HERE}/{t}/p", n)
         for row, (f, cmap, lo, hi) in enumerate(((u, "viridis", 0, umax), (p, "RdBu_r", -pmax, pmax))):
             ax = axs[row, k]
-            im = ax.tripcolor(tri, f, cmap=cmap, vmin=lo, vmax=hi, shading="gouraud")
+            gone = ~np.isfinite(f[tri.triangles]).all(axis=1)     # triangles that touch the void
+            part = mtri.Triangulation(x, y, tri.triangles, mask=tri.mask | gone)
+            im = ax.tripcolor(part, np.nan_to_num(f), cmap=cmap, vmin=lo, vmax=hi, shading="gouraud")
             ax.set_aspect("equal")
             ax.axis("off")
             if row == 0:
@@ -125,7 +137,8 @@ def main():
             fig.colorbar(axs[0, k].collections[0], ax=axs[0, :], shrink=0.8, label="grain speed |U| [m/s]")
             fig.colorbar(im, ax=axs[1, :], shrink=0.8, label="gas pressure p - p0 [Pa]")
     fig.savefig(f"{HERE}/snapshots.png", facecolor=SURFACE)
-    print(f"with gas {wg:.2f}, dry {wd:.2f} kg/(m s), ratio {wg / wd:.3f}")
+    print(f"with gas {wg:.2f}, dry {wd:.2f} kg/(m s), ratio {wg / wd:.3f}, "
+          f"published formula for {1e3 * d:g} mm sand {wf:.3f}")
 
 
 if __name__ == "__main__":

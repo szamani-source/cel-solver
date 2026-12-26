@@ -276,11 +276,12 @@ a section out to leave it off.
 ### Does gas matter in my case?
 
 Decide this before you switch it on. It depends almost only on the grain size, because the
-permeability grows with the square of it. The same quartz hopper with gas and dry (0130):
+permeability grows with the square of it. The same quartz hopper with gas and dry (0130, 0176):
 
 | Grain size | 4 mm | 1 mm | 0.5 mm | 0.2 mm | 0.1 mm |
 | --- | --- | --- | --- | --- | --- |
-| Rate with gas against dry | +0.1 % | -2 % | -5 % | -27 % | -64 % |
+| Rate with gas over the dry rate | 1.00 | 0.98 | 0.97 | 0.83 | 0.52 |
+| Formula for sands (Verghese and Nedderman) | 1.00 | 0.99 | 0.97 | 0.79 | 0 |
 
 Two estimates by hand; `tools/gas_reference.py` has the formulas:
 
@@ -324,10 +325,13 @@ them.
 - In a flowing hopper `p` is *below* the ambient pressure: the material loosens as it speeds up
   and sucks air in. The pressure rises again towards the open outlet, and this gradient holds fine
   grains back.
-- Check the size of the effect with Crewdson: rate/dry rate = sqrt(1 + G/(rho g)), where G is the
-  pressure gradient at the outlet, negative when it holds the grains back. It fits our runs at 0.5
-  and 1 mm. Below that the outlet cells do not resolve the gradient and the formula with the
-  computed G gives too low a rate.
+- Check the size of the effect with a formula. For sands: rate / dry rate = sqrt(1 - 1.48e-8 m2 / d2)
+  (Verghese and Nedderman 1995). For any material, with the pressure gradient G at the outlet from the
+  run (negative when it holds the grains back): sqrt(1 + G/(rho g)) (Crewdson). The second fits our
+  runs at 0.5 and 1 mm; below that the outlet cells do not resolve G and it gives too low a rate.
+- The size of the effect hangs on the dilation angle: 0.2 mm sand flows at 0.99, 0.83 and 0.62 of the
+  dry rate with `psi` 0, 1 and 5 deg, because the air has to fill what the loosening opens. It does not
+  hang on the mesh or on `E`: 0.83 also on cells half the size, 0.84 with five times the stiffness.
 - For a coarse material the effect is smaller than the scatter of a coarse mesh. The cylindrical
   silo with 4 mm wheat gave 0.98 of the dry rate, Crewdson says 0.993. Do not call that a result.
 - `log.celFoam` prints `Pore gas:` with the gas mass and `net in`. Mass minus `net in` must stay
@@ -341,15 +345,22 @@ them.
   material whose weight the gas carries. Above 1 % for longer than 0.01 s it warns. For bubbling
   beds or conveying use a two-fluid solver.
 - **A bed without contact stress is at a tipping point.** There round-off decides whether a cell
-  yields. In the dam break a change of 1e-13 in E moved the run-out by 8 %. Compare run-out and
-  front speed, never cell by cell (0134, 0141).
+  yields. In the dam break a change of 1e-13 in E moved the run-out by 10 % and the front speed by
+  7 %, but the distance that holds 95 % of the material by 2 % only. Compare such runs by where the
+  material is, never by the front alone or cell by cell (0134, 0141).
 - **Get the dry case right first.** We could not judge the fluidised dam break until the dry one
   was right. What helped was to read how the published models of that experiment do it, and to do
   the same (0133).
 - **`pTolerance 1e-4` Pa is enough.** A step then costs 1.4 to 1.5 times a dry one instead of 1.9
   times. Use 1e-9 or less only to compare processor counts (0141).
-- **A few grains in an empty cell** count as a packed cell for the gas. In fluidisationOnset such
-  traces above the bed move the floor pressure by up to 5 %.
+- **Gas at a free surface** was wrong up to 2.2.3 (decision 0176). The void that a sinking surface
+  leaves in its cell filled through the grains, so every sinking bed hung on a false suction: fine
+  sand in a hopper came out 27 % slower than dry instead of 17 %. And a trace of grains in a cell
+  resisted the gas like a full cell, up to 5 % on the floor pressure of 20 rows. Repeat older runs
+  with gas and a moving surface; the finer the grains, the larger the change.
+- **To find such an error, take a case whose answer is zero.** A bed of fine sand that falls freely
+  in a tube does not loosen, so the gas goes with it and its pressure stays 0. It read -506 Pa. The
+  hopper alone showed only a rate that looked reasonable.
 - **Gas beside STL walls** was wrong up to 2.2.3: the speed in the cells along the wall by 7 % on
   straight cells and by up to half on leaning ones, and with `variableGas yes` a false pressure
   from inside the wall pushed the bed. Since 2.3.0 a packed channel between STL walls follows
@@ -375,8 +386,8 @@ them.
 | Pressure drop of a fixed bed | Ergun | [ergunPackedBed](solidFluid/ergunPackedBed/README.md) | 0.01 % |
 | Pressure decay under a load | Terzaghi | [consolidatingColumn](solidFluid/consolidatingColumn/README.md) | 0.7 % |
 | Onset of fluidisation | Wen and Yu | [fluidisationOnset](solidFluid/fluidisationOnset/README.md) | 4 % |
-| Hopper with fine sand | trend with grain size, Crewdson | [airImpededHopper](solidFluid/airImpededHopper/README.md) | right trend |
-| Collapse of an aerated column | Roche et al. | [fluidisedDamBreak](solidFluid/fluidisedDamBreak/README.md) | run-out 4.9 to 5.7 column heights from run to run, measured 5.5 to 6 |
+| Hopper with fine sand | Verghese and Nedderman | [airImpededHopper](solidFluid/airImpededHopper/README.md) | rate with gas / dry 0.83, formula 0.79 |
+| Collapse of an aerated column | Roche et al. | [fluidisedDamBreak](solidFluid/fluidisedDamBreak/README.md) | run-out 5.2 to 5.7 column heights from run to run (4.9 once), measured 5.5 to 6 |
 
 ## Temperature
 
@@ -413,9 +424,9 @@ them.
 `log.celFoam` prints at each write `Thermal energy`, `Heat in` (through walls), `Heat carried in`
 (through inlets and outlets, negative when it leaves) and `Energy balance`.
 
-- Without gas the balance is round-off. So it is with gas in a full bed or in an empty channel.
-- With pore gas under a free surface (the hot cylindricalSilo) it closes to about 1e-5 of the
-  thermal energy (0146). This is a known gap; anything larger is an error in the case.
+- The balance is round-off, about 1e-14 of the thermal energy, in all modes. Anything larger is an
+  error. (Up to 2.2.3 gas under a free surface or through an outlet left 1e-5: the heat did not go
+  with exactly the gas that moved, decision 0176.)
 - Cells without material show `voidT`. Mask them with `alpha` before you average or plot. With
   `poreGas`, `TgVoid` (default `voidT`) is also the temperature of the air drawn in from there.
 
@@ -502,6 +513,7 @@ and the difference. Never loosen a limit so that a check passes.
 | Material hangs in the air or packs under the inlet | settling damping holds the feed, or versions before 2.3.0 | version 2.3.0 or later; `dampingStart` only after the fill (0172) |
 | The falling stream has gaps or does not speed up | thin streams were treated as solid slabs before 2.3.0 | version 2.3.0 or later (`looseFall`, 0173); compare with U = sqrt(v^2 + 2 g h), alpha = v/U |
 | Material is too dense where it lands, without pressure | a cell got more than it holds (before 2.3.0) | version 2.3.0 or later; without an inlet set `overfillStress landing` for a fast impact (0173) |
+| Single cells above an outlet are up to 13 % too dense for a moment, without pressure | streams that meet above a coarse outlet (6 cells wide): a cell keeps what the remap brings in too much | harmless there: 0.05 % of the material, the density of what leaves is right within 1 %. It does not show on 3 to 5 mm outlet cells |
 | Pressure under the inlet rises without end | the silo is full and the inlet goes on pushing | `maxPressure` in `inlets`, a few hundred Pa |
 | One column of cells at the wall in another colour | see [the next section](#the-false-stress-at-silo-walls) | version 2.3.0 or later; sharp corner; wall cells more than half open |
 | High stress on a rounded corner | real for that shape | model the real corner |
@@ -515,7 +527,7 @@ and the difference. Never loosen a limit so that a check passes.
 | Stop at the start: outlet must be `fixedValue` in `0/p` | the gas needs a pressure outside | `fixedValue 0` on the outlet |
 | Pore pressure grows and never leaves | the bed has no free surface and no side with `fixedValue` in `0/p` | open the side where the gas may leave |
 | Temperatures are far off at a wall | `q` with the wrong sign, or a temperature given in C | `q` is positive into the material; kelvin everywhere |
-| `Energy balance` grows | gas with a free surface: up to 1e-5 of the energy is known (0146) | above that, look at inlets without `fixedValue` in `0/T` |
+| `Energy balance` grows | an inlet without `fixedValue` in `0/T`; with gas, a version up to 2.2.3 (0176) | give the inlet a temperature; use 2.3.0 or later |
 
 ## The false stress at silo walls
 

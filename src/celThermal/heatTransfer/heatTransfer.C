@@ -125,6 +125,7 @@ Foam::heatTransfer::heatTransfer
     energy0_(0),
     carriedIn_(0),
     TOld_(),
+    CgOld_(),
     limiter_(dict_.getOrDefault<word>("limiter", "MC")),
     voidT_(dict_.getOrDefault<scalar>("voidT", 293.15)),
     kCell_
@@ -936,18 +937,47 @@ void Foam::heatTransfer::afterRemap()
     }
     carriedIn_ += returnReduce(in, sumOp<scalar>());
 
-    // Empty cells hold no heat; write voidT there
-    if (solid_.freeSurface())
+    // The remap moved the heat of the grains. With one temperature for
+    // grains and gas, the gas that has not moved yet keeps its own heat and
+    // shares it with the grains that came in (WP F.11, decision 0176)
+    if (gas_)
+    {
+        CgOld_ = gasCapacity();
+    }
+    if (gas_ && !twoT())
+    {
+        const tmp<scalarField> tCs(capacity());
+        const scalarField& Cs = tCs();
+        scalarField& T = T_.primitiveFieldRef();
+        forAll(T, celli)
+        {
+            const scalar C = Cs[celli] + CgOld_[celli];
+            if (C > VSMALL)
+            {
+                T[celli] += CgOld_[celli]/C*(TOld_[celli] - T[celli]);
+            }
+        }
+    }
+
+    // Empty cells hold no grains: write voidT there. The gas in them is the
+    // atmosphere (poreGas), or has its own temperature (gasFlow)
+    if (solid_.freeSurface() && !(gas_ && gas_->flow() && !twoT()))
     {
         const scalarField& rho = solid_.rho().primitiveField();
         scalarField& T = T_.primitiveFieldRef();
+        scalar atmosphere = 0;
         forAll(T, celli)
         {
             if (rho[celli] <= 0)
             {
+                if (gas_ && !twoT())
+                {
+                    atmosphere += CgOld_[celli]*(voidT_ - T[celli]);
+                }
                 T[celli] = voidT_;
             }
         }
+        carriedIn_ += returnReduce(atmosphere, sumOp<scalar>());
     }
     T_.correctBoundaryConditions();
 
@@ -992,72 +1022,49 @@ Foam::scalar Foam::heatTransfer::stableDeltaT() const
 }
 
 
-void Foam::heatTransfer::totalGasFlux(surfaceScalarField& F, const scalar dt)
-    const
+Foam::scalar Foam::heatTransfer::atmosphereHeat
+(
+    const volScalarField& Tfield,
+    const surfaceScalarField& F,
+    const scalarField& Cg,
+    const scalar dt
+) const
 {
-    // Gas mass flux out of the owner [kg/s]: relative to the grains (the
-    // gas solve) plus the gas the grains carry, (dt phiL - dm/rhoP) at the
-    // donor's density (decision 0128), not across faces open to the void
-    // (decision 0129)
-    F = gas_->massFlux();
-    if (!gas_->coupled() || dt <= 0)
+    // Void cells of a poreGas case are held at the atmosphere's pressure:
+    // the atmosphere adds or takes what their gas balance lacks, at the
+    // temperature of the cell (WP F.11)
+    if (!solid_.freeSurface() || gas_->flow())
     {
-        return;
+        return 0;
     }
-    // R T per cell, the donor's (WP T.7)
-    const scalarField& RT = gas_->RT().primitiveField();
-    const scalar p0 = gas_->p0();
-    const scalar rhoP = gas_->rhoP();
+    const scalarField& vd = gas_->voidCells().primitiveField();
+    const scalarField& T = Tfield.primitiveField();
     const labelUList& own = mesh_.owner();
     const labelUList& nei = mesh_.neighbour();
-    const scalarField& p = gas_->p().primitiveField();
-    const scalarField& phiL = solid_.phiL().primitiveField();
-    const scalarField& dm = solid_.remapMass().primitiveField();
-    const bool fs = solid_.freeSurface();
-    const scalarField& vd = gas_->voidCells().primitiveField();
-    scalarField& Fi = F.primitiveFieldRef();
+    scalarField out(mesh_.nCells(), Zero);      // gas mass leaving [kg/s]
     forAll(own, facei)
     {
-        const bool vP = fs && vd[own[facei]] > 0.5;
-        const bool vN = fs && vd[nei[facei]] > 0.5;
-        const scalar G =
-            (gas_->flow() ? (vP || vN) : vP != vN)
-          ? -dm[facei]/rhoP
-          : dt*phiL[facei] - dm[facei]/rhoP;
-        const scalar pd = G > 0 ? p[own[facei]] : p[nei[facei]];
-        const scalar RTd = G > 0 ? RT[own[facei]] : RT[nei[facei]];
-        Fi[facei] += G*(p0 + pd)/RTd/dt;
+        out[own[facei]] += F[facei];
+        out[nei[facei]] -= F[facei];
     }
     forAll(mesh_.boundary(), patchi)
     {
-        const fvPatch& pp = mesh_.boundary()[patchi];
-        if (!pp.coupled())
+        const labelUList& fc = mesh_.boundary()[patchi].faceCells();
+        const scalarField& Fp = F.boundaryField()[patchi];
+        forAll(Fp, i)
         {
-            continue;
-        }
-        const labelUList& fc = pp.faceCells();
-        const scalarField& pPhi = solid_.phiL().boundaryField()[patchi];
-        const scalarField& pdm = solid_.remapMass().boundaryField()[patchi];
-        const scalarField pN(gas_->p().boundaryField()[patchi].patchNeighbourField());
-        const scalarField RTN(gas_->RT().boundaryField()[patchi].patchNeighbourField());
-        const scalarField vN
-        (
-            gas_->voidCells().boundaryField()[patchi].patchNeighbourField()
-        );
-        scalarField& Fp = F.boundaryFieldRef()[patchi];
-        forAll(fc, i)
-        {
-            const bool vP = fs && vd[fc[i]] > 0.5;
-            const bool vB = fs && vN[i] > 0.5;
-            const scalar G =
-                (gas_->flow() ? (vP || vB) : vP != vB)
-              ? -pdm[i]/rhoP
-              : dt*pPhi[i] - pdm[i]/rhoP;
-            const scalar pd = G > 0 ? p[fc[i]] : pN[i];
-            const scalar RTd = G > 0 ? RT[fc[i]] : RTN[i];
-            Fp[i] += G*(p0 + pd)/RTd/dt;
+            out[fc[i]] += Fp[i];
         }
     }
+    scalar in = 0;
+    forAll(T, celli)
+    {
+        if (vd[celli] > 0.5)
+        {
+            in += (Cg[celli] - CgOld_[celli] + dt*cg_*out[celli])*T[celli];
+        }
+    }
+    return returnReduce(in, sumOp<scalar>());
 }
 
 
@@ -1264,7 +1271,9 @@ void Foam::heatTransfer::solve(const scalar dt)
         mesh_,
         dimensionedScalar(dimMass/dimTime, Zero)
     );
-    totalGasFlux(F, dt);
+    // All the gas that crosses a face: relative to the grains, and carried
+    // by them and by the moving surface (WP F.11, decision 0176)
+    F = gas_->massFlux() + gas_->carriedFlux();
 
     if (!twoT())
     {
@@ -1273,6 +1282,7 @@ void Foam::heatTransfer::solve(const scalar dt)
         // temperatures of the start of the step, which conduction would
         // change before the advection (an energy error of the order of the
         // flux times the conduction's change, decision 0136)
+        carriedIn_ += atmosphereHeat(T_, F, tCg(), dt);
         carriedIn_ += advect(T_, F, C, dt);
         nSub_ = nSubCycles(dt, stableDeltaT(kCell_, tAVol(), C));
         const scalar h = dt/nSub_;
@@ -1299,6 +1309,7 @@ void Foam::heatTransfer::solve(const scalar dt)
     );
     const scalar h = dt/nSub_;
     // Carried first, as with equilibrium (WP T.7)
+    carriedIn_ += atmosphereHeat(Tg_(), F, tCg(), dt);
     carriedIn_ += advect(Tg_(), F, tCg(), dt);
     for (label n = 0; n < nSub_; ++n)
     {
@@ -1312,13 +1323,16 @@ void Foam::heatTransfer::solve(const scalar dt)
     {
         const scalarField& vd = gas_->voidCells().primitiveField();
         scalarField& Tg = Tg_->primitiveFieldRef();
+        scalar atmosphere = 0;
         forAll(Tg, celli)
         {
             if (vd[celli] > 0.5)
             {
+                atmosphere += tCg()[celli]*(TgVoid_ - Tg[celli]);
                 Tg[celli] = TgVoid_;
             }
         }
+        carriedIn_ += returnReduce(atmosphere, sumOp<scalar>());
         Tg_->correctBoundaryConditions();
     }
 

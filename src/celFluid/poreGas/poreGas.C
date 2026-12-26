@@ -202,6 +202,19 @@ Foam::poreGas::poreGas(const eulerianSolid& solid, const IOobject& io)
         solid.mesh(),
         dimensionedScalar(dimMass/dimTime, Zero)
     ),
+    carriedFlux_
+    (
+        IOobject
+        (
+            "gasCarriedFlux",
+            solid.mesh().time().timeName(),
+            solid.mesh(),
+            IOobject::NO_READ,
+            IOobject::NO_WRITE
+        ),
+        solid.mesh(),
+        dimensionedScalar(dimMass/dimTime, Zero)
+    ),
     inflow_(),
     nOuter_(dict_.getOrDefault<label>("nOuter", 50)),
     nAnderson_(dict_.getOrDefault<label>("nAnderson", 5)),
@@ -251,7 +264,7 @@ Foam::poreGas::poreGas(const eulerianSolid& solid, const IOobject& io)
     divUg_(dict_.getOrDefault<string>("divUg", "Gauss upwind")),
     USolverDict_(),
     poreInertia_(flow_ && dict_.getOrDefault<Switch>("poreInertia", true)),
-    surfaceCarry_(dict_.getOrDefault<Switch>("surfaceCarry", false)),
+    surfaceCarry_(dict_.getOrDefault<Switch>("surfaceCarry", true)),
     eMin_(dict_.getOrDefault<scalar>("eMin", 0.2)),
     kappa_(dict_.getOrDefault<scalar>("diffusivity", 0)),
     frictionOnly_(dict_.getOrDefault<Switch>("frictionOnly", false)),
@@ -417,10 +430,11 @@ Foam::poreGas::poreGas(const eulerianSolid& solid, const IOobject& io)
     mirrorCovered();
     correctFacePressure();
     readState();        // WP F.9: restart
-    if (freeSurface_ && surfaceCarry_)
+    if (freeSurface_ && !surfaceCarry_)
     {
-        Info<< "Pore gas (WP F.8): the moving surface carries gas to and "
-            << "from the void (surfaceCarry)" << endl;
+        Info<< "Pore gas: surfaceCarry no, a sinking surface draws its gas "
+            << "through the grains (the rule up to 2.2.3, decision 0176)"
+            << endl;
     }
     if (kappa_ < 0 || (kappa_ > 0 && flow_))
     {
@@ -578,10 +592,12 @@ void Foam::poreGas::faceCoefficients
     surfaceScalarField& DfT
 ) const
 {
-    // rho_g at the face times the harmonic mean of the two cells'
-    // mobilities (0 if either side has none), each at the face pressure
-    // gradient: the interpolated cell gradient with its normal part from
-    // the two cell values (corrected snGrad); times the open face fraction
+    // rho_g at the face over the resistance between the two cell centres,
+    // as a fraction of their distance: the thickness of each side's
+    // material (bedPart, decision 0176) over its mobility (0 if either side
+    // has none), each at the pressure gradient in the material: the
+    // interpolated cell gradient with its normal part from the two cell
+    // values (corrected snGrad); times the open face fraction
     const fvMesh& mesh = solid_.mesh();
     const volScalarField& p = *pPtr_;
     // WP T.7: R T and the viscosity per cell; a face takes the linear
@@ -611,13 +627,15 @@ void Foam::poreGas::faceCoefficients
         inertialDrag_ ? inertialDrag_.get() : dragModel_.get();
     const bool inertia = bool(inertialDrag_);
 
-    // Harmonic mean of the two sides at gradient magnitude G
+    // The two sides in series at gradient magnitude G; hP and hN are the
+    // thicknesses of their material over the centre distance
     auto face =
         [&]
         (
             const scalar eP, const scalar kP, const scalar muP,
             const scalar eN, const scalar kN, const scalar muN,
-            const scalar wf, const scalar rho, const scalar G,
+            const scalar hP, const scalar hN,
+            const scalar rho, const scalar G,
             scalar& dS, scalar& dT
         )
     {
@@ -632,8 +650,8 @@ void Foam::poreGas::faceCoefficients
         const scalar sN = drag.mobility(eN, G, d_, muN, rho);
         const scalar tP = drag.tangentMobility(eP, G, d_, muP, rho);
         const scalar tN = drag.tangentMobility(eN, G, d_, muN, rho);
-        dS = rho/(wf/sP + (1 - wf)/sN);
-        dT = rho/(wf/tP + (1 - wf)/tN);
+        dS = rho/(hP/sP + hN/sN);
+        dT = rho/(hP/tP + hN/tN);
     };
 
     // Face between a gas cell and a void cell (WP F.4): the gas cell's
@@ -755,7 +773,7 @@ void Foam::poreGas::faceCoefficients
                 const bool ownGas = vd[P] < 0.5;
                 const label C = ownGas ? P : N;
                 const scalar fC =
-                    (ownGas ? 1 - wf : wf)
+                    (ownGas ? 1 - wf : wf)*bedPart(aF[C])
                    *voidDist(ownGas ? dCN[facei] : -dCN[facei], aF[C]);
                 // The void side is at 0 without gas flow (F.4)
                 const scalar gn = (p[N] - p[P])*dc[facei]/max(fC, SMALL);
@@ -770,12 +788,14 @@ void Foam::poreGas::faceCoefficients
             }
             const vector gI = inertia ? gI_[facei] : Zero;
             const vector g = wf*gradP[P] + (1 - wf)*gradP[N] - gI;
+            const scalar hP = (1 - wf)*bedPart(aF[P]);
+            const scalar hN = wf*bedPart(aF[N]);
             const scalar gn =
-                dc[facei]*(p[N] - p[P]) + (corr[facei] & (g + gI))
+                (dc[facei]*(p[N] - p[P]) + (corr[facei] & (g + gI)))/(hP + hN)
               - (nf[facei] & gI);
             face
             (
-                eM[P], k[P], muc[P], eM[N], k[N], muc[N], wf,
+                eM[P], k[P], muc[P], eM[N], k[N], muc[N], hP, hN,
                 max(p0_ + wf*p[P] + (1 - wf)*p[N], pFloor)
                /mix(RTc[P], RTc[N], wf),
                 mag3(g, nf[facei], gn),
@@ -818,9 +838,9 @@ void Foam::poreGas::faceCoefficients
             );
             const scalarField aN
             (
-                atSurface
+                fs
               ? solid_.alpha().boundaryField()[patchi].patchNeighbourField()
-              : tmp<scalarField>::New(DS.size(), Zero)
+              : tmp<scalarField>::New(DS.size(), scalar(1))
             );
             // Centre to neighbour centre across the cut
             const vectorField dB
@@ -857,7 +877,8 @@ void Foam::poreGas::faceCoefficients
                         // The gas side is across the cut: the neighbour
                         // processor's face takes its mobility; this side
                         // must give the same coefficient
-                        const scalar fC = wf[i]*voidDist(-dB[i], aN[i]);
+                        const scalar fC =
+                            wf[i]*bedPart(aN[i])*voidDist(-dB[i], aN[i]);
                         const scalar gn = (pN[i] - p[P])*dcB[i]/max(fC, SMALL);
                         faceVoid
                         (
@@ -868,7 +889,8 @@ void Foam::poreGas::faceCoefficients
                     }
                     else
                     {
-                        const scalar fC = (1 - wf[i])*voidDist(dB[i], aF[P]);
+                        const scalar fC =
+                            (1 - wf[i])*bedPart(aF[P])*voidDist(dB[i], aF[P]);
                         const scalar gn = (pN[i] - p[P])*dcB[i]/max(fC, SMALL);
                         faceVoid
                         (
@@ -881,11 +903,14 @@ void Foam::poreGas::faceCoefficients
                 }
                 const vector gI = inertia ? gIB[i] : Zero;
                 const vector g = wf[i]*gradP[P] + (1 - wf[i])*gN[i] - gI;
+                const scalar hP = (1 - wf[i])*bedPart(aF[P]);
+                const scalar hN = wf[i]*bedPart(aN[i]);
                 const scalar gn =
-                    dcB[i]*(pN[i] - p[P]) + (cB[i] & (g + gI)) - (n[i] & gI);
+                    (dcB[i]*(pN[i] - p[P]) + (cB[i] & (g + gI)))/(hP + hN)
+                  - (n[i] & gI);
                 face
                 (
-                    eM[P], k[P], muc[P], eN[i], kN[i], muN[i], wf[i],
+                    eM[P], k[P], muc[P], eN[i], kN[i], muN[i], hP, hN,
                     max(p0_ + wf[i]*p[P] + (1 - wf[i])*pN[i], pFloor)
                    /mix(RTc[P], RTN[i], wf[i]),
                     mag3(g, n[i], gn),
@@ -934,11 +959,12 @@ void Foam::poreGas::faceCoefficients
                     DT[i] = DS[i];
                     continue;
                 }
+                const scalar hP = bedPart(aF[P]);
                 face
                 (
-                    eM[P], k[P], muc[P], eM[P], k[P], muc[P], 1,
+                    eM[P], k[P], muc[P], eM[P], k[P], muc[P], hP, 0,
                     max(p0_ + pB[i], pFloor)/RTB[i],
-                    mag3(gradP[P] - gIB[i], n[i], gn[i] - (n[i] & gIB[i])),
+                    mag3(gradP[P] - gIB[i], n[i], gn[i]/hP - (n[i] & gIB[i])),
                     DS[i], DT[i]
                 );
             }
@@ -1008,7 +1034,9 @@ void Foam::poreGas::solve(const scalar dt)
     // are summed apart (round-off of p0). The balance below is then
     //   S Vo/dt (p - pOld) + X/dt + sum(Darcy flux out) = 0.
     scalarField X(p.size(), Zero);
-    scalar carriedOut = 0;      // through non-coupled faces (WP F.4) [kg]
+    // The same gas per face, for the heat it carries (WP F.11)
+    carriedFlux_ = dimensionedScalar(carriedFlux_.dimensions(), Zero);
+    scalarField& carried = carriedFlux_.primitiveFieldRef();
     // WP F.8h (decision 0133): with frictionOnly the grains carry the
     // support ratio lambda = p/P (P the total mean pressure), as Gueugneau
     // et al. (2017) carry p/(rho g h): a cell keeps its lambda when its
@@ -1236,7 +1264,8 @@ void Foam::poreGas::solve(const scalar dt)
         // own velocity: on faces of void cells only the grains crossing
         // displace gas
         // With surfaceCarry (WP F.8, decision 0133) the surface's own
-        // motion carries gas too: the part of a cell that the material
+        // motion carries gas too (the default since WP F.11, decision
+        // 0176): the part of a cell that the material
         // leaves fills with gas from the void across the surface face, and
         // material rising into a cell pushes the gas there into the void,
         // without a pressure drop through the grains. Only faces between
@@ -1267,6 +1296,7 @@ void Foam::poreGas::solve(const scalar dt)
             vol[nei[facei]] -= GN;
             gauge[own[facei]] += GO*pd;
             gauge[nei[facei]] -= GN*pd;
+            carried[facei] = G*(p0_ + pd)/RT[dn]/dt;
         }
         forAll(mesh.boundary(), patchi)
         {
@@ -1302,6 +1332,8 @@ void Foam::poreGas::solve(const scalar dt)
                 const scalarField& pdm =
                     solid_.remapMass().boundaryField()[patchi];
                 const scalarField& pB = p.boundaryField()[patchi];
+                scalarField& pCarried =
+                    carriedFlux_.boundaryFieldRef()[patchi];
                 forAll(fc, i)
                 {
                     const scalar G =
@@ -1319,7 +1351,7 @@ void Foam::poreGas::solve(const scalar dt)
                     const scalar GC = G*(RT[fc[i]]/RTd);
                     vol[fc[i]] += GC;
                     gauge[fc[i]] += GC*pd;
-                    carriedOut += (p0_*G + G*pd)/RTd;
+                    pCarried[i] = G*(p0_ + pd)/RTd/dt;
                 }
                 continue;
             }
@@ -1340,6 +1372,7 @@ void Foam::poreGas::solve(const scalar dt)
             (
                 RT_.boundaryField()[patchi].patchNeighbourField()
             );
+            scalarField& pCarried = carriedFlux_.boundaryFieldRef()[patchi];
             forAll(fc, i)
             {
                 const scalar G =
@@ -1347,15 +1380,190 @@ void Foam::poreGas::solve(const scalar dt)
                   ? -pdm[i]/rhoP_
                   : dt*pPhi[i] - pdm[i]/rhoP_;
                 const scalar pd = G > 0 ? pOld[fc[i]] : pN[i];
-                const scalar GC =
-                    G*(RT[fc[i]]/(G > 0 ? RT[fc[i]] : RTN[i]));
+                const scalar RTd = G > 0 ? RT[fc[i]] : RTN[i];
+                const scalar GC = G*(RT[fc[i]]/RTd);
                 vol[fc[i]] += GC;
                 gauge[fc[i]] += GC*pd;
+                pCarried[i] = G*(p0_ + pd)/RTd/dt;
             }
         }
+
+        // WP F.11 (decision 0176): in a cell at the surface only the strain
+        // of the material itself moves gas through the pores. The rest of
+        // the cell's balance is void that opens or closes: it exchanges its
+        // gas with the void cells beside it, whatever velocity the solid
+        // gave the face between them (0 beside a trace of grains at rest)
+        if (surfaceCarry_ && fs && solid_.strainVolume().size() == vol.size())
+        {
+            const scalarField& strain = solid_.strainVolume();
+            const scalarField& aS = mesh.magSf().primitiveField();
+            scalarField area(vol.size(), Zero);     // towards void cells
+            forAll(own, facei)
+            {
+                const label P = own[facei], N = nei[facei];
+                if (vd[P] < 0.5 && vd[N] > 0.5) area[P] += aS[facei];
+                if (vd[N] < 0.5 && vd[P] > 0.5) area[N] += aS[facei];
+            }
+            forAll(mesh.boundary(), patchi)
+            {
+                const fvPatch& pp = mesh.boundary()[patchi];
+                if (!pp.coupled())
+                {
+                    continue;
+                }
+                const scalarField vN
+                (
+                    void_.boundaryField()[patchi].patchNeighbourField()
+                );
+                forAll(pp, i)
+                {
+                    const label c = pp.faceCells()[i];
+                    if (vd[c] < 0.5 && vN[i] > 0.5) area[c] += pp.magSf()[i];
+                }
+            }
+            // Volume to take in per face area; 0 away from the surface
+            volScalarField open
+            (
+                IOobject
+                (
+                    "voidGrowth",
+                    mesh.time().timeName(),
+                    mesh,
+                    IOobject::NO_READ,
+                    IOobject::NO_WRITE,
+                    IOobject::NO_REGISTER
+                ),
+                mesh,
+                dimensionedScalar(dimLength, Zero),
+                fvPatchFieldBase::calculatedType()
+            );
+            forAll(area, c)
+            {
+                if (area[c] > 0 && phiG[c] > 0)
+                {
+                    open[c] = (vol[c] - strain[c])/area[c];
+                }
+            }
+            open.correctBoundaryConditions();
+            // Volume G out of cell c, into c from a neighbour at pressure
+            // pN and R T RTn (the donor's density, as above); returns the
+            // mass flux out of c
+            auto cross =
+                [&]
+                (
+                    const label c, const scalar G,
+                    const scalar pN, const scalar RTn
+                )
+            {
+                const scalar RTd = G > 0 ? RT[c] : RTn;
+                const scalar pd = G > 0 ? pOld[c] : pN;
+                const scalar GC = G*(RT[c]/RTd);
+                vol[c] += GC;
+                gauge[c] += GC*pd;
+                return G*(p0_ + pd)/RTd/dt;     // mass out of c [kg/s]
+            };
+            forAll(own, facei)
+            {
+                const label P = own[facei], N = nei[facei];
+                if ((vd[P] > 0.5) == (vd[N] > 0.5))
+                {
+                    continue;
+                }
+                const scalar G =
+                    aS[facei]*(vd[P] < 0.5 ? -open[P] : open[N]);
+                carried[facei] += cross(P, G, pOld[N], RT[N]);
+                cross(N, -G, pOld[P], RT[P]);
+            }
+            forAll(mesh.boundary(), patchi)
+            {
+                const fvPatch& pp = mesh.boundary()[patchi];
+                if (!pp.coupled())
+                {
+                    continue;
+                }
+                const scalarField vN
+                (
+                    void_.boundaryField()[patchi].patchNeighbourField()
+                );
+                const scalarField oN
+                (
+                    open.boundaryField()[patchi].patchNeighbourField()
+                );
+                const scalarField pN
+                (
+                    p.boundaryField()[patchi].patchNeighbourField()
+                );
+                const scalarField RTN
+                (
+                    RT_.boundaryField()[patchi].patchNeighbourField()
+                );
+                scalarField& pCarried =
+                    carriedFlux_.boundaryFieldRef()[patchi];
+                forAll(pp, i)
+                {
+                    const label c = pp.faceCells()[i];
+                    if ((vd[c] > 0.5) == (vN[i] > 0.5))
+                    {
+                        continue;
+                    }
+                    pCarried[i] += cross
+                    (
+                        c,
+                        pp.magSf()[i]*(vd[c] < 0.5 ? -open[c] : oN[i]),
+                        pN[i],
+                        RTN[i]
+                    );
+                }
+            }
+        }
+
         forAll(X, celli)
         {
             X[celli] = (p0_*vol[celli] + gauge[celli])/RT[celli];
+        }
+    }
+    if (kappa_ > 0 && coupled_ && mesh.time().timeIndex() > 0)
+    {
+        // The advected pressure of these options holds no gas balance; the
+        // grains still carry the gas between them, and its heat with it
+        const labelUList& own = mesh.owner();
+        const labelUList& nei = mesh.neighbour();
+        const scalarField& phiL = solid_.phiL().primitiveField();
+        const scalarField& dm = solid_.remapMass().primitiveField();
+        forAll(own, facei)
+        {
+            const scalar G = dt*phiL[facei] - dm[facei]/rhoP_;
+            const label dn = G > 0 ? own[facei] : nei[facei];
+            carried[facei] = G*(p0_ + pOld[dn])/RT[dn]/dt;
+        }
+        forAll(mesh.boundary(), patchi)
+        {
+            const fvPatch& pp = mesh.boundary()[patchi];
+            if (!pp.coupled())
+            {
+                continue;
+            }
+            const scalarField& pPhi = solid_.phiL().boundaryField()[patchi];
+            const scalarField& pdm =
+                solid_.remapMass().boundaryField()[patchi];
+            const scalarField pN
+            (
+                p.boundaryField()[patchi].patchNeighbourField()
+            );
+            const scalarField RTN
+            (
+                RT_.boundaryField()[patchi].patchNeighbourField()
+            );
+            scalarField& pCarried = carriedFlux_.boundaryFieldRef()[patchi];
+            forAll(pp, i)
+            {
+                const label c = pp.faceCells()[i];
+                const scalar G = dt*pPhi[i] - pdm[i]/rhoP_;
+                pCarried[i] =
+                    G > 0
+                  ? G*(p0_ + pOld[c])/RT[c]/dt
+                  : G*(p0_ + pN[i])/RTN[i]/dt;
+            }
         }
     }
 
@@ -1855,14 +2063,12 @@ void Foam::poreGas::solve(const scalar dt)
     {
         if (!massFlux_.boundaryField()[patchi].coupled())
         {
-            in -= sum(massFlux_.boundaryField()[patchi]);
+            in -=
+                sum(massFlux_.boundaryField()[patchi])
+              + sum(carriedFlux_.boundaryField()[patchi]);
         }
     }
     netIn_ += returnReduce(in, sumOp<scalar>())*dt;
-    if (fs)
-    {
-        netIn_ -= returnReduce(carriedOut, sumOp<scalar>());
-    }
     if (carryRatio)
     {
         Pprev_ = Pnow;
@@ -2007,13 +2213,17 @@ void Foam::poreGas::mirrorCovered()
 void Foam::poreGas::correctFacePressure()
 {
     // Linear between cells (F.3); the void pressure, 0 gauge, on faces
-    // between material and void (WP F.4)
+    // between material and void (WP F.4). At a partly filled cell the
+    // pressure falls over its material only, not over its void: the face
+    // takes the value that carries one flux through both sides (WP F.11)
     pf_ = fvc::interpolate(*pPtr_);
     if (!freeSurface_)
     {
         return;
     }
     const fvMesh& mesh = solid_.mesh();
+    const surfaceScalarField& w = mesh.weights();
+    const scalarField& aF = solid_.alpha().primitiveField();
     const labelUList& own = mesh.owner();
     const labelUList& nei = mesh.neighbour();
     const scalarField& vd = void_.primitiveField();
@@ -2029,6 +2239,15 @@ void Foam::poreGas::correctFacePressure()
                 !flow_ ? 0
               : (vO && vN) ? pfi[facei]
               : vO ? pc[own[facei]] : pc[nei[facei]];
+            continue;
+        }
+        const scalar bP = bedPart(aF[own[facei]]);
+        const scalar bN = bedPart(aF[nei[facei]]);
+        if (bP != bN)
+        {
+            const scalar hP = (1 - w[facei])*bP, hN = w[facei]*bN;
+            pfi[facei] =
+                (hN*pc[own[facei]] + hP*pc[nei[facei]])/(hP + hN);
         }
     }
     forAll(mesh.boundary(), patchi)
@@ -2045,6 +2264,11 @@ void Foam::poreGas::correctFacePressure()
             (
                 pPtr_->boundaryField()[patchi].patchNeighbourField()
             );
+            const scalarField aN
+            (
+                solid_.alpha().boundaryField()[patchi].patchNeighbourField()
+            );
+            const scalarField& wb = w.boundaryField()[patchi];
             forAll(fc, i)
             {
                 const bool vO = vd[fc[i]] > 0.5, vB = vN[i] > 0.5;
@@ -2054,6 +2278,13 @@ void Foam::poreGas::correctFacePressure()
                         !flow_ ? 0
                       : (vO && vB) ? pp[i]
                       : vO ? pc[fc[i]] : pN[i];
+                    continue;
+                }
+                const scalar bP = bedPart(aF[fc[i]]), bN = bedPart(aN[i]);
+                if (bP != bN)
+                {
+                    const scalar hP = (1 - wb[i])*bP, hN = wb[i]*bN;
+                    pp[i] = (hN*pc[fc[i]] + hP*pN[i])/(hP + hN);
                 }
             }
         }

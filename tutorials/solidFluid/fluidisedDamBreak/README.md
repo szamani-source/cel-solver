@@ -116,9 +116,19 @@ the flow is supported, then slows and stops. It is 20 to 24 % slower than Roche'
 sqrt(2 g h0): a column kept fully supported throughout reaches Fr 1.54, the
 frictionless value 1.55 (Roche 1.41), so full support alone does not close the gap
 (decision 0133). The front curve steps back where the thin sheet behind
-the front breaks into patches less than half a cell thick. On 10 mm cells the end value
-therefore moves between 4.9 and 5.7 h0 from round-off alone (4.90 in the run of 2026-11-28):
-read it as that band and use the 5 mm mesh for comparisons.
+the front breaks into patches less than half a cell thick.
+
+**The front is not repeatable, the material behind it is.** Five runs that differ only by round-off
+(`E` changed by 1e-13), on 10 mm cells:
+
+| | Run-out | Front speed | 95 % of the material within |
+| --- | --- | --- | --- |
+| five runs (one of 2026-11-28 gave a run-out of 4.90) | 5.15 to 5.72 h0 | 2.01 to 2.16 m/s | 5.94 to 6.17 h0 |
+
+Round-off decides where the thin sheet at the front breaks up, and the front is counted to the first
+gap. The distance that holds 95 % of the material moves by 2 % only. Compare two runs by it
+(`front.txt` lists it), and read run-out and front speed as the bands above. The 5 mm mesh cuts the
+sheet less.
 
 ![Snapshots](snapshots.png)
 
@@ -130,9 +140,5 @@ column is fluidised by design, and route B represents that support as lost frict
 with the grains at their packed density, as the published models of this experiment
 do; the warning is expected here.
 
-The run-out moves by several per cent with round-off alone (a run with E changed by
-1e-13 gives 4.9 to 5.7 h0 on 10 mm, decision 0141), because the column starts at zero
-effective stress, where round-off decides which cells yield first; the front speed
-moves by about 1 %. Runs on more processors land in the same band. Read the numbers as
-that band, and use the 5 mm mesh for comparisons (the 10 mm mesh cuts the thin sheet
-at 10 mm).
+Why round-off matters here: the column starts at zero effective stress, where it decides which
+cells yield first (decision 0141). Runs on more processors land in the same bands.

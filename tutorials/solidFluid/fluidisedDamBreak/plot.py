@@ -61,6 +61,17 @@ def history(case, cell, nx, ny):
     return np.array(rows)
 
 
+def spread(case, cell, nx, ny, share=0.95):
+    """Distance from the gate [h0] that holds `share` of the material at the
+    end. It hardly moves between runs, while the front does: the thin sheet
+    at the front breaks into patches in a place that round-off decides."""
+    t, d = times(case)[-1]
+    a, _ = read_scalar(f"{case}/{d}/alpha")
+    column = np.broadcast_to(a, (nx * ny,)).reshape(ny, nx).sum(axis=0)
+    part = np.concatenate([[0.0], np.cumsum(column)]) / column.sum()
+    return (float(np.interp(share, part, cell * np.arange(nx + 1))) - X0) / H0
+
+
 def speed(h):
     tau = h[:, 0] / TS
     s = (tau >= PHASE[0]) & (tau <= PHASE[1])
@@ -92,10 +103,11 @@ def main():
     ax.fill_between([0, 9], RUNOUT[0], RUNOUT[1], color=MUTED, alpha=0.12, lw=0)
     ax.plot(tau, np.minimum(tau * U_ROCHE * TS / H0, RUNOUT[1]), color=MUTED, lw=1, ls="--",
             label="Roche et al. (2008): sqrt(2 g h0), run-out 5.5-6 h0")
-    for name, _, colour in cases:
+    for name, path, colour in cases:
         h = hist[name]
         ro, u = (h[-1, 1] - X0) / H0, speed(h)
-        lines.append(f"{name}: run-out {ro:.2f}, front speed {u:.3f} ({100 * (u / U_ROCHE - 1):+.1f} % of sqrt(2 g h0))")
+        lines.append(f"{name}: run-out {ro:.2f}, front speed {u:.3f} ({100 * (u / U_ROCHE - 1):+.1f} % of sqrt(2 g h0)), "
+                     f"95 % of the material within {spread(path, cell, nx, ny):.2f} h0")
         ax.plot(h[:, 0] / TS, (h[:, 1] - X0) / H0, color=colour, lw=2,
                 label=f"{name}: run-out {ro:.2f} h0, front {u:.2f} m/s")
     ax.set_xlabel("t / sqrt(h0/g)", color=INK)

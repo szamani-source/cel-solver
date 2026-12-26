@@ -130,14 +130,17 @@ The fluidised column runs out about twice as far as the dry one: the pore pressu
 grains lose their friction until it diffuses away (time scale \(h_0^2/\kappa\) = 1.5 s). The front is 20 to
 24 % slower than \(\sqrt{2gh_0}\); a column kept fully supported throughout reaches the frictionless Froude
 number, so full support alone does not close that gap.</p>
-<div class="warn"><p>The run-out moves by several per cent with round-off alone (4.9 to 5.7 \(h_0\) on 10 mm),
-because the column starts at zero effective stress, where round-off decides which cells yield first. Read the
-numbers as that band and use the 5 mm mesh for comparisons.</p></div>
+<div class="warn"><p><strong>The front is not repeatable, the material behind it is.</strong> The column starts at
+zero effective stress, where round-off decides which cells yield first, and later where the thin sheet at the front
+breaks up; the front is counted to the first gap. Five runs on 10 mm that differ only by round-off gave a run-out of
+5.15 to 5.72 \(h_0\) (one older run 4.90) and a front speed of 2.01 to 2.16 m/s, while the distance that holds 95 %
+of the material moved between 5.94 and 6.17 \(h_0\) only. Compare two runs by that distance
+(<code>front.txt</code> lists it) and use the 5 mm mesh for comparisons with the experiment.</p></div>
 
 <h2 id="summary">Summary</h2>
 <ul>
 <li>On the 5 mm mesh the run-out is within 8.5 % of Roche's and the dry run-out within 5 % of Breard's.</li>
-<li>The front speed is about 20 % low.</li>
+<li>The front speed is 20 to 28 % low.</li>
 <li>This is the one tutorial that runs, on purpose, outside the packed-bed range of the gas model, with the
 published route-B closure that covers it.</li>
 </ul>

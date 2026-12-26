@@ -83,19 +83,23 @@ processors.
 
 The floor pressure follows Ergun's line for the packed bed (dotted) up to the bed's
 weight per area, 805.9 Pa, and stays there as the speed rises further: the bed is
-carried. U_mf from the run is 33.2 mm/s, -3.6 % of Wen and Yu's 34.5 mm/s (the drag
-law's own U_mf at this packing is 33.6 mm/s; Wen and Yu's constants stand for packings
-near 0.38, and U_mf moves about 9 % per 0.01 of gas fraction).
+carried. U_mf from the run is 33.7 mm/s: +0.5 % of the drag law's own 33.6 mm/s at this
+packing and -2.2 % of Wen and Yu's 34.5 mm/s (their constants stand for packings near
+0.38, and U_mf moves about 9 % per 0.01 of gas fraction).
+
+The points lie 6 to 9 Pa below Ergun's line, the same at every speed. That is the ramp, not
+an error: the pressure trails a flow that grows steadily by H^2/(3c), with c = k p0/(mu e) =
+0.56 m^2/s the pressure diffusivity. For H = 50 mm that is 1.5 ms, 6 Pa here. The rest is
+the bed itself rising slowly with the air.
 
 ![The bed at the start, at Wen and Yu's U_mf and at the end](bed.png)
 
 At the end of the ramp the bed's centre of mass has risen 0.5 mm: the lowest row has
 loosened and a thin layer at the surface has lifted.
 
-Known limit (STATUS known issues): a trace of grains thrown into the first void row
-(under 0.1 % of the cell filled) gets the packed bed's gas resistance over that cell, so
-the floor pressure gains about one row's share, up to 5 % here (20 rows). Whether a
-trace appears depends on round-off, even on the write times: run to 0.1 s and written
-every 5 ms the floor pressure is 1.7 % under Ergun, written every 50 ms 3.0 % over.
-U_mf from this run (-3.6 %) and from the pack's (-3.05 %) differ for the same reason. Past this point a real bed would
-bubble or expand; that is outside the model's range (decision 0135).
+Past this point a real bed would bubble or expand; that is outside the model's range
+(decision 0135).
+
+Up to version 2.2.3 a trace of grains in the first void row resisted the air like a full
+row, up to 5 % of the floor pressure here. Now a cell resists only over the part that its
+material fills (decision 0176).

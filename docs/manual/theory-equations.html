@@ -181,7 +181,7 @@ direction (decision 0040). With the nonlocal law the face viscosity comes from t
 (decision 0111).</td></tr>
 <tr><td><code>looseFall</code></td><td>A partly filled cell that falls (faster than \(\tfrac12\sqrt{gh}\), \(h\) its height) between two partly
 filled ones is spread along gravity: the flux through its lower face is \(\alpha U\). Where it lands the face is free and moves at
-\(\alpha U + (1-\alpha)U_\text{below}\). Default with inlets (decision 0173), together with <code>overfillStress</code>, which lets a cell that received more material than it holds push the excess out again.</td></tr>
+\(\alpha U + (1-\alpha)U_\text{below}\). Default with inlets (decision 0173), together with <code>overfillStress landing</code>: where material falls onto other material faster than \(\sqrt{gh}\), a cell that received more than it holds pushes the excess out again (decision 0178).</td></tr>
 <tr><td><code>spreadLayers</code></td><td>Partly filled top cells spread sideways along the surface instead of leaning down
 (decisions 0024, 0032).</td></tr>
 <tr><td><code>fullBlend</code></td><td>Cells with a void fraction between \(10^{-4}\) and \(10^{-2}\) blend the full-cell and

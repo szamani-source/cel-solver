@@ -21,7 +21,8 @@ C  Stage A reproduced (decision 0125 item 6): F.4's venting column and
 P  2 and 4 processors against serial on the onset run: 2 x 1 (cut through
    the bed and the free surface, vertical) and 1 x 4 (cuts in the bed, at
    the surface and in the void). Up to the onset: p, Ug and U within 1e-10
-   of their largest |value| (pressure solve to 1e-12 Pa); gas mass less the
+   of their largest |value| (pressure solve to 1e-12 Pa), or the speeds
+   within 0.1 nm/s (decision 0177); gas mass less the
    inflow conserved to 1e-12 on every count. After the onset the lifting
    bed parts serial from parallel (round-off amplified, up to 1e-2:
    reported, F.9; decision 0132).
@@ -148,10 +149,13 @@ def main(work):
         secs[f"O{n}"] = pc.run(w, n)
         out[n] = w
         b, per, aft = fl.compare_runs(out[1], w, NBED, t_on)
+        gap = gf.speed_gap(out[1], w, NBED, t_on)
         report(f"P {n} processors {dec[0]} x {dec[1]}, up to the onset ({t_on:.3f} s)",
-               max(b.values()) <= 1e-10 and gf.drift(w) <= 1e-12,
+               b["p"] <= 1e-10 and (max(b.values()) <= 1e-10 or gap <= gf.SPEED_FLOOR)
+               and gf.drift(w) <= 1e-12,
                f"p within {b['p']:.1e}, Ug {b['Ug']:.1e}, U {b['U']:.1e} of their largest (each "
-               f"write's own largest: {per['p']:.1e}, {per['Ug']:.1e}, {per['U']:.1e}); gas mass "
+               f"write's own largest: {per['p']:.1e}, {per['Ug']:.1e}, {per['U']:.1e}), "
+               f"speeds within {gap:.1e} m/s; gas mass "
                f"{gf.drift(w):.1e}")
         print(f"    after the onset (report, F.9): p {aft['p']:.1e}, Ug {aft['Ug']:.1e}, U {aft['U']:.1e}")
     print(f"  wall times: {secs['O1']:.1f} / {secs['O2']:.1f} / {secs['O4']:.1f} s on 1 / 2 / 4 "

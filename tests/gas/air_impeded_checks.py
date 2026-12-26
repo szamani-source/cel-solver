@@ -10,9 +10,9 @@ A  Grain size sweep, v1's T0 rule set (the hopper set, mu(I) with the
    rate the same for every d <= 1 mm to 2 % (there d acts only through
    the gas; at 4 mm mu(I) and Beverloo's k d lower it, reported);
    d >= 1 mm with gas within 5 % of dry; the rate falls with d; 0.1 mm at
-   least 20 % slower with gas (published: standard correlations
-   over-predict below about 0.5 mm, Hsiau et al. 2010; Crewdson et al.
-   1977 could not be read, see docs/spec/gas-references.md); gas mass
+   least 20 % slower with gas; the ratio at 1, 0.5 and 0.2 mm within 7 %
+   of Verghese and Nedderman's (1995) formula for sands (decision 0176;
+   up to 2.2.3 the 0.2 mm sand was 8 % below it); gas mass
    less the inflow constant to 1e-12; the outlet holds p0.
    Reported: Muite's N = U_t / U_out for each d, and Crewdson's model
    W/W_dry = sqrt(1 + G/(rho_b g)) with G the gas pressure gradient over
@@ -120,13 +120,14 @@ def main(work):
     report("dry rate independent of d (d <= 1 mm)", spread <= 0.02,
            f"largest change {spread:.2%}; 4 mm {(W[4e-3][0] - wd) / wd:+.2%} "
            f"(Beverloo {(hc.beverloo_slot(4e-3) - bev) / bev:+.2%})")
-    print("  d [mm]   dry      gas      change   Muite N   Crewdson sqrt(1+G/rho g)")
+    print("  d [mm]   dry      gas      change   Muite N   Crewdson sqrt(1+G/rho g)   formula for sands")
     for d in SIZES:
         g = f"{work}/A_{d * 1e3:g}mm_gas"
         G = np.mean([outlet_gradient(g, t) for t in pc.times(g) if float(t) >= WINDOW[0]])
         cw = math.sqrt(max(0.0, 1 + G / (hc.RHO * hc.G_ACC)))
         print(f"  {d * 1e3:6.2f}  {W[d][0]:7.2f}  {W[d][1]:7.2f}  "
-              f"{(W[d][1] - W[d][0]) / W[d][0]:+7.1%}  {muite_n(d, W[d][1]):7.2f}   {cw:.3f}")
+              f"{(W[d][1] - W[d][0]) / W[d][0]:+7.1%}  {muite_n(d, W[d][1]):7.2f}   {cw:.3f}"
+              f"                      {gr.fine_sand_ratio(d):.3f}")
     for d in SIZES:
         if d >= 1e-3:
             ch = (W[d][1] - W[d][0]) / W[d][0]
@@ -136,6 +137,9 @@ def main(work):
            " > ".join(f"{r:.3f}" for r in ratios))
     r01 = ratios[-1]
     report("0.1 mm at least 20 % slower with gas", r01 <= 0.8, f"W/W_dry {r01:.3f}")
+    off = {d: W[d][1] / W[d][0] / gr.fine_sand_ratio(d) - 1.0 for d in (1e-3, 5e-4, 2e-4)}
+    report("rate / dry rate against the formula for sands", max(abs(v) for v in off.values()) <= 0.07,
+           ", ".join(f"{d * 1e3:g} mm {v:+.1%}" for d, v in off.items()))
     dm = max(drift(f"{work}/A_{d * 1e3:g}mm_gas") for d in SIZES)
     report("gas mass balance (A)", dm <= 1e-12, f"{dm:.1e}")
     g = f"{work}/A_0.1mm_gas"

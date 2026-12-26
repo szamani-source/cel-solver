@@ -414,6 +414,11 @@ class eulerianSolid
         //  carried with the grains). Only kept with gas.
         autoPtr<surfaceScalarField> remapMass_;
 
+        //- Change of each cell's material volume by its own strain in the
+        //  last step [m^3], kept with remapMass_ on free-surface meshes
+        //  (WP F.11)
+        scalarField strainVolume_;
+
         //- Inlets (WP 3.7a, decision 0060): name, patch, speed into the
         //  domain over time [m/s], start and end time [s], closed-wall
         //  friction coefficient, inlet density [kg/m^3], inlet pressure [Pa]
@@ -974,6 +979,11 @@ public:
 
         //- Keep the face masses of every remap from now on (remapMass)
         void storeRemapMass();
+
+        //- Change of each cell's material volume by its own strain in the
+        //  last step [m^3]; what is left of a cell's volume change is void
+        //  (WP F.11). Kept with remapMass; empty without a free surface
+        const scalarField& strainVolume() const { return strainVolume_; }
 
         //- Carry a mass-weighted scalar per cell through every remap
         //  (WP T.2, decision 0136): m q is conserved, emptied cells get 0,

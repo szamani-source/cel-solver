@@ -1138,6 +1138,10 @@ void Foam::eulerianSolid::remapFreeSurface(const scalar dt)
     scalarField& rho = rho_.primitiveFieldRef();
     const scalarField mL(rho*VL);
     const scalarField AL(alphaL_*VL);
+    if (remapMass_)
+    {
+        strainVolume_ = AL - alpha_.primitiveField()*Vo;    // WP F.11
+    }
     scalarField rhoM(nCells, Zero);
     forAll(rhoM, celli)
     {

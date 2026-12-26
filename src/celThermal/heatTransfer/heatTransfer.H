@@ -175,6 +175,9 @@ class heatTransfer
         //- Temperature before the remap (outlet faces carry it out)
         scalarField TOld_;
 
+        //- Heat capacity of the gas before it moves in this step [J/K]
+        scalarField CgOld_;
+
         //- Remap limiter of T and the value written in empty cells
         word limiter_;
         scalar voidT_;
@@ -251,8 +254,15 @@ class heatTransfer
             const scalar dt
         );
 
-        //- Total gas mass flux out of the owner [kg/s] (WP T.4)
-        void totalGasFlux(surfaceScalarField& F, const scalar dt) const;
+        //- Heat the atmosphere brings into the void cells of a poreGas case
+        //  with the gas that holds them at its pressure [J] (WP F.11)
+        scalar atmosphereHeat
+        (
+            const volScalarField& Tfield,
+            const surfaceScalarField& F,
+            const scalarField& Cg,
+            const scalar dt
+        ) const;
 
         //- Heat carried by the gas, upwind; returns heat in [J]
         scalar advect

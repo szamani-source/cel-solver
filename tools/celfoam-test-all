@@ -39,9 +39,11 @@ gas: pore pressure | pore_pressure
 gas: consolidation | consolidation
 gas: drag laws | drag_laws
 gas: along STL walls | gas_stl_walls
+gas: at the free surface of the bed | gas_free_surface
 temperature: conduction | conduction
 temperature: heat through walls | thermal_walls
 temperature: gas and material exchange heat | gas_heat
+temperature: heat balance with gas, a surface and an outlet | gas_heat_balance
 several processors: material, STL walls, restart | angled_mpi_restart
 several processors: gas | gas_parallel
 restart goes on digit by digit | restart

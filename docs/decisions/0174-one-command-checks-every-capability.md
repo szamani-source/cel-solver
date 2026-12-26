@@ -12,7 +12,7 @@ libraries of a cluster. Trouble in earlier releases was of that kind (0149, 0150
 
 ## Decision
 
-`celfoam test --all` runs one check of the suite for each capability, 31 in all, and then the checks of the
+`celfoam test --all` runs one check of the suite for each capability, 33 in all, and then the checks of the
 installed add-ons. It lists PASS or FAIL per capability in plain words, keeps the logs, and ends with
 `ALL PASS` or the names of what failed. No check needs the internet. `-j N` runs several at a time;
 words after it choose some of them.

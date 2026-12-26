@@ -184,7 +184,7 @@ with Mohr-Coulomb and Drucker-Prager (CI <code>test_vertical_cut.sh</code>).</p>
 <h2 id="geotechnics">Footings, piles and impact</h2>
 <p><strong>Footing on clay.</strong> A rigid strip footing pushed into undrained (Tresca) clay of strength
 \(s_u\) fails at \(q = N_c s_u\) with \(N_c = 2+\pi\) <a class="cite" href="references.html#ref-prandtl1921">Prandtl 1921</a>;
-celFoam is 2 % low with 20 cells across the footing.</p>
+celFoam is 4 % low with 20 cells across the footing.</p>
 <p><strong>Footing on sand.</strong> The exact \(N_\gamma\) for \(\varphi = 30^\circ\) is 7.65
 <a class="cite" href="references.html#ref-martin2005">Martin 2005</a>. celFoam reads high, and the excess falls as
 the push slows: it is a numerical rate effect of order \(\rho c v\) from the Riemann solver (decision 0095). Treat
@@ -209,7 +209,7 @@ mass conserved to \(10^{-15}\). Theory: <a href="theory-gas.html">gas in the por
 <tr><td>Onset of fluidisation \(U_{mf}\)</td><td>Wen and Yu <a class="cite" href="references.html#ref-wenyu1966">Wen and Yu 1966</a></td><td>&minus;2.2 to &minus;3.05 %</td><td>pack test 2, <code>test_fluidisation.sh</code></td></tr>
 <tr><td>Hindered settling of a dilute slab</td><td>Richardson and Zaki</td><td>+7.6 %</td><td><code>test_fluidisation.sh</code></td></tr>
 <tr><td>Laminar gas flow in the void</td><td>Poiseuille</td><td>within 0.25 %</td><td>CI <code>test_gas_flow.sh</code></td></tr>
-<tr><td>Air-impeded hopper discharge, gas on against off</td><td>trend of <a class="cite" href="references.html#ref-crewdson1977">Crewdson et al. 1977</a>: slower below 0.5 mm</td><td>+0.1 % (4 mm) to &minus;64 % (0.1 mm)</td><td>pack test 4, <code>test_air_impeded.sh</code></td></tr>
+<tr><td>Air-impeded hopper discharge, rate with gas over dry</td><td>sands: <a class="cite" href="references.html#ref-verghese1995">Verghese &amp; Nedderman 1995</a>: 0.99, 0.97, 0.79 at 1, 0.5, 0.2 mm</td><td>0.98, 0.97, 0.83</td><td>pack test 4, <code>test_air_impeded.sh</code></td></tr>
 <tr><td>Initially fluidised dam break, 5 mm cells</td><td><a class="cite" href="references.html#ref-roche2008">Roche et al. 2008</a>: run-out 5.5 to 6 \(h_0\)</td><td>6.24 \(h_0\) (+8.5 %); front speed &minus;19.5 %</td><td>manual <code>test_fluidised_collapse.sh</code></td></tr>
 <tr><td>Restart, 2 and 4 processors</td><td>continuous serial run</td><td>restart exact; hopper 4e-12</td><td>CI <code>test_gas_restart_mpi.sh</code></td></tr>
 </tbody>
