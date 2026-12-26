@@ -21,7 +21,7 @@ More: [time step, output, restart and parallel runs](../../LESSONS.md#time-step-
 ## Setup
 
 A plane tank, 0.40 m wide, holds sand to 0.50 m. A slot of 60 mm opens in its floor at 0.2
-s. The run is cut into ten short jobs on two processors and compared with one run without a
+s. The run is cut into 18 short jobs on two processors and compared with one run without a
 stop on one processor.
 
 | | |
@@ -67,17 +67,17 @@ sbatch --dependency=singleton job.slurm                # and one more, starts wh
 
 ## Expected results
 
-![Discharged mass of the run in ten jobs and of the run without a stop](restart.png)
+![Discharged mass of the run in 18 jobs and of the run without a stop](restart.png)
 
-Discharged mass of the run cut into ten jobs, on two processors, against one run without a
+Discharged mass of the run cut into 18 jobs, on two processors, against one run without a
 stop on one processor.
 
 | Quantity | celFoam | Compare with |
 | --- | --- | --- |
-| Discharged at 1.0 s | 59.66 kg per metre of depth | 59.71 without a stop on one processor: 0.07 % less |
-| Largest difference on the way | 0.14 kg per metre of 60 |  |
+| Discharged at 1.0 s | 72.74 kg per metre of depth | 72.67 without a stop on one processor: 0.10 % more |
+| Largest difference on the way | 0.08 kg per metre of 73 |  |
 
-Run of 2026-12-25 with 2.3.0.
+Run of 2026-12-26 with 2.3.0.
 
 - A restart on the same number of processors gives the same digits. On another number the
   sums are rounded in another order, and granular flow makes tiny differences grow: compare

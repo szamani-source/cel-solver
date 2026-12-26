@@ -35,7 +35,7 @@ every step before you start a long run.</p>
 
 <h2 id="problem">Problem</h2>
 <p>A plane tank, 0.40 m wide, holds sand to 0.50 m. A slot of 60 mm opens in its floor at 0.2 s. The run is cut
-into ten short jobs on two processors and compared with one run without a stop on one processor.</p>
+into 18 short jobs on two processors and compared with one run without a stop on one processor.</p>
 
 <h2 id="setup">Case setup</h2>
 <table>
@@ -92,14 +92,14 @@ sbatch --dependency=singleton job.slurm                # and one more, starts wh
 
 <h2 id="results">Results</h2>
 <figure>
-<img src="figures/tutorials/solid/clusterRun/restart.png" alt="Discharged mass of the run in ten jobs and of the run without a stop">
-<figcaption>Discharged mass of the run cut into ten jobs, on two processors, against one run without a stop on one processor.</figcaption>
+<img src="figures/tutorials/solid/clusterRun/restart.png" alt="Discharged mass of the run in 18 jobs and of the run without a stop">
+<figcaption>Discharged mass of the run cut into 18 jobs, on two processors, against one run without a stop on one processor.</figcaption>
 </figure>
 <table>
 <thead><tr><th>Quantity</th><th>celFoam</th><th>Compare with</th></tr></thead>
 <tbody>
-<tr><td>Discharged at 1.0 s</td><td>59.66 kg per metre of depth</td><td>59.71 without a stop on one processor: 0.07 % less</td></tr>
-<tr><td>Largest difference on the way</td><td>0.14 kg per metre of 60</td><td></td></tr>
+<tr><td>Discharged at 1.0 s</td><td>72.74 kg per metre of depth</td><td>72.67 without a stop on one processor: 0.10 % more</td></tr>
+<tr><td>Largest difference on the way</td><td>0.08 kg per metre of 73</td><td></td></tr>
 </tbody>
 </table>
 <p>Run of 2026-12-25 with 2.3.0.</p>
