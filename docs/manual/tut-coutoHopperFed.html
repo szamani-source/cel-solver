@@ -103,15 +103,15 @@ python3 plot.py   # snapshots.png, stream.png, balance.png
 <thead><tr><th>Quantity</th><th>celFoam</th><th>Compare with</th></tr></thead>
 <tbody>
 <tr><td>Speed of the stream from 0.1 m below the inlet on</td><td>within 2.2 %</td><td>free fall, sqrt(v<sup>2</sup> + 2 g h)</td></tr>
-<tr><td>Discharge with the feed on</td><td>136 kg/s</td><td>110 to 131 kg/s from Beverloo; at most 150 from the hour-glass theory</td></tr>
-<tr><td>Density of the heap above the hopper</td><td>773 to 862 kg/m<sup>3</sup></td><td>856, the feed</td></tr>
-<tr><td>Mass fed, discharged and left</td><td>balance to 3e-13</td><td></td></tr>
+<tr><td>Discharge with the feed on</td><td>137 kg/s</td><td>110 to 131 kg/s from Beverloo; at most 150 from the hour-glass theory</td></tr>
+<tr><td>Density of the heap above the hopper</td><td>776 to 863 kg/m<sup>3</sup></td><td>856, the feed</td></tr>
+<tr><td>Mass fed, discharged and left</td><td>balance to 2e-13</td><td></td></tr>
 </tbody>
 </table>
 <p>Run of 2026-12-26 with 2.3.0.</p>
 <ul>
 <li>The first cell under the inlet is off by up to 8 %: the speed changes much within its 35 mm.</li>
-<li>No cell is denser than the feed by more than 0.7 %. The looser part (773) is the flank of the heap, 0.25
+<li>No cell is denser than the feed by more than 0.9 %. The looser part (776) is the flank of the heap, 0.25
 to 0.3 m from the axis: the material sheared as it spread, and shear loosens it with a dilation angle above
 zero.</li>
 <li>The heap keeps moving a little for as long as it is fed. Judge stresses at rest only after the feed has

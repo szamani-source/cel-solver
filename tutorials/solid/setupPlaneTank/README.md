@@ -60,7 +60,7 @@ In a source checkout run `./Allrun` here after sourcing OpenFOAM; it uses
 
 ## Expected results
 
-Run of 2026-12-26 with 2.3.0 (2 s simulated, one core; the same result as on 2026-11-27):
+Run of 2026-12-26 with 2.3.0 (2 s simulated, one core):
 
 ![Speed in discharge](snapshots.png)
 
@@ -70,7 +70,7 @@ surface sinks first above the outlet.
 
 ![Mass in the tank](mass.png)
 
-After a start-up of about 0.3 s the tank empties at a steady **152 kg/s per metre of
-depth** (fit from 97 % to 85 % of the mass at opening), Beverloo C = 1.02 for a 0.1 m
+After a start-up of about 0.3 s the tank empties at a steady **162 kg/s per metre of
+depth** (fit from 97 % to 85 % of the mass at opening), Beverloo C = 1.09 for a 0.1 m
 slot (inside the 1.0 to 1.9 band of decision 0019). `plot.py` writes the
 numbers to `rate.txt`.

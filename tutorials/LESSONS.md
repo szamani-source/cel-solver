@@ -165,13 +165,13 @@ silo it discharges about 13 % faster than with mu(I).
 
 **Why the slow-flow options.** The face solver damps every jump in speed with the elastic
 impedance, which has nothing to do with material that is yielding. Without the options the rate
-of a round silo went from 0.70 to 0.87 to 0.35 (Beverloo C at E = 0.1, 1 and 10 MPa; measured
-0.55 to 0.65); with them it is 0.73, 0.70 and 0.74. A plane hopper fell from 1.06 to 0.45 kg/s
+of a round silo falls from 0.74 to 0.57 to 0.17 (Beverloo C at E = 0.1, 1 and 10 MPa on 10 mm
+cells; measured 0.55 to 0.65); with them it is 0.80, 0.82 and 0.93, and 0.85, 0.86 and 0.90 on 5 mm. A plane hopper fell from 1.06 to 0.45 kg/s
 between 0.1 and 10.7 MPa and now stays at 1.0 to 1.1, as in Abaqus. **They need `fullBlend yes`.**
 With `slowFlowJump` alone a tank became unstable.
 
 **Older case files** (2.2.3 and before) have the first set without the slow-flow options. They
-still run as they did. Add the four lines (`fullBlend yes` and the three options) before you
+still run, and faster than in 2.2.3 over rough floors (decision 0191). Add the four lines (`fullBlend yes` and the three options) before you
 trust a discharge rate at E above about 1 MPa.
 
 fluidisedDamBreak keeps the solver's own `fullBlendVoid`, because it was calibrated with it.
@@ -198,6 +198,8 @@ fluidisedDamBreak keeps the solver's own `fullBlendVoid`, because it was calibra
   difference (0157, 0165). The effect grows with the radius and vanishes with a sharp corner.
   The silos we compare with are sharp there, so the tutorials are too.
 - Rounding the outlet edge (15 mm in our silos) is fine and keeps the cells well shaped.
+- Put the edges of an STL outlet on mesh lines if you can. With the older rules and six cells
+  across, edges inside cells cost up to 8 % of the flow; with the recommended rules nothing (0193).
 - **An outlet is a mesh side, not a hole in an STL.** It acts as a wall with friction until
   `openTime`, then material leaves and the settling damping stops. Give it a short spout of
   about 20 mm.
@@ -614,9 +616,10 @@ Check such a claim with another code that uses the same model.
 - Footings on sand read too high (0095, 0096). On clay they are 7 % low with 10 cells across
   the footing and right with 20.
 - Shear bands are as thin as the cells: their pattern does not converge.
-- The discharge of a round silo rises as the cells get smaller: Beverloo's constant 0.73, 0.78 and 0.87 with 3,
+- The discharge of a round silo rises as the cells get smaller: Beverloo's constant 0.80, 0.85 and 0.98 with 3,
   6 and 12 cells across the outlet radius (measured: 0.55 to 0.65; published mu(I) calculations also end above it).
-  In a plane tank it moves by 1 to 8 % (0185).
+  With 12 cells the core falls freely for a while, because the shear bands around it are as thin as the cells.
+  In a plane tank 5 instead of 10 mm cells raise it by 3 to 4 % (0185).
 - Temperature does not act on the flow, and gas needs a packed bed. The force on a body
   leaves out the gas pressure.
 

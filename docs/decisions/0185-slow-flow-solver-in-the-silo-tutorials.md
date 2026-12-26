@@ -50,3 +50,27 @@ In 2.2.3 with 0050 it gave 73.6 / 61.0 / 58.8, with a range of 27 % at 10 MPa.
 - Case files written by an earlier version keep their rules and their results. To move one, add the last four entries.
 - A new case from the setup tool discharges faster than the same case from 2.2.3 if E is above about 3 MPa.
 - `tests/test_celsetup_numerics.sh` checks what the tool writes.
+
+## Follow-up, 2026-12-26: with the wall friction of decision 0191
+
+Decisions 0187 to 0191 came after the tables above. The same silo with the final solver, Beverloo's C over the same window
+(tank mass 90 to 70 % of the mass at opening):
+
+| Rules | Cells | E = 0.1 MPa | 1 MPa | 10 MPa |
+| --- | --- | --- | --- | --- |
+| 0050 | 10 mm | 0.74 | 0.57 | 0.17 |
+| 0050 with the slow-flow options | 10 mm | 0.80 | 0.82 | 0.93 |
+| 0050 with the slow-flow options | 5 mm | 0.85 | 0.86 | 0.90 |
+| 0050 with the slow-flow options | 2.5 mm | 0.98 | | |
+| The same with a constant friction angle | 10 mm | 0.90 | 0.89 | 0.84 |
+
+The decision holds: with the old set the rate still falls to a quarter at a real stiffness, with the new one it changes by
+5 % on 5 mm cells. All rates are higher than before because a rough floor and the still sand beside the stream now hold the
+moving sand with the friction they should, not with more (0191).
+
+The first half second is the same on all three meshes (C 0.79, 0.85 and 0.83 on 10, 5 and 2.5 mm). On 2.5 mm the rate then
+rises by a fifth for 0.3 s and comes back. Pictures of that stretch show the whole core falling freely between two shear
+bands one or two cells wide: a band is as thin as the cells let it be, and the thinner it is the less it holds. That is the
+known mesh dependence of Mohr-Coulomb and mu(I) materials, not a fault of a term. The plane tank gives 94 / 94 / 86 kg/s per
+metre at 0.1 / 1 / 10 MPa on 10 mm cells, and 97 / 90 at 0.1 / 10 MPa on 5 mm. A round silo with a flat floor therefore
+flows 25 to 50 % faster than Beverloo's formula with its measured constant (0.55 to 0.65).

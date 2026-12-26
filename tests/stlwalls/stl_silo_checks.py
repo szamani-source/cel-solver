@@ -22,8 +22,16 @@ round-off history each) and the mean rates are compared.
    tutorials/solid/stlSilo tank: walls cut cells at a quarter and three quarters,
    floor at y = 0.0125 with a 0.06 m gap over the mesh outlet patch). No
    material leaves while the outlet is closed (mass to 1e-12), tank plus
-   discharged constant to 1e-10, and the mean rate within 5 % of the mean
-   rate of the mesh-wall tank.
+   discharged constant to 1e-10, and the mean rate against the mean rate of
+   the mesh-wall tank, twice:
+   a. with the recommended rules (decision 0185; those of the tutorials),
+      within 3 %: the STL walls, the floor and both edges of the gap cut
+      through cells;
+   b. with the mu(I) law and the flow impedance alone, within 5 %, the gap
+      moved by 2.5 mm so that its edges are mesh lines. With these older
+      rules an outlet edge that cuts through a 10 mm cell costs up to 8 % of
+      the rate by itself (floor alone +3 %, side walls alone 0 %, cut edges
+      -6 to -8 %; decision 0193).
 2. Hopper (no pass band until Sia agrees one): the same tank with STL hopper
    walls at 60 deg to the horizontal (half angle 30 deg) from the gap edges
    up to the side walls, filled to the same top, runs until it is empty.
@@ -48,9 +56,13 @@ for d in ("outlet", "void", "lagrange", "silo"):
 import outlet_checks as oc  # noqa: E402
 import cases as cs  # noqa: E402
 
+RULES = ("shearCap yes;\nnormalCap yes;\nspreadLayers yes;\nfullBlend yes;\n"
+         "fullBlendVoid (0.02 0.2);\nyieldShearJump no;\nslowFlowJump yes;\n")
 MUI = "mu2 0.961813;\nI0 0.279;\nd 0.001;\nrhoS 2650.0;\nflowImpedance yes;\n"
 CO = [0.40, 0.38, 0.36]
-TOL = 0.05
+TOL = 0.05                         # rates, older rules, gap on mesh lines
+TOL_R = 0.03                       # rates, recommended rules, gap edges in cells
+SHIFT = 0.0025                     # moves the gap onto mesh lines
 FLOOR = 0.0125                     # STL floor top
 X0, NX = -0.0275, 46               # STL meshes: x = X0 .. X0 + NX cells
 GAP = (0.17, 0.23)
@@ -140,11 +152,11 @@ def set_check(path, **kw):
     open(fn, "w").write(s)
 
 
-def make(work, name, kind, co, t_dis=oc.T_DIS):
+def make(work, name, kind, co, t_dis=oc.T_DIS, rules="", shift=0.0):
     oc.E = 1.0e5
     oc.T_DIS = t_dis
     path = oc.setup(work, name)
-    open(f"{path}/constant/materialProperties", "a").write(MUI)
+    open(f"{path}/constant/materialProperties", "a").write(MUI + rules)
     set_check(path, maxCo=co)
     if kind == "mesh":
         return path
@@ -154,10 +166,11 @@ def make(work, name, kind, co, t_dis=oc.T_DIS):
     # fill: everything open below the top (the bodies take the rest)
     set_check(path, fill=[-1.0, -1.0, 2.0, Hfill])
     top = ny * oc.CELL + 0.1
+    gap = (GAP[0] + shift, GAP[1] + shift)
     bodies = {"leftWall": box((-0.1, -0.1), (0.0, top)),
               "rightWall": box((0.4, -0.1), (0.5, top)),
-              "leftFloor": box((-0.1, -0.1), (GAP[0], FLOOR)),
-              "rightFloor": box((GAP[1], -0.1), (0.5, FLOOR))}
+              "leftFloor": box((-0.1, -0.1), (gap[0], FLOOR)),
+              "rightFloor": box((gap[1], -0.1), (0.5, FLOOR))}
     if kind == "hopper":
         r = GAP[0] * math.tan(math.radians(HOPPER))
         bodies["leftFloor"] = [(-0.1, -0.1), (GAP[0], -0.1), (GAP[0], FLOOR),
@@ -191,11 +204,17 @@ def report(name, ok, detail):
 def check_tank(work):
     print("[1] Flat tank: STL side walls and floor against mesh walls, E = 0.1 MPa, "
           f"maxCo {', '.join(f'{c:g}' for c in CO)}")
+    a, _ = compare(work, "a. recommended rules, gap edges inside cells", RULES, 0.0, TOL_R)
+    b, mean = compare(work, "b. older rules, gap edges on mesh lines", "", SHIFT, TOL)
+    return a and b, mean
+
+
+def compare(work, title, rules, shift, tol):
     res = {}
     for kind in ("mesh", "stl"):
         res[kind] = []
         for co in CO:
-            p = make(work, f"{kind}{co:g}", kind, co)
+            p = make(work, f"{title[0]}_{kind}{co:g}", kind, co, rules=rules, shift=shift)
             sec = oc.vc.run(p)
             r = result(p)
             r["sec"] = sec
@@ -210,11 +229,11 @@ def check_tank(work):
     d = mean["stl"] / mean["mesh"] - 1.0
     leak = max(r["leak"] for r in res["stl"])
     cons = max(r["cons"] for r in res["stl"])
-    det.append(f"mean STL rate {100 * d:+.1f} % against mesh walls (within {100 * TOL:g} %)")
+    det.append(f"mean STL rate {100 * d:+.1f} % against mesh walls (within {100 * tol:g} %)")
     det.append(f"STL tank: mass change while closed {leak:.0e} (<= 1e-12), tank plus "
                f"discharged {cons:.0e} (<= 1e-10)")
-    ok = abs(d) <= TOL and leak <= 1e-12 and cons <= 1e-10
-    return report("Flat tank with STL walls", ok, det), mean
+    ok = abs(d) <= tol and leak <= 1e-12 and cons <= 1e-10
+    return report("Flat tank with STL walls, " + title, ok, det), mean
 
 
 def check_hopper(work, flat):

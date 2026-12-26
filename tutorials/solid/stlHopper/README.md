@@ -68,8 +68,8 @@ python3 plot.py   # snapshots.png, mass.png, rate.txt (needs numpy, matplotlib)
 
 | | Rate (kg/s/m) | Against theory |
 | --- | --- | --- |
-| This tutorial, 10 mm cells (6 across the outlet) | 101 | -8 % |
-| 5 mm cells | 107 | -4 % |
+| This tutorial, 10 mm cells (6 across the outlet) | 100 | -10 % |
+| 5 mm cells | 105 | -5 % |
 | Hour-glass theory | 111 | |
 
 The hour-glass theory (Nedderman, Statics and Kinematics of Granular Materials, 1992, chapter 10)
@@ -80,6 +80,6 @@ r0 = D/(2 sin alpha), the speed on that arc is
 v0^2 = g (sin alpha/alpha) r0 (N + 2)/(N - 1), and the rate is 2 alpha r0 rho v0.
 `plot.py` prints it beside the result.
 
-The flat tank of `stlSilo` gives 71 to 74 with the same material: there the sand itself has to
-form the funnel, so it is slower. Up to version 2.2.3 this hopper gave 66, no more than the flat
-tank, because cells above the outlet were filled too densely (decisions 0180, 0181, 0185).
+The flat tank of `stlSilo` gives 95 with the same material (`./Allrun 0.1` there): the sand itself has
+to form the funnel, so it is slower. Up to version 2.2.3 this hopper gave 66, because cells above the
+outlet were filled too densely (decisions 0180, 0181, 0185).

@@ -78,10 +78,10 @@ python3 plot.py   # snapshots.png, mass.png, rate.txt
 <table>
 <thead><tr><th>Quantity</th><th>Value (run of 2026-12-26 with 2.3.0)</th></tr></thead>
 <tbody>
-<tr><td>Steady rate, 10 mm cells (this tutorial)</td><td class="num pass">101 kg/s/m (&minus;8 % of the theory)</td></tr>
-<tr><td>Steady rate, 5 mm cells</td><td class="num pass">107 kg/s/m (&minus;4 %)</td></tr>
+<tr><td>Steady rate, 10 mm cells (this tutorial)</td><td class="num pass">100 kg/s/m (&minus;10 % of the theory)</td></tr>
+<tr><td>Steady rate, 5 mm cells</td><td class="num pass">105 kg/s/m (&minus;5 %)</td></tr>
 <tr><td>Hour-glass theory</td><td class="num">111 kg/s/m</td></tr>
-<tr><td>Flat tank, same material (<a href="tut-stlSilo.html">stlSilo</a>)</td><td class="num">71.5 kg/s/m</td></tr>
+<tr><td>Flat tank, same material (<a href="tut-stlSilo.html">stlSilo</a>)</td><td class="num">95 kg/s/m</td></tr>
 </tbody>
 </table>
 <p>The hour-glass theory <a class="cite" href="references.html#ref-nedderman1992">Nedderman 1992</a> takes a radial flow
@@ -92,8 +92,8 @@ N = K - 1 + \frac{K\mu_w}{\alpha},\quad K = \frac{1+\sin\varphi}{1-\sin\varphi},
 r_0 = \frac{D}{2\sin\alpha}, \]</p>
 <p>and the rate is \(W = 2\alpha r_0\,\rho v_0\). <code>plot.py</code> prints it beside the result;
 <code>tools/silo_reference.py --hopper 30</code> gives it for other hoppers (<code>--cone</code> for a cone). In the flat
-tank the sand itself has to form the funnel, so it flows more slowly. Up to version 2.2.3 this hopper gave 66 kg/s/m, no
-more than the flat tank, because cells above the outlet were filled too densely.</p>
+tank the sand itself has to form the funnel, so it flows more slowly. Up to version 2.2.3 this hopper gave 66 kg/s/m,
+because cells above the outlet were filled too densely.</p>
 
 <h2 id="summary">Summary</h2>
 <ul>
