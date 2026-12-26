@@ -98,25 +98,23 @@ python3 plot.py   # wallStress.png, discharge.png, snapshots.png, silo.txt
 atmospheric.</figcaption>
 </figure>
 <table>
-<thead><tr><th>Rate (kg/s)</th><th>0.5 to 0.95 s</th><th>0.95 to 1.4 s</th></tr></thead>
+<thead><tr><th></th><th>Rate, 0.7 to 1.4 s</th><th>Over the dry rate</th><th>Crewdson</th></tr></thead>
 <tbody>
-<tr><td>Dry</td><td class="num">0.886</td><td class="num">0.865</td></tr>
-<tr><td>With air (this case)</td><td class="num">0.927</td><td class="num">0.832</td></tr>
-<tr><td>Hot, with air</td><td class="num">0.890</td><td class="num">0.834</td></tr>
+<tr><td>Dry</td><td class="num">1.429 kg/s</td><td class="num">1</td><td>&ndash;</td></tr>
+<tr><td>With air (this case)</td><td class="num">1.423 kg/s</td><td class="num">0.996</td><td class="num">0.993</td></tr>
+<tr><td>Hot, with air</td><td class="num">1.415 kg/s</td><td class="num">0.990</td><td class="num">0.993</td></tr>
 </tbody>
 </table>
-<p>The mean air gradient across the bottom row over the outlet is &minus;111 Pa/m, 1.3 % of \(\rho_b g\); Crewdson's
-law gives 0.993 of the dry rate. From 0.7 to 1.4 s the run with air gives 0.860 kg/s, 0.98 of the dry 0.880. The
-rates of single windows differ by 4 to 5 % in both directions: that is the scatter of the coarse outlet (six cells
-across its radius), not an air effect. Up to celFoam 2.2 the rate of this case jumped by a fifth after 0.95 s; with
-the defaults of 2.3.0 it does not. The wall stress at rest is as in the dry silo. Mass is conserved to
-\(10^{-14}\) kg.</p>
+<p>The mean air gradient across the bottom row over the outlet is &minus;120 Pa/m, 1.4 % of \(\rho_b g\); Crewdson's
+law gives 0.993 of the dry rate. Air hardly slows grains of 4 mm. All three rates are 36 % above Beverloo's formula, a
+known limit of round silos with a flat floor (<a href="tut-cylindricalSilo-solid.html#results">dry case</a>). The wall
+stress at rest is as in the dry silo. Mass is conserved to \(2\times10^{-14}\) kg.</p>
 
 <h2 id="summary">Summary</h2>
 <ul>
 <li>The air pressure gradient for 4 mm wheat is about 1 % of the bulk weight, as Crewdson et al. predict for
 coarse grains; the coupling does not disturb the rest state.</li>
-<li>The rate of the coarse outlet scatters by a few per cent; compare rates over the same window and on a finer mesh.</li>
+<li>For fine material that air holds back see <a href="tut-airImpededHopper.html">airImpededHopper</a>.</li>
 </ul>
 
 </main>

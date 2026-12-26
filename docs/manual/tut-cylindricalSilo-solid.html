@@ -102,41 +102,41 @@ python3 plot.py   # wallStress.png, discharge.png, snapshots.png and silo.txt
 <figcaption>Wall normal stress at rest (0.4 s) against Janssen with \(K\) = 0.43, and the mean in discharge
 (coarse mesh).</figcaption>
 </figure>
-<p><strong>At rest.</strong> The wall stress follows Janssen within 2.5 % from the floor up to 0.30 m and 4 % up to
-0.35 m (fitted \(K\) 0.421); the top 0.15 m, under 0.5 kPa, reads 4 to 22 % low. The wall friction is fully
-mobilised (0.200) and the stress at the floor is 1.21 kPa, as Janssen's. Coarse and fine meshes agree.</p>
-<p><strong>Discharge.</strong> The whole column moves down: a flowing core over the outlet fed from above, with
-stagnant wheat in the floor corners. Over the bottom 0.2 m the wall stress rises: to 1.3 times its value at rest
-at the floor, and 1.5 to 1.7 kPa up to 0.16 m, where the stagnant corner zone meets the wall: the switch peak of the effective hopper
-formed by the dead zone.</p>
+<p><strong>At rest.</strong> The wall stress follows Janssen: fitted \(K\) 0.429, from &minus;9 to +0.8 % of the curve
+between 0.05 m above the floor and 0.05 m below the surface. The wall friction is fully mobilised (0.200) and the stress
+at the floor is 1.22 kPa against Janssen's 1.21.</p>
+<p><strong>Discharge.</strong> A flowing core over the outlet is fed from above, with stagnant wheat in the floor corners.
+The wall stress rises: \(K\) fitted to its mean is 0.69, and at the floor it reaches 1.25 times its value at rest. It is
+highest where the stagnant corner meets the wall: the switch peak of the effective hopper formed by the dead zone.</p>
 <figure>
-<img src="figures/tutorials/solid/cylindricalSilo/snapshots-fine.png" alt="Grain speed in the silo at several times after opening, fine mesh">
-<figcaption>Grain speed after opening, fine mesh with \(\mu(I)\).</figcaption>
+<img src="figures/tutorials/solid/cylindricalSilo/snapshots.png" alt="Grain speed in the silo at several times after opening, coarse mesh">
+<figcaption>Grain speed after opening, coarse mesh.</figcaption>
 </figure>
 <figure>
-<img src="figures/tutorials/solid/cylindricalSilo/discharge-fine.png" alt="Discharged mass against time on the fine mesh with the Beverloo line">
-<figcaption>Discharged mass on the fine mesh against Beverloo.</figcaption>
+<img src="figures/tutorials/solid/cylindricalSilo/discharge.png" alt="Discharged mass against time on the coarse mesh with the Beverloo line">
+<figcaption>Discharged mass on the coarse mesh against Beverloo.</figcaption>
 </figure>
 <table>
-<thead><tr><th>Friction</th><th>Coarse (6 cells across the outlet radius)</th><th>Fine (12 cells)</th><th>xfine (30 cells)</th></tr></thead>
+<thead><tr><th>Mesh</th><th>Rate, 0.7 to 1.4 s</th><th>Beverloo's \(C\)</th></tr></thead>
 <tbody>
-<tr><td>\(\mu(I)\) (shipped)</td><td class="num">0.880 kg/s (&minus;17 %)</td><td class="num">1.217 kg/s (+16 %)</td><td class="num">1.276 kg/s (+21 %)</td></tr>
-<tr><td>\(\mu(I)\) with the slow-flow options</td><td class="num">1.111 kg/s (+5 %)</td><td class="num">not run</td><td class="num">not run</td></tr>
-<tr><td>Constant</td><td class="num">1.601 kg/s (+52 %)</td><td class="num">1.435 kg/s (+36 %)</td><td class="num">1.202 kg/s (+14 %)</td></tr>
+<tr><td>Coarse, 6 cells across the outlet radius</td><td class="num">1.429 kg/s (+36 %)</td><td class="num">0.79</td></tr>
+<tr><td>Fine, 12 cells</td><td class="num">@FR@</td><td class="num">@FC@</td></tr>
 </tbody>
 </table>
-<p>The coarse \(\mu(I)\) run is of celFoam 2.3.0, the others of 2.0; the new defaults changed the coarse rate by
-1.5 % (0.867 kg/s before). The rate depends on how many cells span the outlet. With constant friction the cells along the flowing
-channel dilate without limit (a constant dilation angle has no critical state); \(\mu(I)\) limits it. With
-\(\mu(I)\) the rate levels off at about 1.28 kg/s (+5 % from 12 to 30 cells), 21 % above Beverloo with
-\(C\) = 0.58 (\(C\) 0.70). Constant friction keeps falling with refinement (&minus;16 % from 12 to 30 cells) and
-has not converged; details in the <a href="validation-cylindrical-silo.html">cylindrical silo validation</a>. Mass is
-conserved to \(10^{-13}\) kg.</p>
+<div class="warn"><p><strong>Round silos with a flat floor flow faster than Beverloo's formula, a known limit.</strong>
+They flow 25 to 50 % faster, while tanks with a slot agree with theory within a few per cent. Real grains leave the edge
+of the outlet empty: that is the \(k\,d\) in Beverloo's formula, here 6 of 60 mm. A continuum has no such edge. Without
+that term the formula gives 1.37 kg/s, and the coarse run is 4 % above it. The wedge mesh is not the cause: a 90&deg; sector in
+3D made of the same cells gives the same rate within 0.1 %. Use the rate to compare designs, and calibrate it on one
+measured outlet if you need the absolute value.</p></div>
+<p>Runs of 2026-12-26 with celFoam 2.3.0. Version 2.2 and older gave 0.87 kg/s on the coarse mesh, 18 % too little, which
+looked closer: the cells above the outlet were too dense and the material too slow, a fault that is fixed. Details in the
+<a href="validation-cylindrical-silo.html">cylindrical silo validation</a>. Mass is conserved to \(10^{-14}\) kg.</p>
 
 <h2 id="summary">Summary</h2>
 <ul>
-<li>At rest the wedge silo is on Janssen within 2.5 % over the lower 60 % of the fill.</li>
-<li>The \(\mu(I)\) rate converges with the outlet resolution to 21 % above Beverloo; read coarse-mesh rates as &plusmn;20 %.</li>
+<li>At rest the wedge silo is on Janssen's curve.</li>
+<li>It discharges a third faster than Beverloo's formula: a continuum has no empty edge at the outlet.</li>
 <li>Use this case as the template for a round silo: change radius, outlet and fill in
 <code>tests/cylsilo/make_cases.py</code>.</li>
 </ul>

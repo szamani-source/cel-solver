@@ -60,29 +60,26 @@ python3 plot.py   # wallStress.png, discharge.png, snapshots.png, silo.txt
 
 ## Expected results
 
-Coarse mesh, run of 2026-12-25 with celFoam 2.3.0.
+Coarse mesh, run of 2026-12-26 with celFoam 2.3.0.
 
 ![Discharge](discharge.png)
 
 Air at 70 C is 13 % more viscous than at 20 C (Sutherland), but with 4 mm kernels the
-air gradient at the outlet is still only 1.4 % of the bulk weight (-115 Pa/m): Crewdson's
-law gives 0.993 of the dry rate. The hot run discharges at 0.845 kg/s, 0.96 of the dry
-0.880 kg/s; the cold run (`solidFluid/cylindricalSilo`) at 0.98 of it. Differences of a few
-per cent are within the scatter of this coarse outlet (six cells across its radius).
+air gradient at the outlet is still only 1.4 % of the bulk weight (-118 Pa/m): Crewdson's
+law gives 0.993 of the dry rate. The hot run discharges at 1.415 kg/s, 0.990 of the dry 1.429 kg/s; the cold run
+(`solidFluid/cylindricalSilo`) at 0.996 of it. All three are 36 % above Beverloo's formula, see the dry case.
 
 ![Grain speed and gas pressure](snapshots.png)
 
 Heat:
 
 - The wall loses heat at the rate of the convective wall law U dT A with
-  U = 1/(1/h + delta/k) = 0.91 h: 0.998 of it over the run (the wall cells stay within
+  U = 1/(1/h + delta/k) = 0.91 h: 0.993 of it over the run (the wall cells stay within
   about 1 K of 70 C in 1.4 s).
-- The wheat leaves the outlet at 69.93 C on average (charged at 70 C).
-- The energy balance (energy - start - heat in - carried in) closes to 9e-6 of the
-  thermal energy: not round-off, a known issue with pore gas and the void (decision
-  0146, not traced).
+- The wheat leaves the outlet at 69.88 C on average (charged at 70 C).
+- The energy balance (energy - start - heat in - carried in) closes to 3e-9 of the thermal energy.
 
 ![Wall normal stress](wallStress.png)
 
-Wall stress at rest as in the dry silo (Janssen K 0.43 within 2.5 % up to 0.30 m). Mass is
+Wall stress at rest as in the dry silo: Janssen's K fitted 0.429, 1.22 kPa at the floor against 1.21. Mass is
 conserved to 2e-14 kg.

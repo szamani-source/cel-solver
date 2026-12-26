@@ -4,26 +4,25 @@ WP CS.1, decision 0146, runs of 2026-11-30 and 2026-12-01. Tutorials:
 `tutorials/solid/cylindricalSilo`, `tutorials/solidFluid/cylindricalSilo`,
 `tutorials/solidFluidThermal/cylindricalSilo`.
 
-## Repeat with celFoam 2.3.0
+## Results with celFoam 2.3.0
 
-Coarse mesh, 2026-12-25, as shipped. The defaults of 2.3.0 on wedge meshes (decisions 0167, 0168)
-change the dry rate by 1.5 %, and the cold gas run no longer jumps by a fifth after 0.95 s. The
-sections below are the runs of 2026-11-30 to 12-03.
+Runs of 2026-12-26, as shipped (flow rules of decision 0185, final solver with 0191). **These replace everything
+below**, which is the record of the runs of 2026-11-30 to 12-03 with celFoam 2.0. Those had two faults that nearly
+cancelled in the rate: cells above the outlet too dense, material too slow (0181, 0185, 0191).
 
-| Coarse, mu(I) | Dry | Gas, 20 C | Gas, 70 C |
-| --- | --- | --- | --- |
-| Rate 0.70 to 1.40 s (kg/s) | 0.880 | 0.860 | 0.845 |
-| Rate 0.5 to 0.95 s (kg/s) | 0.886 | 0.927 | 0.890 |
-| Rate 0.95 to 1.4 s (kg/s) | 0.865 | 0.832 | 0.834 |
-| Crewdson, rate / dry | | 0.993 | 0.993 |
-| Computed rate / dry | 1 | 0.977 | 0.961 |
-| Janssen K fitted at rest | 0.421 | 0.420 | 0.420 |
+| | Dry, coarse | Dry, fine | Air, 20 C | Air, 70 C |
+| --- | --- | --- | --- | --- |
+| Rate 0.70 to 1.40 s (kg/s) | 1.429 | @FR@ | 1.423 | 1.415 |
+| Beverloo's C (1.054 kg/s at C 0.58) | 0.79 | @FC@ | 0.78 | 0.78 |
+| Rate / dry | 1 | | 0.996 | 0.990 |
+| Crewdson, rate / dry | | | 0.993 | 0.993 |
+| Janssen K fitted at rest (nu/(1 - nu) = 0.429) | 0.429 | @FK@ | 0.429 | 0.429 |
+| Wall stress at the floor at rest (Janssen 1.211 kPa) | 1.220 | @FS@ | 1.220 | 1.220 |
+| Largest over rest at the floor, discharge | 1.25 | | 1.28 | 1.29 |
+| Heat through the wall against the wall law | | | | 0.993 |
+| Energy balance / thermal energy | | | | 2.8e-9 |
 
-The dry coarse case with the slow-flow options (decision 0160) discharges 1.111 kg/s from 0.70 to
-1.40 s, 5 % above Beverloo with C 0.58 (C 0.61; without the options 17 % below), the same in both
-halves of the discharge (1.118 and 1.115 kg/s). At rest the wall stress lies on Janssen as before.
-In the discharge the mean wall stress is highest 0.12 m above the floor, 1.8 kPa, against 1.2 kPa
-at rest.
+A continuum has no empty edge at the outlet, the k d of Beverloo's formula. Without that term the formula gives 1.37 kg/s.
 
 ## Case
 
