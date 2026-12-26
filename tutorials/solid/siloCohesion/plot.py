@@ -81,7 +81,8 @@ def main():
                          "axes.edgecolor": MUTED, "figure.facecolor": SURFACE,
                          "axes.facecolor": SURFACE})
     fig, axs = plt.subplots(len(cases), len(SNAPS), figsize=(2.2 * len(SNAPS) + 1.2,
-                            3.3 * len(cases)), sharey=True, squeeze=False)
+                            3.1 * len(cases)), sharey=True, squeeze=False,
+                            gridspec_kw={"hspace": 0.32})
     lines = [f"c = {c:g} Pa, phi {phi:g} deg, E = {E / 1e6:g} MPa: unconfined strength "
              f"{sigma_c:.0f} Pa, Jenike critical width sigma_c / (rho g) = {B_c * 1e3:.0f} mm"]
     mass = []

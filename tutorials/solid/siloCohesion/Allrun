@@ -1,14 +1,15 @@
 #!/bin/sh
 # Silo (tank) with cohesion, Sia's target problem T0 with c > 0 (WP 3.5).
 # Each outlet width runs in its own folder D<width in mm>, side by side:
-#   ./Allrun              # c 500 Pa, outlets 100 mm (arches) and 140 mm (flows),
-#                         # E 10 MPa, about 7 minutes on two cores
-#   ./Allrun "60 100 140" # other widths: multiples of 20 mm up to 400
+#   ./Allrun              # c 500 Pa, outlets 80 mm (arches), 100 mm (just below the
+#                         # critical width) and 140 mm (flows), E 10 MPa, about
+#                         # 5 minutes on three cores
+#   ./Allrun "60 120"     # other widths: multiples of 20 mm up to 400
 # Then: python3 plot.py   (needs numpy and matplotlib)
 cd "${0%/*}" || exit
 . ${WM_PROJECT_DIR:?}/bin/tools/RunFunctions
 
-widths="${1:-100 140}"
+widths="${1:-80 100 140}"
 for D in $widths
 do
     nOut=$((D / 10))

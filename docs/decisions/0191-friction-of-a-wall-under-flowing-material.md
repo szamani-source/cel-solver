@@ -66,5 +66,14 @@ The steady layer with its exact velocity profile (`tests/manual/test_inclined_la
 at 1 and 10 MPa. The turned dam break (0190) now agrees with the straight one to 1e-13, rounding alone grows to 1e-12 in
 4 ms (5e-4 before).
 
-The tank of `siloDischarge` (10 mm cells) gives 88 kg/s per metre with 10 MPa sand (74 before) and 89 with 0.1 MPa sand:
-the flow no longer depends on the stiffness, as in Beverloo's law and in experiments. Hopper with STL walls 100.9 (101.3).
+The tank of `siloDischarge` (10 mm cells, means of three runs) gives 94.2, 94.0 and 86.2 kg/s per metre with sand of 0.1, 1
+and 10 MPa; before it gave 89.5, 79.9 and 74.1. The hour-glass theory gives 92 for a funnel of 35 degrees and the friction
+of fast flow (40 degrees). Repeats that differ by round-off only lie within 1 % (2 % before). Hopper with STL walls 100.1
+(101.3). The round silo of decision 0185 is in the follow-up there.
+
+## A check that asked for more than the law
+
+`tests/test_air_impeded.sh` asked that the dry rate of a hopper be the same within 2 % for all grains up to 1 mm. It now
+changes by 2.2 % from 1 to 0.1 mm, because fine grains feel less of the mu(I) friction. Beverloo's law, which the same
+test cites, has a change of 3.5 % there: W is proportional to (D - k d)^1.5. The check now compares with that change, with
+the same limit of 2 %; the largest difference is 1.3 %.

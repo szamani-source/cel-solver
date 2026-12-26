@@ -109,8 +109,8 @@ At 10 MPa and 10 mm cells (run of 2026-12-26 with 2.3.0):
 
 ![Outlet](outlet.png)
 
-The sand leaves at 150 C for 1.5 s, until the cold layer, drawn down the funnel above
-the outlet, reaches it (about 1.8 s); the outlet temperature then falls (76 C by 2.3 s)
-while hot sand stays in the corners. About 38 % of the heat has left with the sand. The
+The sand leaves at 150 C for 1.2 s, until the cold layer, drawn down the funnel above
+the outlet, reaches it (about 1.55 s); the outlet temperature then falls (43 C by 2.3 s)
+while hot sand stays in the corners. About 42 % of the heat has left with the sand. The
 side walls lose little in 2 s (conduction moves heat less than 1 mm in that time), so the
 heat left in the tank falls only because hot sand leaves.

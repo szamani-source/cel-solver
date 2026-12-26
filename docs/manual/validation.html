@@ -122,7 +122,7 @@ validation</a>.</p>
 <tr><td>2</td><td>Settled tank, wall stresses</td><td>Janssen</td><td>within 1.7 %, \(K\) = 0.424</td><td>pass</td><td>CI <code>test_silo_settle.sh</code></td></tr>
 <tr><td>3</td><td>Steady inclined layer, 31&deg;</td><td>Bagnold profile of \(\mu(I)\)</td><td>profile error 3.6 / 0.9 / 0.8 % at \(E\) = 0.1 / 1 / 10 MPa</td><td>pass</td><td>CI <code>test_inclined_layer.sh</code></td></tr>
 <tr><td>4</td><td>Column collapse, aspect ratio 0.5 and 2</td><td>Lube et al.; Lajeunesse et al.</td><td>run-out 0.40 / 1.70 (1 MPa), 0.30 / 1.30 (10 MPa)</td><td>pass (low in the band)</td><td>manual <code>test_collapse_mui.sh</code></td></tr>
-<tr><td>5</td><td>Cohesive silo: arching over the outlet</td><td>Jenike critical width 109 / 55 mm</td><td>stops at 80 / 100 mm, flows at 120 / 140 mm (\(c\) = 500 Pa)</td><td>pass</td><td>CI <code>test_cohesion.sh</code></td></tr>
+<tr><td>5</td><td>Cohesive silo: arching over the outlet</td><td>Jenike critical width 109 / 55 mm</td><td>holds for 0.5 s at 80 / 100 mm, flows at 120 / 140 mm (\(c\) = 500 Pa); 100 mm breaks through after 0.8 s</td><td>pass</td><td>CI <code>test_cohesion.sh</code></td></tr>
 <tr><td>6</td><td>Tank with STL walls</td><td>same tank with mesh walls</td><td>+4.4 %</td><td>pass</td><td>CI <code>test_stl_silo.sh</code></td></tr>
 <tr><td>7</td><td>Strip footing on Tresca clay</td><td>Prandtl, \(N_c = 2+\pi\)</td><td>&minus;8.0 % (10 cells across), &minus;3.7 % (20 cells)</td><td>pass</td><td>CI <code>test_footing.sh</code></td></tr>
 <tr><td>8</td><td>Strip footing on sand, \(\varphi = 30^\circ\)</td><td>Martin, \(N_\gamma = 7.65\)</td><td>high, falls with push speed</td><td>known issue</td><td>manual <code>test_sand_footing.sh</code></td></tr>

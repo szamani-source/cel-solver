@@ -3,17 +3,19 @@
 Sia's target tank (T0, `tutorials/siloDischarge`) with a cohesive material: c = 500 Pa
 instead of 0. The material settles for 0.3 s with the outlet closed, then the outlet
 opens. With a narrow outlet the material arches over it and the flow stops; with a wide
-one it flows. Allrun runs two outlet widths side by side.
+one it flows. Allrun runs three outlet widths side by side: below, just below and above the
+critical width.
 
 ## What this case teaches
 
 - Cohesion needs only `c`. The material then carries tension up to c/tan(phi) and tears where it
   exceeds that.
 - A tank that stops flowing can be right: below Jenike's critical width the material arches over
-  the outlet. Run the wide and the narrow outlet side by side to see that the solver knows the
+  the outlet. Run narrow and wide outlets side by side to see that the solver knows the
   difference.
-- First a piece drops out below the arch, then the flow stops. Judge by the rate at the end,
-  not by the mass that has left. What remains is a slow creep, not flow (0097).
+- Close to the critical width the result is uncertain. The 100 mm outlet is 8 % below it: the tank
+  creeps, then breaks through. Real silos are designed well above the critical width for the same
+  reason. Trust the verdict where the width differs from the critical one by more than about 30 % (0097).
 
 More: [material](../../LESSONS.md#material).
 
@@ -21,7 +23,7 @@ More: [material](../../LESSONS.md#material).
 
 | | |
 | --- | --- |
-| Tank | 0.40 m wide, filled to 0.60 m, outlet centred in the floor: 100 mm and 140 mm |
+| Tank | 0.40 m wide, filled to 0.60 m, outlet centred in the floor: 80, 100 and 140 mm |
 | Material | rho 1800 kg/m3, E 10 MPa (T0), nu 0.3, Mohr-Coulomb phi 35 deg, c 500 Pa (placeholder) |
 | Tensile strength | c cot(phi) = 714 Pa (default; `sigmaT` sets another value) |
 | Friction | mu(I) placeholders as `siloDischarge` (decision 0037) |
@@ -56,8 +58,8 @@ Below it a cohesive arch can carry the material above the outlet; above it, it c
 source /usr/lib/openfoam/openfoam2512/etc/bashrc   # tools/setup_openfoam.sh installs it
 ./Allwmake                                          # from the repository root, once
 cd tutorials/solid/siloCohesion
-./Allrun                # outlets 100 and 140 mm, side by side (folders D100, D140)
-./Allrun "60 100 140"   # other widths: multiples of 20 mm
+./Allrun                # outlets 80, 100 and 140 mm, side by side (folders D80, D100, D140)
+./Allrun "60 120"       # other widths: multiples of 20 mm
 python3 plot.py         # snapshots.png, mass.png, result.txt (needs numpy, matplotlib)
 ./Allclean
 ```
@@ -70,26 +72,27 @@ critical width (decision 0054).
 
 ![Snapshots](snapshots.png)
 
-The outlet opens at 0.3 s. With 100 mm (below Jenike's 109 mm, top row) a piece about as
-high as half the opening drops out and the rest stays put: the cohesive material forms an arch
-over the outlet, with an empty space below it. With 140 mm (bottom row) a flowing zone forms
-above the outlet and the tank empties; grey cells inside the stream are void, where the
-material tears apart at its tensile strength.
+The outlet opens at 0.3 s. With 80 mm (top row, well below Jenike's 109 mm) the cohesive material
+carries itself over the open outlet and nothing falls out. With 100 mm (middle row, 8 % below
+the critical width) it holds at first but sinks slowly, and after 0.8 s a piece breaks out. With
+140 mm (bottom row) a flowing zone forms above the outlet and the tank empties; grey cells inside
+the stream are void, where the material tears apart at its tensile strength.
 
 ![Mass in the tank](mass.png)
 
 | Outlet | Discharged in 1 s | Rate over the last 0.2 s |
 | --- | --- | --- |
-| 100 mm | 3.7 % of the fill | 2.8 kg/s/m (1.6 % of Beverloo with C = 1): stopped |
-| 140 mm | 32 % of the fill | 169 kg/s/m (57 % of Beverloo with C = 1): flows |
+| 80 mm | 0.2 % of the fill | 0.6 kg/s/m (0.5 % of Beverloo with C = 1): holds |
+| 100 mm | 3.7 % of the fill | 44 kg/s/m (25 % of Beverloo with C = 1): breaks through after 0.8 s |
+| 140 mm | 31 % of the fill | 178 kg/s/m (60 % of Beverloo with C = 1): flows |
 
-Run of 2026-12-26 with 2.3.0 (E 10 MPa, 10 mm). Up to 2.2.3 the narrow outlet let 1.0 % out and
-the arch was not visible; the wide one gave 183 kg/s/m.
+Run of 2026-12-26 with 2.3.0 (E 10 MPa, 10 mm). The creep of a tank near its
+critical width is a plug of the whole fill that slides down slowly (decision 0097); Jenike's
+criterion looks at the arch only.
 
-The stopped tank still creeps slowly (a known issue, decision 0054). The test
-`tests/test_cohesion.sh` brackets the critical width at c = 500 Pa between 100 and
-120 mm (Jenike 109 mm), at E = 1 and 10 MPa; at c = 250 Pa it lies between 40 and 60 mm
-(Jenike 55 mm).
+The test `tests/test_cohesion.sh` watches the first 0.5 s. In that time the critical width at
+c = 500 Pa lies between 100 and 120 mm (Jenike 109 mm), at E = 1 and 10 MPa; at c = 250 Pa it
+lies between 40 and 60 mm (Jenike 55 mm).
 
 ## Dictionaries first used here
 

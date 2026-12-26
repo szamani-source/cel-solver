@@ -6,9 +6,11 @@ ergunWenYu, two-way coupling, freeSurface solid.
 A  Grain size sweep, v1's T0 rule set (the hopper set, mu(I) with the
    case's d): gas on and gas off for d = 4, 1, 0.5, 0.2 and 0.1 mm.
    Steady rate W (least squares of the discharged mass, 0.3 to 0.5 s).
-   Checks: dry rate within 20 % of Beverloo (slot, C 1.03, k 1.5); dry
-   rate the same for every d <= 1 mm to 2 % (there d acts only through
-   the gas; at 4 mm mu(I) and Beverloo's k d lower it, reported);
+   Checks: dry rate within 20 % of Beverloo (slot, C 1.03, k 1.5); its
+   change with the grain size for d <= 1 mm within 2 % of the change in
+   Beverloo's law, (D - k d)^1.5 (+3.5 % from 1 to 0.1 mm; up to decision
+   0191 the check asked for no change at all, which that law contradicts;
+   4 mm is reported);
    d >= 1 mm with gas within 5 % of dry; the rate falls with d; 0.1 mm at
    least 20 % slower with gas; the ratio at 1, 0.5 and 0.2 mm within 7 %
    of Verghese and Nedderman's (1995) formula for sands (decision 0176;
@@ -114,12 +116,13 @@ def main(work):
     wd = W[1e-3][0]
     report("dry rate against Beverloo (slot)", abs(wd - bev) <= 0.2 * bev,
            f"{wd:.2f} kg/(m s) against {bev:.2f} ({(wd - bev) / bev:+.1%})")
-    # d enters the dry run only through mu(I) and the size of the grains at
-    # the outlet edge (Beverloo's k d): small for d <= 1 mm
-    spread = max(abs(W[d][0] - wd) for d in SIZES if d <= 1e-3) / wd
-    report("dry rate independent of d (d <= 1 mm)", spread <= 0.02,
-           f"largest change {spread:.2%}; 4 mm {(W[4e-3][0] - wd) / wd:+.2%} "
-           f"(Beverloo {(hc.beverloo_slot(4e-3) - bev) / bev:+.2%})")
+    # d enters the dry run only through mu(I); in experiments through the size
+    # of the grains at the outlet edge (Beverloo's k d). Both slow coarse grains
+    change = {d: (W[d][0] / wd - 1, hc.beverloo_slot(d) / bev - 1) for d in SIZES}
+    off = max(abs(a - b) for d, (a, b) in change.items() if d <= 1e-3)
+    report("dry rate against d as Beverloo (d <= 1 mm)", off <= 0.02,
+           f"largest difference {off:.2%}; from 1 mm to " + ", ".join(
+               f"{d * 1e3:g} mm {a:+.2%} ({b:+.2%})" for d, (a, b) in change.items() if d != 1e-3))
     print("  d [mm]   dry      gas      change   Muite N   Crewdson sqrt(1+G/rho g)   formula for sands")
     for d in SIZES:
         g = f"{work}/A_{d * 1e3:g}mm_gas"

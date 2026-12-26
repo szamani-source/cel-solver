@@ -1,4 +1,4 @@
-"""Discharge rate against stiffness E (decisions 0045, 0046, 0050, 0181, 0185).
+"""Discharge rate against stiffness E (decisions 0045, 0046, 0050, 0181, 0185, 0191).
 
 Means of three runs (maxCo 0.40 / 0.38 / 0.36) from
 tests/manual/test_discharge_scatter.sh (celVoidCheck, rate over 97 to 88
@@ -15,7 +15,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 E = [0.1, 1.0, 10.0]
 RUNS = [  # label, E values, mean rates, lows, highs (kg/s per m depth), colour, marker, style
     ("celFoam 2.3.0 (this tutorial)", E,
-     [89.5, 79.9, 74.1], [88.9, 79.1, 73.9], [90.2, 80.6, 74.3], "#2a78d6", "o", "-"),
+     [94.2, 94.0, 86.2], [93.9, 93.9, 85.9], [94.3, 94.2, 86.6], "#2a78d6", "o", "-"),
     ("celFoam 2.2.3, its flow rules", E,
      [73.6, 61.0, 58.8], [73.5, 59.4, 51.6], [73.8, 63.2, 67.6], "#eb6834", "s", "--"),
 ]

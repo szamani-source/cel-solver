@@ -10,10 +10,10 @@ opens and the material flows out for 2 s.
   with Beverloo. Every silo case follows this order.
 - It uses the flow rules for tanks and silos (mu(I) friction and the slow-flow options). Take
   the set as a whole: single lines of it give wrong rates.
-- The outlet is only 6 cells wide. With cells half the size the rate changes by 1 % at 0.1 MPa and
-  8 % at 10 MPa. In a round silo it changes more; compare two meshes before you trust a rate.
-- One 10 mm run scatters by up to 2 % from round-off alone. Compare means of several runs
-  before you call a change an improvement.
+- The outlet is only 6 cells wide. With cells half the size the rate changes by 3 % at 0.1 MPa and
+  4 % at 10 MPa. In a round silo it changes more; compare two meshes before you trust a rate.
+- Runs that differ only in round-off agree within 1 % here. Other cases scatter more (coarse grains
+  with gas, thin fronts): repeat a run before you call a small change an improvement.
 - `rate_vs_E.py` shows how to test whether a result depends on the stiffness.
 
 More: [flow rules](../../LESSONS.md#flow-rules), [judging a
@@ -73,30 +73,29 @@ crater opens in the surface: the funnel flow of a tank with a flat floor.
 ![Mass in the tank](mass.png)
 
 After a short start the tank empties at a steady rate (the Beverloo regime, rate
-independent of the fill height): 74.4 kg/s per metre of depth here (C = 0.90;
+independent of the fill height): 85.5 kg/s per metre of depth here (C = 1.03;
 run of 2026-12-26 with 2.3.0).
-The tank holds 432.0 kg per metre at opening and 67 % of it at 2.3 s.
+The tank holds 432.0 kg per metre at opening and 62 % of it at 2.3 s.
 
 ### Rate against stiffness
 
 ![Rate against E](rate_vs_E.png)
 
 Each point is the mean of three runs that differ only in round-off (bars: the range).
-The tank (blue) gives 89.5 / 79.9 / 74.1 kg/s/m at 0.1 / 1 / 10 MPa, and runs that differ
-only in round-off lie within 2 %. The rate of a real bed hardly depends on E. Here it falls by
-7 % from 1 to 10 MPa and by 11 % from 0.1 to 1 MPa. Part of the last step is real for such a
-soft material: at 0.1 MPa the bed is several per cent denser under its own weight. So use a soft E to try things
-out, and at least 1 MPa for a number you report. With 2.2.3 and its flow rules (orange) a
-single 10 MPa run could land anywhere from 52 to 68: cells above the outlet that lean two ways
-were filled too densely and slowed the stiff materials (decisions 0181, 0185).
+The tank (blue) gives 94.2 / 94.0 / 86.2 kg/s/m at 0.1 / 1 / 10 MPa, and runs that differ
+only in round-off lie within 1 %. The rate of a real bed hardly depends on E. Here it is the same at 0.1 and
+1 MPa and 8 % lower at 10 MPa. At 0.1 MPa the bed is several per cent denser under its own weight, so use a
+soft E to try things out, and at least 1 MPa for a number you report. With 2.2.3 and its flow rules (orange) the
+rate fell by 20 % with the stiffness, and a single 10 MPa run could land anywhere from 52 to 68: the solver
+overestimated the friction inside stiff sand and filled some cells above the outlet too densely (decisions 0181,
+0185, 0191).
 
-Beverloo constant C = rate / (rho sqrt(g) D^1.5) is 0.90 to 1.08, below the 1.45 of
+Beverloo constant C = rate / (rho sqrt(g) D^1.5) is 1.04 to 1.14, below the 1.45 of
 the continuum mu(I) papers (Staron et al. 2014, Zhou et al. 2017, see
 `docs/spec/validation-references.md`). Those used a friction of 0.32 to 0.38 against
 0.70 here, so a slower flow is expected.
 
-On 5 mm cells (one run each) the rate is 89 kg/s/m at 0.1 MPa and 80 at 10 MPa: finer cells change the soft
-tank by 1 % and bring the stiff one 8 % closer to it.
+On 5 mm cells (one run each) the rate is 96.7 kg/s/m at 0.1 MPa (3 % more than on 10 mm cells) and 90.0 at 10 MPa (4 % more).
 
 `rate_vs_E.py` redraws the plot from the numbers of `tests/manual/test_discharge_scatter.sh`, run with
 `CEL_EXTRA_MATERIAL='normalCap yes; fullBlend yes; fullBlendVoid (0.02 0.2); yieldShearJump no; slowFlowJump yes;'`.
