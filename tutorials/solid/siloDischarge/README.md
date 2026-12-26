@@ -10,9 +10,9 @@ opens and the material flows out for 2 s.
   with Beverloo. Every silo case follows this order.
 - It uses the flow rules for tanks and silos (mu(I) friction and the slow-flow options). Take
   the set as a whole: single lines of it give wrong rates.
-- The outlet is only 6 cells wide. With cells half the size the rate at 0.1 MPa is 19 % higher,
-  so this mesh shows the method and not the final rate.
-- One 10 mm run scatters by up to 4 % from round-off alone. Compare means of several runs
+- The outlet is only 6 cells wide. With cells half the size the rate changes by 1 % at 0.1 MPa and
+  8 % at 10 MPa. In a round silo it changes more; compare two meshes before you trust a rate.
+- One 10 mm run scatters by up to 2 % from round-off alone. Compare means of several runs
   before you call a change an improvement.
 - `rate_vs_E.py` shows how to test whether a result depends on the stiffness.
 
@@ -95,7 +95,8 @@ the continuum mu(I) papers (Staron et al. 2014, Zhou et al. 2017, see
 `docs/spec/validation-references.md`). Those used a friction of 0.32 to 0.38 against
 0.70 here, so a slower flow is expected.
 
-@mesh@
+On 5 mm cells (one run each) the rate is 89 kg/s/m at 0.1 MPa and 80 at 10 MPa: finer cells change the soft
+tank by 1 % and bring the stiff one 8 % closer to it.
 
 `rate_vs_E.py` redraws the plot from the numbers of `tests/manual/test_discharge_scatter.sh`, run with
 `CEL_EXTRA_MATERIAL='normalCap yes; fullBlend yes; fullBlendVoid (0.02 0.2); yieldShearJump no; slowFlowJump yes;'`.

@@ -46,7 +46,7 @@ In a source checkout: `source /usr/lib/openfoam/openfoam2512/etc/bashrc`, then
 ![Profiles](profiles.png)
 
 Velocity and density along x, averaged over y and z, at the start and at the last
-write (8.7 ms, run of 2026-12-25 with 2.3.0). The jump at x = 0.5 m sends compression waves both
+write (8.7 ms, run of 2026-12-26 with 2.3.0). The jump at x = 0.5 m sends compression waves both
 ways at the P-wave speed (about 87 m/s); they reach the walls after about 6 ms and
 reflect, so by the last write the dense half has been brought to rest and pushed back
 (U_x about -0.5 m/s in the middle) while the density step stays sharp: the remap moves

@@ -502,6 +502,11 @@ the distance from the wall at a few heights.
 A check without any reference: turn mesh, gravity, walls and bodies by 30 degrees, set `secondOrder no;` and compare.
 Until rounding has grown (a few hundred steps in flowing sand) both runs must agree (`tests/test_turned_mesh.sh`, 0190).
 
+**Is a difference of a few per cent real?** Repeat both runs three or four times with gravity changed a little, such as
+`(0.01 -9.81 0)` or `(0 -9.805 0)`. With 0.2 mm sand airImpededHopper then repeats its rate within 0.3 %. With 4 mm grains,
+as large as the cells, it gives 85 or about 80 kg/(m s): the sand at the edges of the outlet loosens or stays packed. One
+pair of such runs looked as if air slowed coarse grains by 7 %.
+
 **When you compare with another code or a paper,** use the same averaging. The published
 Abaqus wall stress of conicalSilo is a mean over about 100 mm of wall. Our peak looked wrong
 until it was averaged in the same way.
