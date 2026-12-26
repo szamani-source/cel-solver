@@ -56,7 +56,7 @@ release. `overfillStress yes` (0133) stays for the fluidised dam break and is of
 
 | Case | Largest pressure in a cell, before | Now |
 | --- | --- | --- |
-| `stlSilo`, 2 s of discharge, 46 writes | 137 kPa | @ss@ kPa |
+| `stlSilo`, 2 s of discharge, 46 writes | 137 kPa | 11.4 kPa |
 | `siloDischarge`, the same | 36.7 kPa | 10.8 kPa |
 | Fed tank, E 10 MPa, every step: no feed / matched feed | 6 / 85 column weights | 2 / 4 |
 | The same with the landing rule of 0173 | up to 124 | not needed |
@@ -67,7 +67,7 @@ release. `overfillStress yes` (0133) stays for the fluidised dam break and is of
 | Stream lands after 0.8 m, no landing rule: mean density | +1.9 % | +0.1 % | 0 |
 | the same, densest cell | +14.8 % | +2.0 % | 0 |
 
-Flow rates change within the scatter of these tanks: `stlSilo` 71 to @sr@, `siloDischarge` 60 to 56 kg/s per m.
+Flow rates, together with decision 0181: `stlSilo` 71 to 73, `siloDischarge` 60 to 69 kg/s per m.
 
 The noise also changed the flow. Fed tank at 10 MPa, 1 to 2 s after the opening, kg/s per m (it should not depend on
 the feed):
@@ -77,22 +77,24 @@ the feed):
 | velocities only (first form) | 52, after 1.4 s at 42 | 62 | 65 |
 | with the springback | 64 | 62 | 66 |
 
-False motion also spread heaps. Sand (friction angle 35 deg) poured from 0.3 m into an empty box, 1.5 s
-(`tests/test_inlet.sh`), slope of the two sides:
+False motion also spread heaps. Sand (friction angle 35 deg) poured from 0.3 m into an empty box
+(`tests/test_inlet.sh`), slope of the two sides, with decision 0181:
 
-| Cells | Before (2.2.3) | Now |
-| --- | --- | --- |
-| 10 mm | 26 and 27 deg after 1.2 s, 22 after 3 s | 45 deg after 1.2 s, 34 and 29 after 3 s |
-| 5 mm | 5 and 6 deg | 32 and 26 deg |
+| Cells | Time | Before (2.2.3) | Now |
+| --- | --- | --- | --- |
+| 10 mm | 3 s | 22 deg | 35 and 31 deg, 10 mm/s at most |
+| 5 mm | 1.5 s | 5 and 6 deg | 28 and 25 deg, 21 mm/s at most |
+| 5 mm | 3 s | | 25 and 22 deg, 4 mm/s at most |
 
-Before, the heap ran flat on the finer mesh, like water. Now it stands below its friction angle. On coarse cells it now
-settles slowly, because the damping of the scheme (0036, 0160) is no longer hidden by the noise; `fullBlend yes` brings
-it to rest at once, at 18 deg on both meshes.
+Before, the heap ran flat on the finer mesh, like water. Now it comes to rest below its friction angle. It settles
+slowly, because the damping of the scheme (0036, 0160) is no longer hidden by the noise; `fullBlend yes` brings it to
+rest at once, at 18 deg on both meshes.
 
 ## Consequences
 
 - `tests/test_inlet.sh`, check 6: a heap on 5 mm cells must be at rest and stand at 15 to 37 deg. Before, the check asked
-  only for rest, on 10 mm cells, where the old rule passes and the new one is still settling (36 mm/s for 20).
+  only for rest (20 mm/s after 1.2 s) on 10 mm cells, where the old rule passes and the new one is still settling. It
+  now looks after 2.5 s and asks for 10 mm/s.
 - `tests/test_vertical_cut.sh`: the smallest cohesion with which a 0.1 m vertical cut stands is now 240 to 250 Pa on
   5 mm cells and 250 to 260 Pa on 2.5 mm; it was 250 to 275 Pa on both. Limit analysis gives 240 Pa (log spiral, Chen
   1975). The test asked for 250 to 300 Pa and now asks for 230 to 275 Pa.

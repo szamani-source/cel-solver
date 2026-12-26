@@ -1254,6 +1254,91 @@ void Foam::eulerianSolid::remapFreeSurface(const scalar dt)
         }
     }
 
+    // A slab that leans along two axes has one void, not one per axis
+    // (decision 0181). Each face above held back up to the whole void; all
+    // faces together may hold back no more than there is, else the cell
+    // keeps material without room for it. Mixed cells share one void, and
+    // the faces between them do not count.
+    {
+        auto groupOf = [&](const label c) -> label
+        {
+            return grouped[c] && mixTo_[c] >= 0 ? mixTo_[c] : c;
+        };
+        scalarField share(nCells, scalar(1));
+        {
+            scalarField gap(nCells, Zero), held(nCells, Zero);
+            forAll(gap, celli)
+            {
+                gap[groupOf(celli)] += VL[celli] - AL[celli];
+            }
+            forAll(own, facei)
+            {
+                const label g = groupOf(own[facei]), h = groupOf(nei[facei]);
+                if (g != h)
+                {
+                    held[phiI[facei] > 0 ? g : h] +=
+                        dt*mag(phiI[facei]) - vfInt[facei];
+                }
+            }
+            forAll(bm, patchi)
+            {
+                const labelUList& fc = bm[patchi].faceCells();
+                const scalarField& pPhi = phi.boundaryField()[patchi];
+                forAll(fc, i)
+                {
+                    if (pPhi[i] > 0)
+                    {
+                        held[groupOf(fc[i])] +=
+                            dt*pPhi[i] - vfPatch[patchi][i];
+                    }
+                }
+            }
+            forAll(share, celli)
+            {
+                const label g = groupOf(celli);
+                const scalar room = max(gap[g], scalar(0));
+                if (held[g] > room)
+                {
+                    share[celli] = room/held[g];
+                }
+            }
+        }
+        const List<scalarField> shareNbr(neighbourValues(mesh, share));
+        forAll(own, facei)
+        {
+            const label D = phiI[facei] > 0 ? own[facei] : nei[facei];
+            if (share[D] < 1 && groupOf(own[facei]) != groupOf(nei[facei]))
+            {
+                const scalar more =
+                    (1 - share[D])*(dt*mag(phiI[facei]) - vfInt[facei]);
+                vfInt[facei] += more;
+                outTot[D] += more;
+            }
+        }
+        forAll(bm, patchi)
+        {
+            const fvPatch& p = bm[patchi];
+            const labelUList& fc = p.faceCells();
+            const scalarField& pPhi = phi.boundaryField()[patchi];
+            forAll(fc, i)
+            {
+                if (pPhi[i] <= 0 && !p.coupled()) continue;
+                const scalar k =
+                    pPhi[i] > 0 ? share[fc[i]] : shareNbr[patchi][i];
+                if (k < 1)
+                {
+                    const scalar more =
+                        (1 - k)*(dt*mag(pPhi[i]) - vfPatch[patchi][i]);
+                    vfPatch[patchi][i] += more;
+                    if (pPhi[i] > 0)
+                    {
+                        outTot[fc[i]] += more;
+                    }
+                }
+            }
+        }
+    }
+
     // A donor that would keep less than 1e-9 of its volume gives all of it
     scalarField scale(nCells, scalar(1));
     forAll(scale, celli)

@@ -17,8 +17,14 @@ cases of WP 3.2p (prototype/void2d.py --verify, decision 0021):
    opened inside within 5 % of 2 v t, at least one empty column, no tension
    (normal stress <= 1e-6 Pa), momentum and mass to 1e-10.
 5. Two processors match serial to 1e-10 (stresses scaled by rho c v): case 2
-   with 25 cells of travel across the split, and case 4 with the split at
-   the crack.
+   with 25 cells of travel across the split, case 4 with the split at the
+   crack, and case 6.
+6. A cohesionless block of 10 x 10 cells translating at an angle, (3, 2) m/s,
+   for 15 cells: the material keeps its density to 1e-8 and stays free of
+   stress (<= 1 Pa), mass to 1e-10, centroid within half a cell. The corner
+   cell of the block has its void on two sides; void counted once per side
+   left up to 18 % too much material in cells above a silo outlet (decision
+   0181).
 
 Run by tests/test_void.sh after celVoidCheck is built:
 
@@ -198,6 +204,31 @@ def check_lake(work):
                   f"(<= 1e-10); {t:.0f} s")
 
 
+def slanting(work, name, nProcs=1):
+    p = make_case(f"{work}/{name}", 60, 40, MC,
+                  {"fill": [0.05, 0.05, 0.15, 0.15], "U0": [3.0, 2.0, 0], "tEnd": 0.05},
+                  gravity=False, nProcs=nProcs)
+    t = run(p, nProcs)
+    return p, t
+
+
+def check_slant(work):
+    print("\n[6] A cohesionless block translating at an angle, (3, 2) m/s, for 15 cells")
+    p, t = slanting(work, "slant")
+    h = history(p)
+    c = cells(p)
+    c = c[c[:, 2] > 1e-6]
+    d = c[:, 3] / c[:, 2] / RHO - 1
+    dm = abs(h[-1, MASS] / h[0, MASS] - 1)
+    off = max(abs(h[-1, k] - h[0, k] - v * h[-1, T]) / CELL for k, v in ((CX, 3.0), (CY, 2.0)))
+    ok = np.abs(d).max() <= 1e-8 and dm <= 1e-10 and h[:, SMAX].max() <= 1 and off <= 0.5
+    return report("slant", ok,
+                  f"{int(h[-1, STEP])} steps; density of the material against the start "
+                  f"{100 * d.min():.1e} to {100 * d.max():.1e} % (<= 1e-6 %; 2.2.3: +45 %); largest "
+                  f"|stress| {h[:, SMAX].max():.1e} Pa (<= 1); mass change {dm:.0e} (<= 1e-10); "
+                  f"centroid {off:.2f} cells off (<= 0.5); {t:.0f} s")
+
+
 def translating(work, name, travel=50, nProcs=1):
     v = 5.0
     p = make_case(f"{work}/{name}", 80, 20, ELASTIC,
@@ -314,17 +345,19 @@ def compare(ps, pp, v):
 def check_parallel(work):
     print("\n[5] Two processors against serial (scaled differences <= 1e-10): translating")
     print("    block, 25 cells of travel across the split at x = 0.4 m; cohesionless block")
-    print("    pulled apart exactly at the split (x = 0.3 m)")
+    print("    pulled apart exactly at the split (x = 0.3 m); block of [6] across x = 0.3 m")
     ok1, d1 = compare(translating(work, "ser", travel=25)[0],
                       translating(work, "par", travel=25, nProcs=2)[0], 5.0)
     ok2, d2 = compare(separating(work, "sepSer")[0], separating(work, "sepPar", 2)[0], 0.5)
-    return report("parallel", ok1 and ok2, f"translating: {d1}; separating: {d2}")
+    ok3, d3 = compare(slanting(work, "slantSer")[0], slanting(work, "slantPar", 2)[0], 5.0)
+    return report("parallel", ok1 and ok2 and ok3,
+                  f"translating: {d1}; separating: {d2}; at an angle: {d3}")
 
 
 def main():
     work = sys.argv[1]
-    only = sys.argv[2:] or ["lake", "translate", "fall", "separate", "parallel"]
-    checks = {"lake": check_lake, "translate": check_translate, "fall": check_fall,
+    only = sys.argv[2:] or ["lake", "translate", "slant", "fall", "separate", "parallel"]
+    checks = {"lake": check_lake, "translate": check_translate, "slant": check_slant, "fall": check_fall,
               "separate": check_separation, "parallel": check_parallel}
     t0 = time.perf_counter()
     ok = True

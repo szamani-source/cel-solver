@@ -27,8 +27,8 @@ Checks:
    deposit's mass over its material volume (sum alpha V) is the inlet
    density within 1 % (self weight compresses it by rho g h / K = 0.2 %,
    the landing packs a little more).
-6. The heap, on 5 mm cells and to t = 1.5 s: at the end the largest speed is
-   below 0.02 m/s, the centre of mass is in the lower third of the box, and
+6. The heap, on 5 mm cells and to t = 2.5 s: at the end the largest speed is
+   below 0.01 m/s, the centre of mass is in the lower third of the box, and
    both sides stand at 15 to 37 deg (phi 35 deg is the steepest slope that
    can rest). On 10 mm cells the heap is only 5 cells high and the damping
    of the scheme lets it settle slowly, so it is not asked for there. With the
@@ -60,10 +60,10 @@ CELL = vc.CELL
 W, H, WIN = 0.20, 0.30, 0.04
 DELTA_W = 20.0
 S_IN, T_START, T_STOP, T_END = 0.5, 0.05, 0.35, 1.2
-T_HEAP = 1.5                                    # end of the run on 5 mm cells
+T_HEAP = 2.5                                    # end of the run on 5 mm cells
 SLOPE = (15.0, 37.0)                            # sides of the heap at rest [deg]
 MAXCO = 0.4
-U_REST = 0.02
+U_REST = 0.01
 # history columns (voidCheck)
 STEP, T, MASS, SEMPTY, UMAX, CY, CHARGED = 0, 1, 2, 8, 9, 6, 22
 
@@ -102,14 +102,14 @@ def block_mesh(path, nx, ny, refine=1):
              + "\n".join(blocks) + "\n);\nboundary\n(\n" + "\n".join(pt) + "\n);\n")
 
 
-def setup(work, name="box", nProcs=1, refine=1, t_end=T_END):
+def setup(work, name="box", nProcs=1, refine=1, t_end=None):
     nx = int(round(W / CELL))
     ny = int(round(H / CELL))
     path = f"{work}/{name}"
     material = (f"type mohrCoulomb;\nE {E!r};\nnu {NU!r};\nphi {PHI!r};\nc 0;\npsi 0;\n"
                 "sigmaT 0;\nmu2 0.961813;\nI0 0.279;\nd 0.001;\nrhoS 2650;\n"
                 "shearCap yes;\nspreadLayers yes;\nflowImpedance yes;\nnormalCap yes;\n")
-    check = dict(fill=[0.0, 0.0, 0.0, 0.0], U0=[0.0, 0.0, 0.0], tEnd=t_end, maxCo=MAXCO,
+    check = dict(fill=[0.0, 0.0, 0.0, 0.0], U0=[0.0, 0.0, 0.0], tEnd=t_end or T_END, maxCo=MAXCO,
                  writeTimes=[T_START, T_STOP])
     vc.make_case(path, nx, ny, material, check, nProcs=nProcs)
     block_mesh(path, nx, ny, refine)
