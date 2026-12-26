@@ -23,13 +23,24 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.join(HERE, "..", "siloDischarge"))
-from plot import read_internal  # noqa: E402
-
 T_OPEN, RHO, G, W = 0.3, 1800.0, 9.81, 0.4
 SNAPS = [0.3, 0.5, 1.3]
 INK, MUTED, SURFACE = "#1f1f1e", "#6b6b68", "#fcfcfb"
 SERIES = ["#2a78d6", "#d6602a", "#3a9a5b", "#8a5ad6"]
+
+
+def read_internal(path, n):
+    txt = open(path).read()
+    m = re.search(r"internalField\s+uniform\s+([^;]+);", txt)
+    if m:
+        v = m.group(1).strip("() ").split()
+        return np.tile(np.array(v, float), (n, 1)).squeeze()
+    m = re.search(r"internalField\s+nonuniform\s+List<\w+>\s*\n?(\d+)\s*\n?\(", txt)
+    body = txt[m.end():]
+    rows = re.findall(r"\(([^()]*)\)|([-+0-9.eE]+)", body[:body.index("\n)")])
+    if rows and rows[0][0]:
+        return np.array([r[0].split() for r in rows[:n]], float)
+    return np.array([r[1] for r in rows[:n]], float)
 
 
 def time_dirs(case):

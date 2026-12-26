@@ -11,7 +11,7 @@ decisions 0053, 0055). This is the classic CEL benchmark of Abaqus/Explicit.
   fixed mesh. The force on it is the sum over its wall faces; this case writes it to
   `run/footing/q.dat`, a celFoam run to `postProcessing/bodyForces.dat`.
 - Undrained clay is Mohr-Coulomb with `phi 0` and `c` equal to the undrained strength (Tresca).
-- The result converges with the cells across the footing: 8 % low with 10, 2 % low with 20.
+- The result converges with the cells across the footing: 8 % low with 10, 4 % low with 20.
 - Push slowly: at twice the speed the force is 4 % higher.
 - On sand the force reads too high (0095, 0096). Use it as an upper estimate there.
 
