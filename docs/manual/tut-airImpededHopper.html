@@ -105,7 +105,7 @@ python3 plot.py   # discharge.png, snapshots.png, discharge.txt
 <img src="figures/tutorials/solidFluid/airImpededHopper/discharge.png" alt="Discharged mass against time with gas and dry">
 <figcaption>Discharge with gas and dry. Dry: 85.9 kg/(m s); Beverloo's rate for a slot in a flat floor is 75.1, the hour-glass
 theory for a mass-flow hopper gives 105, an upper limit. With gas: 71.8 kg/(m s), 16 % slower; the published formula for sands
-says 21 % (run of 2026-12-26 with 2.3.0; four slightly disturbed copies repeat both rates within 0.3 %).</figcaption>
+says 21 % (run of 2026-12-26 with 2.3.0; four slightly disturbed copies repeat both rates within 0.2 %).</figcaption>
 </figure>
 <figure>
 <img src="figures/tutorials/solidFluid/airImpededHopper/snapshots.png" alt="Grain speed and gas pressure in the hopper before and after opening">
@@ -121,16 +121,16 @@ in from the outlet and the top.</figcaption>
 <table>
 <thead><tr><th>Grain diameter</th><th>4 mm*</th><th>1 mm</th><th>0.5 mm</th><th>0.2 mm</th><th>0.15 mm</th><th>0.1 mm</th></tr></thead>
 <tbody>
-<tr><td>Dry, kg/(m s)</td><td class="num">84.6</td><td class="num">84.9</td><td class="num">85.7</td><td class="num">85.9</td><td class="num">85.6</td><td class="num">85.5</td></tr>
-<tr><td>With gas, kg/(m s)</td><td class="num">82.6</td><td class="num">84.3</td><td class="num">83.4</td><td class="num">71.8</td><td class="num">62.7</td><td class="num">45.1</td></tr>
-<tr><td>Ratio</td><td class="num">0.98</td><td class="num">0.99</td><td class="num">0.97</td><td class="num">0.84</td><td class="num">0.73</td><td class="num">0.53</td></tr>
+<tr><td>Dry, kg/(m s)</td><td class="num">80.7</td><td class="num">84.9</td><td class="num">85.7</td><td class="num">85.9</td><td class="num">85.6</td><td class="num">85.5</td></tr>
+<tr><td>With gas, kg/(m s)</td><td class="num">80.6</td><td class="num">84.3</td><td class="num">83.4</td><td class="num">71.8</td><td class="num">62.7</td><td class="num">45.1</td></tr>
+<tr><td>Ratio</td><td class="num">1.00</td><td class="num">0.99</td><td class="num">0.97</td><td class="num">0.84</td><td class="num">0.73</td><td class="num">0.53</td></tr>
 <tr><td>Published formula</td><td class="num">1.00</td><td class="num">0.99</td><td class="num">0.97</td><td class="num">0.79</td><td class="num">0.59</td><td class="num">0</td></tr>
 </tbody>
 </table>
-<p>* Means of five runs. 4 mm grains are as large as the cells, and there a single run says little: with or without air it
-gives 85 or 79 to 82 kg/(m s). The sand at the two edges of the outlet either loosens and falls or stays packed and holds the
-flow back, and a disturbance of 0.1 % of gravity decides which. The air is not the cause: its pressure is below 1.5 Pa.
-Repeat a run with a slightly different gravity before you read anything into a few per cent.</p>
+<p>* Means of five runs. Air does not slow 4 mm grains at all: five pairs of runs, four of them with gravity changed by 0.02
+or 0.04 %, give ratios of 0.990 to 1.005. One run alone is good to 1 %. Repeat a run with a slightly different gravity before
+you read anything into a per cent or two. Coarse grains flow 5 % slower, with and without air, because the friction of the
+flow rule grows with the grain size.</p>
 <p>Above about 0.2 mm the two agree within 5 %. Below, the formula falls to zero at 0.12 mm and the run does not:
 the formula takes a fixed suction, while in the run (and in Darcy's law) the suction shrinks together with the
 flow that causes it. With that feedback the same constant gives \(w^2 + w\,L/d^2 = 1\) for the ratio \(w\), that

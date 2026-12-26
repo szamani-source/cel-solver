@@ -100,7 +100,7 @@ The outlet opens at 0.15 s. Dry, the hopper settles into a steady rate of
 85.9 kg/(m s). Beverloo's rate for a slot in a flat floor is 75.1, the hour-glass theory for a mass-flow hopper
 gives 105, an upper limit (`tools/silo_reference.py --hopper 30`). With the gas, the 0.2 mm sand flows at
 71.8 kg/(m s), 16 % slower (run of 2026-12-26 with 2.3.0; four slightly disturbed copies repeat both rates
-within 0.3 %). The formula that Verghese and
+within 0.2 %). The formula that Verghese and
 Nedderman (1995) fitted to their experiments with sands, rate / dry rate =
 sqrt(1 - 1.48e-8 m2 / d2), says 21 % slower. `plot.py` prints both.
 
@@ -119,18 +119,17 @@ pressure gradient over the outlet region holds the grains back.
 
 | Grain size | Dry, kg/(m s) | With gas, kg/(m s) | Ratio | Verghese and Nedderman (1995) |
 | --- | --- | --- | --- | --- |
-| 4 mm (means of 5 runs) | 84.6 | 82.6 | 0.98 | 1.00 |
+| 4 mm (means of 5 runs) | 80.7 | 80.6 | 1.00 | 1.00 |
 | 1 mm | 84.9 | 84.3 | 0.99 | 0.99 |
 | 0.5 mm | 85.7 | 83.4 | 0.97 | 0.97 |
 | 0.2 mm | 85.9 | 71.8 | 0.84 | 0.79 |
 | 0.15 mm | 85.6 | 62.7 | 0.73 | 0.59 |
 | 0.1 mm | 85.5 | 45.1 | 0.53 | 0 |
 
-4 mm grains are as large as the cells, and there a single run says little: with or without air it gives
-85 or 79 to 82 kg/(m s). The sand at the two edges of the outlet either loosens and falls or stays packed
-and holds the flow back, and a disturbance of 0.1 % of gravity decides which. The air itself is not the
-cause: its pressure is below 1.5 Pa. Repeat a run with a slightly different gravity before you read
-anything into a few per cent.
+Air does not slow 4 mm grains at all: five pairs of runs, four of them with gravity changed by 0.02 or 0.04 %, give
+ratios of 0.990 to 1.005. One run alone is good to 1 %. Repeat a run with a slightly different gravity before you read
+anything into a per cent or two. Coarse grains flow 5 % slower, with and without air, because the friction of the flow
+rule grows with the grain size.
 
 Above about 0.2 mm the two agree within 5 %. Below, the formula falls to zero at 0.12 mm and the
 run does not: the formula takes a fixed suction, while in the run (and in Darcy's law) the suction

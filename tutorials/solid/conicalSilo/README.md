@@ -95,10 +95,11 @@ wall cell.
 The dotted line is silo theory with the inertia of the computed flow: Janssen in the
 cylinder, Walters' passive state in the cone (`tools/conical_silo_theory.py`, decision
 0169). The right panel is the mean of the outputs from 0.25 s after opening to the end
-of the run. The mean lies on Janssen in the cylinder (within 7 % from 0.6 to 1.5 m) and
-reaches the peak of Walters' theory at the corner, 26.8 against 26.0 kPa in the wall
-cells; lower in the cone it is up to 28 % below theory. At 0.05 s celFoam and Abaqus
-agree with each other and are both 25 to 45 % above Janssen in the cylinder.
+of the run. The mean lies on Janssen in the cylinder (within 6 % from 0.8 to 1.5 m, 10 % at
+0.6 m) and reaches the peak of Walters' theory at the corner, 27.2 against 26.0 kPa in the
+wall cells; in the middle of the cone it is about 25 % below theory, near the outlet a third.
+At 0.05 s celFoam and Abaqus agree with each other (within 6 % from 0.7 to 1.5 m) and are both
+25 to 35 % above Janssen in the cylinder.
 
 ![Speed and pressure in the silo](snapshots.png)
 
@@ -106,5 +107,7 @@ Speed and pressure at the end of the run.
 
 The flow is 3 to 5 % above the published curve at every time in the table. The outlet
 density falls to 830 kg/m3 against 844 in the paper. The pale bands in the pressure near
-0.55 m move from one output to the next; they are part of the flow at this moment, not a
-steady feature.
+0.55 m are one or two rows of cells high. They sit where the plug above begins to deform and
+jump from row to row between two outputs, by up to a quarter of the pressure. Read stresses
+there from a mean over several outputs. One wall cell just above the corner becomes 1.1 % too
+dense by the end of the run (`tools/density_check.py`), all others stay within 0.6 %.
