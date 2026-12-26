@@ -1115,9 +1115,6 @@ static const scalar looseVoid = 0.01;
 static const scalar looseEdge = 0.1;
 static const scalar looseDust = 1e-6;
 
-//- Cells deep that an impact of falling material counts (decision 0173)
-static const label hitDepth = 4;
-
 
 //- Weight of the full rules for a cell of volume fraction a, with the
 //  blend (WP 3.6h, decision 0049): 1 for void <= v1, 0 for void >= v2
@@ -1570,134 +1567,6 @@ void looseSides
 }
 
 
-//- Cells that falling material hits (decisions 0173 and 0178, overfillStress
-//  landing): on a face across gravity the upper side falls faster than
-//  sqrt(g h), h the distance of the cell centres (a fall over about one cell),
-//  and closes in on the lower side as fast. Faces along gravity do not count:
-//  above an outlet the material closes in from both sides at that speed without
-//  any landing. The impact runs on through the packing and throws material
-//  aside, so hitDepth - 1 further cells in each direction are marked too.
-void hitCells
-(
-    const fvMesh& mesh,
-    const volScalarField& alpha,
-    const volVectorField& U,
-    const vector& g,
-    boolList& hit,
-    const surfaceScalarField* faceOpen = nullptr
-)
-{
-    const labelUList& own = mesh.owner();
-    const labelUList& nei = mesh.neighbour();
-    const vectorField& Sf = mesh.Sf().primitiveField();
-    const surfaceScalarField& rh = mesh.deltaCoeffs();
-
-    // hitDepth in a hit cell, one less in each cell further away
-    tmp<volScalarField> tdepth = workField<scalar>(mesh, "hit", dimless);
-    volScalarField& depth = tdepth.ref();
-    scalarField& dep = depth.primitiveFieldRef();
-    dep = 0;
-
-    const scalar magG = mag(g);
-    const vector down(g/magG);
-
-    // cell c, the other side of its face (a, u), S out of c, rh = 1/h
-    auto lands = [&]
-    (
-        const label c, const scalar a, const vector& u, const vector& S,
-        const scalar rhf
-    )
-    {
-        const scalar Sg = S & down;
-        if
-        (
-            a <= alphaEmpty || alpha[c] <= alphaEmpty
-         || mag(Sg) < 0.5*mag(S)
-        )
-        {
-            return false;
-        }
-        // speed that a fall over one cell gives, upper side, both sides
-        const scalar fall = sqrt(magG/rhf);
-        return
-            ((Sg > 0 ? U[c] : u) & down) > fall
-         && ((U[c] - u) & S) > mag(S)*fall;
-    };
-    auto open = [&](const label patchi, const label i)
-    {
-        return
-            !faceOpen
-         || (patchi < 0 ? (*faceOpen)[i] : faceOpen->boundaryField()[patchi][i]) > 0;
-    };
-
-    for (label pass = 0; pass < hitDepth; ++pass)
-    {
-        const scalarField old(dep);
-        forAll(own, facei)
-        {
-            const label P = own[facei], N = nei[facei];
-            if (!open(-1, facei))
-            {
-                continue;
-            }
-            if (pass == 0)
-            {
-                if (lands(P, alpha[N], U[N], Sf[facei], rh[facei]))
-                {
-                    dep[P] = dep[N] = hitDepth;
-                }
-            }
-            else
-            {
-                dep[P] = max(dep[P], old[N] - 1);
-                dep[N] = max(dep[N], old[P] - 1);
-            }
-        }
-        forAll(mesh.boundary(), patchi)
-        {
-            const fvPatch& p = mesh.boundary()[patchi];
-            if (!p.coupled())
-            {
-                continue;
-            }
-            const labelUList& fc = p.faceCells();
-            const vectorField& pS = p.Sf();
-            const scalarField aN(alpha.boundaryField()[patchi].patchNeighbourField());
-            const vectorField UN(U.boundaryField()[patchi].patchNeighbourField());
-            const scalarField dN(depth.boundaryField()[patchi].patchNeighbourField());
-            forAll(fc, i)
-            {
-                if (!open(patchi, i))
-                {
-                    continue;
-                }
-                if (pass > 0)
-                {
-                    dep[fc[i]] = max(dep[fc[i]], dN[i] - 1);
-                }
-                else if
-                (
-                    lands
-                    (
-                        fc[i], aN[i], UN[i], pS[i],
-                        rh.boundaryField()[patchi][i]
-                    )
-                )
-                {
-                    dep[fc[i]] = hitDepth;
-                }
-            }
-        }
-        depth.correctBoundaryConditions();
-    }
-    hit.setSize(dep.size());
-    forAll(hit, celli)
-    {
-        hit[celli] = dep[celli] > 0.5;
-    }
-}
-
-
 //- Does the material of a cell touch its face with outward area vector
 //  Sout (non-empty and its slab not leaning away)?
 inline bool touches(const scalar a, const vector& lean, const vector& Sout)
@@ -1712,6 +1581,59 @@ inline bool touches(const scalar a, const vector& lean, const vector& Sout)
     }
     const direction d = faceAxis(Sout);
     return lean[d]*sign(Sout[d]) > -0.5;
+}
+
+
+//- Speed along n (out of the cell) of the surface of a cell's material that
+//  carries no load: the material's own, plus what it springs back when its
+//  pressure is let go (one-sided acoustic relation)
+inline scalar surfaceSpeed
+(
+    const vector& n, const vector& v, const symmTensor& s, const scalar zp
+)
+{
+    return (v & n) - ((s & n) & n)/zp;
+}
+
+
+//- Do the two sides of a face meet within the step (decision 0180)? n from L
+//  to R, h the distance of the cell centres. A slab that does not touch the
+//  face leaves the cell's void as a gap. The two surfaces move freely until
+//  the gap is closed; if that happens within the step the sides are in
+//  contact. Without this the face moved with the side that touches it, and
+//  that side pushed material into a cell with a hair of void without feeling
+//  its pressure, until it burst; and a bed at rest lost the load between two
+//  cells for a step wherever round-off left a void of 1e-10.
+inline bool meet
+(
+    const vector& n,
+    const vector& vL, const symmTensor& sL, const scalar zpL,
+    const scalar aL, const bool touchL,
+    const vector& vR, const symmTensor& sR, const scalar zpR,
+    const scalar aR, const bool touchR,
+    const scalar h, const scalar dt
+)
+{
+    if (aL <= alphaEmpty || aR <= alphaEmpty || (touchL && touchR))
+    {
+        return false;
+    }
+    const scalar gap = h*((touchL ? 0 : 1 - aL) + (touchR ? 0 : 1 - aR));
+    return
+        dt*(surfaceSpeed(n, vL, sL, zpL) + surfaceSpeed(-n, vR, sR, zpR))
+      > gap;
+}
+
+
+//- The same at a wall that moves with vW, n out of the material, gap the
+//  void between the material and the wall [m]
+inline bool meetsWall
+(
+    const vector& n, const vector& v, const symmTensor& s, const scalar zp,
+    const scalar a, const vector& vW, const scalar gap, const scalar dt
+)
+{
+    return a > alphaEmpty && dt*(surfaceSpeed(n, v, s, zp) - (vW & n)) > gap;
 }
 
 
@@ -2330,19 +2252,6 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
             );
         }
 
-        if (overfillLanding_ && mag(g) > 0)
-        {
-            hitCells
-            (
-                mesh, alpha_, U_, g, hit_, imm ? &faceOpen_() : nullptr
-            );
-        }
-        else if (overfillLanding_)
-        {
-            hit_.setSize(mesh.nCells());
-            hit_ = false;
-        }
-
         tsmooth = workField<scalar>(mesh, "smooth", dimless);
         tsmooth.ref().primitiveFieldRef() = smooth_;
         tsmooth.ref().correctBoundaryConditions();
@@ -2957,7 +2866,16 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
                 {
                     const label P = fc[i];
                     vector v(U_[P]), t(Zero);
-                    if (!fs || touches(alpha_[P], lean_[P], inLines(P, pS[i])))
+                    if
+                    (
+                        !fs
+                     || touches(alpha_[P], lean_[P], inLines(P, pS[i]))
+                     || meetsWall
+                        (
+                            pS[i]/pmS[i], pu[i], ps[i], zp[P], alpha_[P],
+                            Zero, (1 - alpha_[P])*Vo[P]/pmS[i], dt
+                        )
+                    )
                     {
                         wallFace
                         (
@@ -3029,6 +2947,12 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
                      || touches
                         (
                             alpha_[celli], lean_[celli], inLines(celli, A)
+                        )
+                     || meetsWall
+                        (
+                            A/mA, Uwall[celli], sref[celli], zp[celli],
+                            alpha_[celli], wallU_[celli],
+                            (1 - alpha_[celli])*Vo[celli]/mA, dt
                         )
                     )
                     {
@@ -3284,13 +3208,23 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
         if (fs)
         {
             const scalar aP = alpha_[P], aN = alpha_[N];
+            const bool tP = touches(aP, lean_[P], inLines(P, Sf[facei]));
+            const bool tN = touches(aN, lean_[N], inLines(N, -Sf[facei]));
+            const bool both =
+                meet
+                (
+                    n,
+                    UO()[facei], sO()[facei], zp[P], aP, tP,
+                    UN()[facei], sN()[facei], zp[N], aN, tN,
+                    1/deltaCoeffs[facei], dt
+                );
             contact = voidFace
             (
                 n,
                 UO()[facei], sO()[facei], zp[P], zs[P], aP > alphaEmpty,
-                touches(aP, lean_[P], inLines(P, Sf[facei])),
+                tP || both,
                 UN()[facei], sN()[facei], zp[N], zs[N], aN > alphaEmpty,
-                touches(aN, lean_[N], inLines(N, -Sf[facei])),
+                tN || both,
                 tensileStrength_, vS[facei], t, kj, kn,
                 loosePtr && ((*loosePtr)[P] > 0.5 || (*loosePtr)[N] > 0.5),
                 loosePtr
@@ -3500,13 +3434,27 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
                 {
                     const scalar aP = alpha_[fc[i]];
                     const scalar aN = aNbr[patchi][i];
+                    const bool tP =
+                        touches(aP, lean_[fc[i]], inLines(fc[i], pS[i]));
+                    const bool tN = touches
+                    (
+                        aN, leanNbr[patchi][i], inLinesNbr(patchi, i, -pS[i])
+                    );
+                    const bool both =
+                        meet
+                        (
+                            n,
+                            puo[i], pso[i], zp[fc[i]], aP, tP,
+                            pun[i], psn[i], zpn[i], aN, tN,
+                            1/deltaCoeffs.boundaryField()[patchi][i], dt
+                        );
                     contact = voidFace
                     (
                         n,
                         puo[i], pso[i], zp[fc[i]], zs[fc[i]], aP > alphaEmpty,
-                        touches(aP, lean_[fc[i]], inLines(fc[i], pS[i])),
+                        tP || both,
                         pun[i], psn[i], zpn[i], zsn[i], aN > alphaEmpty,
-                        touches(aN, leanNbr[patchi][i], inLinesNbr(patchi, i, -pS[i])),
+                        tN || both,
                         tensileStrength_, pvS[i], t, kj, kn,
                         loosePtr
                      && ((*loosePtr)[fc[i]] > 0.5 || looseNbr[i] > 0.5),
@@ -3675,7 +3623,19 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
                     }
                 }
             }
-            else if (fs && !touches(alpha_[P], lean_[P], inLines(P, pS[i])))
+            else if
+            (
+                fs && !touches(alpha_[P], lean_[P], inLines(P, pS[i]))
+             && !(
+                    kind != boundaryKind::traction
+                 && meetsWall
+                    (
+                        n, vL, pso[i], zp[P], alpha_[P],
+                        kind == boundaryKind::velocity ? pU[i] : vector(Zero),
+                        (1 - alpha_[P])*Vo[P]/pmS[i], dt
+                    )
+                )
+            )
             {
                 // Material not at the face (decision 0021 rule 3). An open
                 // outlet takes the free one-sided velocity anyway, so the
@@ -4111,7 +4071,16 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
               : vector(wallA_[celli] - wallA2_[celli])
             );
             const scalar mA = mag(A);
-            if (fs && !touches(alpha_[celli], lean_[celli], inLines(celli, A)))
+            if
+            (
+                fs && !touches(alpha_[celli], lean_[celli], inLines(celli, A))
+             && !meetsWall
+                (
+                    A/mA, Uwall[celli], Swall[celli], zp[celli],
+                    alpha_[celli], wallU_[celli],
+                    (1 - alpha_[celli])*Vo[celli]/mA, dt
+                )
+            )
             {
                 // Material not at the wall (WP 4.3c): the wall face stays
                 // with the body, no force

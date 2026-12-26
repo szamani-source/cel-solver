@@ -1662,30 +1662,15 @@ void Foam::eulerianSolid::remapFreeSurface(const scalar dt)
         // material takes it as an elastic volume strain ln(alpha) instead,
         // so its stress pushes the excess back out (without it the packing
         // densified with no stress, by 20 % in a long fluidised flow).
-        // Overfilled and underfilled cells take turns in a dense flow, and
-        // only the first add stress: that pumped pressure into a silo and
-        // cut its discharge by a quarter. With overfillStress landing
-        // (decision 0173) only cells that falling material hits take part,
-        // and only their mass above the density that the stress explains
-        // counts, as for the nearly full cells above
+        // Not for a silo: overfilled and underfilled cells take turns in a
+        // dense flow and only the first add stress, which pumped pressure
+        // into the silo and cut its discharge by a quarter
         forAll(sigma, celli)
         {
-            if
-            (
-                overfill[celli] > 1 && mNew[celli] > 0 && !dust[celli]
-             && (!overfillLanding_ || hit_[celli])
-            )
+            if (overfill[celli] > 1 && mNew[celli] > 0 && !dust[celli])
             {
-                scalar e = Foam::log(overfill[celli]);
-                if (overfillLanding_)
-                {
-                    const scalar packed = Foam::exp(-tr(epsP_[celli]));
-                    const scalar rhoP =
-                        rho0_*(1 + max(-tr(sigma[celli])/3, scalar(0))/Kbulk)
-                       *(dilatant ? packed : max(packed, scalar(1)));
-                    e = min(e, max(Foam::log(rho[celli]/rhoP), scalar(0)));
-                }
-                sigma[celli] -= Kbulk*e*symmTensor::I;
+                sigma[celli] -=
+                    Kbulk*Foam::log(overfill[celli])*symmTensor::I;
             }
         }
     }

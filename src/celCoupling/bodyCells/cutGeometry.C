@@ -85,6 +85,46 @@ void clipPoly(DynamicList<point>& poly, const vector& n, const point& p)
 
 // * * * * * * * * * * * * * * * Global Functions  * * * * * * * * * * * * * //
 
+bool inPlane
+(
+    const triSurface& s,
+    const label ti,
+    const point& p,
+    const vector& e,
+    const scalar tol
+)
+{
+    const pointField& P = s.points();
+    for (const label pi : s[ti])
+    {
+        if (mag((P[pi] - p) & e) > tol)
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
+
+bool holdsEdge
+(
+    const triSurface& s,
+    const label ti,
+    const point& a,
+    const point& b,
+    const scalar tol
+)
+{
+    const pointField& P = s.points();
+    const labelledTri& f = s[ti];
+    const vector m
+    (
+        normalised((P[f[1]] - P[f[0]]) ^ (P[f[2]] - P[f[0]]))
+    );
+    return mag((a - P[f[0]]) & m) <= tol && mag((b - P[f[0]]) & m) <= tol;
+}
+
+
 scalar edgeCovered
 (
     const point& a,
@@ -274,6 +314,7 @@ scalar cellCovered
     const UList<point>& p,
     const UList<scalar>& cA,
     const point& c,
+    const scalar tol,
     const triSurface& s,
     const labelUList& tris
 )
@@ -284,6 +325,15 @@ scalar cellCovered
     // Triangles clipped to the cell; (x - c).n is constant on a plane
     for (const label ti : tris)
     {
+        bool onFace = false;
+        forAll(n, fi)
+        {
+            onFace = onFace || inPlane(s, ti, p[fi], n[fi], tol);
+        }
+        if (onFace)
+        {
+            continue;
+        }
         const labelledTri& f = s[ti];
         DynamicList<point> poly(8);
         poly.append(P[f[0]]);
@@ -331,6 +381,17 @@ void clippedAreas
     for (const label ti : tris)
     {
         const labelledTri& f = s[ti];
+        const vector nt((P[f[1]] - P[f[0]]) ^ (P[f[2]] - P[f[0]]));
+        bool endOfBody = false;
+        forAll(n, fi)
+        {
+            endOfBody = endOfBody
+             || ((nt & n[fi]) > 0 && inPlane(s, ti, p[fi], n[fi], eps));
+        }
+        if (endOfBody)
+        {
+            continue;
+        }
         DynamicList<point> poly(8);
         poly.append(P[f[0]]);
         poly.append(P[f[1]]);

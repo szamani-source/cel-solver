@@ -16,8 +16,8 @@ silo, for a silo that runs through, and for any stream that falls onto something
   the inlet goes on pushing, and the pressure rises without end.
 - The settling damping acts on the material placed at the start, never on the feed. To calm
   the silo after a fill, set `dampingStart` to the time the feed ends.
-- Two rules make the fall and the landing right: `looseFall` and `overfillStress`. Both are
-  on by themselves in a case with an inlet (decision 0173).
+- The rule `looseFall` makes the fall of a thin stream right. It is on by itself in a case
+  with an inlet (decision 0173).
 
 More: [the state before opening](../../LESSONS.md#the-state-before-opening), [symptom, cause, cure](../../LESSONS.md#symptom-cause-cure).
 
@@ -46,9 +46,9 @@ the OpenFOAM case from it into `case/`.
   the density of the feed.
 - A falling cell that is partly filled passes on its share times its speed. Where the stream
   lands, only the material enters the heap, not the air of the stream (`looseFall`).
-- Where falling material lands, a cell that receives more than it holds pushes the rest out
-  again (`overfillStress landing`). Without this rule a landing stream packed up to 24 % too
-  dense.
+- Falling material and the heap are in contact as soon as the gap between them closes, so
+  the heap keeps the density of the feed. Up to version 2.2.3 a landing stream packed up to
+  24 % too dense (decision 0180).
 - The field `fed` tells which share of a cell came in through the inlet. It shows in
   ParaView how the feed spreads.
 

@@ -52,6 +52,12 @@ class bodyCells
         //- Search tree per body, on the surface as read (body frame)
         PtrList<triSurfaceSearch> search_;
 
+        //- A surface this close to the plane of a mesh face lies in it: in
+        //  parts of the cell size, and in parts of the largest coordinate
+        //  of the body (STL files hold seven digits)
+        static constexpr scalar flushTol_ = 1e-5;
+        static constexpr scalar flushRound_ = 1e-7;
+
         //- Cell bounding boxes (world frame; the mesh does not move)
         List<treeBoundBox> cellBb_;
 

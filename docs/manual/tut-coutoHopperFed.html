@@ -63,8 +63,8 @@ h), and the filled share of a cell is v over that. Partly filled cells in the st
 inlet goes on pushing, and the pressure rises without end.</li>
 <li>The settling damping acts on the material placed at the start, never on the feed. To calm the silo after
 a fill, set <code>dampingStart</code> to the time the feed ends.</li>
-<li>Two rules make the fall and the landing right: <code>looseFall</code> and <code>overfillStress</code>.
-Both are on by themselves in a case with an inlet (decision 0173).</li>
+<li>The rule <code>looseFall</code> makes the fall of a thin stream right. It is on by itself in a case with
+an inlet (decision 0173).</li>
 </ul>
 
 <h2 id="numerics">Numerics</h2>
@@ -73,8 +73,8 @@ Both are on by themselves in a case with an inlet (decision 0173).</li>
 the feed.</li>
 <li>A falling cell that is partly filled passes on its share times its speed. Where the stream lands, only
 the material enters the heap, not the air of the stream (<code>looseFall</code>).</li>
-<li>Where falling material lands, a cell that receives more than it holds pushes the rest out again
-(<code>overfillStress landing</code>). Without this rule a landing stream packed up to 24 % too dense.</li>
+<li>Falling material and the heap are in contact as soon as the gap between them closes, so the heap keeps
+the density of the feed. Up to version 2.2.3 a landing stream packed up to 24 % too dense (decision 0180).</li>
 <li>The field <code>fed</code> tells which share of a cell came in through the inlet. It shows in ParaView
 how the feed spreads.</li>
 </ul>

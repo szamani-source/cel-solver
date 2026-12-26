@@ -31,12 +31,9 @@ D. The same stream, E 10 MPa, lands on the floor 0.8 m below at 4 m/s.
       the feed: on average within 1 %, in no cell more than 3 % above it.
       (Its weight and the impact compress it by 0.05 %. Before 0173 it was
       3 % too dense on average, up to 18 % in single cells, without any
-      pressure: the remap put more material into a cell than it holds.)
-   8b. Material that slides into a wall at 2 m/s is no landing: a block between
-      floor and roof moves with `overfillStress landing` as with `no`, digit by digit.
-      (Before 0178 every fast closing face counted, also the material that
-      closes in from both sides above an outlet: pressure up to 30 times the
-      weight in single cells of a fed, flowing tank.)
+      pressure. Cause: a cell with a hair of void was not in contact with
+      the material that closed in on it from above, which went on filling
+      it, decision 0180.)
 E. A small silo written by the setup tool, STL walls (celFoam).
    9. inletDiameter 0.2, inletRate 10: the patch inlet exists, the log's fed
       mass is the rate times the time (wedge part) to 1e-6, no warning.
@@ -47,10 +44,12 @@ E. A small silo written by the setup tool, STL walls (celFoam).
       below pressure.
    12. The same silo hot (70 C, empty cells 20 C), with the pore gas, on wider
       cells (one cell of wall between the bed and the empty cells behind it):
-      the feed comes in at 70 C, no cell shows a temperature outside 20 to
-      70 C or a gas pressure above 1 kPa. (Before, cells inside the wall
-      showed -102 C, the mean of the bed and an empty cell, and -42 or
-      +17 kPa.)
+      the feed comes in at 70 C and shares its heat with the 20 C air of the
+      cells it falls into: every fed cell has the temperature of that heat
+      balance within 0.2 K (0.6 % grains: 63.8 C). No cell shows a
+      temperature outside 20 to 70 C or a gas pressure above 1 kPa. (Before,
+      cells inside the wall showed -102 C, the mean of the bed and an empty
+      cell, and -42 or +17 kPa; before 0176 the air took no heat, 6 K off.)
 
     python3 silo_inlet_checks.py WORKDIR
 """
@@ -265,24 +264,6 @@ def check_landing(work):
            f"mean {100 * mean:.2f} % off the feed (<= 1), densest cell {100 * worst:+.1f} % (<= 3)")
 
 
-def check_sideways(work):
-    print("D2. A block slides into a wall")
-    n, last = 30, {}
-    for rule in ("landing", "no"):
-        path = f"{work}/sideways_{rule}"
-        vc.make_case(path, n, 5, "type mohrCoulomb;\nE 1e7;\nnu 0.3;\nphi 35;\nc 0;\npsi 0;\n"
-                     f"sigmaT 0;\nshearCap yes;\nspreadLayers yes;\noverfillStress {rule};\n",
-                     dict(fill=[0.1, 0.0, 0.255, 0.05], U0=[2.0, 0.0, 0.0], tEnd=0.03, maxCo=0.4,
-                          writeTimes=[0.025, 0.03]))
-        vc.run(path)
-        last[rule] = [np.loadtxt(f"{path}/cells_{t}.dat") for t in (0.025, 0.03)]
-    gap = max(np.abs(a - b).max() for a, b in zip(last["landing"], last["no"]))
-    a = last["no"][0]
-    dense = (a[:, 3] / np.maximum(a[:, 2], 0.5)).max() / 1800 - 1
-    report("8b sideways", gap == 0 and dense > 0.001,
-           f"largest difference {gap:.2g} (= 0), wall cells {100 * dense:.1f} % compressed (> 0.1)")
-
-
 def silo(work, name, end, change=None, more="", columns=20, **inlet):
     """Write a silo with the setup tool, run it, return (path, log)."""
     path = os.path.join(work, name)
@@ -355,12 +336,18 @@ def check_silo(work):
         s = open(f"{path}/{last}/{name}").read()
         return np.array(s[s.index("(") + 1:s.index("\n)")].split(), float)
 
-    T, p, fed = (field(k) for k in ("T", "p", "fed")) if last else (np.zeros(1),) * 3
+    T, p, fed, rho = ((field(k) for k in ("T", "p", "fed", "rho")) if last
+                      else (np.zeros(1),) * 4)
     new = T[fed > 0.5]
-    report("12 with gas and heat", len(new) > 0 and np.abs(new - 343.15).max() < 0.01
+    # heat of the grains (c 1620) and of the air at 293.15 K in the voids between them
+    grains = 1620 * rho[fed > 0.5]
+    air = 1006 * 101325 / (287.05 * 293.15) * (1 - rho[fed > 0.5] / 1380)
+    mix = (grains * 343.15 + air * 293.15) / (grains + air)
+    off = np.abs(new - mix).max() if len(new) else 1e30
+    report("12 with gas and heat", len(new) > 0 and off < 0.2
            and T.min() > 293.14 and T.max() < 343.16 and np.abs(p).max() < 1000,
            f"fed material {new.min() if len(new) else 0:.2f} to {new.max() if len(new) else 0:.2f} K "
-           f"(343.15), all cells {T.min():.1f} to {T.max():.1f} K, gas pressure up to {np.abs(p).max():.0f} Pa")
+           f"(within {off:.2f} of the heat balance, <= 0.2), all cells {T.min():.1f} to {T.max():.1f} K, gas pressure up to {np.abs(p).max():.0f} Pa")
 
 
 def main():
@@ -369,7 +356,7 @@ def main():
     t0 = time.perf_counter()
     for name, f in (("heap", check_heap), ("choke", check_choke),
                     ("stream", check_stream), ("landing", check_landing),
-                    ("sideways", check_sideways), ("silo", check_silo)):
+                    ("silo", check_silo)):
         if not only or name in only:
             f(work)
     ok = all(results)

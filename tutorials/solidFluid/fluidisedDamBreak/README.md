@@ -99,11 +99,11 @@ ratios, is written in `<time>/uniform/poreGas`, WP F.9).
 
 The front of the deposit (the end of the continuous material from the gate; grains
 sprayed ahead do not count) against time, in Roche's units, from the run of this
-tutorial as shipped (10 mm, default `pTolerance`, 2026-12-25 with 2.3.0):
+tutorial as shipped (10 mm, default `pTolerance`, 2026-12-26 with 2.3.0):
 
 | | Run-out from the gate | Front speed, t/sqrt(h0/g) 1.5 to 4 |
 | --- | --- | --- |
-| Fluidised, 10 mm (this run) | 5.52 h0 (-4 % of 5.75) | 2.15 m/s (-23 % of sqrt(2 g h0) = 2.80) |
+| Fluidised, 10 mm (this run) | 5.15 h0 (-10 % of 5.75) | 2.01 m/s (-28 % of sqrt(2 g h0) = 2.80) |
 | Dry, 10 mm (this run) | 2.88 h0 (+9 % of 2.63, Breard et al. 2019) | 1.23 m/s |
 | Fluidised, 5 mm (WP F.8k, `tests/manual/test_fluidised_collapse.sh`) | 6.24 h0 (+8.5 %) | 2.26 m/s (-19.5 %) |
 | Dry, 5 mm (WP F.8k) | 2.73 h0 (+5 %) | |
@@ -112,7 +112,7 @@ tutorial as shipped (10 mm, default `pTolerance`, 2026-12-25 with 2.3.0):
 The fluidised column runs out about twice as far as the dry one: the pore pressure
 carries the weight, so the grains have no friction until it diffuses away (time scale
 h0^2/kappa = 1.5 s, about 7 sqrt(h0/g)). The front keeps a nearly constant speed while
-the flow is supported, then slows and stops. It is 20 to 24 % slower than Roche's
+the flow is supported, then slows and stops. It is 20 to 28 % slower than Roche's
 sqrt(2 g h0): a column kept fully supported throughout reaches Fr 1.54, the
 frictionless value 1.55 (Roche 1.41), so full support alone does not close the gap
 (decision 0133). The front curve steps back where the thin sheet behind

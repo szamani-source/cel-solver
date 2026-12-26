@@ -40,6 +40,28 @@ namespace Foam
 namespace cutGeometry
 {
 
+//- Does triangle ti of s lie in the plane through p with unit normal e
+//  (its three corners within tol of it)?
+bool inPlane
+(
+    const triSurface& s,
+    const label ti,
+    const point& p,
+    const vector& e,
+    const scalar tol
+);
+
+//- Does the plane of triangle ti of s hold the segment a-b (both ends
+//  within tol of it)?
+bool holdsEdge
+(
+    const triSurface& s,
+    const label ti,
+    const point& a,
+    const point& b,
+    const scalar tol
+);
+
 //- Covered fraction of segment a-b. Returns -1 when the segment crosses no
 //  triangle (then wholly inside or outside: the caller tests).
 scalar edgeCovered
@@ -65,13 +87,16 @@ scalar faceCovered
 
 //- Covered volume of a convex cell given by its faces: planes (unit outward
 //  normal n[f] through point p[f]), covered area of each face cA[f], cell
-//  centre c. Triangles are clipped to the cell.
+//  centre c. Triangles are clipped to the cell. Those in the plane of a face
+//  (within tol) are left out: there cA is the area covered just inside the
+//  cell, which holds them already (decision 0179)
 scalar cellCovered
 (
     const UList<vector>& n,
     const UList<point>& p,
     const UList<scalar>& cA,
     const point& c,
+    const scalar tol,
     const triSurface& s,
     const labelUList& tris
 );
@@ -79,7 +104,8 @@ scalar cellCovered
 //- Area vectors of the triangles clipped to a convex cell (planes as for
 //  cellCovered, moved outward by eps so that a surface lying on a cell face
 //  counts) and the mean of each piece's corners, appended to areas and
-//  centres
+//  centres. The end of a body at a cell face with the body on this side of
+//  it is no wall of this cell and is left out (decision 0179)
 void clippedAreas
 (
     const UList<vector>& n,

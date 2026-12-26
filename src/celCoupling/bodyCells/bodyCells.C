@@ -152,8 +152,58 @@ void Foam::bodyCells::addBody
     }
     const_cast<bodyCells&>(*this).nSearched_ += cand.size();
 
-    bitSet faceDone(mesh_.nFaces());
-    Map<scalar> faceCov;           // covered area per candidate face
+    // A body that ends in the plane of a mesh face covers that face for the
+    // cell on its own side only, and there a test on the plane itself is
+    // undecided. Such a face is measured just inside each of its two cells
+    // (decision 0179): key facei for the owner's side and for any other
+    // face, facei + nFaces for the neighbour's side. An edge in the plane of
+    // the body's surface is undecided as well: that face is measured a
+    // little inside its edges
+    const label nFaces = mesh_.nFaces();
+    bitSet faceDone(nFaces);
+    bitSet faceFlush(nFaces);
+    scalarField faceShrink(nFaces, 0);
+    const scalar roundTol =
+        flushRound_*max(cmptMax(cmptMag(bb0.min())), cmptMax(cmptMag(bb0.max())));
+    auto tolOf = [&](const label celli)
+    {
+        return max(flushTol_*cmptMin(cellBb_[celli].span()), roundTol);
+    };
+    scalarField faceTol(nFaces, 0);
+    Map<scalar> faceCov;           // covered area per candidate face and side
+    auto sideOf = [&](const label facei, const label celli)
+    {
+        return faceFlush.test(facei) && own[facei] != celli
+          ? facei + nFaces : facei;
+    };
+
+    // Corners of a face in the body frame, moved off the surface's plane
+    // where they would lie in it
+    auto cornersOf = [&](const label key)
+    {
+        const label facei = key % nFaces;
+        const face& f = faces[facei];
+        pointField fp(f.size());
+        vector off(Zero);
+        if (faceFlush.test(facei))
+        {
+            off = (key < nFaces ? -2 : 2)*faceTol[facei]
+               *(R.T() & (Sf[facei]/magSf[facei]));
+        }
+        forAll(f, k)
+        {
+            fp[k] = toBody(mp[f[k]]) + off;
+        }
+        if (faceShrink[facei] > 0)
+        {
+            const point fc(toBody(mesh_.faceCentres()[facei]) + off);
+            forAll(f, k)
+            {
+                fp[k] += faceShrink[facei]*(fc - fp[k]);
+            }
+        }
+        return fp;
+    };
 
     auto boxOf = [&](const labelUList& pl)
     {
@@ -164,6 +214,7 @@ void Foam::bodyCells::addBody
         }
         treeBoundBox tb(b);
         tb.inflate(1e-6);
+        tb.grow(4*max(flushTol_*tb.maxDim(), roundTol));
         return tb;
     };
 
@@ -180,21 +231,55 @@ void Foam::bodyCells::addBody
             faceDone.set(facei);
             const face& f = faces[facei];
             const labelList tris(tree.findBox(boxOf(f)));
-            scalarField ef(f.size(), 0);
-            forAll(f, k)
+            const scalar tol = tolOf(celli);
+            faceTol[facei] = tol;
+            const vector e(R.T() & (Sf[facei]/magSf[facei]));
+            const pointField f0(cornersOf(facei));
+            for (const label ti : tris)
             {
-                const point a(toBody(mp[f[k]]));
-                const point b(toBody(mp[f.nextLabel(k)]));
-                const scalar r = cutGeometry::edgeCovered(a, b, surf, tris);
-                if (r < 0)
+                if (cutGeometry::inPlane(surf, ti, f0[0], e, tol))
                 {
-                    pendFace.append(facei);
-                    pendEdge.append(k);
-                    pendPoint.append(0.5*(a + b));
+                    faceFlush.set(facei);
+                    continue;
                 }
-                ef[k] = max(r, scalar(0));
+                forAll(f, k)
+                {
+                    if
+                    (
+                        cutGeometry::holdsEdge
+                        (
+                            surf, ti, f0[k], f0[f.fcIndex(k)], tol
+                        )
+                    )
+                    {
+                        faceShrink[facei] =
+                            4*tol/cmptMin(cellBb_[celli].span());
+                    }
+                }
             }
-            edgeFrac.insert(facei, ef);
+            const bool both =
+                faceFlush.test(facei) && facei < mesh_.nInternalFaces();
+            for (label side = 0; side < (both ? 2 : 1); ++side)
+            {
+                const label key = facei + side*nFaces;
+                const pointField fp(cornersOf(key));
+                scalarField ef(f.size(), 0);
+                forAll(f, k)
+                {
+                    const point& a = fp[k];
+                    const point& b = fp[f.fcIndex(k)];
+                    const scalar r =
+                        cutGeometry::edgeCovered(a, b, surf, tris);
+                    if (r < 0)
+                    {
+                        pendFace.append(key);
+                        pendEdge.append(k);
+                        pendPoint.append(0.5*(a + b));
+                    }
+                    ef[k] = max(r, scalar(0));
+                }
+                edgeFrac.insert(key, ef);
+            }
         }
     }
     if (pendPoint.size())
@@ -207,14 +292,11 @@ void Foam::bodyCells::addBody
     }
     forAllConstIters(edgeFrac, iter)
     {
-        const label facei = iter.key();
+        const label key = iter.key();
+        const label facei = key % nFaces;
         const scalarField& ef = iter.val();
         const face& f = faces[facei];
-        pointField fp(f.size());
-        forAll(f, k)
-        {
-            fp[k] = toBody(mp[f[k]]);
-        }
+        const pointField fp(cornersOf(key));
         const vector e(R.T() & (Sf[facei]/magSf[facei]));
         const labelList tris(tree.findBox(boxOf(f)));
         scalar A = cutGeometry::faceCovered(fp, e, ef, surf, tris);
@@ -222,9 +304,23 @@ void Foam::bodyCells::addBody
         {
             A = average(ef)*magSf[facei];   // all 0 or all 1 when not cut
         }
+        else if (faceShrink[facei] > 0)
+        {
+            A /= sqr(1 - faceShrink[facei]);
+        }
         A = min(max(A, scalar(0)), magSf[facei]);
-        faceCov.insert(facei, A);
-        faceA[facei] += A;
+        faceCov.insert(key, A);
+    }
+    forAllConstIters(faceCov, iter)
+    {
+        // Closed where the body is on either side of the face
+        const label facei = iter.key();
+        if (facei < nFaces)
+        {
+            const auto other = faceCov.cfind(facei + nFaces);
+            faceA[facei] +=
+                other.good() ? max(iter.val(), other.val()) : iter.val();
+        }
     }
 
     // 2. Cells: covered volume
@@ -242,7 +338,7 @@ void Foam::bodyCells::addBody
             scalar sumA = 0, sumMag = 0;
             for (const label facei : cf)
             {
-                sumA += faceCov[facei];
+                sumA += faceCov[sideOf(facei, celli)];
                 sumMag += magSf[facei];
             }
             if (sumA > 0.5*sumMag) cov = V[celli];
@@ -265,11 +361,12 @@ void Foam::bodyCells::addBody
                 const scalar sgn = (own[facei] == celli) ? 1 : -1;
                 n[k] = R.T() & (sgn*Sf[facei]/magSf[facei]);
                 p[k] = toBody(mesh_.faceCentres()[facei]);
-                cA[k] = faceCov[facei];
+                cA[k] = faceCov[sideOf(facei, celli)];
             }
             cov = cutGeometry::cellCovered
             (
-                n, p, cA, toBody(Cc[celli]), surf, tris
+                n, p, cA, toBody(Cc[celli]),
+                tolOf(celli), surf, tris
             );
             cov = min(max(cov, scalar(0)), V[celli]);
 

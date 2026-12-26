@@ -1,5 +1,7 @@
 # 0178 Only material that falls onto other material lands
 
+**Superseded by 0180 before any release:** with contact across closing gaps no landing rule is needed.
+
 2026-12-26, WP 3.7e. Found by the review of the tutorials before 2.3.0 (run of `siloFed` read cell by cell).
 
 ## Context
@@ -35,9 +37,6 @@ that the stress explains counts.
 
 ## Consequences
 
-- Where the stream lands nothing changes: mean density 0.13 % off the feed, densest cell +0.3 %, as before
-  (`tests/test_silo_inlet.sh`, check 8).
-- New check 8b there: a block that slides into a wall moves with `landing` as with `no`, digit by digit.
-  `tests/manual/test_fed_silo_stiff.sh` has a new check 5: no pressure above the outlet of a fed tank beyond 8 times the
-  weight of the column (@s59@ with the rule of 0173, @s60@ now).
-- Cases without inlets do not change. `siloFed` and `coutoHopperFed` were run again.
+- Where the stream lands nothing changed: mean density 0.13 % off the feed, densest cell +0.3 %, as before.
+- The peaks in a stiff, fed tank did not go away with it (up to 85 weights of the column at matched feed). They have
+  another cause, see 0180.

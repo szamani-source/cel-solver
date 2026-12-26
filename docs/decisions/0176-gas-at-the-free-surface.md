@@ -86,3 +86,6 @@ themselves move by up to 20 %), and follows the dilation angle: 0.99, 0.83 and 0
 
 - Runs with gas and a surface that moves change, the finer the grains the more. Repeat those of 2.2.3 or older.
 - Runs without gas, and gas in a box without a free surface, do not change.
+- Hot grains fed into cold air now share their heat with the air of the cells they reach (0.6 % grains at 70 C in air at
+  20 C: 63.8 C). `tests/test_silo_inlet.sh`, check 12, compares every fed cell with that heat balance; it expected the
+  temperature of the feed before.
