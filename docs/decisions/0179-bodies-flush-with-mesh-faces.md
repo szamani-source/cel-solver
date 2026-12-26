@@ -53,8 +53,8 @@ identical cut cells.
 
 | | before | now | rigid pad |
 | --- | --- | --- | --- |
-| Largest excess density under the pad | 43 % | @PADX@ | 0.0 % |
-| Force, 2 ms means, at 20 to 30 mm | 22 to 64 N | 36 to 56 N | 44 to 57 N |
+| Largest excess density under the pad | 43 % | 1.2 % | 0.0 % |
+| Force, 2 ms means, at 20 to 30 mm | 22 to 64 N | 39 to 60 N | 44 to 57 N |
 | Force, step to step scatter | 1.67 N | 0.20 N | 0.18 N |
 
 Tried and not kept: the wall velocity as the exact volume rate of the surface pieces in each

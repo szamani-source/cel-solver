@@ -54,7 +54,7 @@ python3 plot.py   # snapshots.png, force.png
 
 ![Clay around the rough and the smooth pile](snapshots.png)
 
-Clay round the pile. The rough pile drags it down, beside it the surface rises by 15 mm.
+Clay round the pile. The rough pile drags it down, beside it the surface rises by 18 mm.
 
 ![Force on the rough and on the smooth pile against depth](force.png)
 
@@ -62,8 +62,8 @@ Force on both piles, and their difference against the adhesion on the two sides.
 
 | Quantity | celFoam | Compare with |
 | --- | --- | --- |
-| Rough minus smooth | 1.23 of the hand value, from 1.15 to 1.35 | adhesion x 2 sides x depth |
-| Force at 98 mm, rough | 11.0 c B |  |
+| Rough minus smooth | 1.35 of the hand value, from 1.20 to 1.52 | adhesion x 2 sides x depth |
+| Force at 98 mm, rough | 11.1 c B |  |
 | Force at 98 mm, smooth | 6.4 c B | 5.14 c B for a strip on the surface (Prandtl), more with depth |
 
 Run of 2026-12-25 with 2.3.0.

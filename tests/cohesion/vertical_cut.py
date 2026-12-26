@@ -13,10 +13,17 @@ H_c = n (c / gamma) tan(45 + phi/2), n = 4 without a tension crack and 2.67
 with one, so the critical cohesion for H = 0.1 m lies between
 c = gamma H / (4 tan(62.5)) = 230 Pa and gamma H / (2.67 tan(62.5)) = 344 Pa.
 
-[1] Mohr-Coulomb on 5 and 2.5 mm: c = 250 Pa fails and 300 Pa stands on
-    both, so the critical c is in (250, 300) Pa on both meshes: inside
-    Terzaghi's limits and the same within 20 %; c = 275 Pa reported, which
-    narrows the bracket to 10 % on each mesh. 10 mm cells reported.
+With the default tensile strength there is no crack, and the log-spiral
+mechanism of limit analysis gives n = 3.83 (Chen 1975, Limit Analysis and
+Soil Plasticity): the critical c is 240 Pa or a little more.
+
+[1] Mohr-Coulomb on 5 and 2.5 mm: c = 230 Pa fails and 275 Pa stands on
+    both, so the critical c is in (230, 275) Pa on both meshes, round the
+    240 Pa of limit analysis. c = 250 Pa reported: 5 mm stands, 2.5 mm fails; single runs
+    gave (240, 250) on 5 mm and (250, 260) on 2.5 mm. 10 mm cells reported. Before decision 0180 the
+    critical c was in (250, 275) on both: round-off
+    voids took the load off single faces and shook the column. The check
+    then asked for (250, 300).
 [2] Drucker-Prager (plane-strain fit, as the silo, decision 0102) on 5 mm:
     c = 230 Pa fails and 344 Pa stands (critical c inside the limits).
 
@@ -68,7 +75,7 @@ def main():
     work = os.path.abspath(sys.argv[1])
     os.makedirs(work, exist_ok=True)
     t0 = time.perf_counter()
-    jobs = [("MC", h, c) for h in (0.0025, 0.005) for c in (250.0, 275.0, 300.0)]
+    jobs = [("MC", h, c) for h in (0.0025, 0.005) for c in (230.0, 250.0, 275.0)]
     jobs += [("MC", 0.01, c) for c in (250.0, 300.0)]
     jobs += [("DP", 0.005, c) for c in (230.0, 344.0)]
     with ProcessPoolExecutor(4) as ex:
@@ -77,14 +84,14 @@ def main():
     for (m, h, c), (ke, ro) in sorted(res.items()):
         print(f"  {m} {h * 1000:4g} mm c {c:4.0f} Pa: KE peak {ke:.1e} J/m, run-out {ro:.3f}: "
               f"{'stands' if stands[(m, h, c)] else 'fails'}", flush=True)
-    print("[1] Mohr-Coulomb, critical c in (250, 300) Pa on 5 and 2.5 mm "
-          "(Terzaghi 230 to 344 Pa)", flush=True)
+    print("[1] Mohr-Coulomb, critical c in (230, 275) Pa on 5 and 2.5 mm "
+          "(limit analysis 240 Pa)", flush=True)
     for h in (0.005, 0.0025):
-        lo, hi = not stands[("MC", h, 250.0)], stands[("MC", h, 300.0)]
-        mid = "stands" if stands[("MC", h, 275.0)] else "fails"
+        lo, hi = not stands[("MC", h, 230.0)], stands[("MC", h, 275.0)]
+        mid = "stands" if stands[("MC", h, 250.0)] else "fails"
         report(f"{h * 1000:g} mm", lo and hi,
-               f"250 Pa {'fails' if lo else 'stands'}, 300 Pa {'stands' if hi else 'fails'}; "
-               f"275 Pa {mid}")
+               f"230 Pa {'fails' if lo else 'stands'}, 275 Pa {'stands' if hi else 'fails'}; "
+               f"250 Pa {mid}")
     print("[2] Drucker-Prager (plane strain fit), 5 mm", flush=True)
     lo, hi = not stands[("DP", 0.005, 230.0)], stands[("DP", 0.005, 344.0)]
     report("Terzaghi limits", lo and hi,

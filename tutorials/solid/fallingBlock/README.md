@@ -67,9 +67,9 @@ Height, tilt and the force of the sand on the block. At the end the force equals
 
 | Quantity | celFoam | Compare with |
 | --- | --- | --- |
-| Force on the block at rest | 7.42 N | 7.39 N, its weight |
+| Force on the block at rest | 7.39 N | 7.39 N, its weight |
 | Tilt at which it falls over | past 21 deg, keeps turning | 20.6 deg, where the centre passes over the corner (atan 60/160) |
-| Final tilt | 68.4 deg | 90 deg on a hard floor; here the edge has dug into the sand |
+| Final tilt | 69.1 deg | 90 deg on a hard floor; here the edge has dug into the sand |
 | Mass of the sand | constant to round-off | no loss through the moving block |
 
 Run of 2026-12-25 with 2.3.0.

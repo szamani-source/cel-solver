@@ -1,6 +1,6 @@
 #!/bin/bash
 # Top-fill fix step 2 (decision 0114): rest relaxation removes the
-# impact-locked lateral stress of a box filled from the top (K 0.87 ->
+# impact-locked lateral stress of a box filled from the top (K 0.68 ->
 # about K0) and leaves a box placed with gravity on unchanged.
 # About 6 minutes.
 #

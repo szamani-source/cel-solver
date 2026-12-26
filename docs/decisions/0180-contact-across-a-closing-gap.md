@@ -93,6 +93,11 @@ it to rest at once, at 18 deg on both meshes.
 
 - `tests/test_inlet.sh`, check 6: a heap on 5 mm cells must be at rest and stand at 15 to 37 deg. Before, the check asked
   only for rest, on 10 mm cells, where the old rule passes and the new one is still settling (36 mm/s for 20).
+- `tests/test_vertical_cut.sh`: the smallest cohesion with which a 0.1 m vertical cut stands is now 240 to 250 Pa on
+  5 mm cells and 250 to 260 Pa on 2.5 mm; it was 250 to 275 Pa on both. Limit analysis gives 240 Pa (log spiral, Chen
+  1975). The test asked for 250 to 300 Pa and now asks for 230 to 275 Pa.
+- A box filled from the top locks in less sideways stress: K 0.68 in place of 0.87 (0114; 0.42 when placed with
+  gravity on). `tests/test_rest_relax.sh` checks first that there is something to cure; that limit is 0.55 now, not 0.7.
 - Material of less than 1e-12 of a cell (round-off dust) keeps its mass. It was dropped at every step before; with
   62 such drops a falling plug lost 1.2e-12 of its mass (`tests/test_wedge_void.sh`, limit 1e-12), now 1e-15.
 

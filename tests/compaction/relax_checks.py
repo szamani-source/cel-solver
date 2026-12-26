@@ -3,7 +3,8 @@
 box filled from the top, and leaves a box placed with gravity on as it was.
 
 Runs tests/compaction/fill_box.py (cap on, lambda* 0.02) three times:
-  [1] top fill, no relaxation: K mid-deposit above 0.7 (the effect is there)
+  [1] top fill, no relaxation: K mid-deposit above 0.55, so there is
+      something to cure (0.68; it was 0.87 before decision 0180)
   [2] top fill, restRelax time 0.05 s: K within 0.35-0.50 (Jaky K0 0.43)
   [3] gravity on, restRelax time 0.05 s: K within 0.35-0.50 (0.42 without)
 About 6 minutes.
@@ -33,7 +34,7 @@ def K(mode, relax):
 
 ok = True
 for i, (mode, relax, lo, hi, what) in enumerate([
-        ("top", None, 0.7, 9.0, "top fill, no relaxation (impact-locked)"),
+        ("top", None, 0.55, 9.0, "top fill, no relaxation (impact-locked)"),
         ("top", "0.05", 0.35, 0.50, "top fill, restRelax 0.05 s"),
         ("gravity", "0.05", 0.35, 0.50, "gravity on, restRelax 0.05 s")], 1):
     k = K(mode, relax)
