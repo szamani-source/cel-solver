@@ -1258,7 +1258,9 @@ void Foam::eulerianSolid::remapFreeSurface(const scalar dt)
     // (decision 0181). Each face above held back up to the whole void; all
     // faces together may hold back no more than there is, else the cell
     // keeps material without room for it. Mixed cells share one void, and
-    // the faces between them do not count.
+    // the faces between them do not count. An excess below 1e-9 of a cell
+    // stays, like the fluxes dropped below: voids of that size come and go
+    // with round-off, and moving them made one and two processors differ.
     {
         auto groupOf = [&](const label c) -> label
         {
@@ -1297,7 +1299,7 @@ void Foam::eulerianSolid::remapFreeSurface(const scalar dt)
             {
                 const label g = groupOf(celli);
                 const scalar room = max(gap[g], scalar(0));
-                if (held[g] > room)
+                if (held[g] > room + 1e-9*Vo[g])
                 {
                     share[celli] = room/held[g];
                 }
