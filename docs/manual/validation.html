@@ -131,10 +131,10 @@ validation</a>.</p>
 <tr><td>11</td><td>Taylor bar, hex8 bodies (3D quarter)</td><td>Abaqus benchmark: 13.10 mm shortening</td><td>13.14 mm (+0.3 %), widening +4.2 %</td><td>pass</td><td>CI <code>test_taylor_bar.sh</code></td></tr>
 <tr><td>12</td><td>Taylor bar, Eulerian on the wedge</td><td>Abaqus axisymmetric: 13.11 mm</td><td>13.02 mm (&minus;0.7 %); lip widening smeared (&minus;16 %)</td><td>pass</td><td>CI <code>test_taylor_wedge.sh</code></td></tr>
 <tr><td>13</td><td>Silo fed from the top while it discharges</td><td>unfed rate, mass balance</td><td>outflow within 1.1 %; balance \(4\times10^{-14}\)</td><td>pass</td><td>CI <code>test_fed_silo.sh</code></td></tr>
-<tr><td>14</td><td>Round silo on the wedge against a 3D quarter model</td><td>each other</td><td>\(C\) 0.678 against 0.680</td><td>pass</td><td>CI <code>test_wedge_silo.sh</code></td></tr>
-<tr><td>15</td><td>Steel slug into clay</td><td>rigid slug; Prandtl energy estimate</td><td>deformable within 0.3 % of rigid; both 15 % short of the estimate</td><td>known issue</td><td>CI <code>test_projectile.sh</code></td></tr>
+<tr><td>14</td><td>Round silo on the wedge against a 3D quarter model</td><td>each other</td><td>one wedge \(C\) 0.786, a full 90&deg; sector of the same cells 0.788 (&minus;0.2 %); a square quarter model within 1.7 %</td><td>pass</td><td>CI <code>test_wedge_silo.sh</code></td></tr>
+<tr><td>15</td><td>Steel slug into clay</td><td>rigid slug; Prandtl energy estimate</td><td>deformable within 0.4 % of rigid; both 15 % short of the estimate</td><td>known issue</td><td>CI <code>test_projectile.sh</code></td></tr>
 <tr><td>16</td><td>Deformable footing (steel hex8)</td><td>the same footing rigid</td><td>force &minus;3 %</td><td>pass</td><td>CI <code>test_deformable_push.sh</code></td></tr>
-<tr><td>17</td><td>Free body dropped onto a deposit</td><td>its weight</td><td>force/weight 1.0000</td><td>pass</td><td>CI <code>test_free_body.sh</code></td></tr>
+<tr><td>17</td><td>Free body dropped onto a deposit</td><td>its weight</td><td>force/weight 0.9999</td><td>pass</td><td>CI <code>test_free_body.sh</code></td></tr>
 <tr><td>18</td><td>Parallel runs with bodies (1, 2, 4 processors)</td><td>serial run</td><td>\(5\times10^{-15}\) over 100 steps</td><td>pass</td><td>CI <code>test_mpi_bodies.sh</code></td></tr>
 <tr><td>19</td><td>Restart</td><td>continuous run</td><td>identical bit for bit</td><td>pass</td><td>CI <code>test_restart.sh</code></td></tr>
 </tbody>

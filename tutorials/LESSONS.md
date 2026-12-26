@@ -205,6 +205,8 @@ fluidisedDamBreak keeps the solver's own `fullBlendVoid`, because it was calibra
   about 20 mm.
 - Where an STL wall meets an STL floor the corner cell gets two wall faces, one for each
   direction (0143). A mesh side as the floor is simpler and always right.
+- **A wall pushes and never pulls.** Material may lift off it, as sand and metal do. A `symmetryPlane` side holds the
+  material: it cannot leave, and it slides without friction.
 - Wall adhesion (`adhesion`, STL bodies only) adds to friction for undrained clay (0059), see
   [adhesivePile](solid/adhesivePile/README.md).
 - The bottom row of cells at an open outlet carries a false stress peak. Do not read stresses
@@ -515,7 +517,9 @@ pair of such runs looked as if air slowed coarse grains by 7 %.
 
 **When you compare with another code or a paper,** use the same averaging. The published
 Abaqus wall stress of conicalSilo is a mean over about 100 mm of wall. Our peak looked wrong
-until it was averaged in the same way.
+until it was averaged in the same way. Compare the boundaries too, not only the material. Abaqus's
+copper bar on a rigid plate is a bar whose foot is held in its plane, so its foot stays flat. On a wall that
+only pushes, the edge of the foot lifts off, and the part on the plate is a quarter narrower.
 
 **Say what is not right.** Each README lists the gaps that remain. Give the limit, the value
 and the difference. Never loosen a limit so that a check passes.

@@ -478,9 +478,9 @@ route 3. The same image is published with each release as
 | MPI error about slots, or about running as root | See Parallel runs in step 5. |
 | `numpy for Python X.Y ... is not in .../wheels` | The offline bundle has no numpy for the cluster's Python: make it again on the laptop without `--python` (3.9 to 3.14), or with `--python X.Y`. |
 | `... does not build a working MPI program` | The MPI on the PATH is broken (some clusters' system `/usr/bin/mpicc`) or does not match the compiler: load a compiler and the MPI built with it from one toolchain. |
-| `test_inlet`, `test_deformable_push`, `test_mpi_bodies` fail natively on Rocky 9 | Known round-off sensitivity to the math library of glibc 2.34; physics tests pass; the Apptainer route passes all (`docs/CLUSTER_AGENT_INSTALL.md`, section 8). |
+| Exactly `test_inlet`, `test_deformable_push`, `test_mpi_bodies` fail natively on Rocky 9 | celFoam 2.2.2 or older with the math library of glibc 2.34. Fixed in 2.2.3 (`docs/CLUSTER_AGENT_INSTALL.md`, section 8). |
 | `OpenFOAM ... not found` with an OpenFOAM module loaded | The module sets nothing `install.sh` recognises: `--openfoam DIR` (the folder with `etc/bashrc`; `which blockMesh` shows a path inside it). |
 | `--get-openfoam ... needs Ubuntu 24.04` | That shortcut installs the Ubuntu 24.04 build only; elsewhere use step 1. |
 
 The HTML manual (`docs/manual/index.html`, also `celfoam manual`) has the case setup
-reference, meshing, theory and validation. Release notes: `docs/release-notes/v1.0.0.md`.
+reference, meshing, theory and validation. Release notes: `docs/release-notes/`.

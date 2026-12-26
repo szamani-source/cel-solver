@@ -323,7 +323,7 @@ the velocity boundary condition:</p>
 <tbody>
 <tr><td><code>empty</code></td><td>the unused direction of a 2D (one-cell-thick) mesh, and the axis of a wedge</td></tr>
 <tr><td><code>wedge</code></td><td>the two sides of an <a href="#wedge">axisymmetric wedge</a></td></tr>
-<tr><td><code>symmetry</code>, <code>symmetryPlane</code></td><td>mirror plane: no normal velocity, no shear</td></tr>
+<tr><td><code>symmetry</code>, <code>symmetryPlane</code></td><td>mirror plane: no normal velocity, no shear. It also holds the material: unlike at a wall, which only pushes, nothing can lift off</td></tr>
 <tr><td><code>cyclic</code></td><td>periodic</td></tr>
 <tr><td><code>patch</code> with a <code>fixedValue</code> condition in <code>0/U</code></td><td>prescribed velocity</td></tr>
 <tr><td>any other <code>patch</code></td><td>traction-free (an open boundary)</td></tr>
