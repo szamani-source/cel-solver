@@ -284,7 +284,7 @@ permeability grows with the square of it. The same quartz hopper with gas and dr
 
 | Grain size | 4 mm | 1 mm | 0.5 mm | 0.2 mm | 0.1 mm |
 | --- | --- | --- | --- | --- | --- |
-| Rate with gas over the dry rate | 1.00 | 0.98 | 0.97 | 0.83 | 0.52 |
+| Rate with gas over the dry rate | 1.00 | 0.99 | 0.97 | 0.84 | 0.53 |
 | Formula for sands (Verghese and Nedderman) | 1.00 | 0.99 | 0.97 | 0.79 | 0 |
 
 Two estimates by hand; `tools/gas_reference.py` has the formulas:
@@ -333,9 +333,9 @@ them.
   (Verghese and Nedderman 1995). For any material, with the pressure gradient G at the outlet from the
   run (negative when it holds the grains back): sqrt(1 + G/(rho g)) (Crewdson). The second fits our
   runs at 0.5 and 1 mm; below that the outlet cells do not resolve G and it gives too low a rate.
-- The size of the effect hangs on the dilation angle: 0.2 mm sand flows at 0.98, 0.83 and 0.62 of the
+- The size of the effect hangs on the dilation angle: 0.2 mm sand flows at 0.98, 0.84 and 0.64 of the
   dry rate with `psi` 0, 1 and 5 deg, because the air has to fill what the loosening opens. It does not
-  hang on the mesh or on `E`: 0.83 also on cells half the size, 0.82 with five times the stiffness, 0.86 with STL walls and a finer outlet.
+  hang on the mesh or on `E`: 0.84 also on cells half the size and with five times the stiffness, 0.85 with STL walls and a finer outlet.
 - For a coarse material the effect is smaller than the scatter of a coarse mesh. The cylindrical
   silo with 4 mm wheat gave 0.98 of the dry rate, Crewdson says 0.993. Do not call that a result.
 - `log.celFoam` prints `Pore gas:` with the gas mass and `net in`. Mass minus `net in` must stay

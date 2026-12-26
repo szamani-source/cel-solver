@@ -71,15 +71,15 @@ celFoam. A stopped run continues from its last write: run `./Allrun` again.
 
 ## Expected results
 
-Run of 2026-12-25 on the shipped settings:
+Run of 2026-12-26 on the shipped settings:
 
 |  | celFoam, 12 mm | Abaqus, paper |
 | --- | --- | --- |
-| Mass flow 0.1 s after opening, kg/s | 88 | 87 |
-| Mass flow 0.2 s after opening, kg/s | 123 | 119 |
-| Mass flow 0.3 s after opening, kg/s | 132 | 129 |
-| Mass flow 0.4 s after opening, kg/s | 133 | 131 |
-| Peak wall stress 0.05 s after opening, kPa | 24.2 | 26.0 |
+| Mass flow 0.1 s after opening, kg/s | 90 | 87 |
+| Mass flow 0.2 s after opening, kg/s | 125 | 119 |
+| Mass flow 0.3 s after opening, kg/s | 134 | 129 |
+| Mass flow 0.4 s after opening, kg/s | 136 | 131 |
+| Peak wall stress 0.05 s after opening, kPa | 23.9 | 26.0 |
 
 ![Mass flow, outlet speed and outlet density](outlet.png)
 
@@ -104,7 +104,7 @@ agree with each other and are both 25 to 45 % above Janssen in the cylinder.
 
 Speed and pressure at the end of the run.
 
-The flow is 1 to 3 % above the published curve at every time in the table. The outlet
+The flow is 3 to 5 % above the published curve at every time in the table. The outlet
 density falls to 830 kg/m3 against 844 in the paper. The pale bands in the pressure near
 0.55 m move from one output to the next; they are part of the flow at this moment, not a
 steady feature.

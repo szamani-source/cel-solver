@@ -103,15 +103,15 @@ python3 plot.py   # discharge.png, snapshots.png, discharge.txt
 <h2 id="results">Results</h2>
 <figure>
 <img src="figures/tutorials/solidFluid/airImpededHopper/discharge.png" alt="Discharged mass against time with gas and dry">
-<figcaption>Discharge with gas and dry. Dry: 85.8 kg/(m s); Beverloo's rate for a slot in a flat floor is 75.1, the hour-glass
-theory for a mass-flow hopper gives 105, an upper limit. With gas: 71.3 kg/(m s), 17 % slower; the published formula for sands
+<figcaption>Discharge with gas and dry. Dry: 85.9 kg/(m s); Beverloo's rate for a slot in a flat floor is 75.1, the hour-glass
+theory for a mass-flow hopper gives 105, an upper limit. With gas: 71.8 kg/(m s), 16 % slower; the published formula for sands
 says 21 % (run of 2026-12-26 with 2.3.0; four slightly disturbed copies repeat both rates within 0.3 %).</figcaption>
 </figure>
 <figure>
 <img src="figures/tutorials/solidFluid/airImpededHopper/snapshots.png" alt="Grain speed and gas pressure in the hopper before and after opening">
 <figcaption>Grain speed and gauge gas pressure. Before opening (0.15 s) the gas is a little above
 atmospheric: settling compacted the bed. Once the sand flows it loosens on its way down the hopper and the
-pressure there falls below atmospheric (down to about &minus;280 Pa in the lower half of the bed); air is drawn
+pressure there falls below atmospheric (down to about &minus;240 Pa in the lower half of the bed); air is drawn
 in from the outlet and the top.</figcaption>
 </figure>
 <h3>Against the published rates of fine sand</h3>
@@ -121,9 +121,9 @@ in from the outlet and the top.</figcaption>
 <table>
 <thead><tr><th>Grain diameter</th><th>4 mm*</th><th>1 mm</th><th>0.5 mm</th><th>0.2 mm</th><th>0.15 mm</th><th>0.1 mm</th></tr></thead>
 <tbody>
-<tr><td>Dry, kg/(m s)</td><td class="num">84.6</td><td class="num">85.7</td><td class="num">86.6</td><td class="num">85.8</td><td class="num">86.4</td><td class="num">86.1</td></tr>
-<tr><td>With gas, kg/(m s)</td><td class="num">82.6</td><td class="num">85.5</td><td class="num">84.2</td><td class="num">71.3</td><td class="num">62.3</td><td class="num">45.6</td></tr>
-<tr><td>Ratio</td><td class="num">0.98</td><td class="num">1.00</td><td class="num">0.97</td><td class="num">0.83</td><td class="num">0.72</td><td class="num">0.53</td></tr>
+<tr><td>Dry, kg/(m s)</td><td class="num">84.6</td><td class="num">84.9</td><td class="num">85.7</td><td class="num">85.9</td><td class="num">85.6</td><td class="num">85.5</td></tr>
+<tr><td>With gas, kg/(m s)</td><td class="num">82.6</td><td class="num">84.3</td><td class="num">83.4</td><td class="num">71.8</td><td class="num">62.7</td><td class="num">45.1</td></tr>
+<tr><td>Ratio</td><td class="num">0.98</td><td class="num">0.99</td><td class="num">0.97</td><td class="num">0.84</td><td class="num">0.73</td><td class="num">0.53</td></tr>
 <tr><td>Published formula</td><td class="num">1.00</td><td class="num">0.99</td><td class="num">0.97</td><td class="num">0.79</td><td class="num">0.59</td><td class="num">0</td></tr>
 </tbody>
 </table>
@@ -135,28 +135,28 @@ Repeat a run with a slightly different gravity before you read anything into a f
 the formula takes a fixed suction, while in the run (and in Darcy's law) the suction shrinks together with the
 flow that causes it. With that feedback the same constant gives \(w^2 + w\,L/d^2 = 1\) for the ratio \(w\), that
 is 0.83, 0.72 and 0.50 for the last three sizes. This is our reading, not a published result. At 0.1 mm the lift
-check also warns, from about 0.25 s: just above the outlet the gas carries the weight of about 2 % of the grains,
+check also warns, from about 0.3 s: just above the outlet the gas carries the weight of about 2 % of the grains,
 which would loosen there in reality. Treat rates below 0.2 mm as estimates.</p>
 <h3>What the result depends on</h3>
 <table>
 <thead><tr><th>0.2 mm sand, one change at a time</th><th>Dry, kg/(m s)</th><th>With gas, kg/(m s)</th><th>Ratio</th></tr></thead>
 <tbody>
-<tr><td>this case</td><td class="num">85.8</td><td class="num">71.3</td><td class="num">0.83</td></tr>
-<tr><td>cells half the size</td><td class="num">95.4</td><td class="num">79.3</td><td class="num">0.83</td></tr>
-<tr><td>written by the setup tool (STL walls, finer outlet)</td><td class="num">95.5</td><td class="num">82.1</td><td class="num">0.86</td></tr>
-<tr><td>\(E\) 5 MPa instead of 1</td><td class="num">81.2</td><td class="num">66.3</td><td class="num">0.82</td></tr>
-<tr><td>\(\psi\) 0&deg;</td><td class="num">91.0</td><td class="num">89.1</td><td class="num">0.98</td></tr>
-<tr><td>\(\psi\) 5&deg;</td><td class="num">69.7</td><td class="num">43.2</td><td class="num">0.62</td></tr>
+<tr><td>this case</td><td class="num">85.9</td><td class="num">71.8</td><td class="num">0.84</td></tr>
+<tr><td>cells half the size</td><td class="num">91.8</td><td class="num">76.7</td><td class="num">0.84</td></tr>
+<tr><td>written by the setup tool (STL walls, finer outlet)</td><td class="num">95.4</td><td class="num">81.5</td><td class="num">0.85</td></tr>
+<tr><td>\(E\) 5 MPa instead of 1</td><td class="num">81.9</td><td class="num">68.5</td><td class="num">0.84</td></tr>
+<tr><td>\(\psi\) 0&deg;</td><td class="num">90.2</td><td class="num">88.1</td><td class="num">0.98</td></tr>
+<tr><td>\(\psi\) 5&deg;</td><td class="num">69.5</td><td class="num">44.2</td><td class="num">0.64</td></tr>
 </tbody>
 </table>
-<p>The ratio hardly depends on the mesh, the kind of wall or the stiffness (0.82 to 0.86); the rates do, by 11 %. The ratio depends on
+<p>The ratio hardly depends on the mesh, the kind of wall or the stiffness (0.84 to 0.85); the rates do, by 11 %. The ratio depends on
 the dilation angle, which says how much the sand loosens as it shears, and that is the pore volume the air has to
 fill. With 1&deg; the case agrees with the formula; other powders need their own value. Gas on costs about 1.3
 times a dry step here.</p>
 
 <h2 id="summary">Summary</h2>
 <ul>
-<li>Pore air slows 0.2 mm sand by 17 % and coarse grains not at all, as observed.</li>
+<li>Pore air slows 0.2 mm sand by 16 % and coarse grains not at all, as observed.</li>
 <li>Run the case with gas and dry on the same mesh and use the ratio: it is far more certain than either rate.</li>
 <li>Versions up to 2.2.3 gave 27 % at 0.2 mm and 64 % at 0.1 mm: a sinking surface drew its air through the
 grains (<a href="theory-gas.html#void">void and outlets</a>). Repeat such runs.</li>

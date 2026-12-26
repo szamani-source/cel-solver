@@ -127,7 +127,7 @@ less than half a cell thick.
 
 | | Run-out | Front speed | 95 % of the material within |
 | --- | --- | --- | --- |
-| five runs | @SRO@ h0 | @SU@ m/s | @S95@ h0 |
+| five runs | 3.3 to 4.2 h0 | 2.30 to 2.35 m/s | 6.1 to 6.5 h0 |
 
 Round-off decides where the thin sheet at the front breaks up, and the front is counted to the first
 gap. Compare two runs by the distance that holds 95 % of the material (`front.txt` lists it). On 10 mm
