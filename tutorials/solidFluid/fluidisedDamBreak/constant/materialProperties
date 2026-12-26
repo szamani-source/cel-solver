@@ -24,6 +24,8 @@ d              7.5e-05;         // grain diameter [m]: mu(I) law and gas drag
 rhoS           2500.0;          // density of a grain, not of the bulk [kg/m^3]
 flowImpedance  yes;         // decision 0050
 fullBlend      yes;         // decision 0049
+// void range over which fullBlend acts: the solver's own value, not the silos' (0.02 0.2)
+fullBlendVoid  (1e-4 1e-2);
 capLambda      0.0044;      // compaction cap (WP K.1): the expanded packing
 capP0          1.0;         // is soft until compacted (decision 0133)
 overfillStress yes;         // an overfilled cell pushes back (WP F.8c)

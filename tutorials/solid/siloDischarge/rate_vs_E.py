@@ -1,9 +1,9 @@
-"""Discharge rate against stiffness E (decisions 0045, 0046, 0050).
+"""Discharge rate against stiffness E (decisions 0045, 0046, 0050, 0181).
 
 Means of three runs (maxCo 0.40 / 0.38 / 0.36) from
 tests/manual/test_discharge_scatter.sh (celVoidCheck, rate over 97 to 88
-percent of the mass at opening), 10 mm, 2026-11-18; error bars show the
-range. Writes rate_vs_E.png. Rerun the sweep to refresh them.
+percent of the mass at opening), 10 mm, 2026-12-26 with 2.3.0; the 2.2.3 line is
+the same sweep of 2026-11-18. Error bars show the range. Writes rate_vs_E.png. Rerun the sweep to refresh them.
 """
 import math
 
@@ -13,10 +13,10 @@ import matplotlib.pyplot as plt  # noqa: E402
 
 E = [0.1, 1.0, 10.0]
 RUNS = [  # label, E values, mean rates, lows, highs (kg/s per m depth), colour, marker, style
-    ("T0 rule set: mu(I) + flow impedance + normal cap (this tutorial)", E,
-     [73.6, 61.0, 58.8], [73.5, 59.4, 51.6], [73.8, 63.2, 67.6], "#2a78d6", "o", "-"),
-    ("mu(I) + flow impedance (decision 0046)", E,
-     [65.8, 52.0, 60.8], [65.5, 50.6, 56.5], [66.3, 53.8, 67.7], "#eb6834", "s", "--"),
+    ("celFoam 2.3.0 (this tutorial)", E,
+     [72.3, 64.4, 66.4], [71.4, 63.4, 65.3], [72.9, 65.8, 67.1], "#2a78d6", "o", "-"),
+    ("celFoam 2.2.3, same input", E,
+     [73.6, 61.0, 58.8], [73.5, 59.4, 51.6], [73.8, 63.2, 67.6], "#eb6834", "s", "--"),
 ]
 RHO, G, D = 1800.0, 9.81, 0.06
 scale = RHO * math.sqrt(G) * D ** 1.5            # rate for C = 1

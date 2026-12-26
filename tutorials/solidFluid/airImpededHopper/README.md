@@ -26,7 +26,7 @@ More: [gas in the pores](../../LESSONS.md#gas-in-the-pores).
 | Hopper | plane flow, bin 0.20 m wide and 0.20 m high above a hopper with walls 30 deg from vertical down to a 60 mm slot (outlet) |
 | Fill | 0.15 m above the transition, gas fraction 0.40 (bulk density 1590 kg/m3) |
 | Grains | quartz, 2650 kg/m3, diameter 0.2 mm (`./Allrun <d in mm>` changes it) |
-| Material | Mohr-Coulomb phi 30 deg, c 0, psi 1 deg, E 1 MPa, nu 0.3; v1's T0 rule set (decision 0050) with mu(I) at the grain diameter |
+| Material | Mohr-Coulomb phi 30 deg, c 0, psi 1 deg, E 1 MPa, nu 0.3; flow rules for tanks and silos (decision 0185) with mu(I) at the grain diameter |
 | Walls | friction 20 deg; the outlet is a wall until 0.15 s, then opens |
 | Gas | air at 20 C, atmospheric (gauge 0) at the top and the outlet; walls carry no gas; drag law `ergunWenYu` |
 | Mesh | body-fitted blockMesh, 544 cells: 16 columns that fan out from the slot, rows graded 4:1 towards the outlet; one cell (12.5 mm) deep |

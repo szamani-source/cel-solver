@@ -41,8 +41,9 @@ pressure p is let go, the one-sided acoustic relation p / z:
     dt ( vL.n + pL/zL - vR.n + pR/zR )  >  h ( gL + gR ),   g = 0 for a side that touches the face, else 1 - alpha
 
 n points from L to R, h is the distance of the cell centres, p = -n.sigma.n, z = rho c_p. The face then gets the Riemann
-solution as any contact face. This is the exact condition for two elastic pieces with a gap; there is no switch and no
-constant. The same holds at walls, for mesh walls and STL walls (`meetsWall`), with the wall's speed and the void volume
+solution as any contact face, for the part of the step that is left once the gap is closed: the face carries this share of
+the contact force and moves with the free surface before that (`contactShare`). This is the exact condition for two
+elastic pieces with a gap; there is no switch and no constant. The same holds at walls, for mesh walls and STL walls (`meetsWall`), with the wall's speed and the void volume
 over the wall's area as the gap.
 
 The first form had only the velocities. It stopped the bursts, but not the noise at rest: there nothing moves, and it is

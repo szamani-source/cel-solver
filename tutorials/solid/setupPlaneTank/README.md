@@ -35,8 +35,9 @@ Everything is in `planeTank.yaml`:
 The setup tool writes the validated hopper settings (decision 0119):
 
 - Explicit Lagrange step plus remap (decision 0013), `maxCo 0.4`.
-- T0 rule set (mu(I), `shearCap`, `spreadLayers`, `flowImpedance`, `normalCap`, decision
-  0050) and `fullBlend` for partly filled cells (decision 0107).
+- The recommended flow rules: mu(I) with `flowImpedance`, `shearCap`, `normalCap`,
+  `spreadLayers`, `fullBlend` for partly filled cells (decision 0107) and the slow-flow options
+  (decision 0185).
 - Settling with the gravity ramp and damping until the outlet opens (decision 0020).
 - `celfoam check` (celCheck, decision 0121) checks the mesh, the time step, the outlet
   cell size against the grain size and the dictionaries before the run.

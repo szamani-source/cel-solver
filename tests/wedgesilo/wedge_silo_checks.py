@@ -18,16 +18,19 @@ Checks:
    Nedderman 1992: 0.55 to 0.65; widened by the 20 % rate uncertainty
    accepted for the 2D silo, decision 0045).
 3. Quarter model: the same tank as a 3D quarter (symmetry planes x = 0 and
-   z = 0, STL cylinder wall, 10 mm cells, square quarter outlet 0.03 x 0.03 m,
-   so 3 cells across like the wedge's outlet radius; with 2 cells, 0.02 m,
-   the quarter reads C 0.50 against the wedge's 0.69, decision 0062): C of the wedge within 10 % of C of
-   the quarter model, both from their own outlet area.
+   z = 0, STL cylinder wall, square quarter outlet 0.03 x 0.03 m), both on
+   5 mm cells, so 6 cells across the quarter outlet like the wedge's outlet
+   radius: C of the wedge within 10 % of C of the quarter model, both from
+   their own outlet area. On 10 mm cells (3 across) the square outlet runs 7 to
+   9 % slower than on 5 mm, and the comparison measures the mesh (decision
+   0186); those values are printed. Checks 1 and 2 are made on 10 mm.
 4. Quarter model by the hydraulic diameter (decision 0090): Beverloo for a
    non-circular outlet is W = C rho (4/pi) A_k sqrt(g D_h,k), A and D_h = 4A/P
    taken after the empty annulus k d (Zhao et al., arXiv 2610.02543, eq. 15).
    For the square, side a: C = pi W / (4 rho sqrt(g)
    (a - k d)^2.5). The equal-area circle of check 3 reads the square 6 to 7 %
-   low by construction; with D_h the wedge and the quarter agree within 3 %.
+   low by construction; with D_h the wedge and the quarter agree within 3 %
+   (5 mm cells).
 
 Run by tests/test_wedge_silo.sh after celVoidCheck is built:
 
@@ -38,6 +41,7 @@ import math
 import os
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 
@@ -240,6 +244,32 @@ def analyse(path, scale):
     return dict(leak=leak, cons=cons, W=W, win=win, m0=m[0], end=m[-1] / m[i0])
 
 
+def fine_pair(work):
+    """C of the wedge, C of the quarter by its area and by D_h, on 5 mm cells.
+    The runs end once the tank mass is below the window of the rate."""
+    global CELL, T_DIS
+    keep = CELL, T_DIS
+    CELL, T_DIS = 0.005, 1.0
+    try:
+        w, q = wedge_case(work, "wedge5mm"), quarter_case(work, "quarter5mm")
+    finally:
+        CELL, T_DIS = keep
+    n = 4 if (os.cpu_count() or 1) >= 4 else 2
+    cs.write(f"{q}/system/decomposeParDict",
+             cs.HEADER.format(cls="dictionary", obj="decomposeParDict")
+             + f"numberOfSubdomains {n};\nmethod simple;\ncoeffs {{ n (2 1 {n // 2}); }}\n")
+    with ThreadPoolExecutor(2) as pool:
+        fw, fq = pool.submit(vc.run, w), pool.submit(vc.run, q, n)
+        sec = fw.result(), fq.result()
+    a, b = analyse(w, 180.0 / THETA), analyse(q, 4.0)
+    for name, r, s in (("Wedge", a, sec[0]), ("Quarter", b, sec[1])):
+        print(f"{name}, 5 mm: {s:.0f} s; W = {r['W']:.4f} kg/s over t {r['win'][0]:.2f} to "
+              f"{r['win'][1]:.2f} s; end {r['end']:.3f}; tank plus discharged {r['cons']:.1e}")
+    return (beverloo_C(a["W"], 2 * R_OUT),
+            beverloo_C(b["W"], 2 * (2 * Q_OUT) / math.sqrt(math.pi)),
+            beverloo_C_square(b["W"], 2 * Q_OUT))
+
+
 def main():
     work = sys.argv[1]
     t0 = time.perf_counter()
@@ -272,11 +302,16 @@ def main():
         check(r["cons"] < 1e-10, f"{name}: tank plus discharged constant ({r['cons']:.1e})")
     check(C_BAND[0] <= C <= C_BAND[1], f"wedge Beverloo C = {C:.3f} in {C_BAND}")
     check(C_BAND[0] <= Cq <= C_BAND[1], f"quarter Beverloo C = {Cq:.3f} in {C_BAND}")
+    print(f"10 mm, 3 cells across the outlet, not checked: wedge against quarter "
+          f"{100 * (C / Cq - 1):+.1f} %, by D_h {100 * (C / Cqh - 1):+.1f} % (C_q = {Cqh:.3f})")
+
+    C, Cq, Cqh = fine_pair(work)
     gap = abs(C - Cq) / Cq
-    check(gap <= 0.10, f"wedge C within 10 % of the quarter's ({100 * gap:+.1f} %)")
+    check(gap <= 0.10, f"5 mm: wedge C = {C:.3f} within 10 % of the quarter's {Cq:.3f} "
+          f"({100 * (C / Cq - 1):+.1f} %)")
     gaph = abs(C - Cqh) / Cqh
-    check(gaph <= 0.03, f"wedge C within 3 % of the quarter's by D_h "
-          f"(C_q = {Cqh:.3f}, {100 * gaph:+.1f} %)")
+    check(gaph <= 0.03, f"5 mm: wedge C within 3 % of the quarter's by D_h "
+          f"(C_q = {Cqh:.3f}, {100 * (C / Cqh - 1):+.1f} %)")
     print(f"WP 3.8c checks: {'ALL PASS' if not fails else 'FAILED'} "
           f"({time.perf_counter() - t0:.0f} s)")
     return 1 if fails else 0

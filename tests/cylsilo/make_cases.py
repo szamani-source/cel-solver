@@ -213,6 +213,12 @@ shearCap     yes;       // a face carries at most the yield shear stress, then i
 spreadLayers yes;       // a partly filled top cell spreads along the surface (0024)
 normalCap    yes;       // the same limit for the normal stress jump (0035)
 fullBlend    yes;       // smooth change from full to partly filled cells (0049)
+// void range over which fullBlend acts; (0.02 0.2) keeps loosened cells second order (0160)
+fullBlendVoid (0.02 0.2);
+// The next two lines take the elastic damping out of the flow. With it the discharge of stiff
+// grains falls with E, down to half in a round silo (0185)
+yieldShearJump no;      // no elastic shear damping between flowing cells (0137)
+slowFlowJump yes;       // normal damping scaled down to the flow speed (0138)
 
 // Mesh sides that act as walls; friction is an angle [deg], not the coefficient
 walls

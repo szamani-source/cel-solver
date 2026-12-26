@@ -24,7 +24,7 @@ More: [material](../../LESSONS.md#material).
 | Material | rho 1800 kg/m3, E 10 MPa (T0), nu 0.3, Mohr-Coulomb phi 35 deg, c 500 Pa (placeholder) |
 | Tensile strength | c cot(phi) = 714 Pa (default; `sigmaT` sets another value) |
 | Friction | mu(I) placeholders as `siloDischarge` (decision 0037) |
-| Rule set | T0 rule set (decision 0050) |
+| Flow rules | the set for tanks and silos (decision 0185) |
 | Walls, floor | friction 20 deg; outlet closed until 0.3 s; walls have no adhesion |
 | Mesh | 10 mm square cells, 40 x 62, one cell deep |
 
@@ -39,9 +39,10 @@ Below it a cohesive arch can carry the material above the outlet; above it, it c
   time step from the CFL limit with `maxCo 0.4` (`system/controlDict`).
 - Remap: unsplit, face based; default limiters (MC for the main fields, superbee for the
   plastic history, decision 0017).
-- Material plus void with the free-surface rules (decisions 0021-0028); the T0 rule set:
-  mu(I) friction with `shearCap`, `spreadLayers`, `flowImpedance` and `normalCap`
-  (decision 0050).
+- Material plus void with the free-surface rules (decisions 0021-0028); the flow rules for
+  tanks and silos: mu(I) friction with `flowImpedance`, `shearCap`, `normalCap`, `spreadLayers`,
+  `fullBlend` and the slow-flow options `yieldShearJump no`, `slowFlowJump yes`,
+  `fullBlendVoid (0.02 0.2)` (decision 0185).
 - Settling: gravity ramps in over 0.1 s (`gravityRamp`) and the velocity is damped at
   250 1/s (`damping`) until the outlet opens (decision 0020). The outlet is a wall with
   friction until `openTime`, then an outflow face (decisions 0026, 0027).

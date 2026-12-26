@@ -48,9 +48,9 @@ script and rerun it rather than the files, so the three silos stay the same.
 - Axisymmetric wedge (decision 0061): OpenFOAM `wedge` patches `front` and `back`, prisms
   at the axis from blockMesh; the wall stress is extrapolated to the wall.
 - Mohr-Coulomb with the mu(I) rate law (Jop et al. 2006, the form Staron et al. 2013 used
-  for silo discharge) and `flowImpedance`, the T0 rules (`shearCap`, `spreadLayers`,
-  `normalCap`) and `fullBlend`; no nonlocal term (decision 0144). For constant friction
-  delete `mu2`, `I0`, `d`, `rhoS` and `flowImpedance`.
+  for silo discharge) and `flowImpedance`, `shearCap`, `spreadLayers`, `normalCap`,
+  `fullBlend` and the slow-flow options (decision 0185); no nonlocal term (decision 0144).
+  For constant friction delete `mu2`, `I0`, `d`, `rhoS` and `flowImpedance`.
 - Settling: gravity ramps in over 0.1 s (`gravityRamp`), velocity damped at 100 1/s
   (`damping`) until the outlet opens at 0.4 s. The outlet is a wall with friction until
   `openTime`, then an outflow face (decisions 0026, 0027).

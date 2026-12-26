@@ -1299,9 +1299,10 @@ void Foam::eulerianSolid::remapFreeSurface(const scalar dt)
             {
                 const label g = groupOf(celli);
                 const scalar room = max(gap[g], scalar(0));
-                if (held[g] > room + 1e-9*Vo[g])
+                const scalar most = room + 1e-9*Vo[g];
+                if (held[g] > most)
                 {
-                    share[celli] = room/held[g];
+                    share[celli] = most/held[g];
                 }
             }
         }
@@ -1374,10 +1375,21 @@ void Foam::eulerianSolid::remapFreeSurface(const scalar dt)
     // Held material (decision 0152): a donor with outflow through a face
     // whose flux falls below the floor, and nothing passed on through any
     // face
+    // The floor keeps round-off velocities from seeding dust in empty cells.
+    // Between two cells that hold material every flux counts (decision
+    // 0182): dropped there, it left voids of up to 1e-9 of a cell inside a
+    // slowly settling bed, and each void took load off a face
     boolList heldBack(nCells, false), passedOn(nCells, false);
-    auto drop = [&](const label D, const scalar v, const scalar floor)
+    auto counts = [](const scalar v, const scalar floor, const scalar aR)
     {
-        if (v > floor)
+        return v > floor || (v > 0 && aR > 1e-9);
+    };
+    auto drop = [&]
+    (
+        const label D, const scalar v, const scalar floor, const scalar aR
+    )
+    {
+        if (counts(v, floor, aR))
         {
             passedOn[D] = true;
             return false;
@@ -1391,7 +1403,8 @@ void Foam::eulerianSolid::remapFreeSurface(const scalar dt)
         const bool fromP = phiI[facei] > 0;
         const label D = fromP ? own[facei] : nei[facei];
         scalar v = vfInt[facei]*scale[D];
-        if (drop(D, v, 1e-9*magSf[facei]/dc[facei]))
+        const scalar aR = alphaL_[fromP ? nei[facei] : own[facei]];
+        if (drop(D, v, 1e-9*magSf[facei]/dc[facei], aR))
         {
             continue;
         }
@@ -1437,11 +1450,12 @@ void Foam::eulerianSolid::remapFreeSurface(const scalar dt)
             const scalar v =
                 vfPatch[patchi][i]
                *(local ? scale[fc[i]] : (p.coupled() ? scaleNbr[patchi][i] : 0));
+            const scalar aR =
+                !p.coupled() ? 0 : local ? aLNbr[patchi][i] : alphaL_[fc[i]];
+            const scalar floor = 1e-9*pmS[i]/pdc[i];
             if
             (
-                local
-              ? drop(fc[i], v, 1e-9*pmS[i]/pdc[i])
-              : v <= 1e-9*pmS[i]/pdc[i]
+                local ? drop(fc[i], v, floor, aR) : !counts(v, floor, aR)
             )
             {
                 continue;
@@ -1516,7 +1530,9 @@ void Foam::eulerianSolid::remapFreeSurface(const scalar dt)
             rho[celli] = mNew[celli]/Vt[celli];
             continue;
         }
-        if (mNew[celli] <= 0 || Vt[celli] <= 0)
+        // A cell that gave all it had keeps the rounding of the subtraction
+        // (5e-18 of a cell), or nothing: not material
+        if (mNew[celli] <= 1e-14*mL[celli] || Vt[celli] <= 0)
         {
             mNew[celli] = 0;
             alpha[celli] = 0;
@@ -1734,11 +1750,21 @@ void Foam::eulerianSolid::remapFreeSurface(const scalar dt)
 
     vectorField& U = U_.primitiveFieldRef();
     symmTensorField& sigma = sigma_.primitiveFieldRef();
+    // A layer thinner than 1e-4 of a cell carries no stress of its own; it
+    // lies on what is below it (decision 0182). Its strain is the cell's
+    // over its fill, so the last digit of a velocity unloaded it or not,
+    // and the layers on a rising bed bounced in a phase set by rounding
+    const scalar thinLayer = 1e-4;
+    const bool loosens = tensileStrength_ < GREAT;
     forAll(U, celli)
     {
         if (dust[celli] || mNew[celli] <= 0)
         {
             U[celli] = Zero;
+            sigma[celli] = Zero;
+        }
+        else if (loosens && alpha[celli] < thinLayer && !grouped[celli])
+        {
             sigma[celli] = Zero;
         }
     }

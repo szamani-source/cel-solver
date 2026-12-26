@@ -94,9 +94,13 @@ d               0.001;         // grain diameter, m
 rhoS            2650;          // grain density, kg/m^3
 
 shearCap        yes;           // numerical rules for flowing granular material
-spreadLayers    yes;           //   (the "T0 rule set", see the case setup page)
+spreadLayers    yes;           //   (one set, see the case setup page)
 flowImpedance   yes;
 normalCap       yes;
+fullBlend       yes;
+fullBlendVoid   (0.02 0.2);
+yieldShearJump  no;
+slowFlowJump    yes;
 
 walls                          // one entry per wall patch
 {

@@ -29,8 +29,9 @@ fill is then at most 1 by construction, and the clip only removes round-off.
 Cells mixed with a small cut cell beside an STL wall share one void: the limit applies to the group,
 and faces inside the group do not count.
 
-An excess below 1e-9 of a cell is left as it is, like the fluxes below that size. Voids that small come and go with
-round-off; moving them made a run on two processors differ from one by 2e-9 (`tests/test_collapse.sh`, limit 1e-10).
+The faces may hold back 1e-9 of a cell more than the void. Voids that small come and go with round-off; moving them made a
+run on two processors differ from one by 2e-9 (`tests/test_collapse.sh`, limit 1e-10). The limit sets in gradually from
+there: a first form left an excess below 1e-9 and moved all of a larger one, which is a switch that rounding can set.
 
 There is no setting. Code: `eulerianSolidRemap.C`, `remapFreeSurface`.
 

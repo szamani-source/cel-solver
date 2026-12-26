@@ -39,7 +39,7 @@ the OpenFOAM case from it into `case/`.
 - The surface of the pad cuts the cells of the sand like an STL wall. The pressure and
   friction on the cut faces go to the nodes of the pad, the speed of the nodes goes to the
   sand.
-- The flow rules of the sand are the general set of the setup tool.
+- The flow rules of the sand are the recommended set of the setup tool.
 
 ## How to run
 

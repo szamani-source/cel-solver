@@ -57,8 +57,9 @@ MATERIAL = [
     E("capP0", 100.0, "Pa", "pressure at which the cap starts (with capLambda)", level="advanced"),
     E("muIAlpha", None, "", "Barker-Gray regularisation of mu(I), 0 to 2; empty for off",
       level="advanced"),
-    E("rules", "recommended", "", "scheme options: recommended turns on the five switches below, "
-      "as in the validated silo runs; none turns them off (each can still be set)",
+    E("rules", "recommended", "", "scheme options: recommended turns on the five switches below and "
+      "the slow-flow face solver (yieldShearJump no, slowFlowJump yes, fullBlendVoid (0.02 0.2)), "
+      "as in the validated silo runs (decision 0185); none turns them off (each can still be set)",
       ["recommended", "none"]),
     E("shearCap", AUTO, "", "cap the face shear stress at yield; capped faces slip "
       "(auto: follows rules)", ["auto", "yes", "no"], "advanced"),
@@ -75,16 +76,18 @@ MATERIAL = [
     E("freeSurface", "yes", "", "the material has a free surface with void above it; no: "
       "the domain stays full (a column or bed with no void)", ["yes", "no"], "advanced"),
     # Numerics tab (WP GT.2, decision 0148): the solver's defaults; written only when changed
-    E("yieldShearJump", "yes", "", "no: drops the elastic shear damping of the face solver "
-      "beside yielding cells (decision 0137, under test)", ["yes", "no"], "advanced"),
-    E("slowFlowJump", "no", "", "with yieldShearJump no: scale the normal damping between "
-      "yielding cells by the flow's Mach number (decision 0138, under test)", ["yes", "no"],
-      "advanced"),
+    E("yieldShearJump", AUTO, "", "no: drops the elastic shear damping of the face solver "
+      "beside yielding cells, which slows stiff grains (decision 0137; auto: no with rules: "
+      "recommended and fullBlend, else yes)", ["auto", "yes", "no"], "advanced"),
+    E("slowFlowJump", AUTO, "", "with yieldShearJump no: scale the normal damping between "
+      "yielding cells by the flow's Mach number (decision 0138; auto: yes with rules: "
+      "recommended and fullBlend, else no)", ["auto", "yes", "no"], "advanced"),
     E("slowFlowMin", 0.01, "", "smallest scale factor of slowFlowJump, in (0, 1]",
       level="advanced"),
-    E("fullBlendVoid", "(1e-4 1e-2)", "", "void fraction range over which fullBlend blends, as "
+    E("fullBlendVoid", AUTO, "", "void fraction range over which fullBlend blends, as "
       "'(0.0001 0.01)'; (0.02 0.2) keeps loosened cells above an outlet at second order "
-      "(slow Drucker-Prager flow, decision 0160)", level="advanced"),
+      "(decision 0160; auto: (0.02 0.2) with rules: recommended and fullBlend, else the solver's "
+      "(1e-4 1e-2))", level="advanced"),
     E("overfillStress", "no", "", "a cell the remap overfills takes the excess as an elastic "
       "volume strain and pushes it back out: for a fluidised dam break, not for a silo "
       "(decision 0133)", ["no", "yes"], "advanced"),
@@ -172,6 +175,8 @@ REMAP_LIMITERS = {"limiterRho": "rho", "limiterU": "U", "limiterSigma": "sigma",
 DILATANCY = ["phi0", "phiC", "bPhi", "KDil"]
 
 SWITCHES = ["shearCap", "normalCap", "spreadLayers", "flowImpedance", "fullBlend"]
+# What the entries left on auto become with rules: recommended and fullBlend
+SLOW_FLOW = {"yieldShearJump": "no", "slowFlowJump": "yes", "fullBlendVoid": "(0.02 0.2)"}
 
 GAS = [
     E("model", "none", "", "air in the pores (decision 0125): none switches it off (as version 1); "

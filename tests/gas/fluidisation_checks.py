@@ -92,6 +92,13 @@ def main(work):
            f"rise speed extrapolated to 0 at {u_lift:.5f} m/s ({100 * (u_lift / fl.U_WY - 1):+.2f} % of "
            f"Wen-Yu); at the end it rises at {rows[-1, 3]:.4f} m/s, centre of mass up "
            f"{1e3 * (rows[-1, 4] - rows[0, 4]):.3f} mm")
+    # The bed goes where its velocity says (decision 0182; 27 % off before)
+    s = rows[rows[:, 3] > 2e-3]
+    way = float(np.sum((s[1:, 3] + s[:-1, 3]) / 2 * np.diff(s[:, 0])))
+    rose = float(s[-1, 4] - s[0, 4])
+    report("O bed rises at its velocity", abs(way / rose - 1) <= 0.03,
+           f"velocity over time {1e3 * way:.4f} mm, centre of mass up {1e3 * rose:.4f} mm "
+           f"({100 * (way / rose - 1):+.2f} %, <= 3 %)")
     after = rows[rows[:, 1] > 1.15 * u_dp]
     dpa = float(after[:, 2].mean())
     report("O pressure drop after lift", abs(dpa / fl.W_BED - 1) <= 0.10,

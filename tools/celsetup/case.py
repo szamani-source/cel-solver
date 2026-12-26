@@ -119,8 +119,11 @@ def material_text(mat):
     if mat["voidPlasticFlow"] in (True, "yes"):
         lines.append(("voidPlasticFlow", True))
     defaults = {e.key: e.default for e in schema.MATERIAL}
+    # the slow-flow face solver goes with the whole recommended set (decision 0185)
+    slow = schema.SLOW_FLOW if on and dict(lines)["fullBlend"] else {}
     for k in schema.MATERIAL_NUMERICS:              # Numerics tab, only when changed
-        v = changed(mat.get(k, defaults[k]), defaults[k])
+        v = mat.get(k, defaults[k])
+        v = changed(slow[k] if k in slow and v == schema.AUTO else v, defaults[k])
         if v is not None:
             lines.append((k, v))
     dil = [k for k in schema.DILATANCY if mat.get(k) is not None]

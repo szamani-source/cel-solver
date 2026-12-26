@@ -21,7 +21,7 @@ More: [the state before opening](../../LESSONS.md#the-state-before-opening).
 | --- | --- |
 | Tank | 0.40 m wide, filled to 0.60 m, lid at 0.70 m; outlet 0.06 m wide in the middle of the floor |
 | Inlet | 0.06 m wide in the middle of the lid, 0.6 m/s from t = 0.3 s: 64.8 kg/s per m of depth |
-| Material | rho 1800 kg/m3, E 10 MPa (T0), nu 0.3, Mohr-Coulomb phi 35 deg, c 0, T0 rule set (decision 0050) |
+| Material | rho 1800 kg/m3, E 10 MPa (T0), nu 0.3, Mohr-Coulomb phi 35 deg, c 0, flow rules for tanks and silos (decision 0185) |
 | Walls, floor | friction 20 deg; outlet closed (20 deg) until 0.3 s |
 | Mesh | 10 mm square cells, 40 x 70, one cell deep |
 
@@ -56,9 +56,10 @@ filled with fresh material (no plastic history). The mass fed in is printed as
   time step from the CFL limit with `maxCo 0.4` (`system/controlDict`).
 - Remap: unsplit, face based; default limiters (MC for the main fields, superbee for the
   plastic history, decision 0017).
-- Material plus void with the free-surface rules (decisions 0021-0028); the T0 rule set:
-  mu(I) friction with `shearCap`, `spreadLayers`, `flowImpedance` and `normalCap`
-  (decision 0050).
+- Material plus void with the free-surface rules (decisions 0021-0028); the flow rules for
+  tanks and silos: mu(I) friction with `flowImpedance`, `shearCap`, `normalCap`, `spreadLayers`,
+  `fullBlend` and the slow-flow options `yieldShearJump no`, `slowFlowJump yes`,
+  `fullBlendVoid (0.02 0.2)` (decision 0185).
 - Settling: gravity ramps in over 0.1 s (`gravityRamp`) and the velocity is damped at
   250 1/s (`damping`) until the outlet opens (decision 0020). The outlet is a wall with
   friction until `openTime`, then an outflow face (decisions 0026, 0027).
@@ -88,10 +89,11 @@ the tank drains through the floor. The flow towards the outlet is the same as in
 
 ![Mass](mass.png)
 
-From 0.35 s after opening (run of 2026-12-25 with 2.3.0): 60.6 kg/s/m out (Beverloo C = 0.73, as
-the unfed tank) against 64.8 kg/s/m fed in, so the tank gains slowly (1.027 times
-its mass at opening by 2.3 s) and the heap reaches the lid. Tank + discharged - fed is
-constant to 2e-13. Set `speed` to the outflow over rho times 0.06 m to hold the level,
+From 0.35 s after opening (run of 2026-12-26 with 2.3.0): 72.7 kg/s/m out (Beverloo C = 0.88; the
+unfed tank gives 69.9) against 64.8 kg/s/m fed in. The outflow needs a moment to build up, so
+the tank first gains 3 % by 0.9 s; then it loses, and at 2.3 s it holds what it held at opening.
+The heap reaches the lid at 0.5 s and the log warns that the inlet presses on it: give the inlet
+a `maxPressure` when it should wait instead. Tank + discharged - fed is constant to 1e-12. Set `speed` to the outflow over rho times 0.06 m to hold the level,
 or lower to let the tank drain.
 
 `tests/test_fed_silo.sh` checks the same set-up at E = 0.1 MPa: the outflow with a

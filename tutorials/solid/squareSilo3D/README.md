@@ -39,8 +39,9 @@ walls, outlet, flow rules), `system/controlDict` (times, settling).
 - The solver has no special 3D mode: the same steps run over all three directions.
 - The two symmetry planes reflect speed and stress. Nothing crosses them, and they carry no
   shear.
-- The flow rules are the general set of the setup tool (mu(I) friction, `shearCap`,
-  `normalCap`, `spreadLayers`, `flowImpedance`).
+- The flow rules are the recommended set of the setup tool (mu(I) friction with
+  `flowImpedance`, `shearCap`, `normalCap`, `spreadLayers`, `fullBlend` and the slow-flow
+  options, decision 0185).
 
 ## How to run
 

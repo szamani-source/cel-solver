@@ -42,8 +42,9 @@ the OpenFOAM case from it into `case/`.
   material.
 - `postProcessing/rigidBodies/footing.dat` holds position, rotation, velocity and spin;
   `postProcessing/bodyForces.dat` holds the force on it.
-- The flow rules are the general set of the setup tool (mu(I) friction, `shearCap`,
-  `normalCap`, `spreadLayers`, `flowImpedance`).
+- The flow rules are the recommended set of the setup tool (mu(I) friction with
+  `flowImpedance`, `shearCap`, `normalCap`, `spreadLayers`, `fullBlend` and the slow-flow
+  options, decision 0185).
 
 ## How to run
 

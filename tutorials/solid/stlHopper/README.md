@@ -32,9 +32,10 @@ More: [mesh](../../LESSONS.md#mesh).
   time step from the CFL limit with `maxCo 0.4` (`system/controlDict`).
 - Remap: unsplit, face based; default limiters (MC for the main fields, superbee for the
   plastic history, decision 0017).
-- Material plus void with the free-surface rules (decisions 0021-0028); the T0 rule set:
-  mu(I) friction with `shearCap`, `spreadLayers` and `flowImpedance` (decision 0050).
-  `normalCap`, the fourth rule of that set, is not on in this case.
+- Material plus void with the free-surface rules (decisions 0021-0028); the flow rules for
+  tanks and silos: mu(I) friction with `flowImpedance`, `shearCap`, `normalCap`, `spreadLayers`,
+  `fullBlend` and the slow-flow options `yieldShearJump no`, `slowFlowJump yes`,
+  `fullBlendVoid (0.02 0.2)` (decision 0185).
 - Settling: gravity ramps in over 0.1 s (`gravityRamp`) and the velocity is damped at
   250 1/s (`damping`) until the outlet opens (decision 0020). The outlet is a wall with
   friction until `openTime`, then an outflow face (decisions 0026, 0027).
@@ -61,7 +62,7 @@ python3 plot.py   # snapshots.png, mass.png, rate.txt (needs numpy, matplotlib)
 
 - Mass flow: the whole fill moves and the hopper empties completely (no dead zones on
   the 60 deg walls), 5 s after opening.
-- Steady rate 67.4 kg/s per metre of depth (C = 0.81, run of 2026-12-26 with 2.3.0),
-  about the same as the flat STL tank (68.8, bands of three runs, `tests/test_stl_silo.sh`). The Rose-Tanaka correlation predicts about
+- Steady rate 66.0 kg/s per metre of depth (C = 0.80, run of 2026-12-26 with 2.3.0),
+  about the same as the flat STL tank (66.1, mean of three runs, `tests/test_stl_silo.sh`). The Rose-Tanaka correlation predicts about
   1.2 times the flat-bottom rate for a 30 deg half angle; the correlations are for 3D
   orifices and measured materials, so no pass band is set until Sia agrees one.

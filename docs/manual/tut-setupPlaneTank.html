@@ -52,15 +52,15 @@ with its default and unit (<a href="setup-tool.html">setup tool</a>).</p>
 </table>
 
 <h2 id="modelling">Modelling approach</h2>
-<p>The setup tool writes the validated hopper settings (decision 0119): Mohr-Coulomb with \(\mu(I)\), the T0
-rule set and <code>fullBlend</code>, a graded blockMesh mesh that is fine at the outlet, gravity ramp and damping
+<p>The setup tool writes the validated hopper settings (decision 0119): Mohr-Coulomb with \(\mu(I)\), the recommended
+flow rules, a graded blockMesh mesh that is fine at the outlet, gravity ramp and damping
 until the outlet opens. The symmetry plane halves the cost; the mirrored half is drawn in the figures.</p>
 
 <h2 id="numerics">Numerics</h2>
 <ul>
 <li>Explicit Lagrange step plus remap, <code>maxCo 0.4</code>.</li>
-<li>T0 rule set (\(\mu(I)\), <code>shearCap</code>, <code>spreadLayers</code>, <code>flowImpedance</code>,
-<code>normalCap</code>) and <code>fullBlend</code>.</li>
+<li>The recommended flow rules: \(\mu(I)\) with <code>flowImpedance</code>, <code>shearCap</code>, <code>normalCap</code>,
+<code>spreadLayers</code>, <code>fullBlend</code> and the slow-flow options (decision 0185).</li>
 <li><code>celfoam check</code> (celCheck, decision 0121) checks the mesh, the time step, the outlet cell size
 against the grain size and the dictionaries before the run.</li>
 <li>Every write is a restart point: <code>./Allrun</code> again resumes from the last write.</li>

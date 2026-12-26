@@ -18,8 +18,7 @@ P  2 and 4 processors against serial: channel (cuts along and across it,
    the free surface), Mohr-Coulomb outlet box 2 x 1 and 2 x 2 (cuts
    through the outlet, the bed and the free surface, material leaving).
    p within 1e-10 of the largest |p| (pressure solve to 1e-12 of it),
-   Ug and U within 1e-10 of their largest (venting column: or within
-   0.1 nm/s, SPEED_FLOOR); gas mass 1e-12 on every count.
+   Ug and U within 1e-10 of their largest; gas mass 1e-12 on every count.
 K  Cost per step, gas on (gasFlow and poreGas) against gas off (report;
    F.9 sets the 1.5 limit).
 
@@ -90,7 +89,8 @@ def vfield(path, t, name, n):
 
 # Decision 0177: speeds of a bed nearly at rest that differ by less than this
 # [m/s] between processor counts are equal. Rounding alone, with the cells in
-# another order on one processor, gives as much.
+# another order on one processor, gives as much. Used by the bed before its
+# onset in fluidisation_checks.py only.
 SPEED_FLOOR = 1e-10
 
 
@@ -248,7 +248,7 @@ def main(work):
         r = compare(cl[1], cl[n], NCOL, ("p", "Ug", "U"))
         gap = speed_gap(cl[1], cl[n], NCOL)
         report(f"column, {n} processors (cuts in the bed and at the surface)",
-               r["p"] <= 1e-10 and (max(r.values()) <= 1e-10 or gap <= SPEED_FLOOR),
+               max(r.values()) <= 1e-10,
                f"p within {r['p']:.1e}, Ug within {r['Ug']:.1e}, U within {r['U']:.1e}, "
                f"speeds within {gap:.1e} m/s")
         r = compare(mc[1], mc[n], NOUT, ("p", "Ug", "U"))

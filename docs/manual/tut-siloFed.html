@@ -43,7 +43,7 @@ feeding fresh material at 0.6 m/s, 64.8 kg/s per metre of depth, close to the ta
 <tbody>
 <tr><td>Tank</td><td>0.40 m wide, filled to 0.60 m, lid at 0.70 m; outlet 0.06 m wide in the middle of the floor</td></tr>
 <tr><td>Inlet</td><td>0.06 m wide in the middle of the lid, 0.6 m/s from \(t\) = 0.3 s: 64.8 kg/s/m</td></tr>
-<tr><td>Material</td><td>as siloDischarge: \(\rho\) = 1800 kg/m&sup3;, \(E\) = 10 MPa, Mohr-Coulomb \(\varphi = 35^\circ\), \(c = 0\), T0 rule set</td></tr>
+<tr><td>Material</td><td>as siloDischarge: \(\rho\) = 1800 kg/m&sup3;, \(E\) = 10 MPa, Mohr-Coulomb \(\varphi = 35^\circ\), \(c = 0\), flow rules for tanks and silos (decision 0185)</td></tr>
 <tr><td>Walls and floor</td><td>friction 20&deg;; outlet closed until 0.3 s</td></tr>
 <tr><td>Mesh</td><td>10 mm square cells, 40 &times; 70, one cell deep</td></tr>
 </tbody>
@@ -92,15 +92,17 @@ drains through the floor. The flow towards the outlet is the same as in siloDisc
 <figcaption>Mass in the tank, discharged and fed.</figcaption>
 </figure>
 <table>
-<thead><tr><th>Quantity</th><th>Value (run of 2026-12-25 with 2.3.0)</th></tr></thead>
+<thead><tr><th>Quantity</th><th>Value (run of 2026-12-26 with 2.3.0)</th></tr></thead>
 <tbody>
-<tr><td>Outflow from 0.35 s after opening</td><td class="num">60.6 kg/s/m (Beverloo C = 0.73, as the unfed tank)</td></tr>
+<tr><td>Outflow from 0.35 s after opening</td><td class="num">72.7 kg/s/m (Beverloo C = 0.88; the unfed tank gives 69.9)</td></tr>
 <tr><td>Feed</td><td class="num">64.8 kg/s/m</td></tr>
-<tr><td>Tank mass at 2.3 s</td><td class="num">1.027 &times; the mass at opening</td></tr>
-<tr><td>Tank + discharged &minus; fed</td><td class="num">constant to 2e-13</td></tr>
+<tr><td>Tank mass at 2.3 s</td><td class="num">1.000 &times; the mass at opening, after a gain of 3 % by 0.9 s</td></tr>
+<tr><td>Tank + discharged &minus; fed</td><td class="num">constant to 1e-12</td></tr>
 </tbody>
 </table>
-<p>The feed is slightly larger than the outflow, so the tank gains slowly and the heap reaches the lid. Set
+<p>The outflow needs a moment to build up, so the tank gains at first and the heap reaches the lid at 0.5 s.
+The log then warns that the inlet presses on a full silo; give the inlet a <code>maxPressure</code> when it should
+wait instead. Later the outflow is a little larger than the feed. Set
 <code>speed</code> to the outflow divided by \(\rho \times 0.06\) m to hold the level, or lower to let the tank
 drain. The regression test checks, at \(E\) = 0.1 MPa, that a feed of half or all of the unfed rate leaves
 the outflow within 3 % of the unfed rate and that the matched feed holds the tank mass within 1.05 %.</p>

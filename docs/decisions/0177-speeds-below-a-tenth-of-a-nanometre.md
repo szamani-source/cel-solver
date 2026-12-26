@@ -1,6 +1,8 @@
 # 0177 Speeds that differ by less than 0.1 nm/s are equal in processor checks
 
-2026-12-26, WP F.11. Chosen by Sia on a decision card (2026-12-26).
+2026-12-26, WP F.11. Chosen by Sia on a decision card (2026-12-26). Narrowed on the same day: decision 0182 removed the
+cause, and only `test_fluidisation.sh` still uses the exception (its speeds agree within 0.002 nm/s, 3e-10 of the
+largest).
 
 ## Context
 

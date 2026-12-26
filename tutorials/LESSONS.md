@@ -134,7 +134,7 @@ phi 31.63 degrees here (0159).
 
 | Setting | What we learned |
 | --- | --- |
-| `E` | Use the measured value for the final run. The step grows as E falls, so ten times softer runs three times faster: good for a first look. With the default flow rules the rate depends on E (see below), so say which E a result used |
+| `E` | Use the measured value for the final run. The step grows as E falls, so ten times softer runs three times faster: good for a first look. With the flow rules below the rate depends on it by a few per cent; without the slow-flow options by a factor of two |
 | `nu` | 0.3 gives a horizontal to vertical stress ratio of 0.43 at rest. This, not `phi`, sets the wall pressure before opening |
 | `psi` | Keep 0 to 1 degree. A larger dilation angle makes the material swell in the outlet and slows the flow: 60 against 85 kg/s with 5 degrees (0109). flatBottomedBin and wedgeHopper have 2.9 because they repeat a published case |
 | `c` | Zero for dry grain. With cohesion the material carries tension up to c/tan(phi) (0054). A narrow outlet then arches; the critical width is Jenike's |
@@ -151,28 +151,30 @@ to make a curve fit.
 The settings after the material values are rules at the cell faces. They decide how freely the
 material flows, and they come in sets. Take a whole set, not single lines.
 
-**Set 1: mu(I) flow, the general choice for tanks and silos** (0050).
-`mu2` with its companions, `shearCap yes`, `normalCap yes`, `spreadLayers yes`,
-`flowImpedance yes`. Add `fullBlend yes` in silos with fine outlet cells.
-Used by siloDischarge, siloCohesion, siloFed, hotSiloDischarge, airImpededHopper and
-the three cylindricalSilo cases. stlSilo and stlHopper use it without `normalCap`.
+**The set for sand and grain in tanks and silos** (0185). mu(I) friction (`mu2`, `I0`, `d`, `rhoS`)
+with `flowImpedance yes`; `shearCap`, `normalCap`, `spreadLayers` and `fullBlend yes`; and the
+slow-flow options `yieldShearJump no`, `slowFlowJump yes`, `fullBlendVoid (0.02 0.2)`.
+`rules: recommended` of the setup tool writes exactly this. Used by siloDischarge, siloCohesion,
+siloFed, stlSilo, stlHopper, squareSilo3D, hotSiloDischarge, airImpededHopper and the three
+cylindricalSilo cases.
 
-**Set 2: constant friction with the slow-flow options** (0160).
-No `mu2` and no `flowImpedance`; `shearCap`, `normalCap`, `spreadLayers`, `fullBlend yes`,
-`fullBlendVoid (0.02 0.2)`, `yieldShearJump no`, `slowFlowJump yes`, `linearWalls yes`.
-Used by conicalSilo, flatBottomedBin, wedgeHopper and `coutoHopper` with `slowflow`.
+**The same with constant friction** (0160). No `mu2` and no `flowImpedance`; `linearWalls yes` if
+walls are inclined. Closest to Abaqus and to published runs that use a constant friction angle.
+Used by conicalSilo, flatBottomedBin, wedgeHopper and `coutoHopper` with `slowflow`. In a round
+silo it discharges about 13 % faster than with mu(I).
 
-**Which one?** Set 2 is closest to Abaqus and to the published silos, because it removes the
-numerical damping from slow flow. The default face solver damps with the elastic impedance,
-which has nothing to do with material that is yielding. In a plane hopper this damping
-let the flow fall from 1.06 to 0.45 kg/s when E rose from 0.1 to 10.7 MPa; with set 2 it is
-1.0 to 1.1, as in Abaqus. Set 2 is not the default, because it is checked on slow flow only
-and because stlSilo gives a lower rate with it (50 against 71 kg/s per metre at full
-stiffness). **Always use it with `fullBlend yes`.** With `slowFlowJump` alone the same tank
-became unstable.
+**Why the slow-flow options.** The face solver damps every jump in speed with the elastic
+impedance, which has nothing to do with material that is yielding. Without the options the rate
+of a round silo went from 0.70 to 0.87 to 0.35 (Beverloo C at E = 0.1, 1 and 10 MPa; measured
+0.55 to 0.65); with them it is 0.73, 0.70 and 0.74. A plane hopper fell from 1.06 to 0.45 kg/s
+between 0.1 and 10.7 MPa and now stays at 1.0 to 1.1, as in Abaqus. **They need `fullBlend yes`.**
+With `slowFlowJump` alone a tank became unstable.
 
-fluidisedDamBreak is a mix: `mu2` and `flowImpedance` from set 1, `yieldShearJump no` and
-`slowFlowJump yes` from set 2, because a fast collapse needs both.
+**Older case files** (2.2.3 and before) have the first set without the slow-flow options. They
+still run as they did. Add the four lines (`fullBlend yes` and the three options) before you
+trust a discharge rate at E above about 1 MPa.
+
+fluidisedDamBreak keeps the solver's own `fullBlendVoid`, because it was calibrated with it.
 
 | Rule | Why it exists |
 | --- | --- |
@@ -590,7 +592,6 @@ Check such a claim with another code that uses the same model.
 - With a dilation angle of 5 degrees the flow is about 10 % below Abaqus.
 - In the flat-bottomed bin the flow is about 15 % lower at the measured stiffness than at the
   ten times softer one that the tutorial uses.
-- stlSilo gives a lower rate with the slow-flow options.
 - Two of the eleven load-cell checks of the Couto silo are outside the measured band with
   Drucker-Prager, four with Mohr-Coulomb.
 - With Mohr-Coulomb the stress peak at a sharp hopper corner is higher and sharper than theory

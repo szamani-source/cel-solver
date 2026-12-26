@@ -18,9 +18,8 @@ H  Processor boundaries: gasProperties parallelCheck compares, on every
    mismatch within 1e-12 of the field's largest value.
 A  Agreement before lift: the bed on 1, 2 x 2 and 1 x 4 processors to
    0.03 s. Gas pressure within 1e-10 of its largest |p|, grain velocity
-   within 1e-8 of its largest |U| or within 0.1 nm/s (decision 0177: the
-   bed is nearly still, U is below 1e-3 m/s, and where its surface row
-   touches down, rounding makes 1e-11 m/s). Reported beside them, the round-off band: the
+   within 1e-8 of its largest |U| (the bed is nearly still: U is 1e-4 m/s
+   and differs by 1e-13 m/s). Reported beside them, the round-off band: the
    same serial run on a renumbered mesh (renumberMesh, cells compared by
    their centres), which only changes the order of the sums. The gas
    density takes the absolute pressure p0 + p, so each step rounds the
@@ -163,7 +162,7 @@ def main():
           f"of their largest values, U {gap:.1e} m/s", flush=True)
     for k in ("2x2", "1x4"):
         du, dp, gap = compare(f"{work}/bed_1", f"{work}/bed_{k}")
-        report(f"A  bed serial vs {k}", (du <= U_TOL or gap <= gf.SPEED_FLOOR) and dp <= P_TOL,
+        report(f"A  bed serial vs {k}", du <= U_TOL and dp <= P_TOL,
                f"U {du:.1e}, p {dp:.1e} of their largest values, U {gap:.1e} m/s")
         drift = gf.drift(f"{work}/bed_{k}")
         report(f"   gas mass {k}", drift <= 1e-12, f"less the inflow constant to {drift:.1e}")

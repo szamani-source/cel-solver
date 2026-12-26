@@ -171,8 +171,9 @@ their tiny mass does not limit stability (decisions 0092, 0094).</li>
 <p>A frictional material with \(E\) of order 10 MPa flowing at 1 m/s has elastic wave speeds of
 about 100 m/s. The jump terms of the Riemann solver then act as a viscosity far larger than the
 granular stresses, and early runs showed a discharge rate that depended on \(E\), which a real
-granular flow does not (decisions 0034, 0036). The following options, all off by default and
-together called the T0 rule set (decision 0050), remove that dependence:</p>
+granular flow does not (decisions 0034, 0036). The following options, all off by default, remove that
+dependence. Tanks and silos use them together (decision 0185); older notes call the first four the T0 rule set
+(decision 0050):</p>
 <table>
 <thead><tr><th>Option</th><th>Rule</th></tr></thead>
 <tbody>
@@ -193,12 +194,18 @@ filled ones is spread along gravity: the flux through its lower face is \(\alpha
 <tr><td><code>spreadLayers</code></td><td>Partly filled top cells spread sideways along the surface instead of leaning down
 (decisions 0024, 0032).</td></tr>
 <tr><td><code>fullBlend</code></td><td>Cells with a void fraction between \(10^{-4}\) and \(10^{-2}\) blend the full-cell and
-partly filled rules with a weight falling from 1 to 0 in \(\log(\text{void})\), instead of switching (decision 0049).</td></tr>
+partly filled rules with a weight falling from 1 to 0 in \(\log(\text{void})\), instead of switching (decision 0049).
+Silos use the wider range 0.02 to 0.2 (<code>fullBlendVoid</code>), so that loosened cells above the outlet stay at second
+order (decision 0160).</td></tr>
+<tr><td><code>yieldShearJump no</code></td><td>Beside a yielding cell the shear jump term is dropped; with
+<code>flowImpedance</code> the \(\mu(I)\) viscosity remains (decision 0137).</td></tr>
+<tr><td><code>slowFlowJump</code></td><td>Between two yielding cells the normal jump term is multiplied by
+\(\max(|\mathbf v|/c_p,\ 0.01)\): slow flow is damped with its own speed and not with the wave speed (decision 0138).</td></tr>
 </tbody>
 </table>
-<p>With the T0 rule set the inclined-layer flow matches the Bagnold profile of the \(\mu(I)\) law within
-5 %, the column collapse lies in the experimental band, and the discharge rate varies by about 20 %
-between \(E\) of 0.1 and 10 MPa (accepted for now). See <a href="validation.html">Validation</a>.</p>
+<p>With the first four options the inclined-layer flow matches the Bagnold profile of the \(\mu(I)\) law within
+5 %, but the Beverloo factor of a round silo is 0.70, 0.87 and 0.35 at \(E\) = 0.1, 1 and 10 MPa. With all of them it is
+0.73, 0.70 and 0.74 (measured values 0.55 to 0.65, 10 mm cells, decision 0185). See <a href="validation.html">Validation</a>.</p>
 
 <h2 id="boundaries">Boundary conditions</h2>
 <p>A boundary face uses a one-sided Riemann solution: the interior characteristic

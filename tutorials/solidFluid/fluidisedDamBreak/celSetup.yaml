@@ -45,6 +45,8 @@ material:
   yieldShearJump: no      # no elastic shear damping between flowing cells (0137)
   # normal damping scaled down to the flow speed (0138); needs yieldShearJump no
   slowFlowJump: yes
+  # void range over which fullBlend acts: the solver's own value, not the silos' (0.02 0.2)
+  fullBlendVoid: (1e-4 1e-2)
 
 gas:
   model: poreGas          # air in the pores; the void stays at p0 (0127, 0129)

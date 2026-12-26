@@ -48,7 +48,7 @@ $$B_c = \frac{\sigma_c}{\rho g},\qquad \sigma_c = \frac{2c\cos\varphi}{1-\sin\va
 <tr><td>Tank</td><td>0.40 m wide, filled to 0.60 m; outlet centred in the floor, 100 mm and 140 mm</td></tr>
 <tr><td>Material</td><td>\(\rho = 1800\) kg/m&sup3;, \(E = 10\) MPa, \(\nu = 0.3\), Mohr-Coulomb \(\varphi = 35^\circ\), \(c = 500\) Pa (placeholder)</td></tr>
 <tr><td>Tensile strength</td><td>\(c\cot\varphi = 714\) Pa (default; <code>sigmaT</code> sets another value)</td></tr>
-<tr><td>Friction law, rules</td><td>\(\mu(I)\) placeholders and the T0 rule set, as siloDischarge</td></tr>
+<tr><td>Friction law, rules</td><td>\(\mu(I)\) placeholders and the flow rules for tanks and silos, as siloDischarge</td></tr>
 <tr><td>Walls and floor</td><td>friction 20&deg;, no adhesion; outlet closed until 0.3 s</td></tr>
 <tr><td>Mesh</td><td>10 mm square cells, 40 &times; 62, one cell deep</td></tr>
 </tbody>
@@ -63,7 +63,7 @@ With \(c = 0\) (or <code>sigmaT 0</code>) the material separates as soon as it p
 
 <h2 id="numerics">Numerics</h2>
 <p>As <a href="tut-siloDischarge.html#numerics">siloDischarge</a>: explicit Lagrange step plus remap,
-<code>maxCo 0.4</code>, the free-surface rules and the T0 rule set, gravity ramp and damping until the outlet
+<code>maxCo 0.4</code>, the free-surface rules and the flow rules for tanks and silos, gravity ramp and damping until the outlet
 opens. Tearing is decided face by face in the Lagrange step.</p>
 
 <h2 id="run">Running the case</h2>

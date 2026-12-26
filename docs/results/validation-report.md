@@ -17,19 +17,19 @@ Cells are 10 mm unless stated.
 
 | # | Benchmark | Reference | Result | Tolerance | Status | Test |
 |---|---|---|---|---|---|---|
-| 1 | Silo discharge, T0 tank, rate across stiffness | Beverloo, C 1.0 to 1.9 for mu_s 0.32 to 0.38 (decision 0019) | 65.8 / 52.0 / 60.8 kg/s/m at E 0.1 / 1 / 10 MPa (C 0.79 / 0.63 / 0.73); 5 mm 77.6 / 61.2 | E-independent within 10 % | Known issue: about 20 % spread | manual `test_discharge_stiffness.sh`, `test_discharge_scatter.sh`; CI `test_discharge.sh`, `test_outlet.sh` |
+| 1 | Silo discharge, T0 tank, rate across stiffness | Beverloo, C 1.0 to 1.9 for mu_s 0.32 to 0.38 (decision 0019) | 72.3 / 64.4 / 66.4 kg/s/m at E 0.1 / 1 / 10 MPa (C 0.87 / 0.78 / 0.80), means of three runs on 10 mm, 2.3.0 (decision 0181) | E-independent within 10 % | Close: 11 % spread (was 20 %) | manual `test_discharge_stiffness.sh`, `test_discharge_scatter.sh`; CI `test_discharge.sh`, `test_outlet.sh` |
 | 2 | Settled tank, wall stresses | Janssen, K 0.29 to 0.43; Jaky K0 | within 1.7 %, K 0.424 at the walls; K0 exact | 2 % | Pass | CI `test_silo_settle.sh` |
 | 3 | Steady inclined layer (31 deg) | Bagnold profile, Jop mu(I) | profile error 3.6 / 0.9 / 0.8 % at E 0.1 / 1 / 10 MPa (5 mm) | 5 % | Pass | CI `test_inclined_layer.sh`, manual `test_inclined_layer.sh` |
 | 4 | Sand column collapse, a = 0.5 and 2 | Lube et al. 2005, Lajeunesse et al. 2005 run-out bands | run-out 0.40 / 1.70 (1 MPa), 0.30 / 1.30 (10 MPa) | bands 0.30 to 0.90, 1.2 to 3.6 | Pass (bottom of the bands; mesh dependent) | manual `test_collapse_mui.sh`; CI `test_collapse.sh` |
 | 5 | Cohesion: arching above the outlet | Jenike critical width, 109 mm (c 500 Pa), 55 mm (c 250 Pa) | stops at 80 / 100 mm, flows at 120 / 140 mm; c 250 Pa switches between 40 and 60 mm | bracket | Pass | CI `test_cohesion.sh` |
-| 6 | Tank with STL walls and floor | same tank with mesh walls | 68.8 against 65.8 kg/s/m (+4.4 %); hopper 60 deg 66.2 (Rose-Tanaka predicts 1.21 x flat, got 1.01; 1.07 at 5 mm, decision 0091) | 5 % | Pass (close to the limit) | CI `test_stl_silo.sh` |
+| 6 | Tank with STL walls and floor | same tank with mesh walls | 66.1 against 64.5 kg/s/m (+2.4 %); hopper 60 deg 64.5 (Rose-Tanaka predicts 1.21 x flat, got 1.00; 1.07 at 5 mm, decision 0091) | 5 % | Pass | CI `test_stl_silo.sh` |
 | 7 | Strip footing on Tresca clay | Prandtl, Nc = 2 + pi = 5.14 | 4.73 (-8.0 %) at 10 mm, 4.95 (-3.7 %) at 5 mm | 10 % | Pass | CI `test_footing.sh` |
 | 8 | Strip footing on sand (phi 30) | Martin 2005, N_gamma 7.653 | psi 30: 20 at 0.01 m/s, 11.9 at 0.00125 m/s (10 mm); psi 0 about 11 at 10 mm, 9.7 at 5 mm | 15 % | Known issue: numerical rate effect, rho c v (decision 0095) | manual `test_sand_footing.sh`; CI `test_body_above_surface.sh`, `test_sand_dilation.sh` |
 | 9 | Pile section through clay, smooth | Randolph and Houlsby 1984, 9.14 | 9.29 (+1.7 %) | 10 % | Pass | CI `test_pile.sh` |
 | 10 | Pile section, rough (adhesion) | Randolph and Houlsby, 11.94 | 10.47 (-12 %) at 10 mm, 11.26 (-5.7 %) at 5 mm | 15 % | Pass | CI `test_rough_pile.sh` |
 | 11 | Taylor bar, Lagrangian hex8 (3D quarter) | Abaqus Benchmarks copper rod: shortening 13.10 mm, widening 5.528 mm (C3D8R) | 13.14 (+0.3 %), 5.76 (+4.2 %) | 5 % / 10 % | Pass | CI `test_taylor_bar.sh` |
 | 12 | Taylor bar, Eulerian on the axisymmetric wedge | Abaqus axisymmetric CAX4R: 13.11 mm, 6.006 mm | 13.02 (-0.7 %), 5.02 (-16 %) at 0.2 mm cells; 6.37 (+6 %) extrapolated to h -> 0 (decision 0098) | 5 % / 20 % (extrapolated 10 %) | Pass; lip is first-order smearing | CI `test_taylor_wedge.sh` |
-| 13 | Silo fed from the top while it discharges | unfed rate; mass balance | outflow -1.0 / -2.7 % with feed 36.8 / 73.7 kg/s/m; matched feed holds the tank within 1.05 %; balance 4e-14 | 5 % | Pass | CI `test_fed_silo.sh` |
+| 13 | Silo fed from the top while it discharges | unfed rate; mass balance | outflow +0.3 / -1.5 % with half and matched feed; matched feed holds the tank within 1.2 %; balance 4e-14 | 5 % | Pass | CI `test_fed_silo.sh` |
 | 14 | Cylindrical silo on the wedge against a 3D quarter model | 3D Beverloo; each other | C 0.678 (wedge) and 0.680 (quarter, square outlet by its hydraulic diameter), 0.2 % apart (6.8 % by an equal-area circle, decision 0090); wedge 5 times faster | 10 % / 3 % | Pass | CI `test_wedge_silo.sh` |
 | 15 | Projectile: free steel slug into clay | same slug as a rigid body; Prandtl energy estimate 32.3 mm | 27.60 mm against rigid 27.52 (+0.3 %); both 15 % short of the estimate (26 % before A.3b, decision 0094) | 5 % / 30 % | Pass; 15 % short (known issue) | CI `test_projectile.sh` |
 | 16 | Deformable footing push (steel hex8) | the same footing rigid | mean force -3 %, density 1.013 rho0 | 5 % / 2 % | Pass | CI `test_deformable_push.sh` |
@@ -58,15 +58,16 @@ These check the numerics against exact or independent answers and run in CI:
 
 ## Known issues
 
-1. **Discharge rate depends on the artificial stiffness (about 20 %).** At E = 1 MPa the
-   T0 tank discharges about 20 % slower than at 0.1 and 10 MPa (bands of three runs; single
-   10 MPa runs scatter up to 18 % from round-off). The cause is how loosened cells above the
-   outlet count (full or partly filled, decision 0046); dilatancy (0048) and a blend of the
-   rules (0049) did not cure it. C is also below the published band, partly because T0's
+1. **Discharge rate depends a little on the artificial stiffness (11 %).** The T0 tank
+   discharges 8 to 11 % slower at 1 and 10 MPa than at 0.1 MPa (means of three runs, each
+   within 4 %). Up to 2.2.3 it was 20 %, and single 10 MPa runs scattered by 18 %: a cell
+   leaning two ways used its void twice in the remap, so cells above the outlet were too
+   dense (cured by decision 0181). The rest comes from how loosened cells above the outlet
+   count, full or partly filled (decision 0046). C is also below the published band, partly because T0's
    friction (tan 35 deg = 0.70) is about twice that of the beads in the references.
    Accepted by Sia for now; mass flow is secondary until Sia's validation case (2026-11-19).
    A small dilation angle narrows the gap: 63.0 / 55.7 at psi 0.5 deg, 61.8 / 52.5 at
-   psi 1 deg (0.1 / 1 MPa, decision 0091).
+   psi 1 deg (0.1 / 1 MPa, decision 0091, measured with 2.2.3).
 2. **Sand footing 27 % high or more** (decisions 0057, 0091). psi = 0 reads N_gamma
    about 9.7 at 5 mm against 7.653 (and a psi 0 answer should be lower still, about 4.4
    by the Davis reduction). Cause found in part: a rigid body within a cell of the free

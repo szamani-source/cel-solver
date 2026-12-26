@@ -38,7 +38,7 @@ the OpenFOAM case from it into `case/`.
 - `gmshToFoam` or `fluentMeshToFoam` reads the mesh; the setup tool then renames the sides
   and checks it (`checkMesh`).
 - Cells may be angled: the solver works along the mesh lines of each cell (decision 0104).
-- The flow rules are the general set of the setup tool.
+- The flow rules are the recommended set of the setup tool.
 
 ## How to run
 

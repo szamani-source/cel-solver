@@ -28,7 +28,7 @@ More: [temperature](../../LESSONS.md#temperature).
 | | |
 | --- | --- |
 | Tank | 0.40 m wide, filled to 0.60 m, lid at 0.70 m; outlet 0.06 m wide in the middle of the floor, opens at 0.3 s |
-| Material | rho 1800 kg/m3, E 10 MPa (T0), nu 0.3, Mohr-Coulomb phi 35 deg, c 0, psi 0, T0 rule set (decision 0050); wall friction 20 deg |
+| Material | rho 1800 kg/m3, E 10 MPa (T0), nu 0.3, Mohr-Coulomb phi 35 deg, c 0, psi 0, flow rules for tanks and silos (decision 0185); wall friction 20 deg |
 | Temperature | lower layer (y < 0.3 m) 150 C, upper layer 20 C; dry quartz sand, c 800 J/(kg K) (Incropera et al., Table A.3, sand) |
 | Conduction | Zehner-Schluender from the packing in each cell, quartz grains 3 W/(m K) in air: about 0.25 W/(m K) |
 | Walls | left and right convective, h 10 W/(m2 K) to 20 C outside; floor and lid adiabatic |

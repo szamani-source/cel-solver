@@ -30,7 +30,6 @@ material:
   d: 0.001                # m
   rhoS: 2650              # kg/m^3
   mu2: 0.961813           # as the tutorial (auto: tan(phi) + 0.26)
-  fullBlend: no           # as the tutorial (written before fullBlend)
 
 run:
   openTime: 0.3           # s

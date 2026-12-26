@@ -13,8 +13,8 @@ the material settles for 0.3 s, then open for 2 s.
 - The outlet is a side of the mesh, with the hole of the STL floor above it. Material must not
   leave while it is closed: the mass is the leak check.
 - The STL reaches past the front and back of the mesh, so that no gap opens at the edges.
-- This is the case where the slow-flow options do *not* help at full stiffness (50 against 71
-  kg/s per metre). The reason is open, so it keeps the general set.
+- It has the flow rules of siloDischarge, so the two rates can be compared: the difference is
+  the effect of the cut cells.
 
 More: [mesh](../../LESSONS.md#mesh), [walls, corners and
 outlets](../../LESSONS.md#walls-corners-and-outlets).
@@ -37,9 +37,10 @@ outlets](../../LESSONS.md#walls-corners-and-outlets).
   time step from the CFL limit with `maxCo 0.4` (`system/controlDict`).
 - Remap: unsplit, face based; default limiters (MC for the main fields, superbee for the
   plastic history, decision 0017).
-- Material plus void with the free-surface rules (decisions 0021-0028); the T0 rule set:
-  mu(I) friction with `shearCap`, `spreadLayers` and `flowImpedance` (decision 0050).
-  `normalCap`, the fourth rule of that set, is not on in this case.
+- Material plus void with the free-surface rules (decisions 0021-0028); the flow rules for
+  tanks and silos: mu(I) friction with `flowImpedance`, `shearCap`, `normalCap`, `spreadLayers`,
+  `fullBlend` and the slow-flow options `yieldShearJump no`, `slowFlowJump yes`,
+  `fullBlendVoid (0.02 0.2)` (decision 0185).
 - Settling: gravity ramps in over 0.1 s (`gravityRamp`) and the velocity is damped at
   250 1/s (`damping`) until the outlet opens (decision 0020). The outlet is a wall with
   friction until `openTime`, then an outflow face (decisions 0026, 0027).
@@ -72,9 +73,8 @@ body). Field `alphaBody` (written with the others) shows the walls in ParaView.
   through the settling, so nothing leaks through the STL walls or floor.
 - The flow looks like the mesh-wall tank: a fast stream over the gap, a slower
   converging zone, the top coming down nearly level.
-- Steady rate 71.1 kg/s per metre of depth (Beverloo C = 0.86, run of
-  2026-12-25 with 2.3.0; 74.6 in the run of 2026-11-27);
-  the mesh-wall tank (`siloDischarge`) gave 60.2 in the same session. Single 10 mm
-  rates scatter by about 15 % from round-off (decision 0046); in bands of three runs
-  the STL tank reads 4.4 % above the mesh-wall tank (68.8 against 65.8 at 0.1 MPa,
+- Steady rate 72.6 kg/s per metre of depth (Beverloo C = 0.88, run of
+  2026-12-26 with 2.3.0); the mesh-wall tank (`siloDischarge`) gave 69.9 in the same
+  session. Single 10 mm rates scatter by up to 4 % from round-off; in means of three runs
+  the STL tank reads 2.4 % above the mesh-wall tank (66.1 against 64.5 at 0.1 MPa,
   `tests/test_stl_silo.sh`, decision 0052).

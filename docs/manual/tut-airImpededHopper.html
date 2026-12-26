@@ -48,7 +48,7 @@ finer, because the permeability falls with \(d^2\).</p>
 <tr><td>Hopper</td><td>plane flow; bin 0.20 m wide and 0.20 m high over a hopper with walls 30&deg; from vertical down to a 60 mm slot</td></tr>
 <tr><td>Fill</td><td>0.15 m above the transition, gas fraction 0.40 (bulk density 1590 kg/m&sup3;)</td></tr>
 <tr><td>Grains</td><td>quartz, 2650 kg/m&sup3;, \(d\) = 0.2 mm (<code>./Allrun &lt;d in mm&gt;</code> changes it)</td></tr>
-<tr><td>Material</td><td>Mohr-Coulomb \(\varphi = 30^\circ\), \(c\) = 0, \(\psi = 1^\circ\), \(E\) = 1 MPa, \(\nu\) = 0.3; T0 rule set with \(\mu(I)\) at the grain diameter</td></tr>
+<tr><td>Material</td><td>Mohr-Coulomb \(\varphi = 30^\circ\), \(c\) = 0, \(\psi = 1^\circ\), \(E\) = 1 MPa, \(\nu\) = 0.3; flow rules for tanks and silos (decision 0185) with \(\mu(I)\) at the grain diameter</td></tr>
 <tr><td>Walls</td><td>friction 20&deg;; the outlet is a wall until 0.15 s</td></tr>
 <tr><td>Gas</td><td>air at 20 &deg;C; gauge pressure 0 at the top and the outlet, walls sealed; drag <code>ergunWenYu</code></td></tr>
 <tr><td>Mesh</td><td>body-fitted blockMesh, 544 cells: 16 columns fanning out from the slot, rows graded 4:1 towards the outlet; one cell (12.5 mm) deep</td></tr>
