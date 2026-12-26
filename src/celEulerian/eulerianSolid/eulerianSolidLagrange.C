@@ -4352,8 +4352,9 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
             const scalar a = alpha_[celli];
             if (a <= alphaEmpty)
             {
+                // Round-off dust keeps its mass (it was dropped before, up
+                // to 1e-12 of a cell each time), without volume or stress
                 sigma[celli] = Zero;
-                rho[celli] = 0;
                 alphaL_[celli] = 0;
                 continue;
             }

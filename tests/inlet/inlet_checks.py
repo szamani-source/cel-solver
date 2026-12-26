@@ -27,8 +27,13 @@ Checks:
    deposit's mass over its material volume (sum alpha V) is the inlet
    density within 1 % (self weight compresses it by rho g h / K = 0.2 %,
    the landing packs a little more).
-6. At rest: the largest speed at the end is below 0.02 m/s, and the
-   deposit's centre of mass is in the lower third of the box.
+6. The heap, on 5 mm cells and to t = 1.5 s: at the end the largest speed is
+   below 0.02 m/s, the centre of mass is in the lower third of the box, and
+   both sides stand at 15 to 37 deg (phi 35 deg is the steepest slope that
+   can rest). On 10 mm cells the heap is only 5 cells high and the damping
+   of the scheme lets it settle slowly, so it is not asked for there. With the
+   contact rule before decision 0180 the check passed on 10 mm, because false
+   motion spread the heap: on 5 mm it ran flat, to 1 and 3 deg.
 7. Parallel: on 2 processors, split through the middle of the inlet, the
    fed mass and the mass in the box match serial to 1e-12 at the end.
 
@@ -55,23 +60,26 @@ CELL = vc.CELL
 W, H, WIN = 0.20, 0.30, 0.04
 DELTA_W = 20.0
 S_IN, T_START, T_STOP, T_END = 0.5, 0.05, 0.35, 1.2
+T_HEAP = 1.5                                    # end of the run on 5 mm cells
+SLOPE = (15.0, 37.0)                            # sides of the heap at rest [deg]
 MAXCO = 0.4
 U_REST = 0.02
 # history columns (voidCheck)
 STEP, T, MASS, SEMPTY, UMAX, CY, CHARGED = 0, 1, 2, 8, 9, 6, 22
 
 
-def block_mesh(path, nx, ny):
-    """Three blocks along x so that the inlet is its own patch in the lid."""
+def block_mesh(path, nx, ny, refine=1):
+    """Three blocks along x so that the inlet is its own patch in the lid;
+    refine = 2 halves the 10 mm cells."""
     n_in = int(round(WIN / CELL))
     n_side = (nx - n_in) // 2
     xs = [0.0, n_side * CELL, (n_side + n_in) * CELL, W]
     Hd = ny * CELL
     verts = ([f"({x!r} 0 0)" for x in xs] + [f"({x!r} {Hd!r} 0)" for x in xs]
              + [f"({x!r} 0 {CELL!r})" for x in xs] + [f"({x!r} {Hd!r} {CELL!r})" for x in xs])
-    ncell = [n_side, n_in, n_side]
+    ncell = [n * refine for n in (n_side, n_in, n_side)]
     blocks = [f"    hex ({b} {b + 1} {5 + b} {4 + b} {8 + b} {9 + b} {13 + b} {12 + b}) "
-              f"({ncell[b]} {ny} 1) simpleGrading (1 1 1)" for b in range(3)]
+              f"({ncell[b]} {ny * refine} 1) simpleGrading (1 1 1)" for b in range(3)]
 
     def ymax(b):
         return f"({4 + b} {12 + b} {13 + b} {5 + b})"
@@ -94,17 +102,17 @@ def block_mesh(path, nx, ny):
              + "\n".join(blocks) + "\n);\nboundary\n(\n" + "\n".join(pt) + "\n);\n")
 
 
-def setup(work, name="box", nProcs=1):
+def setup(work, name="box", nProcs=1, refine=1, t_end=T_END):
     nx = int(round(W / CELL))
     ny = int(round(H / CELL))
     path = f"{work}/{name}"
     material = (f"type mohrCoulomb;\nE {E!r};\nnu {NU!r};\nphi {PHI!r};\nc 0;\npsi 0;\n"
                 "sigmaT 0;\nmu2 0.961813;\nI0 0.279;\nd 0.001;\nrhoS 2650;\n"
                 "shearCap yes;\nspreadLayers yes;\nflowImpedance yes;\nnormalCap yes;\n")
-    check = dict(fill=[0.0, 0.0, 0.0, 0.0], U0=[0.0, 0.0, 0.0], tEnd=T_END, maxCo=MAXCO,
+    check = dict(fill=[0.0, 0.0, 0.0, 0.0], U0=[0.0, 0.0, 0.0], tEnd=t_end, maxCo=MAXCO,
                  writeTimes=[T_START, T_STOP])
     vc.make_case(path, nx, ny, material, check, nProcs=nProcs)
-    block_mesh(path, nx, ny)
+    block_mesh(path, nx, ny, refine)
     mp = f"{path}/constant/materialProperties"
     txt = open(mp).read()
     txt = txt.replace(f"rho {vc.RHO};", f"rho {RHO};")
@@ -116,6 +124,21 @@ def setup(work, name="box", nProcs=1):
             "        friction 0;\n    }\n}\n")
     open(mp, "w").write(txt)
     return path
+
+
+def sides(path):
+    """Slope [deg] of the left and right side of the heap: lines through its
+    height (sum of alpha dy) where it is between 20 and 80 % of the top."""
+    c = vc.cells(path)
+    x = np.round(c[:, 0], 6)
+    X = np.unique(x)
+    y = np.unique(np.round(c[:, 1], 6))
+    hgt = np.array([c[x == q, 2].sum() for q in X]) * (y[1] - y[0])
+    top = hgt.argmax()
+    part = (hgt > 0.2 * hgt[top]) & (hgt < 0.8 * hgt[top])
+    left, right = part & (X < X[top]), part & (X > X[top])
+    return (math.degrees(math.atan(np.polyfit(X[left], hgt[left], 1)[0])),
+            math.degrees(math.atan(-np.polyfit(X[right], hgt[right], 1)[0])), hgt[top])
 
 
 def main():
@@ -144,12 +167,16 @@ def main():
     h2 = np.loadtxt(f"{par}/history.dat")
     err_par = max(abs(h2[-1, CHARGED] - fed[-1]), abs(h2[-1, MASS] - m[-1])) / m_total
 
+    heap = setup(work, "heap", refine=2, t_end=T_HEAP)
+    vc.run(heap)
+    h5 = np.loadtxt(f"{heap}/history.dat")
+    u_end, cy_end = h5[-1, UMAX], h5[-1, CY]
+    left, right, h_top = sides(heap)
+
     c = vc.cells(path)
     a, r = c[:, 2], c[:, 3]
     V = CELL ** 3
     rho_dep = (r * V).sum() / (a * V).sum()
-    u_end = h[-1, UMAX]
-    cy_end = h[-1, CY]
     full = a > 1 - 1e-9
     top = c[a > 1e-3, 1].max() + 0.5 * CELL if (a > 1e-3).any() else float("nan")
 
@@ -178,9 +205,11 @@ def main():
            f"stream ({stream.sum()} cells) {err_stream:.0e} from the inlet density (<= 1e-3); "
            f"deposit mass over material volume {rho_dep:.1f} kg/m^3, "
            f"{100 * (rho_dep / RHO - 1.0):+.2f} % of the inlet density (within 1 %)")
-    report("6 at rest", u_end <= U_REST and cy_end <= H / 3,
-           f"largest speed at t = {t[-1]:.2f} s {u_end:.2e} m/s (<= {U_REST}), "
-           f"centre of mass y = {cy_end:.3f} m (<= {H / 3:.3f})")
+    report("6 heap at rest", u_end <= U_REST and cy_end <= H / 3
+           and min(left, right) >= SLOPE[0] and max(left, right) <= SLOPE[1],
+           f"5 mm cells, t = {h5[-1, T]:.2f} s: largest speed {u_end:.2e} m/s (<= {U_REST}), "
+           f"centre of mass y = {cy_end:.3f} m (<= {H / 3:.3f}), {1000 * h_top:.0f} mm high, sides at "
+           f"{left:.0f} and {right:.0f} deg ({SLOPE[0]:.0f} to {SLOPE[1]:.0f})")
     report("7 parallel", err_par <= 1e-12,
            f"2 processors against serial, fed mass and mass in the box: {err_par:.0e} "
            "(<= 1e-12)")

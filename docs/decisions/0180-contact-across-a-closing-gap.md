@@ -77,7 +77,24 @@ the feed):
 | velocities only (first form) | 52, after 1.4 s at 42 | 62 | 65 |
 | with the springback | 64 | 62 | 66 |
 
+False motion also spread heaps. Sand (friction angle 35 deg) poured from 0.3 m into an empty box, 1.5 s
+(`tests/test_inlet.sh`), slope of the two sides:
+
+| Cells | Before (2.2.3) | Now |
+| --- | --- | --- |
+| 10 mm | 26 and 27 deg after 1.2 s, 22 after 3 s | 45 deg after 1.2 s, 34 and 29 after 3 s |
+| 5 mm | 5 and 6 deg | 32 and 26 deg |
+
+Before, the heap ran flat on the finer mesh, like water. Now it stands below its friction angle. On coarse cells it now
+settles slowly, because the damping of the scheme (0036, 0160) is no longer hidden by the noise; `fullBlend yes` brings
+it to rest at once, at 18 deg on both meshes.
+
 ## Consequences
+
+- `tests/test_inlet.sh`, check 6: a heap on 5 mm cells must be at rest and stand at 15 to 37 deg. Before, the check asked
+  only for rest, on 10 mm cells, where the old rule passes and the new one is still settling (36 mm/s for 20).
+- Material of less than 1e-12 of a cell (round-off dust) keeps its mass. It was dropped at every step before; with
+  62 such drops a falling plug lost 1.2e-12 of its mass (`tests/test_wedge_void.sh`, limit 1e-12), now 1e-15.
 
 - `tests/test_angled_free_surface.sh` looks at 41 moments instead of one, with a limit of 1 % (5 % before).
 - `tests/test_silo_inlet.sh`, check 8 (density where a stream lands) fails without the condition.
