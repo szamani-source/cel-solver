@@ -7,12 +7,17 @@ fail=0
 
 # CELFOAM_TEST_SHARD=i/n runs every n-th test starting at the i-th (CI splits long runs)
 shard="${CELFOAM_TEST_SHARD:-1/1}"; si="${shard%/*}"; sn="${shard#*/}"; k=0
+# CELFOAM_TEST_RESULTS=N also prints the last N lines of every test that passes: the numbers
+# behind docs/manual/validation.html
+results="${CELFOAM_TEST_RESULTS:-0}"
 for t in "$root"/tests/test_*.sh; do
     k=$((k + 1))
     [ $(( (k - si) % sn )) -eq 0 ] || continue
     name="$(basename "$t" .sh)"
+    t0=$SECONDS
     if bash "$t" > "$root/tests/$name.log" 2>&1; then
-        echo "PASS  $name"
+        echo "PASS  $name  ($((SECONDS - t0)) s)"
+        [ "$results" -eq 0 ] || tail -n "$results" "$root/tests/$name.log" | sed 's/^/        /'
     else
         echo "FAIL  $name  (see tests/$name.log)"
         echo "----- last 40 lines of $name.log -----"

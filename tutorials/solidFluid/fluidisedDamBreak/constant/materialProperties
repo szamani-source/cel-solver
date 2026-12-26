@@ -39,6 +39,6 @@ walls
 {
     left     { friction 0; }      // smooth glass side walls
     right    { friction 0; }
-    bottom   { friction 22.0; }   // channel floor [deg] (Sia, WP F.8k)
-    floorRes { friction 22.0; }   // the reservoir's porous floor
+    bottom   { friction 19.0; }   // channel floor [deg], measured (Gueugneau et al. 2017; 0192)
+    floorRes { friction 19.0; }   // the reservoir's porous floor
 }

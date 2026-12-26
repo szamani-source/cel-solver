@@ -80,6 +80,7 @@ import numpy as np
 import collapse_cases as cc
 import pore_cases as pc
 ref = f"{work}/ref"
+cc.FLOOR, cc.KAPPA_FIT = cc.FLOOR_PUBLISHED, cc.KAPPA_PUBLISHED      # as the tutorial (0192)
 cc.make(ref, end=0.04, extra_gas="pTolerance 0.0001;\n")   # the default the tutorial runs with
 cc.run(ref)
 d = max(float(np.abs(np.asarray(pc.field(ref, "0.04", f), float)

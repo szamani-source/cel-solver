@@ -18,8 +18,9 @@ p0           101325.0;      // [Pa]; p is gauge
 // Ergun in packed beds, Wen and Yu in dilute ones; used in all our tests (0132)
 drag         ergunWenYu;
 coupled      yes;               // the gas pushes the grains and they squeeze the gas (0128)
-diffusivity  0.11;          // pore pressure diffusivity [m^2/s]: the packing's
-                            // k p0/(mu e) = 0.110, no fit (WP F.8k)
+diffusivity  0.015;         // pore pressure diffusivity [m^2/s], as published for these
+                            // experiments (Aravena et al. 2021; 0192). A rigid packing
+                            // would have k p0/(mu e) = 0.110: the pressure fades more slowly
 frictionOnly yes;           // p only lowers the friction: the grains carry
                             // the support ratio p/P (P the mean total stress)
 inflow

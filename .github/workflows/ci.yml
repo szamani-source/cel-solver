@@ -36,6 +36,7 @@ jobs:
         shell: bash
         env:
           CELFOAM_TEST_SHARD: ${{ matrix.shard }}
+          CELFOAM_TEST_RESULTS: 30
         run: |
           source /usr/lib/openfoam/openfoam2512/etc/bashrc || true
           tests/run_tests.sh

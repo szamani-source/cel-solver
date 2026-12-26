@@ -85,12 +85,12 @@ def main():
     c = build("damBreak")
     g = flat(f"{c}/constant/gasProperties")
     m = flat(f"{c}/constant/materialProperties")
-    check("diffusivity 0.11;" in g and "frictionOnly yes;" in g
+    check("diffusivity 0.015;" in g and "frictionOnly yes;" in g
           and "inflow { bottomLeft 0.006478660196634505; }" in g,
           "damBreak: route B and air in under the reservoir, as fluidisedDamBreak")
-    check("bottomLeft { friction 22.0; }" in m and "bottomRight { friction 22.0; }" in m
+    check("bottomLeft { friction 19.0; }" in m and "bottomRight { friction 19.0; }" in m
           and "left { friction 0.0; }" in m and "overfillStress yes;" in m
-          and "slowFlowJump yes;" in m, "damBreak: floor 22 deg, sides frictionless, "
+          and "slowFlowJump yes;" in m, "damBreak: floor 19 deg, sides frictionless, "
           "expert switches passed on")
     rc, log = run_steps(c)
     mass = values(log, "Total mass")
