@@ -355,6 +355,10 @@ them.
 - **Get the dry case right first.** We could not judge the fluidised dam break until the dry one
   was right. What helped was to read how the published models of that experiment do it, and to do
   the same (0133).
+- **A fitted value can hide a fault.** The floor of the dam break was set to 22 degrees because the
+  measured 19 let the dry column run too far. The floor friction itself was wrong (0191). With it
+  cured, the measured value gives the better result (0192). When a published value fits worse than your
+  own, look for the reason before you change it.
 - **`pTolerance 1e-4` Pa is enough.** A step then costs 1.4 to 1.5 times a dry one instead of 1.9
   times. Use 1e-9 or less only to compare processor counts (0141).
 - **Gas at a free surface** was wrong up to 2.2.3 (decision 0176). The void that a sinking surface
@@ -391,7 +395,7 @@ them.
 | Pressure decay under a load | Terzaghi | [consolidatingColumn](solidFluid/consolidatingColumn/README.md) | 0.7 % |
 | Onset of fluidisation | Wen and Yu | [fluidisationOnset](solidFluid/fluidisationOnset/README.md) | 4 % |
 | Hopper with fine sand | Verghese and Nedderman | [airImpededHopper](solidFluid/airImpededHopper/README.md) | rate with gas / dry 0.83, formula 0.79 |
-| Collapse of an aerated column | Roche et al. | [fluidisedDamBreak](solidFluid/fluidisedDamBreak/README.md) | run-out 5.2 to 5.7 column heights from run to run (4.9 once), measured 5.5 to 6 |
+| Collapse of an aerated column | Roche et al. | [fluidisedDamBreak](solidFluid/fluidisedDamBreak/README.md) | run-out 5.4 column heights on 5 mm cells, measured 5.5 to 6; front 6 % slow |
 
 ## Temperature
 

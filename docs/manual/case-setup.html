@@ -401,7 +401,7 @@ share, and not once the gas carries all of it.</p>
 <tr><td>Gas flow in the void around the material (free surface, outlets)</td><td>Yes</td><td>Poiseuille, venting column (decision 0131)</td></tr>
 <tr><td>Flows where the gas carries part of the weight, the grains still in contact</td><td>Yes, while <code>liftCheck</code> stays quiet</td><td>the share printed as &ldquo;Gas lift&rdquo;</td></tr>
 <tr><td>Uniform settling of a dilute slab as one block</td><td>Approximately (+7.6 % of Richardson and Zaki)</td><td>settling test (decision 0132)</td></tr>
-<tr><td>Fluidised flows of powder (gas-supported dam break)</td><td>With the route-B closure (<code>diffusivity</code>, <code>frictionOnly</code>): run-out +8.5 %, front speed &minus;20 % of Roche (2008) on 5 mm cells</td><td>decisions 0133, 0137, 0138; tutorial <a href="tut-fluidisedDamBreak.html">fluidisedDamBreak</a></td></tr>
+<tr><td>Fluidised flows of powder (gas-supported dam break)</td><td>With the route-B closure (<code>diffusivity</code>, <code>frictionOnly</code>): run-out and front speed within 6 % of Roche (2008) on 5 mm cells</td><td>decisions 0133, 0137, 0138, 0192; tutorial <a href="tut-fluidisedDamBreak.html">fluidisedDamBreak</a></td></tr>
 <tr><td>A bed above U_mf: lifted, expanded, bubbling or slugging; dilute suspensions; pneumatic conveying</td><td>No: use a two-fluid model (OpenFOAM&rsquo;s twoPhaseEulerFoam or multiphaseEulerFoam)</td><td><code>liftCheck</code> warns</td></tr>
 </tbody>
 </table>
