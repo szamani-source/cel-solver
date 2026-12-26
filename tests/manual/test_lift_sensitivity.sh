@@ -1,4 +1,6 @@
 #!/bin/bash
+# Author: Sia Zamani, first version 2026-11-26, celFoam 2.3.0 of 2026-12-26
+#
 # WP F.9a (decision 0134): after the fluidised bed lifts, a serial run with
 # only pTolerance changed parts from serial as fast as 2 and 4 processors
 # do: the bed amplifies round-off, the parallel code is not at fault.

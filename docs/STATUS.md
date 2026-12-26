@@ -253,7 +253,7 @@ five more drag laws, pack test 2, decision 0132) done; F.8 (fluidised dam break)
 not passing (decision 0133); F.8b fixed its crashes and parallel jumps but run-out is still -62 %;
 F.8c read the paper and the published models (run-out 1.25 h0; the dry collapse is short too); F.8d calibrated the dry column (2.375 h0); F.8e route B reaches 4.45 h0 (-23 %); next 5 mm, then F.8f (packing-dependent friction), then
 F.9 (`docs/work-packages.md`). For a
-new version, bump `VERSION`, add `docs/release-notes/v<version>.md` and a CHANGELOG entry;
+new version, bump `VERSION` and `CITATION.cff` and run `tools/author_stamp.py` (decision 0196), add `docs/release-notes/v<version>.md` and a CHANGELOG entry;
 merging to main publishes the release.
 
 

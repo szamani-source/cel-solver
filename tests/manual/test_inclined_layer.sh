@@ -1,4 +1,6 @@
 #!/bin/bash
+# Author: Sia Zamani, first version 2026-11-17, celFoam 2.3.0 of 2026-12-26
+#
 # WP 3.6c2 done-when (decisions 0039, 0040): steady inclined layer
 # (Bagnold profile) with mu(I) and flowImpedance yes: surface speed and
 # profile within 5 % of the exact solution at E = 0.1, 1 and 10 MPa, 5 mm

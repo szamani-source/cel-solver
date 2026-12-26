@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-24, celFoam 2.3.0 of 2026-12-26
 """Initially fluidised dam break in air (WP F.8, decisions 0125, 0133).
 
 Shared by tests/gas/collapse_checks.py (done-when test,

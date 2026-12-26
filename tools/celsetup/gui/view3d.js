@@ -1,3 +1,4 @@
+// Author: Sia Zamani, first version 2026-12-03, celFoam 2.3.0 of 2026-12-26
 // A small 3D view of the case (WP GT, Sia 2026-12-03): the meshed domain (a
 // wedge or a one-cell plane slab, cells coloured by the material at the start)
 // inside the whole device, ghosted (revolved all round for an axisymmetric

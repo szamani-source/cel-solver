@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-18, celFoam 2.3.0 of 2026-12-26
 """WP 3.5 done-when: cohesion in the T0 tank. With cohesion c the material
 arches over a narrow outlet and the flow stops; above a critical outlet width
 it flows (decision 0054).

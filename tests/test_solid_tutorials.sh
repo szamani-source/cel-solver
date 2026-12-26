@@ -1,4 +1,6 @@
 #!/bin/bash
+# Author: Sia Zamani, first version 2026-11-27, celFoam 2.3.0 of 2026-12-26
+#
 # WP TU.1: the solid-only tutorials (tutorials/solid, decision 0140).
 #
 # [1] Layout: tutorials/solid/README.md lists every tutorial folder, and every

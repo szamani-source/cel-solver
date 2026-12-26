@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-20, celFoam 2.3.0 of 2026-12-26
 """WP N.2 done-when checks: a granular layer sheared by a moving lid under
 gravity (shear_layer.py, decisions 0111, 0112). About 5 minutes.
 

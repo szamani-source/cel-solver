@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-12-02, celFoam 2.3.0 of 2026-12-26
 """A small reader for OpenFOAM dictionaries (tests only): nested dicts of
 'key value;' entries, comments and the FoamFile header dropped. Values are
 strings with single spaces; numbers compare as floats in same()."""

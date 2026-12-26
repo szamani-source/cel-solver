@@ -1,4 +1,6 @@
 #!/bin/bash
+# Author: Sia Zamani, first version 2026-11-26, celFoam 2.3.0 of 2026-12-26
+#
 # WP T.8: temperature restarts and runs in parallel (decision 0136).
 # tests/thermal/thermal_restart_mpi_checks.py: the T.4 Schumann column and
 # the T.6 moving bed restarted and on 2 and 4 processors match serial to

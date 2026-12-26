@@ -1,4 +1,7 @@
 /*---------------------------------------------------------------------------*\
+Author
+    Sia Zamani, first version 2026-12-25, celFoam 2.3.0 of 2026-12-26
+
     Stand-in for a private strength model (decisions 0164 and 0171): the
     strength curve is read at twice the plastic strain of the cell.
 \*---------------------------------------------------------------------------*/

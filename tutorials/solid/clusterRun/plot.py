@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-12-25, celFoam 2.3.0 of 2026-12-26
 """Figure of the clusterRun tutorial (numpy, matplotlib, OpenFOAM loaded).
 
 restart.png   discharged mass of the run that was stopped and continued (./case) against the

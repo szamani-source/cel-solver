@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-12-25, celFoam 2.3.0 of 2026-12-26
 """WP F.10 done-when: pore gas beside walls inside the mesh (decision 0175).
 
 A cell that lies wholly inside a wall holds no gas. Its pressure is a ghost:

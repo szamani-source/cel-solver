@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-18, celFoam 2.3.0 of 2026-12-26
 """Pictures for the siloCohesion tutorial (WP 3.5).
 
 Run after ./Allrun (needs numpy and matplotlib; OpenFOAM sourced for the

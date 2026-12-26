@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-12-02, celFoam 2.3.0 of 2026-12-26
 """WP UI.4 done-when checks: the run scripts celSetup writes (decision 0147).
 
 On the hotTank example (temperature on, so its restart state is checked

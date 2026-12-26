@@ -1,3 +1,4 @@
+// Author: Sia Zamani, first version 2026-11-21, celFoam 2.3.0 of 2026-12-26
 // WP K.1 (decision 0113): the compaction cap at one point. Mohr-Coulomb and
 // Drucker-Prager with capLambda (lambda* = 0.01, E 50 MPa), from an
 // isotropic 1 kPa: (a) isotropic compression to 100 kPa and back to 10 kPa,

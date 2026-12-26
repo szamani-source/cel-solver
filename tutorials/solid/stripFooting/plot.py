@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-27, celFoam 2.3.0 of 2026-12-26
 """Figures for the stripFooting tutorial (run after ./Allrun; numpy, matplotlib).
 
 q-s.png       footing pressure q / cu against settlement s / B, with Prandtl's

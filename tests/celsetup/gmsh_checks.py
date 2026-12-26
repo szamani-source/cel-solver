@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-23, celFoam 2.3.0 of 2026-12-26
 """WP G.1 done-when checks: celSetup meshes the Couto hopper with Gmsh.
 
 1. With `mesh: mesher: gmsh` celSetup writes system/mesh.geo (no

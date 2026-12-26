@@ -1,4 +1,6 @@
 #!/bin/bash
+# Author: Sia Zamani, first version 2026-12-23, celFoam 2.3.0 of 2026-12-26
+#
 # WP SC.7: Drucker-Prager cohesion that follows the plastic strain (cohesionCurve,
 # decision 0159), as in Ngo et al. (2027), CMAME 464, 119610, Fig. 15b.
 # Plain C++ kernel, g++ only, a few seconds:

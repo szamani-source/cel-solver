@@ -1,4 +1,6 @@
 #!/bin/bash
+# Author: Sia Zamani, first version 2026-11-16, celFoam 2.3.0 of 2026-12-26
+#
 # WP 3.4: T0 tank discharge in celFoam with the collapse code (shear cap,
 # rule 9) at E = 0.1 MPa: mass balance, no stress in void, and two processors
 # (outlet split across them) against serial, rate within 2 percent (decision

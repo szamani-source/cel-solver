@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-18, celFoam 2.3.0 of 2026-12-26
 """WP 4.4c done-when check: smooth strip footing on sand, bearing capacity
 factor N_gamma (q = 0.5 gamma B N_gamma) against the exact value of
 Martin (2005, "Exact bearing capacity calculations using the method of

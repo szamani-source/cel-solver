@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-12-25, celFoam 2.3.0 of 2026-12-26
 """Figures of the adhesivePile tutorial (after ./Allrun; numpy, matplotlib, OpenFOAM loaded).
 
 force.png      force on the sticky and the smooth pile, and what the adhesion adds

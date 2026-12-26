@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Author: Sia Zamani, first version 2026-12-25, celFoam 2.3.0 of 2026-12-26
 """Vertical wall stress of a conical silo at rest from a small finite element model.
 
 An independent check of celFoam's state before the outlet opens: it shares no code with the

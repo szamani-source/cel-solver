@@ -1,4 +1,6 @@
 #!/bin/bash
+# Author: Sia Zamani, first version 2026-11-19, celFoam 2.3.0 of 2026-12-26
+#
 # WP 6.2a: restart (decision 0081). celFoam runs the T0 tank (outlet open,
 # discharging) and a tank with a free block and a hex8 footing in contact,
 # continuous and restarted from a written time (serial, and the bodies case on

@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-17, celFoam 2.3.0 of 2026-12-26
 """WP 4.1 checks: rigid body poses against the exact prescribed paths.
 
 Usage: check_motion.py <serial case> <parallel case>

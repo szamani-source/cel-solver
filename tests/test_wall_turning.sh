@@ -1,4 +1,6 @@
 #!/bin/bash
+# Author: Sia Zamani, first version 2026-12-22, celFoam 2.3.0 of 2026-12-26
+#
 # Decision 0158: material that slides along a rounded or inclined wall, as a
 # rigid turning, gets no false strain in the wall cells (mesh-patch and STL
 # walls, 12 mm and 4 mm silo mesh). Seconds per case.

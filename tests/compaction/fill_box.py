@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-21, celFoam 2.3.0 of 2026-12-26
 """WP K.3 study (decision 0113): does the cap remove the doubled at-rest
 pressures of a box filled from the top (decision 0108)? Not a pass/fail test.
 

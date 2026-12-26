@@ -1,4 +1,6 @@
 #!/bin/sh
+# Author: Sia Zamani, first version 2026-11-17, celFoam 2.3.0 of 2026-12-26
+#
 # Silo (tank) discharge, Sia's target problem T0 (WP 3.6d).
 #   ./Allrun            # E = 10 MPa (T0), 10 mm cells, about 11 minutes
 #   ./Allrun 1          # E in MPa (0.1 runs in 40 s)

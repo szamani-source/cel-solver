@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-23, celFoam 2.3.0 of 2026-12-26
 """User-provided meshes (WP G.3): template `userMesh`.
 
 The mesh comes from the user: an OpenFOAM case or polyMesh folder, or a

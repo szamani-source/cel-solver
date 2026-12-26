@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-12-25, celFoam 2.3.0 of 2026-12-26
 """A layer sheared uniformly by its lid, with cohesion c k(e) growing with the plastic strain:
 its shear stress must be the strength xi c k + eta p at the strain the strength follows.
 

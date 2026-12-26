@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-23, celFoam 2.3.0 of 2026-12-26
 """Template flatBottom (WP G.5): a flat-bottomed silo or tank with a
 central outlet, axisymmetric (a wedge) or plane (half of it, a symmetry
 plane at x = 0). Sia's first target problem was the plane form: a

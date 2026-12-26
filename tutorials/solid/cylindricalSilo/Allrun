@@ -1,4 +1,6 @@
 #!/bin/sh
+# Author: Sia Zamani, first version 2026-12-01, celFoam 2.3.0 of 2026-12-26
+#
 # cylindricalSilo: small flat-bottomed cylindrical silo on the axisymmetric
 # wedge (WP CS.1, decision 0146). The wheat settles with the outlet closed, the
 # outlet opens at 0.4 s, and it runs to 1.4 s.

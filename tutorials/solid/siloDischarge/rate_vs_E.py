@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-17, celFoam 2.3.0 of 2026-12-26
 """Discharge rate against stiffness E (decisions 0045, 0046, 0050, 0181, 0185, 0191).
 
 Means of three runs (maxCo 0.40 / 0.38 / 0.36) from

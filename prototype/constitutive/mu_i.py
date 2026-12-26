@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-16, celFoam 2.3.0 of 2026-12-26
 """Rate-dependent friction mu(I) for Drucker-Prager and Mohr-Coulomb (WP 3.6a, decision 0037).
 
 The friction law (Jop, Forterre and Pouliquen 2005, JFM 541, eq. 4.3):

@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Author: Sia Zamani, first version 2026-12-01, celFoam 2.3.0 of 2026-12-26
 """Draw the case-setup sketch at the top of every tutorial page of the manual.
 
 Each tutorial page (docs/manual/tut-<name>.html) opens with a labelled sketch of what is

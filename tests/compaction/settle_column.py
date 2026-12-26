@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-21, celFoam 2.3.0 of 2026-12-26
 """WP K.2 done-when checks: the compaction cap in the Eulerian solver
 (decision 0113). A column settling under its own weight. About 1 minute.
 

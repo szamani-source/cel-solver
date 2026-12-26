@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-24, celFoam 2.3.0 of 2026-12-26
 """WP F.7 done-when part 2: gas through and around the grains (decisions 0125, 0132).
 Cases in tests/gas/fluid_cases.py and tests/gas/venting_cases.py; every run
 uses the ergunWenYu drag law (Sia, 2026-11-24) and `model gasFlow` with the

@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-29, celFoam 2.3.0 of 2026-12-26
 """Decision 0142 done-when: a flat-bottom cylindrical silo at rest on the
 axisymmetric wedge gives the same wall stress with STL walls as with mesh-patch
 walls, wherever the STL wall cuts the mesh.

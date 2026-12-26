@@ -1,4 +1,6 @@
 #!/bin/bash
+# Author: Sia Zamani, first version 2026-12-25, celFoam 2.3.0 of 2026-12-26
+#
 # WP L.13 (decision 0174): `celfoam test --all` checks every capability of an installation.
 # 1. Every check it lists is a script of this suite. 2. It runs a check and ends with ALL PASS.
 # 3. A check that fails is named with its log, and the exit code is 1; an MPI bus error is explained. 4. No check of the

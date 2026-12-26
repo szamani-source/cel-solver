@@ -1,4 +1,6 @@
 #!/bin/sh
+# Author: Sia Zamani, first version 2026-12-25, celFoam 2.3.0 of 2026-12-26
+#
 # adhesivePile: clay that sticks to a pile
 # celSetup writes two cases from celSetup.yaml: ./case as it stands (sticky) and ./smooth with
 # footingAdhesion 0. Both are meshed, filled and checked, then celFoam runs one after the

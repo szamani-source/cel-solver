@@ -1,4 +1,6 @@
 #!/bin/bash
+# Author: Sia Zamani, first version 2026-11-19, celFoam 2.3.0 of 2026-12-26
+#
 # WP 6.1: MPI runs with Lagrangian bodies (decision 0080). A free block
 # dropped onto T0 and a hex8 footing pushed into it (2 processors split
 # through the body), and the T0 tank with STL walls and an outlet (4

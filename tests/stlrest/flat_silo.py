@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-29, celFoam 2.3.0 of 2026-12-26
 """Flat-bottom cylindrical silo on the axisymmetric wedge, wall and floor either
 one closed STL body (20 mm thick, inside a graded mesh that reaches 3 cells
 past the wall) or mesh patches (FLAT_WALL=patch). Couto material, wall

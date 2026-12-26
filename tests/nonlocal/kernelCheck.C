@@ -1,3 +1,4 @@
+// Author: Sia Zamani, first version 2026-11-20, celFoam 2.3.0 of 2026-12-26
 // WP N.1 (decision 0111): homogeneous simple shear at fixed pressure with the
 // nonlocal Mohr-Coulomb and Drucker-Prager kernels at g = g_loc (uniform, so
 // the nonlocal term vanishes), dt 1e-6 and 1e-4 s (the local part is

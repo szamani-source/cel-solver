@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-17, celFoam 2.3.0 of 2026-12-26
 """WP 4.2: build the celBodyCells test cases and check their output.
 
     cases.py make <dir>     write the cases plane, sphere10, sphere20, cube

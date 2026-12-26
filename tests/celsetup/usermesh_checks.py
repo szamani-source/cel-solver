@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-23, celFoam 2.3.0 of 2026-12-26
 """WP G.3 done-when checks: a user-provided mesh, its patches and their
 boundary conditions.
 

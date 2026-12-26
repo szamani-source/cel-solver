@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-14, celFoam 2.3.0 of 2026-12-26
 """Vectorised versions of the WP 1.4 models, for the 2D prototype (WP 1.3b).
 
 The 2D prototype calls a model for every cell in every sweep (tens of

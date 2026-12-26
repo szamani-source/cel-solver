@@ -1,3 +1,4 @@
+// Author: Sia Zamani, first version 2026-12-23, celFoam 2.3.0 of 2026-12-26
 // Drucker-Prager with a cohesion curve (WP SC.7): see tests/test_cohesion_curve.sh
 
 #include "celConstitutiveKernel.H"

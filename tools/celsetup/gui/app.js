@@ -1,3 +1,4 @@
+// Author: Sia Zamani, first version 2026-11-23, celFoam 2.3.0 of 2026-12-26
 // celSetup GUI (WP S.4; wizard WP UI.5). Plain JavaScript, no libraries, works offline.
 "use strict";
 

@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-24, celFoam 2.3.0 of 2026-12-26
 """WP F.2 done-when: pore pressure in a rigid bed (decisions 0125, 0127).
 
 The solid is frozen (no gravity, a uniform bed at rest), so only the gas

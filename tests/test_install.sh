@@ -1,4 +1,6 @@
 #!/bin/bash
+# Author: Sia Zamani, first version 2026-11-23, celFoam 2.3.0 of 2026-12-26
+#
 # WP L.3 (decision 0118): install.sh installs a working copy. Installs this checkout to
 # a temporary prefix against the loaded OpenFOAM v2512 (no link, no root), then runs
 # from the installed copy: the smoke test, the tutorial copy, smokeBox's Allrun and the

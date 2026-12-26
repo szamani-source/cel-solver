@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-18, celFoam 2.3.0 of 2026-12-26
 """WP 5.3a done-when check: two-way coupling of a deformable body (hex8,
 WP 5.1) with the material (decision 0072). Run by
 tests/test_deformable_push.sh after celVoidCheck is built:

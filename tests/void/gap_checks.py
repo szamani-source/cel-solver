@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-12-26, celFoam 2.3.0 of 2026-12-26
 """WP 3.7i done-when checks: cells with a little void (decision 0187).
 
 1. A cell has one void, not one per axis, in the strain step too. An elastic

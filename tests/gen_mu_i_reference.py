@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-16, celFoam 2.3.0 of 2026-12-26
 """WP 3.6a: reference paths of the mu(I) models (prototype/constitutive/mu_i.py) for the
 C++ kernel (tests/constitutive/compareReference.C).
 

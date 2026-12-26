@@ -1,4 +1,6 @@
 #!/bin/bash
+# Author: Sia Zamani, first version 2026-11-18, celFoam 2.3.0 of 2026-12-26
+#
 # WP 4.3c: STL cut-cell walls (decision 0047) with the free surface (void,
 # decision 0031); the combination is decision 0051. Lake at rest in an STL
 # tank, a block falling onto a 10 deg STL floor without leaking, and the

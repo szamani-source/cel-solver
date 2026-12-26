@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-26, celFoam 2.3.0 of 2026-12-26
 """WP T.2b done-when: temperature with immersed STL walls (decision 0136).
 
 tutorials/solid/stlHopper (the T0 tank with two STL hopper walls at 60 deg down to

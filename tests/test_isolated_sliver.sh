@@ -1,4 +1,6 @@
 #!/bin/bash
+# Author: Sia Zamani, first version 2026-12-13, celFoam 2.3.0 of 2026-12-26
+#
 # WP L.10 (decision 0152): an isolated sliver whose fluxes are below the
 # remap's floor stays at rest instead of being accelerated in place by gravity.
 #

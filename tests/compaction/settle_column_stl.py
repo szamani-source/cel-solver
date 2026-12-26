@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-23, celFoam 2.3.0 of 2026-12-26
 """WP K.4 done-when checks: the compaction cap with immersed (STL) walls
 (decision 0124). The WP K.2 settling column (tests/compaction/settle_column.py)
 held between two frictionless STL walls instead of mesh walls. About 1 minute.

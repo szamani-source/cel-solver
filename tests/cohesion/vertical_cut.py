@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-20, celFoam 2.3.0 of 2026-12-26
 """WP C.2 done-when checks: a cohesive column with a free vertical face
 (decision 0112). About 4 minutes on 4 cores.
 

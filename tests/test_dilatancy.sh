@@ -1,4 +1,6 @@
 #!/bin/bash
+# Author: Sia Zamani, first version 2026-11-18, celFoam 2.3.0 of 2026-12-26
+#
 # WP 3.6g: dilatancy in the mu(I) Mohr-Coulomb and Drucker-Prager returns
 # (decision 0048). Kernel checks in tests/constitutive/dilatancyCheck.C, a
 # plane-strain shear box at constant normal load (about 2 s):

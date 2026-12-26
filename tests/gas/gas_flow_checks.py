@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-24, celFoam 2.3.0 of 2026-12-26
 """WP F.6 done-when: gas momentum in the void (decisions 0125, 0131).
 Cases in tests/gas/flow_cases.py and tests/gas/venting_cases.py; every run
 uses the ergunWenYu drag law and `model gasFlow` (void cells carry a gas

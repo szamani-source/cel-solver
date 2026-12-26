@@ -1,4 +1,6 @@
 #!/bin/bash
+# Author: Sia Zamani, first version 2026-12-23, celFoam 2.3.0 of 2026-12-26
+#
 # Decision 0161: the stable time step looks at the shortest side of a cell; a column
 # in a plane slice 20 cells thick settles without blowing up.
 #

@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-12-01, celFoam 2.3.0 of 2026-12-26
 """Plots and comparisons for the cylindricalSilo tutorial (WP CS.1, decision 0146).
 
     python3 plot.py          # after ./Allrun: wall pressure, discharge, snapshots

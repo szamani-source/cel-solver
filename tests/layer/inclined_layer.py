@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-17, celFoam 2.3.0 of 2026-12-26
 """WP 3.6b done-when: steady inclined layer (Bagnold profile) in celFoam's
 cycle with mu(I) friction (decision 0037), which measures the numerical
 viscosity of the face Riemann solver on plastic flow (decisions 0028, 0036).

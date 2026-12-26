@@ -1,4 +1,6 @@
 #!/bin/sh
+# Author: Sia Zamani, first version 2026-11-28, celFoam 2.3.0 of 2026-12-26
+#
 # Air heated between two plates at a fixed temperature (WP TU.3; the T.5 Graetz case, decision 0136).
 #   ./Allrun            # serial
 #   ./Allrun 4          # on 4 processors

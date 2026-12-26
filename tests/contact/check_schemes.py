@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-17, celFoam 2.3.0 of 2026-12-26
 """WP 4.0: assert the recommended coupling (cut-cell moving-wall Riemann) on the
 prototype experiments of prototype/contact2d.py, and that the penalty coupling it
 was compared with is still the noisier one (decision 0042)."""

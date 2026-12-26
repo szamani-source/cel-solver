@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-12-24, celFoam 2.3.0 of 2026-12-26
 """Wall layer at a rounded cylinder-hopper transition (decision 0165).
 
 A small silo (radius 0.2 m, outlet radius 0.08 m) with the Couto material

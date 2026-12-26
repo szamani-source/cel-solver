@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-12-25, celFoam 2.3.0 of 2026-12-26
 """Speed across the flatBottomedBin tutorial against Fig. 39 of Ngo et al. (2027).
 
 Run after ./Allrun (needs numpy and matplotlib; OpenFOAM sourced for the cell centres):

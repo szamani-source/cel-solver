@@ -75,3 +75,5 @@ Bulk-solid material models (Mohr-Coulomb, Drucker-Prager) are core scope: see
 - Every entry of a tutorial input file has a comment (`tools/check_tutorial_comments.py`). A new
   setting also gets its explanation in `tools/celsetup/explain.py`, which the setup tool writes.
 - Tutorials live in `tutorials/`, each with `Allrun` and `Allclean`.
+- Every code file names the author, Sia Zamani, and its dates on one line at its head (decision 0196). Run
+  `tools/author_stamp.py` after adding a file or changing `VERSION`; do not write the line by hand.

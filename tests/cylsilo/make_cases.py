@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Author: Sia Zamani, first version 2026-11-30, celFoam 2.3.0 of 2026-12-26
 """Writes the three cylindricalSilo tutorial cases (WP CS.1, decision 0146).
 
     python3 tests/cylsilo/make_cases.py

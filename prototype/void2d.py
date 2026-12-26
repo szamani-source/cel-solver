@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Author: Sia Zamani, first version 2026-11-14, celFoam 2.3.0 of 2026-12-26
 """WP 3.2p: one material plus void in the 2D prototype (free surface).
 
 Builds on ``silo2d.py`` (WP 3.1p: well-balanced gravity, wall boundaries,

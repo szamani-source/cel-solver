@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Author: Sia Zamani, first version 2026-12-25, celFoam 2.3.0 of 2026-12-26
 """Figures of the squareSilo3D tutorial (numpy, matplotlib, OpenFOAM loaded).
 
 snapshots.png  the quarter of the silo seen from its axis, coloured by speed, before and during

@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-20, celFoam 2.3.0 of 2026-12-26
 """Discharge snapshots of a Couto silo run: bulk density (alpha x rho, the
 material per cell volume) and speed, cell by cell on the mesh, mirrored
 about the axis so the silo reads whole (Sia, 2026-11-20).

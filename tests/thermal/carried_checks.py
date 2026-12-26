@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-26, celFoam 2.3.0 of 2026-12-26
 """WP T.2 done-when: temperature moves with the material (decision 0136).
 
 Cases (celFoam, freeSurface yes, thermalProperties model equilibrium):

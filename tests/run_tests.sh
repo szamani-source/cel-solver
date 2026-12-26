@@ -1,4 +1,6 @@
 #!/bin/bash
+# Author: Sia Zamani, first version 2026-11-11, celFoam 2.3.0 of 2026-12-26
+#
 # Regression tests. Run from anywhere with an OpenFOAM v2512 environment loaded.
 # Exit code is non-zero if any test fails.
 set -u

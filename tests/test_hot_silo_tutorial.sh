@@ -1,4 +1,6 @@
 #!/bin/bash
+# Author: Sia Zamani, first version 2026-11-26, celFoam 2.3.0 of 2026-12-26
+#
 # WP T.8: tutorials/solidFluidThermal/hotSiloDischarge runs (E 0.1 MPa, to 0.8 s): the energy
 # balance holds to 1e-12 of the thermal energy, the sand leaving the outlet
 # is the hot layer's 150 C, and no cell leaves the 20 to 150 C range of the

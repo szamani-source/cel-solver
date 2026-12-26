@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-23, celFoam 2.3.0 of 2026-12-26
 """WP S.1 done-when checks: celSetup writes a complete, runnable Couto case.
 
 1. The YAML reader reads the example (numbers, yes/no, comments) and a

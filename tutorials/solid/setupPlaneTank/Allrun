@@ -1,4 +1,6 @@
 #!/bin/sh
+# Author: Sia Zamani, first version 2026-11-23, celFoam 2.3.0 of 2026-12-26
+#
 # Plane tank with a small bottom opening, set up with celSetup (WP G.7):
 # the case is written from planeTank.yaml into ./case, meshed (blockMesh),
 # filled, checked with celCheck and run. Run again to resume.

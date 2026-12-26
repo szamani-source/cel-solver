@@ -1,4 +1,6 @@
 #!/bin/bash
+# Author: Sia Zamani, first version 2026-11-30, celFoam 2.3.0 of 2026-12-26
+#
 # WP CS.1 (decision 0146): a stopped and continued temperature run keeps its
 # energy bookkeeping. tutorials/solidFluidThermal/hotSiloDischarge (E 0.1 MPa,
 # convective side walls, outlet open from 0.3 s) runs to 0.6 s in one go, and

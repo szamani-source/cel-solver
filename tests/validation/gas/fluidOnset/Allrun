@@ -1,4 +1,6 @@
 #!/bin/bash
+# Author: Sia Zamani, first version 2026-11-24, celFoam 2.3.0 of 2026-12-26
+#
 # Gas validation pack test 2: onset of fluidisation against Wen and Yu
 # (WP F.7). Runs on 1, 2 and 4 processors, checks them against the
 # correlation and each other, writes times.csv and results.md. About 5 min.

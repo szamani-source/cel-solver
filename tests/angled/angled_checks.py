@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-19, celFoam 2.3.0 of 2026-12-26
 """WP G.1 done-when checks: the solver on angled (non-orthogonal) hex cells
 (docs/spec/angled-cells-audit.md, decision 0103). About 1 minute.
 

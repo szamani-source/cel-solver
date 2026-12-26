@@ -1,4 +1,6 @@
 #!/bin/sh
+# Author: Sia Zamani, first version 2026-11-18, celFoam 2.3.0 of 2026-12-26
+#
 # Silo (tank) with cohesion, Sia's target problem T0 with c > 0 (WP 3.5).
 # Each outlet width runs in its own folder D<width in mm>, side by side:
 #   ./Allrun              # c 500 Pa, outlets 80 mm (arches), 100 mm (just below the

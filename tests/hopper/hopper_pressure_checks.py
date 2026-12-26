@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-19, celFoam 2.3.0 of 2026-12-26
 """WP H.3 done-when checks: Couto silo wall pressure at rest and in discharge,
 Mohr-Coulomb or Drucker-Prager (docs/spec/conical-hopper.md case A; decisions
 0100 to 0102). Manual: about 12 minutes per model at 25 mm cells.

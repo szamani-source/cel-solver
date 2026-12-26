@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-25, celFoam 2.3.0 of 2026-12-26
 """WP F.8f: packing-dependent frictional pressure (materialProperties
 princetonFr; decision 0133; Princeton / Srivastava-Sundaresan law as in
 Breard, Dufek and Roche 2019):

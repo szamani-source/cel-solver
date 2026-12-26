@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-12-26, celFoam 2.3.0 of 2026-12-26
 """WP F.11 done-when: pore gas at a free surface (decision 0176).
 
 The surface of a bed lies somewhere inside a cell. The gas pressure falls over

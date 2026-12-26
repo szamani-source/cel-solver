@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-12-26, celFoam 2.3.0 of 2026-12-26
 """Every Python file of celFoam must run with Python 3.9, the python3 of Rocky and RHEL 9 clusters.
 
     python3 tools/check_python_version.py            # exit code 1 and a list if one does not

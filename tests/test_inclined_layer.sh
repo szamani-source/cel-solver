@@ -1,4 +1,6 @@
 #!/bin/bash
+# Author: Sia Zamani, first version 2026-11-17, celFoam 2.3.0 of 2026-12-26
+#
 # WP 3.6b (decision 0039), CI part: an inclined layer under gravity not along
 # a mesh axis stays at rest below the stopping angle (the face reconstruction
 # fix), and the mu(I) layers at E = 0.1 and 10 MPa, 5 mm, with flowImpedance

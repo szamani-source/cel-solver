@@ -1,4 +1,7 @@
 /*---------------------------------------------------------------------------*\
+Author
+    Sia Zamani, first version 2026-11-18, celFoam 2.3.0 of 2026-12-26
+
     eulerianSolid immersed walls (WP 4.3a, decision 0047): rigid STL bodies
     cut the fixed mesh (geometry from bodyCells, WP 4.2, decision 0043) and
     act on the material as cut-cell walls (decision 0042):

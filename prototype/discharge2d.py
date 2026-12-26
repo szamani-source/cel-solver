@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Author: Sia Zamani, first version 2026-11-15, celFoam 2.3.0 of 2026-12-26
 """WP 3.3p: target T0 in the 2D prototype, settle then discharge.
 
 A rectangular tank (docs/spec/target-problems.md, T0) is filled with

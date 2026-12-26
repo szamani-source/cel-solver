@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-18, celFoam 2.3.0 of 2026-12-26
 """WP 2.6 done-when: the Taylor bar on the axisymmetric wedge (decisions 0061,
 0063, 0194), the Eulerian counterpart of the Lagrangian WP 5.2 (decision 0071).
 

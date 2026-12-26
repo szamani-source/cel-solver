@@ -1,4 +1,6 @@
 #!/bin/bash
+# Author: Sia Zamani, first version 2026-11-18, celFoam 2.3.0 of 2026-12-26
+#
 # WP 4.5: silo and hopper discharge with STL walls (decisions 0047, 0051,
 # 0052). The T0 tank with STL walls and floor against mesh walls (bands of
 # three runs), and a 60 deg STL hopper run to empty (rate recorded).

@@ -1,4 +1,6 @@
 #!/bin/bash
+# Author: Sia Zamani, first version 2026-11-17, celFoam 2.3.0 of 2026-12-26
+#
 # WP 4.1: rigid bodies read from STL move on their prescribed paths.
 # tutorials/solid/rigidBodyMotion: a fixed 45 degree wall, a cube pushed down with
 # a velocity ramp (table), a cube translating and spinning about an edge.

@@ -1,4 +1,6 @@
 #!/bin/sh
+# Author: Sia Zamani, first version 2026-11-27, celFoam 2.3.0 of 2026-12-26
+#
 # Air-impeded discharge of fine sand from a plane-flow hopper (WP F.5,
 # decision 0130; tutorial WP F.9). Runs the case with gas, then the same
 # hopper without gas in dry/ for comparison.

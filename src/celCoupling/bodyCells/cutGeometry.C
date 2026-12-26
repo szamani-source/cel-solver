@@ -1,4 +1,7 @@
 /*---------------------------------------------------------------------------*\
+Author
+    Sia Zamani, first version 2026-11-17, celFoam 2.3.0 of 2026-12-26
+
     cutGeometry: exact edge, face and cell coverage by a closed triangulated
     surface (WP 4.2, decision 0042)
 \*---------------------------------------------------------------------------*/

@@ -1,4 +1,6 @@
 #!/bin/sh
+# Author: Sia Zamani, first version 2026-11-18, celFoam 2.3.0 of 2026-12-26
+#
 # Silo (tank) discharge with the tank built from STL walls (WP 4.3c): the
 # siloDischarge tank (T0) with its side walls and floor as STL bodies that
 # cut the mesh, void above, outlet = the mesh patch under the floor gap.

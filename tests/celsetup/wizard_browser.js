@@ -1,3 +1,4 @@
+// Author: Sia Zamani, first version 2026-12-02, celFoam 2.3.0 of 2026-12-26
 // WP UI.5: drive the setup GUI's wizard in a headless browser (Playwright).
 //   node tests/celsetup/wizard_browser.js http://127.0.0.1:PORT SHOTDIR
 // Prints PASS/FAIL lines; exits non-zero on a failure.

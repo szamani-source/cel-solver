@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Author: Sia Zamani, first version 2026-11-19, celFoam 2.3.0 of 2026-12-26
 """WP H.1: the conical hopper case spec (docs/spec/conical-hopper.md) is consistent.
 
 Checks the copied and digitised reference data against the geometry and the closed

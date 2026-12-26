@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-24, celFoam 2.3.0 of 2026-12-26
 """WP F.5 done-when: air-impeded hopper discharge (decisions 0125, 0130).
 Cases in tests/gas/hopper_gas_cases.py: plane-flow hopper, 60 mm slot,
 544 body-fitted cells, outlet opens at 0.15 s, run to 0.5 s; drag

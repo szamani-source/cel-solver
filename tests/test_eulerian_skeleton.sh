@@ -1,4 +1,6 @@
 #!/bin/bash
+# Author: Sia Zamani, first version 2026-11-14, celFoam 2.3.0 of 2026-12-26
+#
 # WP 2.1: Eulerian library skeleton (src/celEulerian, class eulerianSolid).
 #
 # A. smokeBox with no time directory: every field is created from defaults

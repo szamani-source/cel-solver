@@ -1,4 +1,6 @@
 #!/bin/bash
+# Author: Sia Zamani, first version 2026-11-14, celFoam 2.3.0 of 2026-12-26
+#
 # WP 1.2: 1D elastic-plastic Lagrange-plus-remap prototype (pure Python, no OpenFOAM).
 # von Mises without hardening, uniaxial strain, material streaming at 0.25 c_e:
 #   1. step loading above the HEL: precursor speed within 1 % of sqrt((K+4G/3)/rho),

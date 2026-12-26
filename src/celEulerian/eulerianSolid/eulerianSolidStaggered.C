@@ -1,4 +1,7 @@
 /*---------------------------------------------------------------------------*\
+Author
+    Sia Zamani, first version 2026-12-22, celFoam 2.3.0 of 2026-12-26
+
     Staggered Lagrange step (WP SC.3, decision 0156): the step of
     Abaqus/Explicit and LS-DYNA on the fixed mesh.
 

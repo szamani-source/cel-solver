@@ -1,4 +1,6 @@
 #!/bin/bash
+# Author: Sia Zamani, first version 2026-11-24, celFoam 2.3.0 of 2026-12-26
+#
 # WP F.1: gas fractions and the celFluid skeleton (decisions 0125, 0126).
 # A settled 2D column with a void top runs in celFoam with and without
 # constant/gasProperties; tests/gas/gas_fraction_checks.py checks phi_s against

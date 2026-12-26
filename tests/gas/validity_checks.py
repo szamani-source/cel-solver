@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-26, celFoam 2.3.0 of 2026-12-26
 """Range of validity of the gas coupling: the lift check (decision 0135).
 
 The gas coupling holds the grains at their packed density, so it is valid

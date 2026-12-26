@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-27, celFoam 2.3.0 of 2026-12-26
 """WP F.9: cost of the gas and parallel speed-up (decision 0141).
 
 The F.5 plane-flow hopper refined to 64 columns (8,704 body-fitted cells),

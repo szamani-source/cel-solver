@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Author: Sia Zamani, first version 2026-12-26, celFoam 2.3.0 of 2026-12-26
 """Is every cell as dense as its pressure says? A quick look for hidden faults in a finished run.
 
     python3 tools/density_check.py CASE [LIMIT]        LIMIT in per cent, default 1

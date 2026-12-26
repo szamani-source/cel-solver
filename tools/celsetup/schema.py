@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-23, celFoam 2.3.0 of 2026-12-26
 """Every celSetup input with its default, unit and a one-line description
 (WP S.2).
 

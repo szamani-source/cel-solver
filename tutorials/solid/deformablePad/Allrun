@@ -1,4 +1,6 @@
 #!/bin/sh
+# Author: Sia Zamani, first version 2026-12-25, celFoam 2.3.0 of 2026-12-26
+#
 # deformablePad: a soft rubber pad pressed into sand
 # celSetup writes the case from celSetup.yaml into ./case (every file there is commented),
 # meshes, fills and checks it, then celFoam runs. Run again to resume after a stop.

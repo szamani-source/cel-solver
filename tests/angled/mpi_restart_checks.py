@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-20, celFoam 2.3.0 of 2026-12-26
 """WP G.6 done-when checks: MPI and restart on angled (leaning) cells.
 About 1 minute.
 

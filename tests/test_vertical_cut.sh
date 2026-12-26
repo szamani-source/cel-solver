@@ -1,4 +1,6 @@
 #!/bin/bash
+# Author: Sia Zamani, first version 2026-11-20, celFoam 2.3.0 of 2026-12-26
+#
 # WP C.2: a cohesive column with a free vertical face stands or fails at the
 # critical cohesion of a vertical cut (Terzaghi), the same on 5 and 2.5 mm
 # cells, Mohr-Coulomb and Drucker-Prager (decision 0112). About 4 minutes.

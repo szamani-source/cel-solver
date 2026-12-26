@@ -1,4 +1,6 @@
 #!/bin/sh
+# Author: Sia Zamani, first version 2026-11-27, celFoam 2.3.0 of 2026-12-26
+#
 # Fluidised dam break of fine glass beads against Roche et al. (2008)
 # (WP F.8, decision 0133; tutorial WP F.9). Runs the fluidised column, then
 # the same column dry (no gas) in dry/ for comparison.

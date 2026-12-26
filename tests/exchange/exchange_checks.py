@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-12-25, celFoam 2.3.0 of 2026-12-26
 """WP SC.15 done-when check (decision 0168): the exchange of the stress along
 the faces removes an alternation from cell column to cell column at the rate
 of its formula and leaves everything else alone.

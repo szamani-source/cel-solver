@@ -1,3 +1,4 @@
+// Author: Sia Zamani, first version 2026-12-03, celFoam 2.3.0 of 2026-12-26
 // WP GT (Sia 2026-12-03): every tutorial and example opens in the GUI, and the
 // small 3D view on the other tabs has the size of its geometry: across, the
 // container's diameter or width (an axisymmetric case revolved, a half-meshed

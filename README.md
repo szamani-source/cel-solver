@@ -54,6 +54,10 @@ tests/run_tests.sh
 - [docs/spec/target-problems.md](docs/spec/target-problems.md): what the solver must solve
 - [docs/reuse-survey.md](docs/reuse-survey.md): existing open-source codes and what we reuse
 
+## Author
+
+Sia Zamani, version 2.3.0 of 2026-12-26. To cite celFoam use [CITATION.cff](CITATION.cff).
+
 ## Licence
 
 GPL-3.0 ([LICENSE](LICENSE)), because the code links against OpenFOAM (GPL-3.0). See decision 0003.

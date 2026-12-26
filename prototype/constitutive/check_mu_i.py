@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-16, celFoam 2.3.0 of 2026-12-26
 """WP 3.6a checks of the mu(I) friction (Python reference, decision 0037).
 
 1. Steady simple shear at fixed pressure: all three normal stresses held at -P, the

@@ -1,4 +1,6 @@
 #!/bin/sh
+# Author: Sia Zamani, first version 2026-12-25, celFoam 2.3.0 of 2026-12-26
+#
 # Conical silo of Ngo et al. (2027), Figs. 41 to 44, written by celSetup from
 # celSetup.yaml into ./case, meshed, filled, checked and run. Run again to resume.
 #   ./Allrun            # 1 s simulated, 4 processors

@@ -1,4 +1,6 @@
 #!/bin/bash
+# Author: Sia Zamani, first version 2026-11-26, celFoam 2.3.0 of 2026-12-26
+#
 # WP T.6: a moving bed past heated walls (decision 0136), the case of Adapa
 # et al. (2024). tests/thermal/moving_bed_checks.py: local Nu and mean h
 # against the slug-flow solution with the near-wall gap (5 %), mean h in

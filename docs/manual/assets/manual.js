@@ -1,3 +1,4 @@
+// Author: Sia Zamani, first version 2026-11-22, celFoam 2.3.0 of 2026-12-26
 /* celFoam user manual: builds the side menu, the on-page contents and the
    previous/next links from one list (NAV), and renders the equations with the
    KaTeX copy in assets/katex. Pages stay readable without JavaScript; this only

@@ -1,4 +1,6 @@
 #!/bin/bash
+# Author: Sia Zamani, first version 2026-11-29, celFoam 2.3.0 of 2026-12-26
+#
 # Decision 0142: STL walls on the axisymmetric wedge take the stress at the
 # wall, like mesh-patch walls. A flat-bottom cylindrical silo at rest with STL
 # walls (on a mesh line and a quarter cell off it) against the same silo with

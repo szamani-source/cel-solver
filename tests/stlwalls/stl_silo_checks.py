@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-18, celFoam 2.3.0 of 2026-12-26
 """WP 4.5 done-when checks: silo and hopper discharge with STL walls
 (decisions 0047, 0051). Run by tests/test_stl_silo.sh after celVoidCheck is
 built:

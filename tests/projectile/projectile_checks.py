@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-18, celFoam 2.3.0 of 2026-12-26
 """WP 5.4 done-when check: a projectile into clay (target problem T3), the
 projectile free (no drive) and coupled both ways. Run by
 tests/test_projectile.sh after celVoidCheck is built:

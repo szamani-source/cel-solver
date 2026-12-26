@@ -1,4 +1,6 @@
 #!/bin/bash
+# Author: Sia Zamani, first version 2026-12-25, celFoam 2.3.0 of 2026-12-26
+#
 # celfoam test --all: does everything celFoam can do work on this machine? One check for each
 # capability, from the test suite, without the internet; then the checks of the installed
 # add-ons. Called by tools/celfoam with the prefix and the environment loaded.
@@ -65,7 +67,7 @@ while [ $# -gt 0 ]; do
         -j) jobs="$2"; shift ;;
         -o) mkdir -p "$2" && out="$(cd "$2" && pwd)"; shift ;;
         -l) checks | sed 's/ *| */   tests\/test_/; s/$/.sh/'; exit 0 ;;
-        -h|--help) sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        -h|--help) sed -n '4,18p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
         -*) echo "celfoam test --all: unknown option $1 (-h lists them)" >&2; exit 2 ;;
         *) words+=("$1") ;;
     esac

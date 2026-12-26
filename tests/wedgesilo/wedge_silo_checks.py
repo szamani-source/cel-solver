@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-18, celFoam 2.3.0 of 2026-12-26
 """WP 3.8c done-when: a cylindrical silo discharging through a central
 circular outlet, run as an axisymmetric wedge (decision 0058), against the
 3D Beverloo correlation and against the same tank as a coarse 3D quarter

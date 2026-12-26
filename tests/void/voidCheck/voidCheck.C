@@ -1,4 +1,7 @@
 /*---------------------------------------------------------------------------*\
+Author
+    Sia Zamani, first version 2026-11-15, celFoam 2.3.0 of 2026-12-26
+
 Application
     celVoidCheck
 
@@ -72,6 +75,7 @@ Description
 \*---------------------------------------------------------------------------*/
 
 #include "fvCFD.H"
+#include "celVersion.H"
 #include "eulerianSolid.H"
 #include "rigidBodies.H"
 #include "bodyCells.H"
@@ -89,6 +93,7 @@ int main(int argc, char *argv[])
     argList::addNote("WP 3.2a: material plus void checks");
 
     #include "setRootCase.H"
+    printCelFoamVersion();
     #include "createTime.H"
     #include "createMesh.H"
 

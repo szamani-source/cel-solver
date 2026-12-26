@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-23, celFoam 2.3.0 of 2026-12-26
 """WP G.6 done-when checks (first part): the optional faster-time-step mesh
 options are off by default and lengthen the step when on.
 

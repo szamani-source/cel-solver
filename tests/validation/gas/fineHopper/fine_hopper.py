@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-24, celFoam 2.3.0 of 2026-12-26
 """Gas validation pack, test 4 (WP F.5, decisions 0125 item 9, 0130):
 fine-powder hopper discharge with the pore gas on and off on the same mesh,
 so the slowdown from the air shows.

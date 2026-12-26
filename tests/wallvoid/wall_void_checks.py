@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-12-24, celFoam 2.3.0 of 2026-12-26
 """Cut cells at an STL cone wall that are much taller than wide carry their load
 (decision 0166).
 

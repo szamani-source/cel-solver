@@ -1,4 +1,6 @@
 #!/bin/bash
+# Author: Sia Zamani, first version 2026-11-19, celFoam 2.3.0 of 2026-12-26
+#
 # WP G.2: free surface on angled (leaning) hex cells (decision 0104): a lake
 # at rest and a granular column collapse against the Cartesian mesh.
 # About 2 minutes.

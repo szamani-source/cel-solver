@@ -1,4 +1,6 @@
 #!/bin/bash
+# Author: Sia Zamani, first version 2026-11-23, celFoam 2.3.0 of 2026-12-26
+#
 # celFoam installer: an optional shortcut for the steps in INSTALL.md.
 #
 #   ./install.sh                      # find OpenFOAM, build, install to the prefix

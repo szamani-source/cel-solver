@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-18, celFoam 2.3.0 of 2026-12-26
 """WP 4.3a done-when checks: fixed STL walls with friction as cut-cell walls
 (decision 0042, 0047). Run by tests/test_stl_walls.sh after celSiloCheck is
 built:

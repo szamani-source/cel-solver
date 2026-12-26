@@ -1,4 +1,6 @@
 #!/bin/bash
+# Author: Sia Zamani, first version 2026-12-25, celFoam 2.3.0 of 2026-12-26
+#
 # WP L.12 (decisions 0164 and 0171): a library outside celFoam supplies the strain that the
 # strength curve is read at.
 # [1] without the library a uniformly sheared layer has the strength at its own plastic strain

@@ -1,4 +1,6 @@
 #!/bin/sh
+# Author: Sia Zamani, first version 2026-11-27, celFoam 2.3.0 of 2026-12-26
+#
 # Rigid strip footing pushed into undrained clay (Prandtl, Nc = 2 + pi): the
 # footing is a moving STL body, the clay the Eulerian material (WP 4.4,
 # decisions 0053, 0055). The case is written by tests/footing/footing_checks.py

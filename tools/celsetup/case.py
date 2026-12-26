@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-23, celFoam 2.3.0 of 2026-12-26
 """Write a complete celFoam case from a celSetup configuration, and fill
 the material (0/alpha, 0/rho) once the mesh exists."""
 

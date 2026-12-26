@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Author: Sia Zamani, first version 2026-12-26, celFoam 2.3.0 of 2026-12-26
 """Heat of plastic work where the metal turns while it flows (decision 0189).
 
 The tutorial heatedMetalPunch: a rigid punch is driven into a von Mises block.

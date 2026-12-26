@@ -1,4 +1,6 @@
 #!/bin/bash
+# Author: Sia Zamani, first version 2026-11-25, celFoam 2.3.0 of 2026-12-26
+#
 # WP F.8f: packing-dependent frictional pressure (materialProperties
 # princetonFr; decision 0133). tests/gas/packing_checks.py: the bound
 # P <= Pc(es), compaction of a column, option off, 2 processors.

@@ -1,4 +1,6 @@
 #!/bin/bash
+# Author: Sia Zamani, first version 2026-11-18, celFoam 2.3.0 of 2026-12-26
+#
 # WP 4.4c: smooth strip footing on sand (phi 30) against the exact N_gamma 7.653
 # of Martin (2005). Not passing yet (decision 0057): with psi 0 the footing reads
 # N_gamma about 11 at 10 mm and 9.7 at 5 mm; with psi 30 (default) the run blows up.

@@ -1,4 +1,6 @@
 #!/bin/bash
+# Author: Sia Zamani, first version 2026-12-08, celFoam 2.3.0 of 2026-12-26
+#
 # make_offline_bundle.sh: pack everything celFoam needs into ONE file for a machine
 # without internet (an HPC cluster), on a machine that has internet (decision 0150).
 #

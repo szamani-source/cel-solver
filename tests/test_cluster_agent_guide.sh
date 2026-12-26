@@ -1,4 +1,6 @@
 #!/bin/bash
+# Author: Sia Zamani, first version 2026-12-11, celFoam 2.3.0 of 2026-12-26
+#
 # WP L.8: docs/CLUSTER_AGENT_INSTALL.md (the cluster install guide written for an AI
 # assistant) stays in step with the tools. Every install.sh option, celfoam
 # subcommand, celfoam slurm option, make_offline_bundle.sh option and tutorial folder

@@ -1,4 +1,6 @@
 #!/bin/bash
+# Author: Sia Zamani, first version 2026-11-15, celFoam 2.3.0 of 2026-12-26
+#
 # WP 3.2b: granular column collapse in celFoam's cycle with the face shear cap
 # (rule 8) and rule 9, neither rule 12 nor 13 (decisions 0023, 0024, 0029,
 # 0032). a = 0.5 at E = 0.1, 1, 10 MPa and a = 2 at 1 MPa, 10 mm cells; the

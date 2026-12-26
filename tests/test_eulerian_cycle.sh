@@ -1,4 +1,6 @@
 #!/bin/bash
+# Author: Sia Zamani, first version 2026-11-14, celFoam 2.3.0 of 2026-12-26
+#
 # WP 2.4b: the full C++ cycle (eulerianSolid::lagrangeStep then remap, as celFoam
 # runs them) reproduces the 2D prototype checks (decisions 0013, 0017, 0018, 0022).
 #

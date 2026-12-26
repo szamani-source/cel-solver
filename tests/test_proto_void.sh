@@ -1,4 +1,6 @@
 #!/bin/bash
+# Author: Sia Zamani, first version 2026-11-14, celFoam 2.3.0 of 2026-12-26
+#
 # WP 3.2p: one material plus void in the 2D prototype (free surface; pure Python).
 # Checks (prototype/void2d.py --verify), decision 0021:
 #   1. lake at rest with the free surface inside the domain (top cell half full): K0

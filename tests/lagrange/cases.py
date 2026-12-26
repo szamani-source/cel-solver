@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-14, celFoam 2.3.0 of 2026-12-26
 """WP 2.3: build and run box cases for celLagrangeStepCheck.
 
 A case is a box of n cells per side (side L), 2D (one cell thick, thickness

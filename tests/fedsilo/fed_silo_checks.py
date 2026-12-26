@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-18, celFoam 2.3.0 of 2026-12-26
 """WP 3.7b done-when: the T0 tank discharges while an inlet in its lid feeds
 it (inlets, decision 0060).
 

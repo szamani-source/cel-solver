@@ -1,3 +1,4 @@
+// Author: Sia Zamani, first version 2026-11-14, celFoam 2.3.0 of 2026-12-26
 #include "celConstitutiveKernel.H"
 #include "celLinearElastic.H"
 #include "celVonMises.H"

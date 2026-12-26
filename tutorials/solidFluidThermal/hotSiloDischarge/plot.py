@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-26, celFoam 2.3.0 of 2026-12-26
 """Plots for the hotSiloDischarge tutorial (WP T.8, decision 0136).
 
 Run after ./Allrun (needs numpy and matplotlib; OpenFOAM sourced for the

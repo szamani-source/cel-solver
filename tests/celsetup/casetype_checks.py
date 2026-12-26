@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-12-02, celFoam 2.3.0 of 2026-12-26
 """WP UI.3 done-when checks: a case type for every tutorial (decision 0147).
 
 The box template:

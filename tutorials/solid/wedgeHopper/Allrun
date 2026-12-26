@@ -1,4 +1,6 @@
 #!/bin/sh
+# Author: Sia Zamani, first version 2026-12-25, celFoam 2.3.0 of 2026-12-26
+#
 # Plane wedge hopper of Ngo et al. (2027), Fig. 32: mass flow.
 #   ./Allrun                 # E 10.674 MPa, 2 processors
 #   ./Allrun 10.674 1        # on one processor

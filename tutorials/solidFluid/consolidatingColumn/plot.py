@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-30, celFoam 2.3.0 of 2026-12-26
 """Plots for the consolidatingColumn tutorial (WP TU.2, gas pack test 3).
 
 Run after ./Allrun (needs numpy and matplotlib):

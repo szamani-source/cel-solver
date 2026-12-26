@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Author: Sia Zamani, first version 2026-12-26, celFoam 2.3.0 of 2026-12-26
 """A flat layer slides on a floor: friction of a wall under flowing material (decision 0191).
 
 An endless layer (periodic sides) starts at speed U0 with its weight already on the floor. Nothing but the

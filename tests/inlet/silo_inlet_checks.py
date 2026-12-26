@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-12-25, celFoam 2.3.0 of 2026-12-26
 """WP 3.7c done-when: filling a silo through a solid inlet while the outlet is
 closed (decision 0172).
 

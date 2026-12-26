@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-24, celFoam 2.3.0 of 2026-12-26
 """WP F.7 done-when part 1: the gas-grain drag laws (decisions 0125 item 7, 0132).
 
 A  Each law of celFluid (celDragTable prints K) against its closed form in

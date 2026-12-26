@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-12-02, celFoam 2.3.0 of 2026-12-26
 """WP UI.1 done-when checks: the gas section of celSetup (decision 0147).
 
 - A version 1 input (no gas section) writes no gasProperties and no 0/p.

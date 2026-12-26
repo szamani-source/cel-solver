@@ -1,4 +1,7 @@
 /*---------------------------------------------------------------------------*\
+Author
+    Sia Zamani, first version 2026-11-26, celFoam 2.3.0 of 2026-12-26
+
     celFoam: explicit Coupled Eulerian-Lagrangian solver on OpenFOAM
     Licence: GPL-3.0-or-later
 

@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-12-02, celFoam 2.3.0 of 2026-12-26
 """Template box (WP UI.3): a rectangle in plane strain, one cell thick,
 with a boundary condition per side. It covers the box-shaped tutorials:
 packed beds and columns with air blown through them (ergunPackedBed,

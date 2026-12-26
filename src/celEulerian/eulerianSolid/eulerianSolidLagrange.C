@@ -1,4 +1,7 @@
 /*---------------------------------------------------------------------------*\
+Author
+    Sia Zamani, first version 2026-11-14, celFoam 2.3.0 of 2026-12-26
+
     eulerianSolid::lagrangeStep (WP 2.3)
 
     The scheme of decision 0013, unsplit on any fvMesh:

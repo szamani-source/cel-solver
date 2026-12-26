@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-12-25, celFoam 2.3.0 of 2026-12-26
 """Reading and drawing celFoam cases in the tutorials' plot.py scripts (numpy, matplotlib):
 
     from case_plot import Case, axes, INK, SERIES

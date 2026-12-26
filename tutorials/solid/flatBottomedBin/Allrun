@@ -1,4 +1,6 @@
 #!/bin/sh
+# Author: Sia Zamani, first version 2026-12-25, celFoam 2.3.0 of 2026-12-26
+#
 # Flat-bottomed bin of Ngo et al. (2027), Fig. 35: funnel flow with standing zones.
 #   ./Allrun                 # E 1 MPa, 4 processors
 #   ./Allrun 10.674          # the paper's stiffness, about 3 times longer

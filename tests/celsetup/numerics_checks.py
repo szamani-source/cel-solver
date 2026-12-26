@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-12-03, celFoam 2.3.0 of 2026-12-26
 """WP GT.2 done-when checks: the Numerics tab entries (decision 0148).
 
 - Left at their defaults, the new entries write nothing new into

@@ -1,4 +1,6 @@
 #!/bin/bash
+# Author: Sia Zamani, first version 2026-12-08, celFoam 2.3.0 of 2026-12-26
+#
 # WP L.7 (decision 0150): install on a cluster without internet, from the one-file
 # bundle of tools/make_offline_bundle.sh, with modules in odd paths.
 #   1. the bundle is made (source only here: OpenFOAM's source and real wheels need

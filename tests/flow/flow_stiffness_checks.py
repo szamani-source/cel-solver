@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-12-23, celFoam 2.3.0 of 2026-12-26
 """Decision 0160: slow Drucker-Prager flow must hardly depend on the elastic stiffness.
 
 Plane wedge hopper of Ngo et al. (2027, Fig. 32: 30 degrees, 50 mm half outlet, 25 mm

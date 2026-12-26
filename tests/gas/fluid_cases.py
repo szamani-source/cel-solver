@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-24, celFoam 2.3.0 of 2026-12-26
 """Fluidisation cases (WP F.7, decisions 0125, 0132).
 
 Shared by tests/gas/fluidisation_checks.py (done-when test) and the gas

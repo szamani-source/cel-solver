@@ -1,4 +1,6 @@
 #!/bin/bash
+# Author: Sia Zamani, first version 2026-11-18, celFoam 2.3.0 of 2026-12-26
+#
 # WP 3.7a: a solid inlet (materialProperties inlets, decision 0060) feeds
 # fresh material into an empty box: closed before its start time, exact mass
 # rate while open, the material lands at the inlet density and comes to rest as a heap.

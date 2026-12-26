@@ -1,4 +1,7 @@
 /*---------------------------------------------------------------------------*\
+Author
+    Sia Zamani, first version 2026-11-14, celFoam 2.3.0 of 2026-12-26
+
     eulerianSolid::remap (WP 2.4): see eulerianSolid.H and
     docs/decisions/0014-lagrange-remap-contract.md (what remap receives) and
     docs/decisions/0017-remap-cpp.md (how it is done).

@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-24, celFoam 2.3.0 of 2026-12-26
 """Gas with a free surface, void and an outlet (WP F.4, decisions 0125, 0129).
 
 Shared by tests/gas/venting_checks.py (done-when test).

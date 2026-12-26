@@ -1,4 +1,6 @@
 #!/bin/bash
+# Author: Sia Zamani, first version 2026-11-26, celFoam 2.3.0 of 2026-12-26
+#
 # Thermal validation pack (WP T.8, decision 0136): Schumann column (T.4),
 # laminar air between hot plates (T.5), moving bed past a heated wall
 # (Adapa et al. 2024, T.6), each on 1, 2 and 4 processors. Writes

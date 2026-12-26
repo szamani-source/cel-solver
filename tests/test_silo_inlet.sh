@@ -1,4 +1,6 @@
 #!/bin/bash
+# Author: Sia Zamani, first version 2026-12-25, celFoam 2.3.0 of 2026-12-26
+#
 # WP 3.7c, 3.7d (decisions 0172, 0173): filling a silo through a solid inlet
 # while the outlet is closed. A thin stream falls freely and lands at the
 # density of the feed. Fed material falls freely and heaps up as without the

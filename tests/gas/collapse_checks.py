@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-24, celFoam 2.3.0 of 2026-12-26
 """WP F.8 done-when: initially fluidised dam break against Roche et al.
 (2008) (cases in collapse_cases.py; decision 0133). Run by
 tests/manual/test_fluidised_collapse.sh, about 8 minutes on 4 cores.

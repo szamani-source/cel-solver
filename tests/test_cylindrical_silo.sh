@@ -1,4 +1,6 @@
 #!/bin/bash
+# Author: Sia Zamani, first version 2026-11-30, celFoam 2.3.0 of 2026-12-26
+#
 # WP CS.1 (decision 0146): the cylindricalSilo tutorials in the three
 # categories (solid, solidFluid, solidFluidThermal).
 #

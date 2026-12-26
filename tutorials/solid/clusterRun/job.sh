@@ -1,4 +1,6 @@
 #!/bin/sh
+# Author: Sia Zamani, first version 2026-12-25, celFoam 2.3.0 of 2026-12-26
+#
 # Runs ./Allrun inside a cluster job and stops it cleanly before the job's time is up, so
 # that the next job goes on from the last write. Write the job script around it and submit it
 # more than once; the jobs wait for each other, and one that finds the run finished ends:

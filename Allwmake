@@ -1,4 +1,6 @@
 #!/bin/sh
+# Author: Sia Zamani, first version 2026-11-11, celFoam 2.3.0 of 2026-12-26
+#
 # Build everything in this repository. Needs an OpenFOAM v2512 environment.
 cd "${0%/*}" || exit
 set -e

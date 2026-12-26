@@ -1,4 +1,6 @@
 #!/bin/bash
+# Author: Sia Zamani, first version 2026-12-25, celFoam 2.3.0 of 2026-12-26
+#
 # WP TU.5: the tutorials explain themselves (for a new user or another Claude agent).
 #
 # [1] Every entry of every tutorial input file has a comment, every README says what the

@@ -1,4 +1,6 @@
 #!/bin/bash
+# Author: Sia Zamani, first version 2026-11-17, celFoam 2.3.0 of 2026-12-26
+#
 # WP 3.6s: mesh dependence of the collapse shear band (decision 0038).
 # Column collapse a = 0.5, E = 1 MPa, plain T0 Mohr-Coulomb and mu(I), on
 # 10, 5 and 2.5 mm cells to t = 1 s (about 9 min on 4 cores). Passes when all

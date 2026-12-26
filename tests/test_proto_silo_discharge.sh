@@ -1,4 +1,6 @@
 #!/bin/bash
+# Author: Sia Zamani, first version 2026-11-15, celFoam 2.3.0 of 2026-12-26
+#
 # WP 3.3p: target T0 in the 2D prototype, settle with the outlet closed, then discharge
 # through the opened outlet (prototype/discharge2d.py --check; pure Python, about
 # 3 minutes). Coarse: 10 mm cells, E = 0.1 MPa, D = 0.06 m, rate from 97 to 88 percent

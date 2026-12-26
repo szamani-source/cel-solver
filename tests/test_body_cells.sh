@@ -1,4 +1,6 @@
 #!/bin/bash
+# Author: Sia Zamani, first version 2026-11-17, celFoam 2.3.0 of 2026-12-26
+#
 # WP 4.2: exact cells and faces covered by STL bodies (celBodyCells): a plane
 # at 30 deg cell by cell, a faceted sphere at 10 and 20 cells per diameter
 # (summed volume against the STL's own volume), a cube moving one cell and a

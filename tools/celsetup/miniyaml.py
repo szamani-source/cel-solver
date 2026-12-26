@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-23, celFoam 2.3.0 of 2026-12-26
 """A small YAML reader for celSetup input files.
 
 It reads the subset celSetup files need: nested mappings by indentation, scalars (numbers, yes/no,

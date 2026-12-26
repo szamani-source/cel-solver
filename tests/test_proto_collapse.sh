@@ -1,4 +1,6 @@
 #!/bin/bash
+# Author: Sia Zamani, first version 2026-11-15, celFoam 2.3.0 of 2026-12-26
+#
 # WP 3.2s done-when (column collapse, from WP 3.2q): 2D granular column collapse,
 # a = 0.5 and 2, T0 Mohr-Coulomb (c = 0, phi 35), tolerances from
 # docs/spec/silo-reference.md section 6 (decision 0019): a = 0.5 keeps its top (within

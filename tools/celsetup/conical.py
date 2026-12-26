@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-23, celFoam 2.3.0 of 2026-12-26
 """Template conicalHopper: a cylinder on a conical hopper, on an
 axisymmetric wedge, with the setup that worked best for the Couto silo
 (decisions 0105, 0107, 0115; manual, Meshing):

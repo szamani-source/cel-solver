@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-12-25, celFoam 2.3.0 of 2026-12-26
 """Figure of the compactionColumn tutorial (after ./Allrun; numpy, matplotlib, OpenFOAM loaded).
 
 compaction.png  density with depth against the compression line, and the settling of the top
