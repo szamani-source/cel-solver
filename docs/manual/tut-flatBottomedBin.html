@@ -75,8 +75,8 @@ python3 plot.py    # speed.png, snapshots.png and rate.txt
 <table>
 <thead><tr><th></th><th>celFoam, 7 mm</th><th>Abaqus, 7 mm</th></tr></thead>
 <tbody>
-<tr><td>Peak speed 80 mm above the outlet, m/s</td><td class="num">0.609</td><td class="num">0.613</td></tr>
-<tr><td>Peak speed 120 mm above the outlet, m/s</td><td class="num">0.436</td><td class="num">0.406</td></tr>
+<tr><td>Peak speed 80 mm above the outlet, m/s</td><td class="num">0.610</td><td class="num">0.613</td></tr>
+<tr><td>Peak speed 120 mm above the outlet, m/s</td><td class="num">0.415</td><td class="num">0.406</td></tr>
 <tr><td>Mass flow of the full bin, 1.4 to 2.8 s after opening, kg/s</td><td class="num">8.84</td><td class="num">8.1 to 9.4</td></tr>
 </tbody>
 </table>
@@ -93,12 +93,12 @@ python3 plot.py    # speed.png, snapshots.png and rate.txt
 <p>Beverloo's law for a slot gives &rho;&radic;g D<sup>1.5</sup> = 12.0 kg/s times a constant C for this outlet (D 0.1 m, depth
 0.142 m, no grain size). celFoam gives C = 0.74, the paper 0.67 to 0.78. Published continuum runs
 with less friction give 1.4 to 1.55 (<code>docs/spec/silo-reference.md</code>), and C falls with the friction.</p>
-<p><strong>Stiffness.</strong> With the paper's 10.674 MPa the flow is 17 % lower: 7.3 kg/s, with peak speeds of 0.50 and 0.35 m/s at the two heights. The cause is not known yet, so do not read the match above as a match at full stiffness.</p>
+<p><strong>Stiffness.</strong> With the paper's 10.674 MPa the flow is 6 % lower: 8.3 kg/s, with peak speeds of 0.58 and 0.43 m/s at the two heights, 5 % below and 5 % above the paper. Up to version 2.2.3 it was about 15 % lower, because the solver overestimated the friction inside stiff material (decision 0191).</p>
 
 <h2 id="summary">Summary</h2>
 <ul>
-<li>celFoam reproduces the funnel flow and its standing zones with softer grains.</li>
-<li>The result still depends on the stiffness by 17 %.</li>
+<li>celFoam reproduces the funnel flow and its standing zones, with soft grains and at the paper's stiffness.</li>
+<li>The flow depends on the stiffness by 6 % only.</li>
 <li>Resolve the outlet: cells of about 2.5 mm height.</li>
 </ul>
 

@@ -606,8 +606,6 @@ Check such a claim with another code that uses the same model.
 - The last 20 mm above a sharp corner (see above).
 - The wall rules of 2.3.0 are tested in flow on axisymmetric and plane hoppers, not in 3D.
 - With a dilation angle of 5 degrees the flow is about 10 % below Abaqus.
-- In the flat-bottomed bin the flow is 17 % lower at the measured stiffness than at the
-  ten times softer one that the tutorial uses.
 - Two of the eleven load-cell checks of the Couto silo are outside the measured band with
   Drucker-Prager, four with Mohr-Coulomb.
 - With Mohr-Coulomb the stress peak at a sharp hopper corner is higher and sharper than theory
