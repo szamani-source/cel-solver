@@ -118,12 +118,12 @@ validation</a>.</p>
 <table>
 <thead><tr><th>#</th><th>Benchmark</th><th>Reference</th><th>Result</th><th>Status</th><th>Test</th></tr></thead>
 <tbody>
-<tr><td>1</td><td>Silo discharge (T0 tank), rate across \(E\) = 0.1, 1, 10 MPa</td><td>Beverloo</td><td>72.3 / 64.4 / 66.4 kg/s/m (\(C\) = 0.87 / 0.78 / 0.80)</td><td>11 % spread with \(E\)</td><td>CI <code>test_discharge.sh</code></td></tr>
+<tr><td>1</td><td>Silo discharge (T0 tank), rate across \(E\) = 0.1, 1, 10 MPa</td><td>hour-glass theory, 92 kg/s/m</td><td>94.2 / 94.0 / 86.2 kg/s/m, recommended rules</td><td>pass, 8 % lower at 10 MPa</td><td>tutorial <code>siloDischarge</code>, CI <code>test_discharge.sh</code></td></tr>
 <tr><td>2</td><td>Settled tank, wall stresses</td><td>Janssen</td><td>within 1.7 %, \(K\) = 0.424</td><td>pass</td><td>CI <code>test_silo_settle.sh</code></td></tr>
 <tr><td>3</td><td>Steady inclined layer, 31&deg;</td><td>Bagnold profile of \(\mu(I)\)</td><td>profile error 3.6 / 0.9 / 0.8 % at \(E\) = 0.1 / 1 / 10 MPa</td><td>pass</td><td>CI <code>test_inclined_layer.sh</code></td></tr>
 <tr><td>4</td><td>Column collapse, aspect ratio 0.5 and 2</td><td>Lube et al.; Lajeunesse et al.</td><td>run-out 0.40 / 1.70 (1 MPa), 0.30 / 1.30 (10 MPa)</td><td>pass (low in the band)</td><td>manual <code>test_collapse_mui.sh</code></td></tr>
 <tr><td>5</td><td>Cohesive silo: arching over the outlet</td><td>Jenike critical width 109 / 55 mm</td><td>holds for 0.5 s at 80 / 100 mm, flows at 120 / 140 mm (\(c\) = 500 Pa); 100 mm breaks through after 0.8 s</td><td>pass</td><td>CI <code>test_cohesion.sh</code></td></tr>
-<tr><td>6</td><td>Tank with STL walls</td><td>same tank with mesh walls</td><td>+4.4 %</td><td>pass</td><td>CI <code>test_stl_silo.sh</code></td></tr>
+<tr><td>6</td><td>Tank with STL walls</td><td>same tank with mesh walls</td><td>+0.3 % with the recommended rules, +3.8 % with the older ones</td><td>pass</td><td>CI <code>test_stl_silo.sh</code></td></tr>
 <tr><td>7</td><td>Strip footing on Tresca clay</td><td>Prandtl, \(N_c = 2+\pi\)</td><td>&minus;6.9 % (10 cells across), &minus;0.2 % (20 cells)</td><td>pass</td><td>CI <code>test_footing.sh</code></td></tr>
 <tr><td>8</td><td>Strip footing on sand, \(\varphi = 30^\circ\)</td><td>Martin, \(N_\gamma = 7.65\)</td><td>high, falls with push speed</td><td>known issue</td><td>manual <code>test_sand_footing.sh</code></td></tr>
 <tr><td>9</td><td>Pile section through clay, smooth</td><td>Randolph and Houlsby, 9.14</td><td>9.29 (+1.7 %)</td><td>pass</td><td>CI <code>test_pile.sh</code></td></tr>
@@ -133,7 +133,7 @@ validation</a>.</p>
 <tr><td>13</td><td>Silo fed from the top while it discharges</td><td>unfed rate, mass balance</td><td>outflow within 1.1 %; balance \(4\times10^{-14}\)</td><td>pass</td><td>CI <code>test_fed_silo.sh</code></td></tr>
 <tr><td>14</td><td>Round silo on the wedge against a 3D quarter model</td><td>each other</td><td>one wedge \(C\) 0.786, a full 90&deg; sector of the same cells 0.788 (&minus;0.2 %); a square quarter model within 1.7 %</td><td>pass</td><td>CI <code>test_wedge_silo.sh</code></td></tr>
 <tr><td>15</td><td>Steel slug into clay</td><td>rigid slug; Prandtl energy estimate</td><td>deformable within 0.4 % of rigid; both 15 % short of the estimate</td><td>known issue</td><td>CI <code>test_projectile.sh</code></td></tr>
-<tr><td>16</td><td>Deformable footing (steel hex8)</td><td>the same footing rigid</td><td>force &minus;3 %</td><td>pass</td><td>CI <code>test_deformable_push.sh</code></td></tr>
+<tr><td>16</td><td>Deformable footing (steel hex8)</td><td>the same footing rigid</td><td>force +1.4 %</td><td>pass</td><td>CI <code>test_deformable_push.sh</code></td></tr>
 <tr><td>17</td><td>Free body dropped onto a deposit</td><td>its weight</td><td>force/weight 0.9999</td><td>pass</td><td>CI <code>test_free_body.sh</code></td></tr>
 <tr><td>18</td><td>Parallel runs with bodies (1, 2, 4 processors)</td><td>serial run</td><td>\(5\times10^{-15}\) over 100 steps</td><td>pass</td><td>CI <code>test_mpi_bodies.sh</code></td></tr>
 <tr><td>19</td><td>Restart</td><td>continuous run</td><td>identical bit for bit</td><td>pass</td><td>CI <code>test_restart.sh</code></td></tr>
