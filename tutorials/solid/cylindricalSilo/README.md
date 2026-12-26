@@ -100,12 +100,12 @@ reaches 1.25 times its value at rest. It is highest where the stagnant corner me
 | Mesh | Rate, 0.7 to 1.4 s | Beverloo's C |
 | --- | --- | --- |
 | Coarse, 6 cells across the outlet radius | 1.429 kg/s (+36 %) | 0.79 |
-| Fine, 12 cells | @FR@ | @FC@ |
+| Fine, 12 cells | 1.470 kg/s (+39 %) | 0.81 |
 
 **The silo flows faster than Beverloo's formula, a known limit.** Round silos with a flat floor flow 25 to 50 %
 faster than measured, tanks with a slot agree with theory within a few per cent. The material law has no grain size
 in it other than in mu(I): real grains leave the edge of the outlet empty (the k d in Beverloo's formula, here 6 of 60
-mm), and a continuum does not. Without that term the formula gives 1.37 kg/s, and the coarse run is 4 % above it. The wedge mesh is not the cause: a 90 degree sector in 3D made of the same cells
+mm), and a continuum does not. Without that term the formula gives 1.37 kg/s; the coarse run is 4 % above it, the fine one 7 %. The wedge mesh is not the cause: a 90 degree sector in 3D made of the same cells
 gives the same rate within 0.1 % (`tests/test_wedge_silo.sh`). Use the rate of a round silo for comparisons between
 designs, and calibrate it on one measured outlet if you need the absolute value.
 

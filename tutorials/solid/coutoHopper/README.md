@@ -17,7 +17,7 @@ hopper is sharp, as in Couto's silo; up to celFoam 2.2.3 this case had a 50 mm r
 - The corner between cylinder and hopper is sharp, as in the real silo. Our old 50 mm rounding
   made a layer of high stress of its own (0157, 0165).
 - Drucker-Prager needs `fit plane_strain`; the compression fit halves the flow (0105).
-- `slowflow` removes the numerical damping of slow flow: 134 instead of 115 kg/s, and the wall
+- `slowflow` removes the numerical damping of slow flow: 136 instead of 115 kg/s, and the wall
   stress above the corner follows Janssen.
 
 More: [the false stress at silo walls](../../LESSONS.md#the-false-stress-at-silo-walls), [flow

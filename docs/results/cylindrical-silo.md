@@ -12,13 +12,13 @@ cancelled in the rate: cells above the outlet too dense, material too slow (0181
 
 | | Dry, coarse | Dry, fine | Air, 20 C | Air, 70 C |
 | --- | --- | --- | --- | --- |
-| Rate 0.70 to 1.40 s (kg/s) | 1.429 | @FR@ | 1.423 | 1.415 |
-| Beverloo's C (1.054 kg/s at C 0.58) | 0.79 | @FC@ | 0.78 | 0.78 |
+| Rate 0.70 to 1.40 s (kg/s) | 1.429 | 1.470 | 1.423 | 1.415 |
+| Beverloo's C (1.054 kg/s at C 0.58) | 0.79 | 0.81 | 0.78 | 0.78 |
 | Rate / dry | 1 | | 0.996 | 0.990 |
 | Crewdson, rate / dry | | | 0.993 | 0.993 |
-| Janssen K fitted at rest (nu/(1 - nu) = 0.429) | 0.429 | @FK@ | 0.429 | 0.429 |
-| Wall stress at the floor at rest (Janssen 1.211 kPa) | 1.220 | @FS@ | 1.220 | 1.220 |
-| Largest over rest at the floor, discharge | 1.25 | | 1.28 | 1.29 |
+| Janssen K fitted at rest (nu/(1 - nu) = 0.429) | 0.429 | 0.429 | 0.429 | 0.429 |
+| Wall stress at the floor at rest (Janssen 1.211 kPa) | 1.220 | 1.218 (1.207) | 1.220 | 1.220 |
+| Largest over rest at the floor, discharge | 1.25 | 1.15 | 1.28 | 1.29 |
 | Heat through the wall against the wall law | | | | 0.993 |
 | Energy balance / thermal energy | | | | 2.8e-9 |
 

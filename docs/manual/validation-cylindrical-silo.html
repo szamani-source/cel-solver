@@ -75,7 +75,7 @@ $$W = C\,\rho_b\sqrt{g}\,(D_0 - 1.5\,d)^{5/2} = 1.054\ \text{kg/s}\quad (C = 0.5
 <thead><tr><th>Mesh</th><th>Rate, 0.7 to 1.4 s</th><th>Beverloo's \(C\)</th></tr></thead>
 <tbody>
 <tr><td>Coarse, 6 cells across the outlet radius</td><td class="num">1.429 kg/s (+36 %)</td><td class="num">0.79</td></tr>
-<tr><td>Fine, 12 cells</td><td class="num">@FR@</td><td class="num">@FC@</td></tr>
+<tr><td>Fine, 12 cells</td><td class="num">1.470 kg/s (+39 %)</td><td class="num">0.81</td></tr>
 </tbody>
 </table>
 <figure>
@@ -89,7 +89,7 @@ $$W = C\,\rho_b\sqrt{g}\,(D_0 - 1.5\,d)^{5/2} = 1.054\ \text{kg/s}\quad (C = 0.5
 <div class="warn"><p><strong>Round silos with a flat floor flow faster than Beverloo's formula, a known limit.</strong>
 They flow 25 to 50 % faster, while tanks with a slot agree with theory within a few per cent. Real grains leave the edge
 of the outlet empty: that is the \(k\,d\) in Beverloo's formula, here 6 of 60 mm. A continuum has no such edge. Without
-that term the formula gives 1.37 kg/s, and the coarse run is 4 % above it. The wedge mesh is not the cause: a 90&deg; sector in
+that term the formula gives 1.37 kg/s; the coarse run is 4 % above it, the fine one 7 %. The wedge mesh is not the cause: a 90&deg; sector in
 3D made of the same cells gives the same rate within 0.1 %. Use the rate to compare designs, and calibrate it on one
 measured outlet if you need the absolute value.</p></div>
 <p>Versions up to 2.2.3 gave 0.87, 1.22 and 1.28 kg/s with 6, 12 and 30 cells across the outlet radius. The coarse value
