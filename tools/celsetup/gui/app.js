@@ -1,3 +1,4 @@
+// Author: Sia Zamani, first version 2026-11-23, celFoam 2.3.0 of 2026-12-26
 // celSetup GUI (WP S.4; wizard WP UI.5). Plain JavaScript, no libraries, works offline.
 "use strict";
 
@@ -46,7 +47,7 @@ const GROUPS = [
   { tab: "walls", title: "Walls", sec: "walls", keys: "*" },
   { tab: "numerics", title: "Solid: time step and start", sec: "run", keys: ["maxCo", "gravityRamp", "damping", "dampingStart", "secondOrder", "solveMomentum"] },
   { tab: "numerics", title: "Solid: flow rules", sec: "material", keys: ["rules", "shearCap", "normalCap", "spreadLayers", "flowImpedance", "fullBlend", "voidPlasticFlow", "freeSurface"] },
-  { tab: "numerics", title: "Solid: face solver and overfill", sec: "material", keys: ["yieldShearJump", "slowFlowJump", "slowFlowMin", "fullBlendVoid", "overfillStress", "wallCornerFaces", "faceStatePosition", "wallLines", "linearWalls", "stressJumpVelocity", "stressJumpTime", "stressExchange", "nodalStrain"] },
+  { tab: "numerics", title: "Solid: face solver and overfill", sec: "material", keys: ["yieldShearJump", "slowFlowJump", "slowFlowMin", "fullBlendVoid", "overfillStress", "looseFall", "wallCornerFaces", "faceStatePosition", "wallLines", "linearWalls", "stressJumpVelocity", "stressJumpTime", "stressExchange", "nodalStrain"] },
   { tab: "numerics", title: "Solid: Lagrange step", sec: "material", keys: ["lagrangeScheme", "hourglass", "bulkViscosityLinear", "bulkViscosityQuadratic"] },
   { tab: "numerics", title: "Solid: remap limiters", sec: "material", keys: ["limiterRho", "limiterU", "limiterSigma", "limiterEpsP", "limiterEpsPEq"] },
   { tab: "numerics", title: "Gas solver", sec: "gas", keys: ["pTolerance", "nOuter", "nAnderson", "nCorr", "poreInertia", "inertiaForce", "surfaceCarry", "laplacian", "divUg"], model: "gas" },

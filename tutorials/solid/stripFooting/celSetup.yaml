@@ -1,7 +1,7 @@
 # stripFooting from celSetup (WP UI.8): open this file in the setup GUI (celSetup --gui,
 # Open...) or write the case with: celSetup celSetup.yaml case
 case: case
-template: box
+template: box             # a rectangular tank; `celfoam setup --describe box` lists its keys
 
 geometry:
   width: 0.6              # m
@@ -22,16 +22,17 @@ material:
   model: mohrCoulomb      # phi 0: Tresca, cu = c
   rho: 1800               # kg/m^3
   E: 3e6                  # Pa (E/cu 300)
-  nu: 0.3
-  phi: 0
+  nu: 0.3                 # Poisson's ratio; 0.3 gives the at-rest stress ratio K = 0.43
+  phi: 0                  # internal friction angle [deg]
   c: 1e4                  # Pa, undrained strength cu
+  # dilation angle [deg]; keep it at 0 to 1, a large one slows a discharge (0109)
   psi: 0
-  rules: none
+  rules: none             # no rules for flowing grains, the case has no granular flow
 
 run:
-  openTime: 0
+  openTime: 0             # [s]; 0: open from the start
   endTime: 0.775          # s, a settlement of about 0.19 B
   writeInterval: 0.025    # s
   gravity: 0              # weightless, as Prandtl
-  gravityRamp: 0
-  damping: 0
+  gravityRamp: 0          # no ramp: the case starts in balance or has no gravity
+  damping: 0              # no damping: nothing has to settle

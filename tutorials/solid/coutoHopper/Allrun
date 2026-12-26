@@ -1,8 +1,10 @@
 #!/bin/bash
+# Author: Sia Zamani, first version 2026-11-23, celFoam 2.3.0 of 2026-12-26
+#
 # Couto et al. (2013) wheat silo with a conical hopper, on the axisymmetric wedge:
 # the validation case of celFoam 1.0 (decisions 0100, 0107, 0115, 0117).
 #
-#   ./Allrun [mc|dp] [mesh|mesh-fine|standard|fine] [constant|rate|nonlocal]
+#   ./Allrun [mc|dp] [mesh|mesh-fine|standard|fine] [constant|slowflow|rate|nonlocal]
 #
 #   mesh       build the standard mesh and STL shell only, checkMesh, mesh.png (seconds)
 #   mesh-fine  the same for the fine mesh
@@ -13,6 +15,9 @@
 # Internal friction (decision 0144):
 #   constant   friction angle phi, rate independent (default; dp constant is the
 #              closest to Couto's wall pressures)
+#   slowflow   constant, with the slow-flow options yieldShearJump no, slowFlowJump yes,
+#              linearWalls yes, fullBlendVoid (0.02 0.2) (decision 0160): no face
+#              damping that holds slow flow back
 #   rate       mu(I) with flowImpedance, no nonlocal term
 #   nonlocal   mu(I), flowImpedance and the nonlocal fluidity A 0.48: the celFoam 1.0
 #              validation setup (decision 0117). It leaves a notch in the wall stress
@@ -26,7 +31,7 @@ cd "${0%/*}" || exit 1
 root="${CELFOAM_DIR:-$(cd ../../.. && pwd)}"
 hop="$root/tests/hopper"
 [ -f "$hop/hopper_pressure_checks.py" ] || { echo "cannot find $hop; load the celFoam environment" >&2; exit 1; }
-command -v celVoidCheck > /dev/null || { echo "celVoidCheck not found; load the celFoam environment (celfoam)" >&2; exit 1; }
+command -v celVoidCheck > /dev/null || { echo "celVoidCheck not found: load the celFoam environment (celfoam), or in the source tree build it with: wmake tests/void/voidCheck" >&2; exit 1; }
 
 model="${1:-mc}"
 level="${2:-standard}"
@@ -54,9 +59,10 @@ t0='shearCap yes;\nspreadLayers yes;\nnormalCap yes;\nfullBlend yes;\n'
 muI='mu2 0.8412;\nI0 0.279;\nd 0.004;\nrhoS 1380;\nflowImpedance yes;\n'
 case "$friction" in
     constant) rules="$t0" ;;
+    slowflow) rules="${t0}yieldShearJump no;\\nslowFlowJump yes;\\nlinearWalls yes;\\nfullBlendVoid (0.02 0.2);\\n" ;;
     rate)     rules="$muI$t0" ;;
     nonlocal) rules="$muI${t0}nonlocalA 0.48;\n" ;;
-    *) echo "friction must be constant, rate or nonlocal" >&2; exit 1 ;;
+    *) echo "friction must be constant, slowflow, rate or nonlocal" >&2; exit 1 ;;
 esac
 export CEL_HOPPER_RULES="$(printf "$rules")"
 

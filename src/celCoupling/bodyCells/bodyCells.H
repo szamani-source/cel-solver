@@ -1,4 +1,7 @@
 /*---------------------------------------------------------------------------*\
+Author
+    Sia Zamani, first version 2026-11-17, celFoam 2.3.0 of 2026-12-26
+
 Class
     Foam::bodyCells
 
@@ -51,6 +54,12 @@ class bodyCells
 
         //- Search tree per body, on the surface as read (body frame)
         PtrList<triSurfaceSearch> search_;
+
+        //- A surface this close to the plane of a mesh face lies in it: in
+        //  parts of the cell size, and in parts of the largest coordinate
+        //  of the body (STL files hold seven digits)
+        static constexpr scalar flushTol_ = 1e-5;
+        static constexpr scalar flushRound_ = 1e-7;
 
         //- Cell bounding boxes (world frame; the mesh does not move)
         List<treeBoundBox> cellBb_;

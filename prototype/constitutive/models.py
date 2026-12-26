@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-14, celFoam 2.3.0 of 2026-12-26
 """Single-point constitutive models for WP 1.4 (reference for the C++ port, WP 2.2/2.5).
 
 Every model has the same signature

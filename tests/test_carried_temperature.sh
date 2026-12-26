@@ -1,4 +1,6 @@
 #!/bin/bash
+# Author: Sia Zamani, first version 2026-11-26, celFoam 2.3.0 of 2026-12-26
+#
 # WP T.2: temperature moves with the material (decision 0136).
 # tests/thermal/carried_checks.py: a hot-cold block carried 50 cells through
 # void (energy 1e-12, front sharp and in place), a box fed through an inlet and

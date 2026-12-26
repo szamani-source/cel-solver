@@ -14,10 +14,12 @@ FoamFile
 }
 // Temperature [K]: setFields puts 343.15 (70 C) in the wheat. The wall is
 // convective (thermalProperties walls); floor and outlet edge adiabatic.
+// Used by grains and pore gas alike (model equilibrium)
 dimensions      [0 0 0 1 0 0 0];
 
-internalField   uniform 293.15;
+internalField   uniform 293.15;      // start temperature of the empty cells
 
+// zeroGradient: insulated, or heated as walls { } in constant/thermalProperties says
 boundaryField
 {
     ".*"

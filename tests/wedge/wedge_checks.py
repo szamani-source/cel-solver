@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-18, celFoam 2.3.0 of 2026-12-26
 """WP 3.8a done-when: axisymmetric runs on an OpenFOAM wedge mesh (wedge
 patches, decision 0061), without the free surface.
 

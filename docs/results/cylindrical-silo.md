@@ -4,6 +4,26 @@ WP CS.1, decision 0146, runs of 2026-11-30 and 2026-12-01. Tutorials:
 `tutorials/solid/cylindricalSilo`, `tutorials/solidFluid/cylindricalSilo`,
 `tutorials/solidFluidThermal/cylindricalSilo`.
 
+## Results with celFoam 2.3.0
+
+Runs of 2026-12-26, as shipped (flow rules of decision 0185, final solver with 0191). **These replace everything
+below**, which is the record of the runs of 2026-11-30 to 12-03 with celFoam 2.0. Those had two faults that nearly
+cancelled in the rate: cells above the outlet too dense, material too slow (0181, 0185, 0191).
+
+| | Dry, coarse | Dry, fine | Air, 20 C | Air, 70 C |
+| --- | --- | --- | --- | --- |
+| Rate 0.70 to 1.40 s (kg/s) | 1.429 | 1.470 | 1.423 | 1.415 |
+| Beverloo's C (1.054 kg/s at C 0.58) | 0.79 | 0.81 | 0.78 | 0.78 |
+| Rate / dry | 1 | | 0.996 | 0.990 |
+| Crewdson, rate / dry | | | 0.993 | 0.993 |
+| Janssen K fitted at rest (nu/(1 - nu) = 0.429) | 0.429 | 0.429 | 0.429 | 0.429 |
+| Wall stress at the floor at rest (Janssen 1.211 kPa) | 1.220 | 1.218 (1.207) | 1.220 | 1.220 |
+| Largest over rest at the floor, discharge | 1.25 | 1.15 | 1.28 | 1.29 |
+| Heat through the wall against the wall law | | | | 0.993 |
+| Energy balance / thermal energy | | | | 2.8e-9 |
+
+A continuum has no empty edge at the outlet, the k d of Beverloo's formula. Without that term the formula gives 1.37 kg/s.
+
 ## Case
 
 A flat-bottomed cylinder, 0.2 m across, filled to 0.5 m with the wheat of the validated
@@ -76,7 +96,8 @@ the way.
 | Computed rate / dry (0.70 to 1.40 s) | 1 | 1.18 | 1.005 |
 | Lift check | | 0 % | 0 % |
 
-The hot run matches Crewdson to 1 %. The cold gas run follows the dry one to 0.95 s
+(Runs of 2026-11-30 to 12-03; with 2.3.0 see the table at the top.) The hot run matches Crewdson
+to 1 %. The cold gas run follows the dry one to 0.95 s
 (+2.7 %), then the cells at the edge of the outlet begin to flow faster and the rate
 rises by a fifth: a change of flow state in the coarse outlet, not an air effect (the
 air gradient stays at 1.4 % of the bulk weight; coarse-mesh silo rates scatter by up to

@@ -1,10 +1,11 @@
 # cylindricalSilo (solid) from celSetup (WP UI.8): open this file in the setup GUI
 # (celSetup --gui, Open...) or write the case with: celSetup celSetup.yaml case
 case: case
+# silo or bin with a flat floor; `celfoam setup --describe flatBottom` lists its keys
 template: flatBottom
 
 geometry:
-  shape: axisymmetric
+  shape: axisymmetric     # round silo on a 5 deg wedge
   diameter: 0.2           # m
   height: 0.6             # m, open top
   outletDiameter: 0.06    # m
@@ -20,15 +21,16 @@ mesh:
   growthLength: 0.1       # m
 
 material:
-  model: mohrCoulomb
+  model: mohrCoulomb      # Mohr-Coulomb: phi is the friction angle of the data sheet
   rho: 856                # kg/m^3, wheat (Couto et al. 2013)
   E: 10.674e6             # Pa
-  nu: 0.3
+  nu: 0.3                 # Poisson's ratio; 0.3 gives the at-rest stress ratio K = 0.43
   phi: 30.17              # deg
   psi: 1.0                # deg
-  c: 0
+  c: 0                    # cohesion [Pa]; with 0 the material separates instead of pulling
   d: 0.004                # m, kernel
   rhoS: 1380              # kg/m^3
+  # mu(I) law: friction coefficient in fast flow; at rest it is tan(phi) (0037)
   mu2: 0.8412
 
 run:

@@ -1,4 +1,7 @@
 /*---------------------------------------------------------------------------*\
+Author
+    Sia Zamani, first version 2026-11-26, celFoam 2.3.0 of 2026-12-26
+
 Class
     Foam::heatTransfer
 
@@ -100,7 +103,10 @@ Description
     plasticHeating beta adds beta sigma : d(epsP) per unit material volume
     in each step's Lagrange update (the stress after the update; for an
     associated von Mises material sigma_y d(epsPEq)): the Taylor-Quinney
-    coefficient, about 0.9 for metals; for sand the frictional work.
+    coefficient, about 0.9 for metals; for sand the frictional work. The
+    solid adds the work up where it updates the stress, so that the turning
+    of the plastic strain tensor with the material does not count
+    (decision 0189).
 
     With no file, or model none, nothing is created and every v1 and v2
     result is unchanged bit for bit.
@@ -175,6 +181,9 @@ class heatTransfer
         //- Temperature before the remap (outlet faces carry it out)
         scalarField TOld_;
 
+        //- Heat capacity of the gas before it moves in this step [J/K]
+        scalarField CgOld_;
+
         //- Remap limiter of T and the value written in empty cells
         word limiter_;
         scalar voidT_;
@@ -205,12 +214,10 @@ class heatTransfer
         //- Gas properties from the gas temperature (WP T.7)
         Switch variableGas_;
 
-        //- Share of the plastic work that heats the grains (WP T.7), the
-        //  plastic heat since the start [J] and the plastic strain before
-        //  the Lagrange step
+        //- Share of the plastic work that heats the grains (WP T.7) and the
+        //  plastic heat since the start [J]
         scalar beta_;
         scalar plasticHeat_;
-        symmTensorField epsPOld_;
 
         //- Heat capacity [J/K] and material volume [m^3] per cell at the
         //  start of the step (plasticHeating)
@@ -251,8 +258,15 @@ class heatTransfer
             const scalar dt
         );
 
-        //- Total gas mass flux out of the owner [kg/s] (WP T.4)
-        void totalGasFlux(surfaceScalarField& F, const scalar dt) const;
+        //- Heat the atmosphere brings into the void cells of a poreGas case
+        //  with the gas that holds them at its pressure [J] (WP F.11)
+        scalar atmosphereHeat
+        (
+            const volScalarField& Tfield,
+            const surfaceScalarField& F,
+            const scalarField& Cg,
+            const scalar dt
+        ) const;
 
         //- Heat carried by the gas, upwind; returns heat in [J]
         scalar advect
@@ -328,8 +342,8 @@ public:
         //- Explicit conduction limit [s] (all processors)
         scalar stableDeltaT() const;
 
-        //- Call before the solid's Lagrange step: keeps the plastic strain
-        //  (WP T.7, plasticHeating)
+        //- Call before the solid's Lagrange step: keeps the heat capacity
+        //  and the material volume (WP T.7, plasticHeating)
         void beforeLagrange();
 
         //- Call before the solid's remap: adds the plastic heat of the

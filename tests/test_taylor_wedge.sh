@@ -1,4 +1,6 @@
 #!/bin/bash
+# Author: Sia Zamani, first version 2026-11-18, celFoam 2.3.0 of 2026-12-26
+#
 # WP 2.6: the Taylor bar (copper rod at 227 m/s) on the axisymmetric wedge
 # against the axisymmetric Abaqus benchmark (decisions 0061, 0063).
 #

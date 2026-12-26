@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-14, celFoam 2.3.0 of 2026-12-26
 """Single-point driver for the WP 1.4 constitutive models.
 
 Loads one material point along strain-driven or mixed strain/stress-controlled paths:

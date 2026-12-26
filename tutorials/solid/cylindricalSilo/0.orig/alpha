@@ -12,10 +12,12 @@ FoamFile
     class       volScalarField;
     object      alpha;
 }
+// Material volume fraction: 0 void, 1 full
 dimensions      [0 0 0 0 0 0 0];
 
-internalField   uniform 0;
+internalField   uniform 0;      // void; Allrun fills it (setFields)
 
+// What walls and the outlet do is set in constant/materialProperties, not here
 boundaryField
 {
     ".*"

@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-18, celFoam 2.3.0 of 2026-12-26
 """WP 4.4b done-when check: limiting lateral pressure on a pile in undrained
 clay (Randolph and Houlsby 1984, "The limiting pressure on a circular pile
 loaded laterally in cohesive soil", Geotechnique 34(4), 613-623): a plane

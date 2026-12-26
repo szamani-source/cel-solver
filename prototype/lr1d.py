@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Author: Sia Zamani, first version 2026-11-14, celFoam 2.3.0 of 2026-12-26
 """WP 1.1: 1D elastic Lagrange-plus-remap prototype.
 
 A periodic 1D bar on a fixed uniform (Eulerian) mesh. Each cycle is

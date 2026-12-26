@@ -1,3 +1,4 @@
+// Author: Sia Zamani, first version 2026-11-22, celFoam 2.3.0 of 2026-12-26
 /* celFoam user manual: builds the side menu, the on-page contents and the
    previous/next links from one list (NAV), and renders the equations with the
    KaTeX copy in assets/katex. Pages stay readable without JavaScript; this only
@@ -34,8 +35,19 @@ var NAV = [
         ["tut-stlSilo.html", "stlSilo"],
         ["tut-stlHopper.html", "stlHopper"],
         ["tut-coutoHopper.html", "coutoHopper"],
+        ["tut-coutoHopperFed.html", "coutoHopperFed"],
+        ["tut-conicalSilo.html", "conicalSilo"],
+        ["tut-flatBottomedBin.html", "flatBottomedBin"],
+        ["tut-wedgeHopper.html", "wedgeHopper"],
         ["tut-setupPlaneTank.html", "setupPlaneTank"],
+        ["tut-importedMesh.html", "importedMesh"],
+        ["tut-squareSilo3D.html", "squareSilo3D"],
+        ["tut-clusterRun.html", "clusterRun"],
+        ["tut-compactionColumn.html", "compactionColumn"],
         ["tut-stripFooting.html", "stripFooting"],
+        ["tut-fallingBlock.html", "fallingBlock"],
+        ["tut-deformablePad.html", "deformablePad"],
+        ["tut-adhesivePile.html", "adhesivePile"],
         ["tut-rigidBodyMotion.html", "rigidBodyMotion"],
         ["tut-cylindricalSilo-solid.html", "cylindricalSilo"]
     ]},
@@ -52,6 +64,7 @@ var NAV = [
         ["tut-movingBedHeatedWall.html", "movingBedHeatedWall"],
         ["tut-heatedAirChannel.html", "heatedAirChannel"],
         ["tut-hotSiloDischarge.html", "hotSiloDischarge"],
+        ["tut-heatedMetalPunch.html", "heatedMetalPunch"],
         ["tut-cylindricalSilo-solidFluidThermal.html", "cylindricalSilo"]
     ]},
     { group: "Validation", pages: [

@@ -1,0 +1,5 @@
+#!/bin/bash
+# Author: Sia Zamani, first version 2026-12-25, celFoam 2.3.0 of 2026-12-26
+#
+# Builds libdoubledStrain into $FOAM_USER_LIBBIN. CEL_SOLVER is the celFoam source folder.
+cd "${0%/*}" && : "${CEL_SOLVER:?set it to the celFoam folder}" && wmake libso src

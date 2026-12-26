@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-12-13, celFoam 2.3.0 of 2026-12-26
 """WP L.10 done-when check (decision 0152): an isolated sliver that cannot
 move stays inert.
 

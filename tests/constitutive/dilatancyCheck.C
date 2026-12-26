@@ -1,4 +1,7 @@
 /*---------------------------------------------------------------------------*\
+Author
+    Sia Zamani, first version 2026-11-18, celFoam 2.3.0 of 2026-12-26
+
     WP 3.6g: checks of the mu(I) dilatancy (decision 0048) on the kernel.
 
     Plane-strain simple shear under a constant normal load (a shear box):

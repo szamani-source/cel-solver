@@ -108,32 +108,32 @@ unless the locked-in sideways stress is relaxed; and refining the cylinder to 4 
 so the remaining discharge deficit there is not a resolution effect (Abaqus is also low at GA2).</p>
 
 <h2 id="cylindrical-silo">Cylindrical silo in three modes</h2>
-<p>A small flat-bottomed silo of the same wheat, dry, with air in the pores and hot: Janssen within 2 % at rest,
-Beverloo &minus;18 %, +16 % and +21 % with 6, 12 and 30 cells across the outlet radius with \(\mu(I)\) (converged), air effects within 1 % of
-Crewdson's law, wall heat 0.998 of the wall law. Chapter: <a href="validation-cylindrical-silo.html">Cylindrical silo
-validation</a>.</p>
+<p>A small flat-bottomed silo of the same wheat, dry, with air in the pores and hot: on Janssen's curve at rest (\(K\) 0.429 fitted, 0.429 in
+theory), 36 % and 39 % above Beverloo's formula with 6 and 12 cells across the outlet radius (a known limit of a continuum over a round
+opening in a flat floor), the runs with air at 0.996 and 0.990 of the dry rate where Crewdson's law gives 0.993, wall heat 0.993 of the
+wall law. Chapter: <a href="validation-cylindrical-silo.html">Cylindrical silo validation</a>.</p>
 
 <h2 id="benchmarks">Benchmark summary</h2>
 <table>
 <thead><tr><th>#</th><th>Benchmark</th><th>Reference</th><th>Result</th><th>Status</th><th>Test</th></tr></thead>
 <tbody>
-<tr><td>1</td><td>Silo discharge (T0 tank), rate across \(E\) = 0.1, 1, 10 MPa</td><td>Beverloo</td><td>65.8 / 52.0 / 60.8 kg/s/m (\(C\) = 0.79 / 0.63 / 0.73)</td><td>about 20 % spread with \(E\) (accepted)</td><td>CI <code>test_discharge.sh</code></td></tr>
+<tr><td>1</td><td>Silo discharge (T0 tank), rate across \(E\) = 0.1, 1, 10 MPa</td><td>hour-glass theory, 92 kg/s/m</td><td>94.2 / 94.0 / 86.2 kg/s/m, recommended rules</td><td>pass, 8 % lower at 10 MPa</td><td>tutorial <code>siloDischarge</code>, CI <code>test_discharge.sh</code></td></tr>
 <tr><td>2</td><td>Settled tank, wall stresses</td><td>Janssen</td><td>within 1.7 %, \(K\) = 0.424</td><td>pass</td><td>CI <code>test_silo_settle.sh</code></td></tr>
 <tr><td>3</td><td>Steady inclined layer, 31&deg;</td><td>Bagnold profile of \(\mu(I)\)</td><td>profile error 3.6 / 0.9 / 0.8 % at \(E\) = 0.1 / 1 / 10 MPa</td><td>pass</td><td>CI <code>test_inclined_layer.sh</code></td></tr>
 <tr><td>4</td><td>Column collapse, aspect ratio 0.5 and 2</td><td>Lube et al.; Lajeunesse et al.</td><td>run-out 0.40 / 1.70 (1 MPa), 0.30 / 1.30 (10 MPa)</td><td>pass (low in the band)</td><td>manual <code>test_collapse_mui.sh</code></td></tr>
-<tr><td>5</td><td>Cohesive silo: arching over the outlet</td><td>Jenike critical width 109 / 55 mm</td><td>stops at 80 / 100 mm, flows at 120 / 140 mm (\(c\) = 500 Pa)</td><td>pass</td><td>CI <code>test_cohesion.sh</code></td></tr>
-<tr><td>6</td><td>Tank with STL walls</td><td>same tank with mesh walls</td><td>+4.4 %</td><td>pass</td><td>CI <code>test_stl_silo.sh</code></td></tr>
-<tr><td>7</td><td>Strip footing on Tresca clay</td><td>Prandtl, \(N_c = 2+\pi\)</td><td>&minus;8.1 % (10 cells across), &minus;1.9 % (20 cells)</td><td>pass</td><td>CI <code>test_footing.sh</code></td></tr>
+<tr><td>5</td><td>Cohesive silo: arching over the outlet</td><td>Jenike critical width 109 / 55 mm</td><td>holds for 0.5 s at 80 / 100 mm, flows at 120 / 140 mm (\(c\) = 500 Pa); 100 mm breaks through after 0.8 s</td><td>pass</td><td>CI <code>test_cohesion.sh</code></td></tr>
+<tr><td>6</td><td>Tank with STL walls</td><td>same tank with mesh walls</td><td>+0.3 % with the recommended rules, +3.8 % with the older ones</td><td>pass</td><td>CI <code>test_stl_silo.sh</code></td></tr>
+<tr><td>7</td><td>Strip footing on Tresca clay</td><td>Prandtl, \(N_c = 2+\pi\)</td><td>&minus;6.9 % (10 cells across), &minus;0.2 % (20 cells)</td><td>pass</td><td>CI <code>test_footing.sh</code></td></tr>
 <tr><td>8</td><td>Strip footing on sand, \(\varphi = 30^\circ\)</td><td>Martin, \(N_\gamma = 7.65\)</td><td>high, falls with push speed</td><td>known issue</td><td>manual <code>test_sand_footing.sh</code></td></tr>
 <tr><td>9</td><td>Pile section through clay, smooth</td><td>Randolph and Houlsby, 9.14</td><td>9.29 (+1.7 %)</td><td>pass</td><td>CI <code>test_pile.sh</code></td></tr>
 <tr><td>10</td><td>Pile section, rough</td><td>Randolph and Houlsby, 11.94</td><td>11.26 (&minus;5.7 %) at 5 mm</td><td>pass</td><td>CI <code>test_rough_pile.sh</code></td></tr>
 <tr><td>11</td><td>Taylor bar, hex8 bodies (3D quarter)</td><td>Abaqus benchmark: 13.10 mm shortening</td><td>13.14 mm (+0.3 %), widening +4.2 %</td><td>pass</td><td>CI <code>test_taylor_bar.sh</code></td></tr>
-<tr><td>12</td><td>Taylor bar, Eulerian on the wedge</td><td>Abaqus axisymmetric: 13.11 mm</td><td>13.02 mm (&minus;0.7 %); lip widening smeared (&minus;16 %)</td><td>pass</td><td>CI <code>test_taylor_wedge.sh</code></td></tr>
-<tr><td>13</td><td>Silo fed from the top while it discharges</td><td>unfed rate, mass balance</td><td>outflow within 3 %; balance \(4\times10^{-14}\)</td><td>pass</td><td>CI <code>test_fed_silo.sh</code></td></tr>
-<tr><td>14</td><td>Round silo on the wedge against a 3D quarter model</td><td>each other</td><td>\(C\) 0.678 against 0.680</td><td>pass</td><td>CI <code>test_wedge_silo.sh</code></td></tr>
-<tr><td>15</td><td>Steel slug into clay</td><td>rigid slug; Prandtl energy estimate</td><td>deformable within 0.3 % of rigid; both 15 % short of the estimate</td><td>known issue</td><td>CI <code>test_projectile.sh</code></td></tr>
-<tr><td>16</td><td>Deformable footing (steel hex8)</td><td>the same footing rigid</td><td>force &minus;3 %</td><td>pass</td><td>CI <code>test_deformable_push.sh</code></td></tr>
-<tr><td>17</td><td>Free body dropped onto a deposit</td><td>its weight</td><td>force/weight 1.0000</td><td>pass</td><td>CI <code>test_free_body.sh</code></td></tr>
+<tr><td>12</td><td>Taylor bar, Eulerian on the wedge</td><td>Abaqus axisymmetric: 13.11 mm</td><td>13.03 mm (&minus;0.6 %); widening of the foot &minus;13 % on 0.2 mm cells, +1.3 % extrapolated</td><td>pass</td><td>CI <code>test_taylor_wedge.sh</code></td></tr>
+<tr><td>13</td><td>Silo fed from the top while it discharges</td><td>unfed rate, mass balance</td><td>outflow within 1.1 %; balance \(4\times10^{-14}\)</td><td>pass</td><td>CI <code>test_fed_silo.sh</code></td></tr>
+<tr><td>14</td><td>Round silo on the wedge against a 3D quarter model</td><td>each other</td><td>one wedge \(C\) 0.786, a full 90&deg; sector of the same cells 0.788 (&minus;0.2 %); a square quarter model within 1.7 %</td><td>pass</td><td>CI <code>test_wedge_silo.sh</code></td></tr>
+<tr><td>15</td><td>Steel slug into clay</td><td>rigid slug; Prandtl energy estimate</td><td>deformable within 0.4 % of rigid; both 15 % short of the estimate</td><td>known issue</td><td>CI <code>test_projectile.sh</code></td></tr>
+<tr><td>16</td><td>Deformable footing (steel hex8)</td><td>the same footing rigid</td><td>force +1.4 %</td><td>pass</td><td>CI <code>test_deformable_push.sh</code></td></tr>
+<tr><td>17</td><td>Free body dropped onto a deposit</td><td>its weight</td><td>force/weight 0.9999</td><td>pass</td><td>CI <code>test_free_body.sh</code></td></tr>
 <tr><td>18</td><td>Parallel runs with bodies (1, 2, 4 processors)</td><td>serial run</td><td>\(5\times10^{-15}\) over 100 steps</td><td>pass</td><td>CI <code>test_mpi_bodies.sh</code></td></tr>
 <tr><td>19</td><td>Restart</td><td>continuous run</td><td>identical bit for bit</td><td>pass</td><td>CI <code>test_restart.sh</code></td></tr>
 </tbody>
@@ -183,7 +183,7 @@ with Mohr-Coulomb and Drucker-Prager (CI <code>test_vertical_cut.sh</code>).</p>
 <h2 id="geotechnics">Footings, piles and impact</h2>
 <p><strong>Footing on clay.</strong> A rigid strip footing pushed into undrained (Tresca) clay of strength
 \(s_u\) fails at \(q = N_c s_u\) with \(N_c = 2+\pi\) <a class="cite" href="references.html#ref-prandtl1921">Prandtl 1921</a>;
-celFoam is 2 % low with 20 cells across the footing.</p>
+celFoam is 4 % low with 20 cells across the footing.</p>
 <p><strong>Footing on sand.</strong> The exact \(N_\gamma\) for \(\varphi = 30^\circ\) is 7.65
 <a class="cite" href="references.html#ref-martin2005">Martin 2005</a>. celFoam reads high, and the excess falls as
 the push slows: it is a numerical rate effect of order \(\rho c v\) from the Riemann solver (decision 0095). Treat
@@ -194,7 +194,9 @@ celFoam is within 2 % (smooth) and 6 % (rough, with wall adhesion).</p>
 <p><strong>Taylor bar.</strong> A copper rod hitting a rigid wall <a class="cite" href="references.html#ref-taylor1948">Taylor 1948</a>,
 against the Abaqus benchmark solution: both the hex8 bodies and the Eulerian wedge get the shortening within
 1 %. The Eulerian wedge smears the thin lip at the impact face (first order in the cell size); use a
-Lagrangian body for thin flanges.</p>
+Lagrangian body for thin flanges. The benchmark holds the foot of the rod in its plane, so these runs do too
+(a symmetry plane, decision 0194). On a real plate, a wall that only pushes, the edge of the foot lifts off by
+about 0.9 mm, in both solvers alike.</p>
 
 <h2 id="gas">Gas in the pores and the void (version 2)</h2>
 <p>Each gas package has a closed form or a published case (decisions 0125 to 0135); the pack
@@ -208,8 +210,8 @@ mass conserved to \(10^{-15}\). Theory: <a href="theory-gas.html">gas in the por
 <tr><td>Onset of fluidisation \(U_{mf}\)</td><td>Wen and Yu <a class="cite" href="references.html#ref-wenyu1966">Wen and Yu 1966</a></td><td>&minus;2.2 to &minus;3.05 %</td><td>pack test 2, <code>test_fluidisation.sh</code></td></tr>
 <tr><td>Hindered settling of a dilute slab</td><td>Richardson and Zaki</td><td>+7.6 %</td><td><code>test_fluidisation.sh</code></td></tr>
 <tr><td>Laminar gas flow in the void</td><td>Poiseuille</td><td>within 0.25 %</td><td>CI <code>test_gas_flow.sh</code></td></tr>
-<tr><td>Air-impeded hopper discharge, gas on against off</td><td>trend of <a class="cite" href="references.html#ref-crewdson1977">Crewdson et al. 1977</a>: slower below 0.5 mm</td><td>+0.1 % (4 mm) to &minus;64 % (0.1 mm)</td><td>pack test 4, <code>test_air_impeded.sh</code></td></tr>
-<tr><td>Initially fluidised dam break, 5 mm cells</td><td><a class="cite" href="references.html#ref-roche2008">Roche et al. 2008</a>: run-out 5.5 to 6 \(h_0\)</td><td>6.24 \(h_0\) (+8.5 %); front speed &minus;19.5 %</td><td>manual <code>test_fluidised_collapse.sh</code></td></tr>
+<tr><td>Air-impeded hopper discharge, rate with gas over dry</td><td>sands: <a class="cite" href="references.html#ref-verghese1995">Verghese &amp; Nedderman 1995</a>: 0.99, 0.97, 0.79 at 1, 0.5, 0.2 mm</td><td>0.99, 0.97, 0.84</td><td>pack test 4, <code>test_air_impeded.sh</code></td></tr>
+<tr><td>Initially fluidised dam break, 5 mm cells</td><td><a class="cite" href="references.html#ref-roche2008">Roche et al. 2008</a>: run-out 5.5 to 6 \(h_0\)</td><td>5.42 \(h_0\) (&minus;6 % of 5.75); front speed &minus;6 %</td><td>manual <code>test_fluidised_collapse.sh</code></td></tr>
 <tr><td>Restart, 2 and 4 processors</td><td>continuous serial run</td><td>restart exact; hopper 4e-12</td><td>CI <code>test_gas_restart_mpi.sh</code></td></tr>
 </tbody>
 </table>

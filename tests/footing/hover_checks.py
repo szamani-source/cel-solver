@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-19, celFoam 2.3.0 of 2026-12-26
 """Body hovering above a free surface (decision 0091): a rigid footing held
 2.5 mm above a sand layer at rest must leave the layer at rest.
 

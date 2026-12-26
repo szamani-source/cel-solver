@@ -1,4 +1,6 @@
 #!/bin/bash
+# Author: Sia Zamani, first version 2026-11-22, celFoam 2.3.0 of 2026-12-26
+#
 # Final validation of the Couto silo on the fine 4 mm mesh (decision 0117):
 # gravity-on start, outlet opens at 0.5 s, run to 1.5 s, 4 MPI ranks.
 #

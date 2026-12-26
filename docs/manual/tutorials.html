@@ -14,7 +14,7 @@
 <main>
 
 <h1>Tutorials</h1>
-<p class="lead">Nineteen ready-to-run cases in three categories, each built from a validated or regression-tested case.
+<p class="lead">Twenty-five ready-to-run cases in three categories, each built from a validated or regression-tested case.
 Every tutorial has its own chapter with the problem, the case setup, the modelling approach, the numerics, how to
 run it, snapshots and results, and a summary.</p>
 
@@ -27,9 +27,28 @@ inlets and bodies. No gas, no temperature.</span></a>
 <a class="card" href="#solid-gas-thermal"><strong>Solid, gas and temperature</strong><span>Adds the energy equation
 (<code>constant/thermalProperties</code>).</span></a>
 </div>
-<p>The categories build on each other: a case of the second category is a solid-only case plus one dictionary, and
-a case of the third adds one more. Without <code>gasProperties</code> or <code>thermalProperties</code> celFoam runs
-exactly as the category before.</p>
+<p>The folders build on each other, but gas and temperature are switched on one by one. A case is always the
+material alone plus the files that add something, which gives four modes:</p>
+<table>
+<thead><tr><th>Mode</th><th>Files added</th><th>Tutorials</th></tr></thead>
+<tbody>
+<tr><td>Material alone</td><td>none</td><td>all in <code>solid</code></td></tr>
+<tr><td>Material and gas</td><td><code>constant/gasProperties</code>, <code>0/p</code></td><td>all in <code>solidFluid</code></td></tr>
+<tr><td>Material and temperature</td><td><code>constant/thermalProperties</code> with <code>model equilibrium</code>, <code>0/T</code></td><td><a href="tut-hotSiloDischarge.html">hotSiloDischarge</a>, <a href="tut-movingBedHeatedWall.html">movingBedHeatedWall</a></td></tr>
+<tr><td>Material, gas and temperature</td><td>both, <code>0/p</code>, <code>0/T</code>; for <code>twoTemperature</code> also <code>0/Tg</code></td><td><a href="tut-cylindricalSilo-solidFluidThermal.html">cylindricalSilo</a> (hot), <a href="tut-hotAirPackedBed.html">hotAirPackedBed</a></td></tr>
+</tbody>
+</table>
+<p><a href="tut-heatedAirChannel.html">heatedAirChannel</a> has gas and temperature without any material. Without
+<code>gasProperties</code> celFoam does not solve the gas, and without <code>thermalProperties</code> it does not
+solve the temperature. Build a case in this order too: the material alone, then the gas, then the temperature, on the
+same mesh, so that each difference has one cause.</p>
+
+<h2 id="lessons">What the tutorials teach</h2>
+<p>Every tutorial explains itself: each README has a section <em>What this case teaches</em>, and every entry of
+every input file has a comment that says what it does. The file <code>tutorials/LESSONS.md</code>, copied with the
+tutorials, puts it together: which case to start from, what each group of settings does, how to compare with
+theory, which symptom has which cause, and what is still wrong. It is written for an AI agent or an engineer who
+starts without our history. The setup tool writes the same comments into the cases it makes.</p>
 
 <h2 id="running">Running a tutorial</h2>
 <p>Copy the tutorials before running them, then run <code>Allrun</code> in a tutorial folder:</p>
@@ -49,14 +68,25 @@ full runs of the tutorials as shipped, dated in each chapter.</p>
 <thead><tr><th>Tutorial</th><th>What it shows</th><th>Run time</th><th>Checked against</th></tr></thead>
 <tbody>
 <tr><td><a href="tut-smokeBox.html">smokeBox</a></td><td>Elastic box with a velocity jump: checks the install</td><td>seconds</td><td>regression test</td></tr>
-<tr><td><a href="tut-siloDischarge.html">siloDischarge</a></td><td>The target tank: settle, open the floor outlet, discharge; Mohr-Coulomb with \(\mu(I)\)</td><td>11 min (40 s soft)</td><td>Beverloo</td></tr>
-<tr><td><a href="tut-siloCohesion.html">siloCohesion</a></td><td>Cohesion: arching over a narrow outlet, flow through a wide one</td><td>7 min</td><td>Jenike critical width</td></tr>
-<tr><td><a href="tut-siloFed.html">siloFed</a></td><td>A tank fed through a solid inlet while it discharges</td><td>30 to 60 min</td><td>mass balance</td></tr>
+<tr><td><a href="tut-siloDischarge.html">siloDischarge</a></td><td>The target tank: settle, open the floor outlet, discharge; Mohr-Coulomb with \(\mu(I)\)</td><td>7 min (40 s soft)</td><td>Beverloo</td></tr>
+<tr><td><a href="tut-siloCohesion.html">siloCohesion</a></td><td>Cohesion: arching over a narrow outlet, flow through a wide one</td><td>5 min</td><td>Jenike critical width</td></tr>
+<tr><td><a href="tut-siloFed.html">siloFed</a></td><td>A tank fed through a solid inlet while it discharges</td><td>10 min</td><td>mass balance</td></tr>
 <tr><td><a href="tut-stlSilo.html">stlSilo</a></td><td>The tank with walls and floor from STL files</td><td>10 min</td><td>mesh-wall tank</td></tr>
-<tr><td><a href="tut-stlHopper.html">stlHopper</a></td><td>A 60&deg; hopper from STL walls, mass flow to empty</td><td>2 min</td><td>flat STL tank</td></tr>
+<tr><td><a href="tut-stlHopper.html">stlHopper</a></td><td>A 60&deg; hopper from STL walls, mass flow to empty</td><td>2 min</td><td>hour-glass theory</td></tr>
 <tr><td><a href="tut-coutoHopper.html">coutoHopper</a></td><td>The Couto wheat silo: wedge, wall-aligned mesh, STL shell, MC or DP</td><td>2 h or 8 h on 4 cores</td><td>Couto et al. 2013, Beverloo</td></tr>
+<tr><td><a href="tut-conicalSilo.html">conicalSilo</a></td><td>The conical wheat silo of Ngo et al. (2027): sharp corner, Drucker-Prager, slow-flow options</td><td>1 h on 4 cores</td><td>Abaqus CEL, Ngo et al. 2027</td></tr>
+<tr><td><a href="tut-flatBottomedBin.html">flatBottomedBin</a></td><td>Funnel flow with standing zones in a flat-bottomed bin; strength that softens with strain</td><td>20 min on 4 cores</td><td>Abaqus CEL, Ngo et al. 2027</td></tr>
+<tr><td><a href="tut-wedgeHopper.html">wedgeHopper</a></td><td>Mass flow in a steep plane hopper with wall-aligned cells</td><td>10 min on 1 core</td><td>Abaqus CEL, Ngo et al. 2027</td></tr>
 <tr><td><a href="tut-setupPlaneTank.html">setupPlaneTank</a></td><td>A tank written by the setup tool from a YAML file</td><td>about 1 h</td><td>Beverloo</td></tr>
 <tr><td><a href="tut-stripFooting.html">stripFooting</a></td><td>A rigid STL footing pushed into undrained clay</td><td>1 min</td><td>Prandtl \(2+\pi\)</td></tr>
+<tr><td><a href="tut-coutoHopperFed.html">coutoHopperFed</a></td><td>The Couto silo fed through a solid inlet: the stream falls, heaps up, and the silo discharges while it is fed</td><td>20 min</td><td>free fall, Beverloo</td></tr>
+<tr><td><a href="tut-importedMesh.html">importedMesh</a></td><td>A plane hopper on a mesh made in Gmsh: a role for each named side (<code>userMesh</code>)</td><td>4 min on 1 core</td><td>Beverloo</td></tr>
+<tr><td><a href="tut-squareSilo3D.html">squareSilo3D</a></td><td>A square silo in three dimensions: a quarter of it between two symmetry planes</td><td>15 min on 4 cores</td><td>Beverloo, Janssen</td></tr>
+<tr><td><a href="tut-compactionColumn.html">compactionColumn</a></td><td>Loose powder that packs under its own weight (compaction cap)</td><td>11 s</td><td>compression line: 0.2 %</td></tr>
+<tr><td><a href="tut-fallingBlock.html">fallingBlock</a></td><td>A free steel block falls into sand, tips over and comes to rest</td><td>90 s</td><td>weight of the block: 0.4 %</td></tr>
+<tr><td><a href="tut-deformablePad.html">deformablePad</a></td><td>A soft finite element pad pressed into sand: both sides deform</td><td>3 min</td><td>elastic column</td></tr>
+<tr><td><a href="tut-adhesivePile.html">adhesivePile</a></td><td>A pile pushed into clay that sticks to it, beside a smooth one (wall adhesion)</td><td>10 min (two runs)</td><td>adhesion on the shaft</td></tr>
+<tr><td><a href="tut-clusterRun.html">clusterRun</a></td><td>A job for SLURM: MPI on several processors, stop at the time limit, restart</td><td>1 min on 2 to 4 cores</td><td>run without a stop</td></tr>
 <tr><td><a href="tut-rigidBodyMotion.html">rigidBodyMotion</a></td><td>Prescribed rigid-body kinematics from STL files</td><td>seconds</td><td>exact motion</td></tr>
 <tr><td><a href="tut-cylindricalSilo-solid.html">cylindricalSilo</a></td><td>Wheat in a small flat-bottomed round silo on the wedge; three mesh levels</td><td>22 min on 4 cores (fine 4.5 h)</td><td>Janssen, Beverloo</td></tr>
 </tbody>
@@ -70,10 +100,10 @@ full runs of the tutorials as shipped, dated in each chapter.</p>
 <tbody>
 <tr><td><a href="tut-ergunPackedBed.html">ergunPackedBed</a></td><td>Air blown through a rigid packed bed of sand</td><td>3 s</td><td>Ergun 1952: 0.008 %</td></tr>
 <tr><td><a href="tut-consolidatingColumn.html">consolidatingColumn</a></td><td>A loaded powder column breathing out its pore air (two-way coupling)</td><td>16 s</td><td>Terzaghi 1943: 0.66 %</td></tr>
-<tr><td><a href="tut-fluidisationOnset.html">fluidisationOnset</a></td><td>Air lifting a sand bed: pressure drop up to minimum fluidisation</td><td>40 s</td><td>Wen and Yu 1966: &minus;3.6 %</td></tr>
-<tr><td><a href="tut-airImpededHopper.html">airImpededHopper</a></td><td>Fine sand discharging from a slot hopper, slowed by the air it must draw in; gas on and dry</td><td>2 min</td><td>Beverloo (dry); trend of Crewdson et al.</td></tr>
+<tr><td><a href="tut-fluidisationOnset.html">fluidisationOnset</a></td><td>Air lifting a sand bed: pressure drop up to minimum fluidisation</td><td>40 s</td><td>Wen and Yu 1966: &minus;2.2 %</td></tr>
+<tr><td><a href="tut-airImpededHopper.html">airImpededHopper</a></td><td>Fine sand discharging from a slot hopper, slowed by the air it must draw in; gas on and dry</td><td>2 min</td><td>Beverloo (dry); Verghese and Nedderman: 0.83 of the dry rate, formula 0.79</td></tr>
 <tr><td><a href="tut-fluidisedDamBreak.html">fluidisedDamBreak</a></td><td>A fluidised column of glass beads collapsing along a channel; fluidised and dry</td><td>20 min (10 mm)</td><td>Roche et al. 2008</td></tr>
-<tr><td><a href="tut-cylindricalSilo-solidFluid.html">cylindricalSilo</a></td><td>The round wheat silo with air in the pores: a small air effect</td><td>35 min on 4 cores</td><td>Crewdson et al.: within 1 %</td></tr>
+<tr><td><a href="tut-cylindricalSilo-solidFluid.html">cylindricalSilo</a></td><td>The round wheat silo with air in the pores: almost no air effect</td><td>35 min on 4 cores</td><td>0.996 of the dry rate; Crewdson et al. 0.993</td></tr>
 </tbody>
 </table>
 
@@ -86,8 +116,9 @@ series, set up as templates.</p>
 <tr><td><a href="tut-hotAirPackedBed.html">hotAirPackedBed</a></td><td>Hot air blown through a cold packed bed; two temperatures, Gunn exchange</td><td>15 s</td><td>Schumann 1929: 0.5 %</td></tr>
 <tr><td><a href="tut-movingBedHeatedWall.html">movingBedHeatedWall</a></td><td>Particles in plug flow past a plate heated by a uniform flux</td><td>45 s</td><td>Adapa et al. 2024: mean \(h\) &minus;0.5 %</td></tr>
 <tr><td><a href="tut-heatedAirChannel.html">heatedAirChannel</a></td><td>Laminar air cooled between two plates, in the void</td><td>100 s</td><td>Nu 7.5407: &minus;1.1 %</td></tr>
+<tr><td><a href="tut-heatedMetalPunch.html">heatedMetalPunch</a></td><td>A punch pressed into aluminium: plastic work turns into heat</td><td>90 s</td><td>Prandtl, energy balance</td></tr>
 <tr><td><a href="tut-hotSiloDischarge.html">hotSiloDischarge</a></td><td>Hot sand under cold sand in the target tank, discharging; cooled side walls</td><td>10 min</td><td>energy balance</td></tr>
-<tr><td><a href="tut-cylindricalSilo-solidFluidThermal.html">cylindricalSilo</a></td><td>The round wheat silo with hot wheat and hot air, cooled wall</td><td>35 min on 4 cores</td><td>Crewdson 1 %, wall law 0.998</td></tr>
+<tr><td><a href="tut-cylindricalSilo-solidFluidThermal.html">cylindricalSilo</a></td><td>The round wheat silo with hot wheat and hot air, cooled wall</td><td>35 min on 4 cores</td><td>wall heat 0.993 of the wall law; rate 0.990 of the dry one, Crewdson et al. 0.993</td></tr>
 </tbody>
 </table>
 
@@ -97,15 +128,25 @@ series, set up as templates.</p>
 <tbody>
 <tr><td>Free surface, outlets that open, settling</td><td><a href="tut-siloDischarge.html">siloDischarge</a></td></tr>
 <tr><td>Cohesion and tensile strength</td><td><a href="tut-siloCohesion.html">siloCohesion</a></td></tr>
-<tr><td>Solid inlet</td><td><a href="tut-siloFed.html">siloFed</a>, <a href="tut-movingBedHeatedWall.html">movingBedHeatedWall</a></td></tr>
+<tr><td>Solid inlet</td><td><a href="tut-coutoHopperFed.html">coutoHopperFed</a>, <a href="tut-siloFed.html">siloFed</a>, <a href="tut-movingBedHeatedWall.html">movingBedHeatedWall</a></td></tr>
 <tr><td>STL walls</td><td><a href="tut-stlSilo.html">stlSilo</a>, <a href="tut-stlHopper.html">stlHopper</a>, <a href="tut-coutoHopper.html">coutoHopper</a></td></tr>
 <tr><td>Axisymmetric wedge, angled hex cells, Drucker-Prager</td><td><a href="tut-coutoHopper.html">coutoHopper</a></td></tr>
 <tr><td>Moving bodies and the force on them</td><td><a href="tut-stripFooting.html">stripFooting</a>, <a href="tut-rigidBodyMotion.html">rigidBodyMotion</a></td></tr>
-<tr><td>Case generator</td><td><a href="tut-setupPlaneTank.html">setupPlaneTank</a></td></tr>
+<tr><td>Free body: falls, turns, comes to rest</td><td><a href="tut-fallingBlock.html">fallingBlock</a></td></tr>
+<tr><td>Deformable body (finite elements)</td><td><a href="tut-deformablePad.html">deformablePad</a></td></tr>
+<tr><td>Sticky walls (adhesion)</td><td><a href="tut-adhesivePile.html">adhesivePile</a></td></tr>
+<tr><td>Three dimensions</td><td><a href="tut-squareSilo3D.html">squareSilo3D</a></td></tr>
+<tr><td>Your own mesh</td><td><a href="tut-importedMesh.html">importedMesh</a></td></tr>
+<tr><td>Cluster, MPI, time limit and restart</td><td><a href="tut-clusterRun.html">clusterRun</a></td></tr>
+<tr><td>Slow Drucker-Prager flow, comparison with Abaqus CEL</td><td><a href="tut-conicalSilo.html">conicalSilo</a>, <a href="tut-flatBottomedBin.html">flatBottomedBin</a>, <a href="tut-wedgeHopper.html">wedgeHopper</a></td></tr>
+<tr><td>Strength that hardens and softens with plastic strain</td><td><a href="tut-flatBottomedBin.html">flatBottomedBin</a></td></tr>
+<tr><td>Case generator</td><td><a href="tut-setupPlaneTank.html">setupPlaneTank</a>, <a href="tut-conicalSilo.html">conicalSilo</a></td></tr>
 <tr><td>Gas through a rigid bed, inflow</td><td><a href="tut-ergunPackedBed.html">ergunPackedBed</a></td></tr>
 <tr><td>Pore pressure with two-way coupling, surface loads</td><td><a href="tut-consolidatingColumn.html">consolidatingColumn</a>, <a href="tut-airImpededHopper.html">airImpededHopper</a></td></tr>
 <tr><td>Gas momentum in the pores and the void, the lift check</td><td><a href="tut-fluidisationOnset.html">fluidisationOnset</a></td></tr>
-<tr><td>Diffusing pore pressure, compaction cap</td><td><a href="tut-fluidisedDamBreak.html">fluidisedDamBreak</a></td></tr>
+<tr><td>Compaction (cap)</td><td><a href="tut-compactionColumn.html">compactionColumn</a></td></tr>
+<tr><td>Metals (von Mises), heat from plastic work</td><td><a href="tut-heatedMetalPunch.html">heatedMetalPunch</a></td></tr>
+<tr><td>Diffusing pore pressure</td><td><a href="tut-fluidisedDamBreak.html">fluidisedDamBreak</a></td></tr>
 <tr><td>Gas momentum in the void</td><td><a href="tut-heatedAirChannel.html">heatedAirChannel</a></td></tr>
 <tr><td>Two temperatures, grain-gas exchange</td><td><a href="tut-hotAirPackedBed.html">hotAirPackedBed</a></td></tr>
 <tr><td>Heat-flux and convective walls, bed conductivity</td><td><a href="tut-movingBedHeatedWall.html">movingBedHeatedWall</a>, <a href="tut-hotSiloDischarge.html">hotSiloDischarge</a></td></tr>
@@ -116,7 +157,8 @@ series, set up as templates.</p>
 <p><code>tests/test_solid_tutorials.sh</code>, <code>tests/test_gas_tutorials.sh</code> and
 <code>tests/test_thermal_tutorials.sh</code> check each folder's layout and README and run a short stretch of
 every case on each change. <code>tests/test_manual.sh</code> checks that every tutorial folder has its chapter in
-this manual, with the same sections.</p>
+this manual, with the same sections, and <code>tests/test_tutorial_comments.sh</code> that no entry of an input
+file is without its explanation.</p>
 
 </main>
 </body>

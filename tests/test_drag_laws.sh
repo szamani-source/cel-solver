@@ -1,4 +1,6 @@
 #!/bin/bash
+# Author: Sia Zamani, first version 2026-11-24, celFoam 2.3.0 of 2026-12-26
+#
 # WP F.7: the gas-grain drag laws ergunWenYu, ergun, wenYu, diFelice,
 # syamlalOBrien and beetstra against their closed forms in tools/gas_reference.py
 # (1e-10), their limits, and a permeameter with each (decisions 0125, 0132).

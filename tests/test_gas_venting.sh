@@ -1,4 +1,6 @@
 #!/bin/bash
+# Author: Sia Zamani, first version 2026-11-24, celFoam 2.3.0 of 2026-12-26
+#
 # WP F.4: gas with a free surface, void and an outlet: venting column
 # against Terzaghi, outlet sealed until it opens and at p0 after, 2 and 4
 # processors, cost of gas on against off (decisions 0125, 0129).

@@ -1,4 +1,6 @@
 #!/bin/bash
+# Author: Sia Zamani, first version 2026-11-21, celFoam 2.3.0 of 2026-12-26
+#
 # WP K.2: compaction cap in the Eulerian solver (decision 0113): a column
 # settling under its own weight lies on the compression line
 # ln(rho/rho0) = P0/K + lambda* ln(P/P0) cell by cell, mass conserved.

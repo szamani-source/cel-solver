@@ -97,6 +97,8 @@ jobs:
     timeout-minutes: 330
     container:
       image: rockylinux:9
+      # a cluster node gives half its memory to /dev/shm; docker gives 64 MB
+      options: --shm-size=4g
     steps:
       - name: Rocky packages (compiler, Open MPI, Lmod, python3-numpy)
         run: |
@@ -114,6 +116,24 @@ jobs:
               module load mpi/openmpi-x86_64
               cd ~/src && ./install.sh --build-openfoam --prefix ~/cf --jobs "$(nproc)"'
           sudo -u tester -H bash -lc '~/.local/bin/celfoam version'
+      - name: Every capability in that installation (decision 0174)
+        shell: bash
+        run: |
+          df -h /dev/shm
+          # the most shared memory in use during the checks (MPI passes its messages there)
+          (while sleep 1; do df --output=used -k /dev/shm | tail -n 1; done > /tmp/shm.txt) &
+          rc=0
+          sudo -u tester -H bash -lc 'cd ~ && ~/.local/bin/celfoam test --all' || rc=$?
+          kill %1
+          echo "shared memory in use: at most $(sort -n /tmp/shm.txt | tail -n 1) kB, now:"; ls -la /dev/shm
+          exit $rc
+      - name: What the failed checks of several processors wrote
+        if: failure()
+        shell: bash
+        run: |
+          cd /home/tester/celfoam-test-all && for f in gas_flow gas_parallel angled_mpi_restart restart; do
+              echo "== $f"; tail -n 60 $f.log
+          done
       - name: Run a job script made by celfoam slurm (2 ranks, outside SLURM)
         shell: bash
         run: |

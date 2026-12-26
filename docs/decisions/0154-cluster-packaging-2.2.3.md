@@ -51,7 +51,7 @@ issue (decisions 0152, 0153):
    0.2551 m). That shows the real lean-left gap is 3.5 cells (2.2.2: 0.2894 m). Sia
    chose (2026-12-14): steady front, limit 4 cells, gap listed as a known issue.
    The job runs in two halves (`CELFOAM_TEST_SHARD`), as the whole suite under the shim
-   took longer than GitHub's 6 h job limit.
+   took longer than the 6 h job limit of the CI machines.
    Update 2026-12-25: the main job reached the limit too (137 tests, 5.9 h on a slow machine), so
    both jobs run in three parts.
 7. Version 2.2.3.

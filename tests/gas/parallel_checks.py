@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-26, celFoam 2.3.0 of 2026-12-26
 """WP F.9a: parallel runs with gas (decision 0134).
 
 Why parallel runs with gas drift from serial, and the check that they are
@@ -80,8 +81,9 @@ def centres_order(path):
 
 
 def compare(a, b, renumbered=False):
-    """U and p over their largest values in the window. With renumbered,
-    cells are matched by their centres."""
+    """Largest difference of U and p over their largest values in the window,
+    and that of U in m/s. With renumbered, cells are matched by their
+    centres."""
     oa = centres_order(a) if renumbered else slice(None)
     ob = centres_order(b) if renumbered else slice(None)
     du = dp = umax = pmax = 0.0
@@ -92,7 +94,7 @@ def compare(a, b, renumbered=False):
         pmax = max(pmax, float(np.abs(pa).max()))
         du = max(du, float(np.abs(ua - ub).max()))
         dp = max(dp, float(np.abs(pa - pb).max()))
-    return du / max(umax, 1e-300), dp / max(pmax, 1e-300)
+    return du / max(umax, 1e-300), dp / max(pmax, 1e-300), du
 
 
 def first_parting(a, b, level=1e-3):
@@ -156,13 +158,13 @@ def main():
             pc.sh(path, ["renumberMesh", "-overwrite"], "renumberMesh")
         pc.sh(path, ["postProcess", "-func", "writeCellCentres", "-time", "0"], "writeCellCentres")
         pc.sh(path, ["celFoam"], "celFoam")
-    du, dp = compare(f"{work}/bed_1", f"{work}/bed_renum", renumbered=True)
+    du, dp, gap = compare(f"{work}/bed_1", f"{work}/bed_renum", renumbered=True)
     print(f"A  round-off band, serial vs serial renumbered: U {du:.1e}, p {dp:.1e} "
-          "of their largest values", flush=True)
+          f"of their largest values, U {gap:.1e} m/s", flush=True)
     for k in ("2x2", "1x4"):
-        du, dp = compare(f"{work}/bed_1", f"{work}/bed_{k}")
+        du, dp, gap = compare(f"{work}/bed_1", f"{work}/bed_{k}")
         report(f"A  bed serial vs {k}", du <= U_TOL and dp <= P_TOL,
-               f"U {du:.1e}, p {dp:.1e} of their largest values")
+               f"U {du:.1e}, p {dp:.1e} of their largest values, U {gap:.1e} m/s")
         drift = gf.drift(f"{work}/bed_{k}")
         report(f"   gas mass {k}", drift <= 1e-12, f"less the inflow constant to {drift:.1e}")
 

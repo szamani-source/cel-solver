@@ -6,6 +6,16 @@ with blockMesh, filled, checked with `celfoam check` and run. The material settl
 the outlet closed, then the outlet opens and the tank discharges. Use it as the template
 for your own tank: edit `planeTank.yaml` (or open it in the setup page) and run again.
 
+## What this case teaches
+
+- The quickest way to a new case: a YAML file with sizes, material and outlet. The tool writes
+  all files, with a comment on every entry.
+- The tool also writes `Allrun`, which restarts a stopped run from its last complete write.
+- Change the YAML file and write the case again instead of editing the written files, so that
+  the two never disagree.
+
+More: [where to start](../../LESSONS.md#where-to-start).
+
 ## Setup
 
 Everything is in `planeTank.yaml`:
@@ -25,8 +35,9 @@ Everything is in `planeTank.yaml`:
 The setup tool writes the validated hopper settings (decision 0119):
 
 - Explicit Lagrange step plus remap (decision 0013), `maxCo 0.4`.
-- T0 rule set (mu(I), `shearCap`, `spreadLayers`, `flowImpedance`, `normalCap`, decision
-  0050) and `fullBlend` for partly filled cells (decision 0107).
+- The recommended flow rules: mu(I) with `flowImpedance`, `shearCap`, `normalCap`,
+  `spreadLayers`, `fullBlend` for partly filled cells (decision 0107) and the slow-flow options
+  (decision 0185).
 - Settling with the gravity ramp and damping until the outlet opens (decision 0020).
 - `celfoam check` (celCheck, decision 0121) checks the mesh, the time step, the outlet
   cell size against the grain size and the dictionaries before the run.
@@ -49,7 +60,7 @@ In a source checkout run `./Allrun` here after sourcing OpenFOAM; it uses
 
 ## Expected results
 
-Run of 2026-11-27 (2 s simulated, one core):
+Run of 2026-12-26 with 2.3.0 (2 s simulated, one core):
 
 ![Speed in discharge](snapshots.png)
 
@@ -59,7 +70,7 @@ surface sinks first above the outlet.
 
 ![Mass in the tank](mass.png)
 
-After a start-up of about 0.3 s the tank empties at a steady **152 kg/s per metre of
-depth** (fit from 97 % to 85 % of the mass at opening), Beverloo C = 1.02 for a 0.1 m
+After a start-up of about 0.3 s the tank empties at a steady **162 kg/s per metre of
+depth** (fit from 97 % to 85 % of the mass at opening), Beverloo C = 1.09 for a 0.1 m
 slot (inside the 1.0 to 1.9 band of decision 0019). `plot.py` writes the
 numbers to `rate.txt`.

@@ -1,14 +1,16 @@
 #!/bin/bash
+# Author: Sia Zamani, first version 2026-11-30, celFoam 2.3.0 of 2026-12-26
+#
 # WP CS.1 (decision 0146): a stopped and continued temperature run keeps its
 # energy bookkeeping. tutorials/solidFluidThermal/hotSiloDischarge (E 0.1 MPa,
 # convective side walls, outlet open from 0.3 s) runs to 0.6 s in one go, and
 # again to 0.4 s then continued to 0.6 s. Before the fix the continued run
 # counted "Heat in" and "Heat carried in" from the restart and reported the
 # restart's energy as the start. Checks at 0.6 s: Heat in, Heat carried in and
-# the thermal energy of the two runs agree to 1e-9 relative, the start energy
+# the thermal energy of the two runs agree to 1e-13 relative, the start energy
 # printed by the continued run is the first start's, and the energy balance
-# of the continued run within 1e-9 of the thermal energy (the restart
-# itself matches the continuous run to about 1e-10, decision 0141). About 1 minute.
+# of the continued run within 1e-12 of the thermal energy. The limits were 1e-9
+# while the fields were written with the tutorial's 8 digits. About 1 minute.
 set -eu
 root="$(cd "$(dirname "$0")/.." && pwd)"
 work="$(mktemp -d)"
@@ -19,6 +21,9 @@ for c in one two
 do
     cp -r "$root/tutorials/solidFluidThermal/hotSiloDischarge" "$work/$c"
     foamDictionary -entry writeInterval -set 0.1 "$work/$c/system/controlDict" > /dev/null
+    # all digits: a restart continues exactly. With the tutorial's 8 digits the
+    # rounding of the written fields grows in the flowing sand
+    foamDictionary -entry writePrecision -set 17 "$work/$c/system/controlDict" > /dev/null
 done
 cd "$work/one"
 foamDictionary -entry endTime -set 0.6 system/controlDict > /dev/null
@@ -44,7 +49,7 @@ for key in ("Heat in", "Heat carried in", "Thermal energy"):
     x, y = last(a, key), last(b, key)
     err = abs(x - y) / E
     print(f"{key:16s} one go {x:.12e}  continued {y:.12e}  ({err:.1e} of E)")
-    ok &= err < 1e-9
+    ok &= err < 1e-13
 s0 = float(re.search(r"^Thermal energy at start\s*=\s*(\S+)", first, re.M).group(1))
 s1 = float(re.search(r"^Thermal energy at start\s*=\s*(\S+)", b, re.M).group(1))
 print(f"start energy: first run {s0:.12e}, continued run {s1:.12e}")
@@ -52,8 +57,8 @@ print("start energy rel. diff", abs(s0 - s1) / s0, "; restart state read:", "res
 ok &= abs(s0 - s1) <= 1e-14 * s0
 ok &= "restart state read from" in b
 bal = abs(last(b, "Energy balance")) / E
-print(f"energy balance of the continued run {bal:.1e} of E (limit 1e-9)")
-ok &= bal < 1e-9
+print(f"energy balance of the continued run {bal:.1e} of E (limit 1e-12)")
+ok &= bal < 1e-12
 print("test_thermal_restart_balance: " + ("PASS" if ok else "FAIL"))
 sys.exit(0 if ok else 1)
 PY

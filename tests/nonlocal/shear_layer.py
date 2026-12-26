@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-20, celFoam 2.3.0 of 2026-12-26
 """WP N.2: a granular layer sheared by a moving lid, under gravity, on three
 meshes (decision 0111). Simple case for the mesh-dependence law (Sia,
 2026-11-20: not the silo).

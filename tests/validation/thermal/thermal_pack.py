@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-26, celFoam 2.3.0 of 2026-12-26
 """Thermal validation pack (WP T.8, decision 0136).
 
 Three cases from the done-when tests, each run on 1, 2 and 4 processors:

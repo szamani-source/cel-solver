@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-20, celFoam 2.3.0 of 2026-12-26
 """WP G.4 done-when checks: the Couto silo at rest on the wall-aligned wedge
 mesh (fanned trapezoid hopper block, decision 0103) with the free surface.
 

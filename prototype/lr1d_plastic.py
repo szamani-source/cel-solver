@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Author: Sia Zamani, first version 2026-11-14, celFoam 2.3.0 of 2026-12-26
 """WP 1.2: 1D elastic-plastic Lagrange-plus-remap prototype.
 
 Reuses the WP 1.1 bar (``lr1d.Bar1D``: cell-centred MUSCL-Hancock Godunov

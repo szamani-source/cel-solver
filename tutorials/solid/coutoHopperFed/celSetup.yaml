@@ -1,0 +1,51 @@
+# coutoHopperFed: the Couto silo filled further and fed through a solid inlet while it discharges.
+# Open it in the setup GUI (celSetup --gui, Open...) or write the case with:
+#   celSetup celSetup.yaml case
+case: case
+# cylinder on a hopper; `celfoam setup --describe conicalHopper` lists its keys
+template: conicalHopper
+
+geometry:
+  diameter: 1.0           # m, inner diameter of the cylinder
+  cylinderHeight: 2.0     # m, above the hopper
+  hopperAngle: 34.3       # deg, hopper wall from the vertical
+  outletDiameter: 0.35    # m
+  fillHeight: 1.6         # m above the outlet, there at the start; the rest comes in from above
+  # The inlet: a round opening in the middle of the lid. It must end inside the silo wall
+  inletDiameter: 0.4      # m; its edge moves to the nearest mesh line
+  inletRate: 120          # kg/s of the whole silo, about what leaves; or inletSpeed in m/s
+  inletStart: 0           # s, the feed starts; inletEnd stops it (left out: never)
+  # Pa: a full silo takes in only what makes room (0172). Without it the inlet goes on pushing
+  inletMaxPressure: 1000
+
+walls:
+  thickness: 0.02         # m, STL shell
+  filletTransition: 0.002 # m: a sharp cylinder-hopper corner, as in the test silo (0157, 0165)
+  filletOutlet: 0.015     # m, rounded outlet edge
+  spout: 0.02             # m, short vertical lip below the outlet
+  frictionCoefficient: 0.2  # the tool writes the angle, 11.31 deg
+
+mesh:                     # coarser than coutoHopper: this case is about the feed, not wall stress
+  outletCell: 0.012       # m, height of the cells at the outlet
+  hopperTopCell: 0.025    # m, at the top of the hopper
+  topCell: 0.035          # m, under the lid: the stream falls through about 20 of them
+  columns: 28             # across the radius, the outer three behind the wall
+
+material:                 # wheat, as in coutoHopper
+  model: druckerPrager
+  fit: plane_strain       # how phi becomes a cone; the flow rate needs this one
+  rho: 856                # kg/m^3, of the fill and of the feed
+  E: 1.0e6                # Pa: ten times softer than the grain, for a run three times as fast
+  nu: 0.3                 # Poisson's ratio; 0.3 gives the at-rest stress ratio K = 0.43
+  phi: 30.17              # deg
+  psi: 1.0                # deg
+  c: 0                    # cohesion [Pa]
+  d: 0.004                # m, wheat grain
+  rhoS: 1380              # kg/m^3
+  mu2: 0.8412             # mu(I) law: friction coefficient in fast flow (0037)
+
+run:
+  openTime: 0.6           # s: settling and filling before that
+  endTime: 2.5            # s
+  writeInterval: 0.1      # s
+  nProcs: 4               # processors

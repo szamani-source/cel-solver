@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-30, celFoam 2.3.0 of 2026-12-26
 """Plots for the consolidatingColumn tutorial (WP TU.2, gas pack test 3).
 
 Run after ./Allrun (needs numpy and matplotlib):
@@ -123,7 +124,7 @@ def main():
     ax.set_ylabel("depth below the drained top z / H")
     ax.set_xlim(0, 1.05)
     ax.legend(frameon=False, fontsize=9, title="celFoam (dots), Terzaghi (dashed)",
-              title_fontsize=9, loc="lower left")
+              title_fontsize=9, loc="upper right")
     ax.set_title("Gas pressure leaving a loaded powder column", fontsize=10, color=INK, loc="left")
     fig.tight_layout()
     fig.savefig(f"{HERE}/profiles.png")

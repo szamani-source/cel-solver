@@ -7,6 +7,20 @@ The wall loses heat to the room. Compared with the cold runs, with Crewdson et a
 (1977), with the convective wall law and with the energy balance (WP CS.1, decision
 0146).
 
+## What this case teaches
+
+- Mode: material, gas and temperature. The same silo stands in `solid` (dry) and `solidFluid`
+  (with cold air), so the three runs show what each file adds.
+- The full set: grains, air and heat in one run. Build such a case in steps, and check dry, then
+  with air, then hot.
+- STL walls are insulated. The heat loss through the silo wall is set on a side of the mesh,
+  with the resistance of the steel wall in `h`.
+- Hot air is more viscous, but for 4 mm grains the rate changes by less than the scatter of this
+  mesh.
+
+More: [temperature](../../LESSONS.md#temperature), [gas in the
+pores](../../LESSONS.md#gas-in-the-pores).
+
 ## Setup
 
 | | |
@@ -46,29 +60,26 @@ python3 plot.py   # wallStress.png, discharge.png, snapshots.png, silo.txt
 
 ## Expected results
 
-Coarse mesh, run of 2026-12-01.
+Coarse mesh, run of 2026-12-26 with celFoam 2.3.0.
 
 ![Discharge](discharge.png)
 
 Air at 70 C is 13 % more viscous than at 20 C (Sutherland), but with 4 mm kernels the
-air gradient at the outlet is still under 1 % of the bulk weight (-73 Pa/m): Crewdson's
-law gives 0.996 of the dry rate, and the hot run discharges at 0.871 kg/s, 1.005 of the
-dry 0.867 kg/s (see `solidFluid/cylindricalSilo` for the cold run, whose coarse outlet
-changed flow state after 0.95 s).
+air gradient at the outlet is still only 1.4 % of the bulk weight (-118 Pa/m): Crewdson's
+law gives 0.993 of the dry rate. The hot run discharges at 1.415 kg/s, 0.990 of the dry 1.429 kg/s; the cold run
+(`solidFluid/cylindricalSilo`) at 0.996 of it. All three are 36 % above Beverloo's formula, see the dry case.
 
 ![Grain speed and gas pressure](snapshots.png)
 
 Heat:
 
 - The wall loses heat at the rate of the convective wall law U dT A with
-  U = 1/(1/h + delta/k) = 0.91 h: 0.998 of it over the run (the wall cells stay within
+  U = 1/(1/h + delta/k) = 0.91 h: 0.993 of it over the run (the wall cells stay within
   about 1 K of 70 C in 1.4 s).
-- The wheat leaves the outlet at 69.95 C on average (charged at 70 C).
-- The energy balance (energy - start - heat in - carried in) closes to 1.4e-5 of the
-  thermal energy: not round-off, a known issue with pore gas and the void (decision
-  0146, not traced).
+- The wheat leaves the outlet at 69.88 C on average (charged at 70 C).
+- The energy balance (energy - start - heat in - carried in) closes to 3e-9 of the thermal energy.
 
 ![Wall normal stress](wallStress.png)
 
-Wall stress at rest as in the dry silo (Janssen K 0.43 within 2 % up to 0.30 m). Mass is
-conserved to 4e-14 kg.
+Wall stress at rest as in the dry silo: Janssen's K fitted 0.429, 1.22 kPa at the floor against 1.21. Mass is
+conserved to 2e-14 kg.

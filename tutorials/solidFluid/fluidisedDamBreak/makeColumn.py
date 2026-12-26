@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-27, celFoam 2.3.0 of 2026-12-26
 """Initial fields of the fluidisedDamBreak tutorial: 0/alpha, rho, p, sigma.
 
     python3 makeColumn.py [cell in mm] [dry]

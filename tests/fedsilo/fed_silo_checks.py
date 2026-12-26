@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-18, celFoam 2.3.0 of 2026-12-26
 """WP 3.7b done-when: the T0 tank discharges while an inlet in its lid feeds
 it (inlets, decision 0060).
 
@@ -22,6 +23,16 @@ Checks:
 3. Matched feed: the tank mass stays within 3 % of its mass at the opening
    over the window (the level holds).
 4. No stress in empty cells, every run.
+5. No bursts, at every step after the opening: the largest stress in any cell stays below
+   6 weights of the column, and nothing moves faster than a fall from the lid to the
+   floor, sqrt(2 g (H + headroom)) = 3.7 m/s. At 10 MPa without contact across a closing
+   gap (decision 0180): 12 to 124 weights and up to 10 m/s with the feed; with it 2 to 4
+   weights and 1.5 m/s.
+
+CEL_FED_E sets another stiffness: tests/manual/test_fed_silo_stiff.sh runs 10 MPa, where
+a wrong pressure in the flowing material shows (decision 0173). There the runs last 2 s and
+the window is 1 to 2 s after the opening, because stiff material takes 0.5 to 1 s to reach
+its steady flow.
 
 Run by tests/test_fed_silo.sh after celVoidCheck is built:
 
@@ -32,6 +43,7 @@ import math
 import os
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 
@@ -41,19 +53,22 @@ sys.path.insert(0, os.path.join(HERE, "..", "lagrange"))
 import void_checks as vc  # noqa: E402  (make_case, run)
 import cases as cs  # noqa: E402  (HEADER, write)
 
-RHO, NU, PHI, E = 1800.0, 0.3, 35.0, 1.0e5
+RHO, NU, PHI, E = 1800.0, 0.3, 35.0, float(os.environ.get("CEL_FED_E", 1.0e5))
 CELL = vc.CELL
 W, H, D = 0.40, 0.60, 0.06
 HEADROOM = 10                      # cells of void between fill and lid
 DELTA_W = 20.0
 T_RAMP, DAMPING, T_OPEN = 0.1, 250.0, 0.3
-T_DIS = 1.0
-WINDOW = (0.35, 1.0)               # after opening
+# At 1 MPa and more the flow builds up for 0.5 to 1 s, at a different moment in every run
+T_DIS = 1.0 if E < 1e6 else 2.0
+WINDOW = (0.35, 1.0) if E < 1e6 else (1.0, 2.0)     # after opening
+PEAK_LIMIT = 6.0                   # column weights, check 5
+FALL = math.sqrt(2 * vc.G_ACC * (H + HEADROOM * CELL))
 MAXCO = 0.4
 RULES = ("mu2 0.961813;\nI0 0.279;\nd 0.001;\nrhoS 2650;\nshearCap yes;\n"
          "spreadLayers yes;\nflowImpedance yes;\nnormalCap yes;\n")
 # history columns (voidCheck)
-STEP, T, MASS, SEMPTY, OUT, FED = 0, 1, 2, 8, 14, 22
+STEP, T, MASS, SMAX, SEMPTY, UMAX, OUT, FED = 0, 1, 2, 7, 8, 9, 14, 22
 
 
 def block_mesh(path, nx, ny):
@@ -142,6 +157,8 @@ def run_case(work, name, feed):
     return dict(name=name, feed=feed, sec=sec, steps=int(h[-1, STEP]), t=t, m=m,
                 before=before, bal=bal, r_out=rate(t, out), r_tank=rate(t, m),
                 m_open=m[i_open], dm_win=np.abs(m[sel] / m[i_open] - 1.0).max(),
+                peak=h[~closed, SMAX].max() / (RHO * vc.G_ACC * H),
+                fast=h[~closed, UMAX].max(),
                 s_empty=h[:, SEMPTY].max(), fed_end=fed[-1], out_end=out[-1])
 
 
@@ -150,8 +167,8 @@ def main():
     t_all = time.perf_counter()
     ref = run_case(work, "unfed", 0.0)
     R = float(ref["r_out"])
-    half = run_case(work, "half", 0.5 * R)
-    full = run_case(work, "matched", R)
+    with ThreadPoolExecutor(2) as pool:
+        half, full = pool.map(lambda c: run_case(work, *c), [("half", 0.5 * R), ("matched", R)])
     runs = (ref, half, full)
 
     print(f"T0 tank W = {W} m, H = {H} m, outlet D = {D} m, 10 mm cells, Mohr-Coulomb "
@@ -183,6 +200,10 @@ def main():
            f"tank mass within {100 * full['dm_win']:.2f} % of its mass at opening (<= 3 %)")
     se = max(r["s_empty"] for r in runs)
     report("4 empty cells", se == 0.0, f"largest stress in empty cells {se:.0e} Pa (0)")
+    peak, fast = max(r["peak"] for r in runs), max(r["fast"] for r in runs)
+    report("5 no bursts", peak <= PEAK_LIMIT and fast <= FALL,
+           f"largest stress {peak:.1f} weights of the column (<= {PEAK_LIMIT:g}), largest "
+           f"speed {fast:.2f} m/s (<= {FALL:.1f})")
     ok = all(res)
     print(f"\nFed silo checks: {'ALL PASS' if ok else 'FAILED'} "
           f"({time.perf_counter() - t_all:.0f} s)")

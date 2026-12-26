@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Author: Sia Zamani, first version 2026-11-22, celFoam 2.3.0 of 2026-12-26
 """Check the HTML user manual in docs/manual (series M, decision 0116).
 
 Offline checks, run by tests/test_manual.sh in CI:

@@ -1,4 +1,6 @@
 #!/bin/bash
+# Author: Sia Zamani, first version 2026-11-20, celFoam 2.3.0 of 2026-12-26
+#
 # WP G.6: MPI and restart on angled (leaning) cells (decision 0110): a column
 # collapse on 4 processors against serial, a discharging leaning-block silo
 # restarted against the continuous run (serial and 2 processors). About 1 minute.

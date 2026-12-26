@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-18, celFoam 2.3.0 of 2026-12-26
 """WP 4.3d done-when check: free rigid bodies (decision 0058), whose motion
 follows from the force of the material on them and gravity. Run by
 tests/test_free_body.sh after celVoidCheck is built:

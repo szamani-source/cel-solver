@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-18, celFoam 2.3.0 of 2026-12-26
 """WP 3.6f: scatter of the T0 discharge rate (decision 0046); run by
 tests/manual/test_discharge_scatter.sh.
 

@@ -1,0 +1,31 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+  celFoam tutorial flatBottomedBin (Ngo et al. 2027)
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      controlDict;
+}
+application     celFoam;        // the solver
+startFrom       latestTime;     // a stopped run continues from its last write
+startTime       0;              // [s]
+stopAt          endTime;        // run until endTime
+endTime         3.85;       // settle 1 s, then 2.85 s of discharge
+deltaT          1e-6;           // overwritten every step by celFoam (stable step)
+writeControl    adjustableRunTime;  // steps are shortened to land on each write time
+writeInterval   0.05;           // [s] between writes; every write is a restart point
+purgeWrite      0;              // keep all writes
+writeFormat     ascii;          // readable; binary is smaller and restarts exactly
+writePrecision  17;             // a restart matches the continuous run
+timeFormat      general;        // form of the time folder names
+timePrecision   6;              // digits in the time folder names
+runTimeModifiable false;        // do not read this file again during the run
+maxCo           0.4;            // fraction of the CFL limit used for deltaT
+
+// Settling (decision 0020): gravity ramps in and the velocity is damped until
+// the outlet opens
+gravityRamp     1.0;
+// velocity damping [1/s]; ends by itself when the first outlet opens (0020)
+damping         100;

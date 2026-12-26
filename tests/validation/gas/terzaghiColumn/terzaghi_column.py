@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-24, celFoam 2.3.0 of 2026-12-26
 """Gas validation pack, test 3 (WP F.3, decisions 0125 item 9, 0128):
 pore-pressure decay in a suddenly loaded fine-powder column against the
 exact diffusion (Terzaghi) solution.

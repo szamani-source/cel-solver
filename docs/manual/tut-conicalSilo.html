@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>conicalSilo · celFoam manual</title>
+<link rel="stylesheet" href="assets/katex/katex.min.css">
+<link rel="stylesheet" href="assets/manual.css">
+<script defer src="assets/katex/katex.min.js"></script>
+<script defer src="assets/katex/contrib/auto-render.min.js"></script>
+<script defer src="assets/manual.js"></script>
+</head>
+<body>
+<main>
+
+<h1>conicalSilo: the conical wheat silo of Ngo et al. (2027)</h1>
+<p class="lead">A full-scale cylindrical silo on a conical hopper, computed with Abaqus CEL by <a class="cite" href="references.html#ref-ngo2027">Ngo et al. (2027)</a>. This tutorial runs the same silo in celFoam and compares the wall stress and the outlet flow with the published curves.</p>
+
+<dl class="facts">
+<dt>Category</dt><dd><span class="tag">Solid only</span></dd>
+<dt>Folder</dt><dd><code>tutorials/solid/conicalSilo</code></dd>
+<dt>Shows</dt><dd>Setup tool case, axisymmetric wedge, STL shell, sharp cylinder-cone corner, Drucker-Prager, slow-flow options, comparison with Abaqus</dd>
+<dt>Run time</dt><dd>about 1 h on 4 cores</dd>
+<dt>Checked by</dt><dd>Ngo et al. 2027 (Abaqus CEL)</dd>
+</dl>
+
+<!-- setup-sketch:begin -->
+<figure class="setup-sketch" id="setup-sketch">
+<div class="sk-scroll"><svg class="sk" viewBox="-64 -9 608 405" width="608" height="405" style="--skw: 608px" role="img" aria-label="Conical silo of Ngo et al. (2027), wedge model"><defs><pattern id="sk-hatchp" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" class="sk-hatchline"/></pattern><marker id="sk-ah-load" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-load"/></marker><marker id="sk-ah-flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-flow"/></marker><marker id="sk-ah-feed" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-feed"/></marker><marker id="sk-ah-heat" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-heat"/></marker><marker id="sk-ah-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-g"/></marker><marker id="sk-ah-dim" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-dim"/></marker></defs><polygon class="sk-mat" points="193.3,356.0 150.0,292.6 150.0,26.0 283.3,26.0 283.3,292.6 240.0,356.0"/><polyline class="sk-axis" points="216.6,362.7 216.6,19.3"/><polygon class="sk-hatch" points="150.0,26.0 150.0,292.6 143.0,292.6 143.0,26.0"/><polygon class="sk-hatch" points="150.0,292.6 193.3,356.0 187.5,359.9 144.2,296.5"/><polyline class="sk-wall" points="150.0,26.0 150.0,292.6 193.3,356.0"/><polygon class="sk-hatch" points="240.0,356.0 283.3,292.6 289.1,296.5 245.7,359.9"/><polygon class="sk-hatch" points="283.3,292.6 283.3,26.0 290.3,26.0 290.3,292.6"/><polyline class="sk-wall" points="240.0,356.0 283.3,292.6 283.3,26.0"/><polyline class="sk-shut" points="193.3,356.0 240.0,356.0"/><polyline class="sk-lead" points="256.6,329.3 343.3,339.3 343.3,339.3"/><circle class="sk-dot" cx="256.6" cy="329.3" r="2.2"/><text class="sk-label" x="347.3" y="343.8" text-anchor="start"><tspan x="347.3" dy="0">cone 34.3° to the vertical</tspan></text><polyline class="sk-lead" points="283.3,292.6 343.3,292.6 343.3,292.6"/><circle class="sk-dot" cx="283.3" cy="292.6" r="2.2"/><text class="sk-label" x="347.3" y="297.1" text-anchor="start"><tspan x="347.3" dy="0">sharp corner</tspan></text><polyline class="sk-lead" points="283.3,102.8 343.3,102.8 343.3,102.8"/><circle class="sk-dot" cx="283.3" cy="102.8" r="2.2"/><text class="sk-label" x="347.3" y="99.8" text-anchor="start"><tspan x="347.3" dy="0">walls: friction</tspan><tspan x="347.3" dy="15">coefficient 0.2</tspan></text><polyline class="sk-lead" points="216.6,356.0 138.0,372.0 138.0,372.0"/><circle class="sk-dot" cx="216.6" cy="356.0" r="2.2"/><text class="sk-label" x="134.0" y="369.0" text-anchor="end"><tspan x="134.0" dy="0">outlet 0.35 m:</tspan><tspan x="134.0" dy="15">opens at 0.5 s</tspan></text><polyline class="sk-lead" points="216.6,62.8 138.0,62.8 138.0,62.8"/><circle class="sk-dot" cx="216.6" cy="62.8" r="2.2"/><text class="sk-label" x="134.0" y="67.3" text-anchor="end"><tspan x="134.0" dy="0">axis: wedge (axisymmetric)</tspan></text><polyline class="sk-lead" points="150.0,196.1 138.0,196.1 138.0,196.1"/><circle class="sk-dot" cx="150.0" cy="196.1" r="2.2"/><text class="sk-label" x="134.0" y="185.6" text-anchor="end"><tspan x="134.0" dy="0">wheat, ρ = 856 kg/m³</tspan><tspan x="134.0" dy="15">Drucker-Prager</tspan><tspan x="134.0" dy="15">β = 41°, ψ = 1°</tspan></text><line class="sk-dim" x1="150.0" y1="16.0" x2="283.3" y2="16.0" marker-start="url(#sk-ah-dim)" marker-end="url(#sk-ah-dim)"/><text class="sk-dimtext" x="216.6" y="7.0" text-anchor="middle">1.0 m</text><line class="sk-dim" x1="317.3" y1="292.6" x2="317.3" y2="26.0" marker-start="url(#sk-ah-dim)" marker-end="url(#sk-ah-dim)"/><text class="sk-dimtext" x="308.3" y="159.3" text-anchor="middle" transform="rotate(-90 308.3 159.3)">2.0 m</text><line class="sk-g" x1="343.3" y1="32.0" x2="343.3" y2="62.0" marker-end="url(#sk-ah-g)"/><text class="sk-label sk-it" x="352.3" y="52.0" text-anchor="start"><tspan x="352.3" dy="0">g</tspan></text></svg></div>
+<figcaption><strong>Case setup.</strong> Section through the axis; the solver meshes a 1-cell wedge and an STL shell follows the steel wall. Starts full with gravity on. <span class="sk-legend"><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><rect class="sk-mat" x="1" y="2" width="20" height="11"/></svg>granular material</span><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><line class="sk-axis" x1="1" y1="8" x2="21" y2="8"/></svg>symmetry plane or axis</span><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><rect class="sk-hatch" x="1" y="7" width="20" height="6"/><line class="sk-wall" x1="1" y1="7" x2="21" y2="7"/></svg>wall (friction as listed)</span><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><line class="sk-shut" x1="1" y1="8" x2="21" y2="8"/></svg>outlet: wall until it opens</span></span></figcaption>
+</figure>
+<!-- setup-sketch:end -->
+
+<h2 id="problem">Problem</h2>
+<p>A steel cylinder, 1.0 m across and 2.0 m tall, stands on a cone at 34.3 degrees to the vertical with a 0.35 m outlet. It starts full of wheat. Gravity comes on with the outlet closed for 0.5 s, then the outlet opens. Compared with the paper: the stress normal to the wall 0.05 s after opening (Fig. 42), and the mass flow, speed and density at the outlet (Fig. 44).</p>
+
+<h2 id="setup">Case setup</h2>
+<table>
+<thead><tr><th>Item</th><th>Value</th></tr></thead>
+<tbody>
+<tr><td>Geometry</td><td>template <code>conicalHopper</code> of <code>celfoam setup</code>: cylinder 1.0 m, cone 34.3 deg, outlet 0.35 m; the cylinder-cone corner is sharp as in the paper (<code>filletTransition 0.002</code>)</td></tr>
+<tr><td>Material</td><td>wheat, linear Drucker-Prager: beta 41 deg, dilation 1&deg;; as inputs of the plane-strain fit phi 31.63 deg, psi 0.577 deg, c 1.2 Pa (uniaxial strength 2 Pa); rho 856 kg/m&sup3;, E 10.674 MPa, nu 0.3</td></tr>
+<tr><td>Walls</td><td>friction coefficient 0.2</td></tr>
+<tr><td>Mesh</td><td>7,584 cells on a 5 &deg; wedge, 12 mm in the cone, 3 to 5 mm at the outlet</td></tr>
+<tr><td>Run</td><td>outlet opens at 0.5 s, end 1.0 s, writes every 0.05 s</td></tr>
+</tbody>
+</table>
+
+<h2 id="modelling">Modelling approach</h2>
+<ul>
+<li><strong>Same silo, other method.</strong> Abaqus uses node velocities and an octant or quarter model; celFoam uses cell velocities and a wedge with one cell around the circumference.</li>
+<li><strong>Corner.</strong> Keep the corner sharp, as in the paper. A rounded corner carries a layer of high stress a few mm wide: material that turns along a wall smoother than itself needs it (decision 0165), and it grows with the radius.</li>
+<li><strong>Outlet.</strong> celFoam has a 20 mm vertical lip and a rounded outlet edge; the paper's cone ends at the outlet. Without the lip the flow changes by about 2 %.</li>
+<li><strong>Dilation.</strong> The paper also shows 5 degrees. There celFoam flows about 7 to 10 % slower than Abaqus, and the reason is not known yet.</li>
+</ul>
+
+<h2 id="numerics">Numerics</h2>
+<ul>
+<li>Explicit Lagrange step plus remap, <code>maxCo 0.4</code>.</li>
+<li>Rules for partly filled cells: <code>shearCap</code>, <code>spreadLayers</code>, <code>normalCap</code>, <code>fullBlend</code>. The friction is constant (no mu(I)), as in the paper.</li>
+<li>The four slow-flow options <code>yieldShearJump no</code>, <code>slowFlowJump yes</code>, <code>linearWalls yes</code> and <code>fullBlendVoid (0.02 0.2)</code> (decisions 0158 to 0160). They need <code>fullBlend yes</code> and are off by default. Without them the damping meant for fast waves holds slow Drucker-Prager flow back.</li>
+<li>Gravity ramps in over 0.1 s, and the velocity is damped until the outlet opens.</li>
+</ul>
+
+<h2 id="run">Running the case</h2>
+<pre><code>./Allrun          # writes ./case, checks it and runs 1 s on 4 processors
+./Allrun 0.002    # a short check
+./Allrun 1 1      # on one processor
+python3 plot.py   # outlet.png, wall-stress.png, snapshots.png and rate.txt
+./Allclean</code></pre>
+<p>A stopped run continues from its last write: run <code>./Allrun</code> again.</p>
+
+<h2 id="results">Results</h2>
+<p>Run of 2026-12-25 on the shipped settings:</p>
+<table>
+<thead><tr><th></th><th>celFoam, 12 mm</th><th>Abaqus, paper</th></tr></thead>
+<tbody>
+<tr><td>Mass flow 0.1 s after opening, kg/s</td><td class="num">90</td><td class="num">87</td></tr>
+<tr><td>Mass flow 0.2 s after opening, kg/s</td><td class="num">125</td><td class="num">119</td></tr>
+<tr><td>Mass flow 0.3 s after opening, kg/s</td><td class="num">134</td><td class="num">129</td></tr>
+<tr><td>Mass flow 0.4 s after opening, kg/s</td><td class="num">136</td><td class="num">131</td></tr>
+<tr><td>Peak wall stress 0.05 s after opening, kPa</td><td class="num">23.9</td><td class="num">26.0</td></tr>
+</tbody>
+</table>
+<figure>
+<img src="figures/tutorials/solid/conicalSilo/outlet.png" alt="Mass flow, outlet speed and outlet density">
+<figcaption>Mass flow, speed and density at the outlet against the paper's curves for 1 degree of dilation.</figcaption>
+</figure>
+<figure>
+<img src="figures/tutorials/solid/conicalSilo/wall-stress.png" alt="Stress normal to the wall">
+<figcaption>Stress normal to the wall 0.05 s after opening. The published curve is averaged along the wall over about 100 mm, so celFoam is averaged the same way; the thin line shows every wall cell. The dotted line is silo theory with the inertia of the computed flow: Janssen in the cylinder, <a class="cite" href="references.html#ref-walters1973">Walters 1973</a>, passive state, in the cone (<code>tools/conical_silo_theory.py</code>, decision 0169). Right: mean of the outputs from 0.25 s after opening to the end of the run. The mean lies on Janssen in the cylinder (within 6 % from 0.8 to 1.5 m, 10 % at 0.6 m) and reaches the peak of Walters' theory at the corner, 27.2 against 26.0 kPa in the wall cells; in the middle of the cone it is about 25 % below theory, near the outlet a third. At 0.05 s celFoam and Abaqus agree with each other (within 6 % from 0.7 to 1.5 m) and are both 25 to 35 % above Janssen in the cylinder.</figcaption>
+</figure>
+<figure>
+<img src="figures/tutorials/solid/conicalSilo/snapshots.png" alt="Speed and pressure in the silo">
+<figcaption>Speed and pressure at the end of the run.</figcaption>
+</figure>
+<p>The flow is 3 to 5 % above the published curve at every time in the table. The outlet density falls to 830 kg/m<sup>3</sup> against 844 in the paper. The pale bands in the pressure near 0.55 m are one or two rows of cells high. They sit where the plug above begins to deform and jump from row to row between two outputs, by up to a quarter of the pressure. Read stresses there from a mean over several outputs. One wall cell just above the corner becomes 1.1 % too dense by the end of the run (<code>tools/density_check.py</code>), all others stay within 0.6 %.</p>
+
+<h2 id="summary">Summary</h2>
+<ul>
+<li>celFoam reproduces the published wall stress and flow of a full-scale conical silo at 1 degree of dilation.</li>
+<li>Average the wall stress the same way before comparing: the sharp corner makes a narrow peak.</li>
+<li>For silos like this, use Drucker-Prager with the plane-strain fit, a sharp corner and the four slow-flow options.</li>
+</ul>
+
+</main>
+</body>
+</html>

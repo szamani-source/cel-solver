@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-16, celFoam 2.3.0 of 2026-12-26
 """WP 3.4: the T0 tank discharge rate in celFoam's cycle at E = 0.1, 1 and
 10 MPa, and a parallel run against serial (decision 0034).
 

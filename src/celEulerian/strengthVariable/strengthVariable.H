@@ -1,4 +1,7 @@
 /*---------------------------------------------------------------------------*\
+Author
+    Sia Zamani, first version 2026-12-23, celFoam 2.3.0 of 2026-12-26
+
     Plastic strain that sets the strength (cohesionCurve) of each cell.
 
     By default the strength follows the cell's own equivalent plastic strain.

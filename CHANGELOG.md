@@ -3,11 +3,30 @@
 All notable changes to celFoam. Versions follow semantic versioning: the major number
 changes when case files stop working unchanged.
 
-## 2.3.0 (unreleased)
+## 2.3.0 (2026-12-26)
 
-Wall stress of silos and hoppers in flow, options for slow discharge, and theory curves for
-conical silos (decisions 0155 to 0170). Case files from 2.x run unchanged; results on
-axisymmetric wedge meshes change, because the first three items are on by default there.
+Wall stress and discharge of silos and hoppers, faults found by running every tutorial again
+and comparing it with theory, a tutorial for every capability, and a package for clusters
+with everything in it (decisions 0155 to 0197). Case files from 2.x run unchanged; results
+change. `docs/release-notes/v2.3.0.md` says which runs of older versions to repeat.
+
+Faults corrected, all of them also in 2.2.3 and older:
+
+- Contact: a cell with a hair of void touches a neighbour that closes in on it (pressure
+  bursts in flowing silos, heaps that ran flat; decision 0180). A cell has one void, not one
+  per axis (stiff sand flowed too slowly, dense spots at free surfaces; 0181, 0187).
+  Material is not sheared across a gap (0187).
+- Friction of a rough floor or wall under flowing material with `flowImpedance` (0191).
+- Principal stresses at cell faces by celFoam's own formula (0183). Thin layers (0182, 0184).
+- Gas: cells beside STL walls (0175), a free surface that sinks, and the heat the gas
+  carries (0176).
+- Heat of plastic work where material turns (0189). STL walls on turned meshes (0190).
+- Bodies whose sides lie on mesh faces (0179), and the room a turning body takes (0188).
+- Inlets: fed material falls freely and lands at the density of the feed; `maxPressure`
+  (0172, 0173, 0178).
+
+Walls, flow and theory:
+
 
 - STL walls: the stress of the cells at the wall lies on a straight line through the cells
   beside them, so the wall stress in the cylinder no longer depends on where the wall cuts
@@ -25,20 +44,42 @@ axisymmetric wedge meshes change, because the first three items are on by defaul
   to 3.4 times too large and runs blew up while settling (decision 0161).
 - A run killed while it writes restarts from the last complete write with all its stored
   state (decision 0162).
-- Slow flow, off by default: `yieldShearJump no; slowFlowJump yes; linearWalls yes;` removes
-  the face damping that holds slow flow back, also for Drucker-Prager (decision 0160).
+- Slow flow, off by default: `yieldShearJump no; slowFlowJump yes; linearWalls yes; fullBlend
+  yes; fullBlendVoid (0.02 0.2);` removes the face damping that holds slow flow back, also for
+  Drucker-Prager. Use the entries together: without `fullBlend yes` a run can become unstable,
+  and the solver warns at start-up (decision 0160).
 - Drucker-Prager: cohesion that follows the plastic strain (`cohesionCurve`, decision 0159);
   a library outside celFoam can supply that strain (`strengthVariable`, decision 0164).
 - Options for study, off by default: `stressJumpVelocity` and `stressJumpTime` (decision
   0163), `linearWalls` (0158), `faceStatePosition` (0155), a staggered Lagrange step (0156).
+- New tutorials `conicalSilo`, `flatBottomedBin` and `wedgeHopper`, set up as in Ngo et al.
+  (2027); `coutoHopper` has the sharp corner of the real silo.
+- Every entry of every tutorial input file has a comment, every tutorial page says what the case
+  teaches, and `tutorials/LESSONS.md` collects what we learned, for an AI agent or an engineer
+  without our history. The setup tool writes the same comments into its cases.
 - `tools/conical_silo_theory.py`: Janssen, Walters and Nedderman curves for conical silos,
-  with a rounded transition and the inertia of the flow (decision 0169).
+  with a rounded transition and the inertia of the flow (decision 0169). `tools/silo_reference.py`:
+  hour-glass theory and Beverloo. `tools/density_check.py CASE`: is every full cell as dense as its
+  pressure says?
+- Nine tutorials for capabilities that had none (`coutoHopperFed`, `squareSilo3D`,
+  `deformablePad`, `fallingBlock`, `adhesivePile`, `compactionColumn`, `importedMesh`,
+  `clusterRun`, `heatedMetalPunch`). Silo tutorials and the setup tool use the slow-flow rules
+  (decision 0185); the fluidised dam break runs on published values (0192).
 
-Known issue: in the first column of cells of the last five rows above a sharp hopper corner
-the vertical stress still depends on where the wall cuts the mesh (-7 to +10 % against a mesh
-twice as fine).
+Installation:
 
-## 2.2.3 (unreleased)
+- `install.sh --addon DIR` and `tools/make_offline_bundle.sh --addon DIR` (decision 0171);
+  `celfoam test --all` checks every capability without the internet (0174).
+- The container route gives MPI 2 GB of shared memory (0195). `--apptainer` takes the image from
+  a file, an offline package or `CELFOAM_IMAGE` (0197).
+- Every code file names the author, Sia Zamani, and its dates; the log of a run starts with
+  version, date and author (0196, `CITATION.cff`).
+
+Known issues: round silos with a flat floor flow 25 to 50 % faster than Beverloo's formula. Above a sharp hopper corner the wall cells of the last five rows read up to 25 %
+too high unless the STL wall lies where the tutorials and the setup tool put it (wall cells just
+over half open); the excess halves with the cell size.
+
+## 2.2.3 (2026-12-14)
 
 Same test results on glibc 2.34 clusters (Rocky/RHEL 9) as on Ubuntu, and the packaging
 fixes from the first cluster's report (decisions 0152 to 0154).
@@ -74,7 +115,7 @@ fixes from the first cluster's report (decisions 0152 to 0154).
 - CI: a second job runs the whole suite with every libm double function from glibc 2.34
   (AlmaLinux 9.8, as the cluster; `tests/libm/shim.c` by LD_PRELOAD).
 
-## 2.2.2 (unreleased)
+## 2.2.2 (2026-12-12)
 
 Installs and runs on module-based HPC clusters such as Rocky 9 with EasyBuild toolchains
 (decision 0151), from a cluster report. The solver is unchanged.
@@ -114,7 +155,7 @@ Installs on HPC clusters (decision 0149). The solver is unchanged.
   clear message (`--any-version` to try another openfoam.com release).
 - `--build-openfoam`: OpenFOAM v2512 built from source into the prefix, no root
   (`--mpi`, `--openfoam-source`); release asset `celfoam-<v>-with-openfoam.tar.gz`.
-- `--apptainer` / `--sif`: the release image `ghcr.io/szamani-source/celfoam:<v>`, now
+- `--apptainer` / `--sif`: the released image, now
   pushed by the release workflow.
 - `celfoam slurm`: SLURM job scripts (`tools/celfoam-slurm`).
 - Tests: `tests/test_cluster_install.sh`; Rocky Linux 9 and Apptainer jobs in

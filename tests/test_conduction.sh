@@ -1,4 +1,6 @@
 #!/bin/bash
+# Author: Sia Zamani, first version 2026-11-26, celFoam 2.3.0 of 2026-12-26
+#
 # WP T.1: conduction in the grains of a fixed bed (decision 0136).
 # tests/thermal/conduction_checks.py: erfc and constant-flux faces against
 # tools/thermal_reference.py (1 %), a linear temperature steady on cells leaning

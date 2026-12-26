@@ -8,9 +8,10 @@ LS-DYNA multi-material ALE.
 - Lagrangian side: rigid bodies, then explicit hex8 finite elements.
 - Coupling: penalty contact between Lagrangian surfaces and Eulerian material.
 
-Version 2.2.3 (same results on glibc 2.34 clusters as on Ubuntu, wedge free-surface fixes, multi-node Apptainer over ssh, gmsh on compute nodes; 2.2.2 installs and runs across nodes on module-based clusters: wheels for Python 3.9 to 3.14, MPI check, multi-node Apptainer runs; 2.2.1 installs on clusters without internet from one bundle file; 2.2.0 installs on HPC clusters: OpenFOAM from modules, bundled OpenFOAM v2512,
+Version 2.3.0 (no more one-cell strip of wrong stress at STL walls in silo flow, options for slow discharge, silo theory curves, three tutorials against Abaqus CEL; 2.2.3 gives the same results on glibc 2.34 clusters as on Ubuntu, wedge free-surface fixes, multi-node Apptainer over ssh, gmsh on compute nodes; 2.2.2 installs and runs across nodes on module-based clusters: wheels for Python 3.9 to 3.14, MPI check, multi-node Apptainer runs; 2.2.1 installs on clusters without internet from one bundle file; 2.2.0 installs on HPC clusters: OpenFOAM from modules, bundled OpenFOAM v2512,
 an Apptainer image and SLURM job scripts; 2.1.0 put the case-setup GUI in tabs; 2.0.0 added gas in the pores and the void, temperature, tutorials in three categories and a
 rebuilt manual): release notes in
+[docs/release-notes/v2.3.0.md](docs/release-notes/v2.3.0.md),
 [docs/release-notes/v2.2.3.md](docs/release-notes/v2.2.3.md),
 [docs/release-notes/v2.2.2.md](docs/release-notes/v2.2.2.md),
 [docs/release-notes/v2.2.1.md](docs/release-notes/v2.2.1.md),
@@ -52,6 +53,10 @@ tests/run_tests.sh
 - [docs/decisions/](docs/decisions/): why things are the way they are
 - [docs/spec/target-problems.md](docs/spec/target-problems.md): what the solver must solve
 - [docs/reuse-survey.md](docs/reuse-survey.md): existing open-source codes and what we reuse
+
+## Author
+
+Sia Zamani, version 2.3.0 of 2026-12-26. To cite celFoam use [CITATION.cff](CITATION.cff).
 
 ## Licence
 

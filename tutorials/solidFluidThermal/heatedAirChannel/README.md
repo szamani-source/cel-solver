@@ -7,6 +7,17 @@ number of plates at a fixed temperature, Nu = 7.5407 (Shah and London 1978). Thi
 T.5 validation case (decision 0136) and the template for gas heat transfer in the empty
 part of a vessel: the headspace above a bed, a hopper's air gap, an outlet duct.
 
+## What this case teaches
+
+- Mode: gas and temperature without material.
+- Gas without grains: `model gasFlow` solves the air in the void with its own momentum.
+- The time step still follows the solid's limit, although no solid moves. A larger step made the
+  gas unstable here.
+- Compare the developed part of the channel only. Upwind transport costs about 1 % here.
+
+More: [gas in the pores](../../LESSONS.md#gas-in-the-pores),
+[temperature](../../LESSONS.md#temperature).
+
 ## Setup
 
 | | |

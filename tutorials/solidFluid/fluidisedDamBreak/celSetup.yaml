@@ -1,7 +1,7 @@
 # fluidisedDamBreak from celSetup (WP UI.8): open this file in the setup GUI (celSetup --gui,
 # Open...) or write the case with: celSetup celSetup.yaml case
 case: case
-template: box
+template: box             # a rectangular tank; `celfoam setup --describe box` lists its keys
 
 geometry:
   width: 3.0              # m, flume length
@@ -11,46 +11,52 @@ geometry:
   splitX: 0.2             # m, the floor under the reservoir is its own patch
 
 walls:
-  friction: 22            # deg, the floor
+  friction: 19            # deg, the floor (Gueugneau et al. 2017)
 
 mesh:
   cellSize: 0.01          # m
 
 boundaries:
-  left:  {type: wall, friction: 0}
-  right: {type: wall, friction: 0}
+  left:  {type: wall, friction: 0}   # smooth end wall behind the column
+  right: {type: wall, friction: 0}  # smooth side
 
 material:
-  model: mohrCoulomb
+  model: mohrCoulomb      # Mohr-Coulomb: phi is the friction angle of the data sheet
   rho: 1450               # kg/m^3
   E: 1e6                  # Pa
-  nu: 0.3
+  nu: 0.3                 # Poisson's ratio; 0.3 gives the at-rest stress ratio K = 0.43
   phi: 24                 # deg
+  # dilation angle [deg]; keep it at 0 to 1, a large one slows a discharge (0109)
   psi: 0
-  c: 0
+  c: 0                    # cohesion [Pa]; with 0 the material separates instead of pulling
   d: 7.5e-5               # m
   rhoS: 2500              # kg/m^3
-  I0: 0.3
+  I0: 0.3                 # mu(I) law: inertial number at half of that rise; 0.279 for glass beads
   mu2: 0.6494075931975106 # as the tutorial
   sigmaT: none            # no tension cut-off, as the tutorial
   shearCap: no            # as the tutorial
+  # off: the normal stress jump at a face is limited at yield; without it stiff grains flow slowly (0035)
   normalCap: no
+  # off: a partly filled top cell spreads along the surface: no staircase (0024)
   spreadLayers: no
-  capLambda: 0.0044
-  capP0: 1.0
+  capLambda: 0.0044       # compaction cap: modified compression index of the loose packing (0113)
+  capP0: 1.0              # pressure at which the cap starts [Pa]
   overfillStress: yes     # expert switches, passed to materialProperties as given
-  yieldShearJump: no
+  yieldShearJump: no      # no elastic shear damping between flowing cells (0137)
+  # normal damping scaled down to the flow speed (0138); needs yieldShearJump no
   slowFlowJump: yes
+  # void range over which fullBlend acts: the solver's own value, not the silos' (0.02 0.2)
+  fullBlendVoid: (1e-4 1e-2)
 
 gas:
-  model: poreGas
-  diffusivity: 0.11       # m^2/s, route B
-  frictionOnly: yes
+  model: poreGas          # air in the pores; the void stays at p0 (0127, 0129)
+  diffusivity: 0.015      # m^2/s, route B (Aravena et al. 2021)
+  frictionOnly: yes       # the pore pressure only lowers the friction (0133)
   inflow: bottomLeft=0.006478660196634505   # m/s, the fluidising air
 
 run:
   openTime: 0             # no outlet
   endTime: 1.82           # s
   writeInterval: 0.02     # s
-  damping: 0
-  nProcs: 4
+  damping: 0              # no damping: nothing has to settle
+  nProcs: 4               # processors

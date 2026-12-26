@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-19, celFoam 2.3.0 of 2026-12-26
 """Conical hopper cases on the axisymmetric wedge (WP H.2, decision 0100).
 
 Builds the Couto et al. (2013) test silo (docs/spec/conical-hopper.md, case A) as

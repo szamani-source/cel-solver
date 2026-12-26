@@ -1,4 +1,6 @@
 #!/bin/bash
+# Author: Sia Zamani, first version 2026-12-04, celFoam 2.3.0 of 2026-12-26
+#
 # WP L.6 (decision 0149): install.sh on an HPC-style system. OpenFOAM comes from a
 # module (a minimal stand-in for Lmod / Environment Modules that names the bashrc in
 # FOAM_BASH, like an EasyBuild module) in a non-standard path; the install records the
@@ -6,7 +8,7 @@
 # etc/celfoam.sh. Then `celfoam slurm` writes a job script that runs smokeBox on two
 # MPI ranks outside SLURM, and the version checks refuse OpenFOAM v2312 and
 # openfoam.org trees. The Rocky Linux 9 run with real Lmod and --build-openfoam is in
-# .github/workflows/install.yml (rocky-cluster). About 4 minutes.
+# the workflow install.yml (rocky-cluster). About 4 minutes.
 set -eu
 root="$(cd "$(dirname "$0")/.." && pwd)"
 foam="${WM_PROJECT_DIR:-/usr/lib/openfoam/openfoam2512}"

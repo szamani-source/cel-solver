@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-24, celFoam 2.3.0 of 2026-12-26
 """Gas validation pack, test 1 (WP F.2, decisions 0125 item 9, 0127):
 packed-bed pressure drop against Ergun.
 

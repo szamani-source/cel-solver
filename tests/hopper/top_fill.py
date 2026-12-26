@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-20, celFoam 2.3.0 of 2026-12-26
 """Couto silo filled through a narrow inlet at the top, outlet closed, then
 left to settle; the at-rest wall pressures are read after settling (Sia,
 2026-11-20). MC with the T0 rules, on the wall-aligned mesh with the STL

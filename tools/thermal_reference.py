@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Author: Sia Zamani, first version 2026-11-26, celFoam 2.3.0 of 2026-12-26
 """Closed-form reference values for temperature in celFoam (WP T.0).
 
 Prints the numbers tabulated in docs/spec/thermal-references.md and checks the closed

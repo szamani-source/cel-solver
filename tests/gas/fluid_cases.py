@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-24, celFoam 2.3.0 of 2026-12-26
 """Fluidisation cases (WP F.7, decisions 0125, 0132).
 
 Shared by tests/gas/fluidisation_checks.py (done-when test) and the gas
@@ -88,7 +89,7 @@ walls
         f.write("damping 0;\n")
 
 
-def make_bed(path, *, end=T_RAMP, write_interval=T_RAMP / 56, decomp=(1, 1, 1), gas=True,
+def make_bed(path, *, end=T_RAMP, write_interval=T_RAMP / 112, decomp=(1, 1, 1), gas=True,
              u_end=U_END, t_ramp=T_RAMP, extra_gas="", nx=NX, material=None):
     ny = NB + NV
     pc.make_case(path, size=(nx * DX, ny * DX), cells=(nx, ny), e=E_MF, d=D_BED, end=end,

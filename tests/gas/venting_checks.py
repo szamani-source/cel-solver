@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-24, celFoam 2.3.0 of 2026-12-26
 """WP F.4 done-when: gas with a free surface, void and an outlet (decisions
 0125, 0129). Cases in tests/gas/venting_cases.py; every run uses the
 ergunWenYu drag law, two-way coupling and a freeSurface solid.

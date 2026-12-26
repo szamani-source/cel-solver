@@ -1,0 +1,4 @@
+#!/bin/sh
+# Author: Sia Zamani, first version 2026-12-25, celFoam 2.3.0 of 2026-12-26
+cd "${0%/*}" || exit
+rm -rf case whole job.slurm slurm-*.out   # the PNGs are kept: README shows them

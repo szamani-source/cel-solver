@@ -1,4 +1,6 @@
 #!/bin/bash
+# Author: Sia Zamani, first version 2026-11-20, celFoam 2.3.0 of 2026-12-26
+#
 # WP N.1: nonlocal granular fluidity (decision 0111): the kernel's point
 # update gives the local law mu_s + b I in homogeneous shear, and the
 # fluidity field across a layer with mu through mu_s matches an independent

@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-22, celFoam 2.3.0 of 2026-12-26
 """Cell-size picture of a Couto case mesh (decision 0115 addendum):
     python3 tests/hopper/plot_mesh_sizes.py CASE PNG TITLE   (from the repo root)
 """

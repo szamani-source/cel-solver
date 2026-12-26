@@ -1,4 +1,6 @@
 #!/bin/bash
+# Author: Sia Zamani, first version 2026-11-21, celFoam 2.3.0 of 2026-12-26
+#
 # WP K.1: compaction cap at one point (decision 0113): isotropic and
 # oedometer loading follow eps_v = lambda* ln(P/P0), unloading is elastic,
 # Mohr-Coulomb and Drucker-Prager. Seconds.

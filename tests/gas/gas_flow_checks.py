@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-24, celFoam 2.3.0 of 2026-12-26
 """WP F.6 done-when: gas momentum in the void (decisions 0125, 0131).
 Cases in tests/gas/flow_cases.py and tests/gas/venting_cases.py; every run
 uses the ergunWenYu drag law and `model gasFlow` (void cells carry a gas
@@ -25,6 +26,7 @@ K  Cost per step, gas on (gasFlow and poreGas) against gas off (report;
     python3 gas_flow_checks.py WORKDIR
 """
 
+import math
 import os
 import re
 import sys
@@ -86,6 +88,13 @@ def vfield(path, t, name, n):
     return pc.field(path, t, name, n)
 
 
+# Decision 0177: speeds of a bed nearly at rest that differ by less than this
+# [m/s] between processor counts are equal. Rounding alone, with the cells in
+# another order on one processor, gives as much. Used by the bed before its
+# onset in fluidisation_checks.py only.
+SPEED_FLOOR = 1e-10
+
+
 def rel(a, b):
     return float(np.abs(a - b).max() / max(np.abs(a).max(), 1e-300))
 
@@ -96,6 +105,12 @@ def compare(a, b, n, fields):
         for f in fields:
             out[f] = max(out[f], rel(vfield(a, t, f, n), vfield(b, t, f, n)))
     return out
+
+
+def speed_gap(a, b, n, t_end=math.inf):
+    """Largest difference of the gas and grain speeds of two runs [m/s]"""
+    return max(float(np.abs(vfield(a, t, f, n) - vfield(b, t, f, n)).max())
+               for t in pc.times(a) if float(t) <= t_end for f in ("Ug", "U"))
 
 
 def venting(path, Ts):
@@ -232,9 +247,11 @@ def main(work):
         report(f"channel, {n} processors (cuts along and across)",
                max(r.values()) <= 1e-10, f"p within {r['p']:.1e}, Ug within {r['Ug']:.1e}")
         r = compare(cl[1], cl[n], NCOL, ("p", "Ug", "U"))
+        gap = speed_gap(cl[1], cl[n], NCOL)
         report(f"column, {n} processors (cuts in the bed and at the surface)",
                max(r.values()) <= 1e-10,
-               f"p within {r['p']:.1e}, Ug within {r['Ug']:.1e}, U within {r['U']:.1e}")
+               f"p within {r['p']:.1e}, Ug within {r['Ug']:.1e}, U within {r['U']:.1e}, "
+               f"speeds within {gap:.1e} m/s")
         r = compare(mc[1], mc[n], NOUT, ("p", "Ug", "U"))
         report(f"Mohr-Coulomb outlet box, {n} processors (outlet, bed, surface)",
                max(r.values()) <= 1e-10,

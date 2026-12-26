@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Author: Sia Zamani, first version 2026-11-14, celFoam 2.3.0 of 2026-12-26
 """Reference values for the 2D silo benchmark T0 (WP 3.0).
 
 Prints the Janssen and Beverloo numbers tabulated in docs/spec/silo-reference.md.
@@ -17,6 +18,14 @@ Formulas (derivations in docs/spec/silo-reference.md):
         90 percent of saturation at z90 = lam ln 10
     Beverloo/Hagen, 2D slot, continuum (no grain size, k = 0):
         Wdot = C rho sqrt(g) D^(3/2)    [kg/s per metre depth]
+    Hour-glass theory, mass-flow hopper of half angle alpha (n = 1 plane, 2 cone):
+        radial flow v = -q/r^n, material at passive yield, no stress on the
+        circular arc r0 = D/(2 sin alpha) through the outlet edges:
+        v0^2 = g' r0 (2 n + N) / (n (N - 1)),  N = n (K - 1) + K mu_w p
+        K = (1 + sin phi)/(1 - sin phi); p = 1/alpha (plane), sin/(1 - cos) (cone)
+        g' = g times the mean of cos(theta) over the arc
+        (Nedderman, Statics and Kinematics of Granular Materials, 1992, ch. 10;
+        wall friction averaged over the section)
 """
 
 import argparse
@@ -105,6 +114,25 @@ def janssen_rows(rho, g, W, K, mu_w):
 
 def beverloo(C, rho, g, D):
     return C * rho * math.sqrt(g) * D ** 1.5
+
+
+def hour_glass(rho, g, D, alpha, phi, mu_w, cone=False):
+    """Discharge of a mass-flow hopper by the hour-glass theory.
+
+    Plane hopper: kg/s per metre of depth; cone: kg/s. Angles in rad. Without wall
+    friction it is an upper limit; real flows are slower, as the material yields less
+    than fully at the outlet arc.
+    """
+    n = 2 if cone else 1
+    c = math.cos(alpha)
+    K = (1.0 + math.sin(phi)) / (1.0 - math.sin(phi))
+    p = math.sin(alpha) / (1.0 - c) if cone else 1.0 / alpha      # r times perimeter / area
+    gm = g * (0.5 * (1.0 + c) if cone else math.sin(alpha) / alpha)
+    N = n * (K - 1.0) + K * mu_w * p
+    r0 = 0.5 * D / math.sin(alpha)
+    v0 = math.sqrt(gm * r0 * (2 * n + N) / (n * (N - 1.0)))
+    area = 2.0 * math.pi * r0 * r0 * (1.0 - c) if cone else 2.0 * alpha * r0
+    return rho * v0 * area
 
 
 def k_table(phi, nu, delta_w):
@@ -207,6 +235,33 @@ def check(a):
     fails += not ok
     print(f"{'ok ' if ok else 'BAD'} vertical force balance: weight {weight:.6f} "
           f"= base {base:.6f} + walls {wall:.6f}")
+    # hour-glass theory: with the closed-form speed the stress of the slice balance,
+    # integrated outward from zero at the outlet arc, stays regular (no r^N part)
+    for cone in (False, True):
+        al, mu = math.radians(30.0), math.tan(dw)
+        n = 2 if cone else 1
+        r0 = 0.03 / math.sin(al)
+        area = 2 * math.pi * r0 ** 2 * (1 - math.cos(al)) if cone else 2 * al * r0
+        q = hour_glass(rho, g, 0.06, al, phi, mu, cone) / rho / area * r0 ** n
+        Kp = (1 + math.sin(phi)) / (1 - math.sin(phi))
+        pr = math.sin(al) / (1 - math.cos(al)) if cone else 1 / al
+        gm = g * (0.5 * (1 + math.cos(al)) if cone else math.sin(al) / al)
+        N = n * (Kp - 1) + Kp * mu * pr
+        f = lambda r, sg: N * sg / r - rho * gm + rho * n * q * q / r ** (2 * n + 1)
+        m, r, sg = 4000, r0, 0.0
+        h = r0 / m
+        for _ in range(m):
+            k1 = f(r, sg)
+            k2 = f(r + 0.5 * h, sg + 0.5 * h * k1)
+            k3 = f(r + 0.5 * h, sg + 0.5 * h * k2)
+            k4 = f(r + h, sg + h * k3)
+            sg += h / 6.0 * (k1 + 2 * k2 + 2 * k3 + k4)
+            r += h
+        ref = rho * gm * r / (N - 1) - rho * n * q * q / (2 * n + N) / r ** (2 * n)
+        ok = abs(sg - ref) < 1e-6 * ref
+        fails += not ok
+        print(f"{'ok ' if ok else 'BAD'} hour-glass theory, {'cone' if cone else 'plane'}: "
+              f"stress at 2 r0 {sg:.4f} vs regular solution {ref:.4f}")
     # Beverloo exponent: ratio of rates for D and 2D is 2^1.5
     r = beverloo(1.45, rho, g, 0.08) / beverloo(1.45, rho, g, 0.04)
     ok = abs(r - 2.0 ** 1.5) < 1e-12
@@ -226,10 +281,20 @@ def main(argv=None):
     p.add_argument("--delta_w", type=float, default=20.0, help="wall friction deg")
     p.add_argument("--nu", type=float, default=0.3)
     p.add_argument("--D", type=float, nargs="+", default=[0.04, 0.06, 0.08])
+    p.add_argument("--hopper", type=float, metavar="ALPHA",
+                   help="hour-glass theory for a hopper of this half angle (deg to the vertical)")
+    p.add_argument("--cone", action="store_true", help="with --hopper: a cone, not a plane hopper")
     p.add_argument("--check", action="store_true")
     a = p.parse_args(argv)
     if a.check:
         return 1 if check(a) else 0
+    if a.hopper:
+        for d in a.D:
+            w = hour_glass(a.rho, a.g, d, math.radians(a.hopper), math.radians(a.phi),
+                           math.tan(math.radians(a.delta_w)), a.cone)
+            print(f"outlet {d:g} m, half angle {a.hopper:g} deg, "
+                  f"{'cone' if a.cone else 'plane'}: {w:.4g} kg/s{'' if a.cone else ' per m'}")
+        return 0
     print_tables(a)
     return 0
 

@@ -12,8 +12,9 @@ rhoP    2650.0;         // grain density [kg/m^3]: gas fraction 1 - rho/rhoP = 0
 d       0.0005;         // grain diameter [m]
 T       293.15;         // gas temperature [K]
 p0      101325.0;       // ambient pressure [Pa]; p is the gauge pressure
-drag    ergunWenYu;     // drag law (also: wenYu, diFelice, syamlalOBrien, beetstra)
+drag    ergunWenYu;     // drag law (also: ergun, wenYu, diFelice, syamlalOBrien, beetstra)
 coupled no;             // the gas does not push the grains (rigid bed)
+// Sides that blow gas in; field p has fixedGradient there
 inflow
 {
     bottom 0.1;         // superficial air speed in through the floor [m/s]

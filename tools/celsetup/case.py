@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-23, celFoam 2.3.0 of 2026-12-26
 """Write a complete celFoam case from a celSetup configuration, and fill
 the material (0/alpha, 0/rho) once the mesh exists."""
 
@@ -10,7 +11,7 @@ import subprocess
 
 import numpy as np
 
-from . import box, conical, flat, foam, schema, usermesh
+from . import box, conical, explain, flat, foam, schema, usermesh
 
 TEMPLATES = {"conicalHopper": conical, "flatBottom": flat, "box": box, "userMesh": usermesh}
 TOOLS = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -119,8 +120,11 @@ def material_text(mat):
     if mat["voidPlasticFlow"] in (True, "yes"):
         lines.append(("voidPlasticFlow", True))
     defaults = {e.key: e.default for e in schema.MATERIAL}
+    # the slow-flow face solver goes with the whole recommended set (decision 0185)
+    slow = schema.SLOW_FLOW if on and dict(lines)["fullBlend"] else {}
     for k in schema.MATERIAL_NUMERICS:              # Numerics tab, only when changed
-        v = changed(mat.get(k, defaults[k]), defaults[k])
+        v = mat.get(k, defaults[k])
+        v = changed(slow[k] if k in slow and v == schema.AUTO else v, defaults[k])
         if v is not None:
             lines.append((k, v))
     dil = [k for k in schema.DILATANCY if mat.get(k) is not None]
@@ -129,7 +133,7 @@ def material_text(mat):
             raise ValueError("material: mu(I) dilatancy needs all of phi0, phiC, bPhi and "
                              "KDil, with a granular model")
         lines += [(k, float(mat[k])) for k in schema.DILATANCY]
-    txt = "".join(f"{k + " ":<16}{foam.fmt(v)};\n" for k, v in lines)
+    txt = "".join(f"{k + ' ':<16}{foam.fmt(v)};\n" for k, v in lines)
     lim = {f: mat[k] for k, f in schema.REMAP_LIMITERS.items()
            if mat.get(k, defaults[k]) != defaults[k]}
     if lim:
@@ -246,7 +250,7 @@ def gas_text(gas, mat, b):
         lines.append(("diffusivity", float(gas["diffusivity"])))
     elif gas["frictionOnly"] in (True, "yes"):
         raise ValueError("gas: frictionOnly needs a diffusivity")
-    txt = "".join(f"{k + " ":<16}{foam.fmt(v)};\n" for k, v in lines)
+    txt = "".join(f"{k + ' ':<16}{foam.fmt(v)};\n" for k, v in lines)
     for sub, kv in subs.items():                # linear solvers, only what changed
         txt += f"{sub:<16}{{ " + " ".join(f"{kw} {foam.fmt(v)};" for kw, v in kv) + " }\n"
     _, inflow = gas_patches(gas, b)
@@ -332,13 +336,34 @@ def thermal_text(th, gas, mat):
         if not 0 <= b <= 1:
             raise ValueError("thermal: plasticHeating is a share, 0 to 1")
         lines.append(("plasticHeating", b))
-    txt = "".join(f"{k + " ":<16}{foam.fmt(v)};\n" for k, v in lines)
+    txt = "".join(f"{k + ' ':<16}{foam.fmt(v)};\n" for k, v in lines)
     wh = wall_heat(th.get("wallHeat"))
     if wh:
         txt += "\nwalls\n{\n" + "".join(
             f"    {p + ' ':<10}{{ " + " ".join(f"{k} {v!r};" for k, v in d.items()) + " }\n"
             for p, d in wh.items()) + "}\n"
     return txt
+
+
+def fixed_temperatures(text, what, T0, b):
+    """{patch: K}: what the entry gives; an inlet it leaves out feeds at T0
+    (zeroGradient there would feed at the temperature of the empty cell below)."""
+    out = {p: T0 for p in b.get("inlets", {})}
+    out.update(patch_values(text, what=what))
+    check_patches(out, what, b)
+    return out
+
+
+def check_patches(names, what, b):
+    """Refuse thermal boundary conditions on sides the mesh does not have."""
+    known = set(b["walls"]) | set(b["outlets"]) | set(b.get("patchTypes", {}))
+    for k in ("inlets", "loads", "openPatches"):
+        known |= set(b.get(k) or ())
+    wrong = sorted(set(names) - known)
+    if wrong:
+        raise ValueError(f"thermal: {what}: {', '.join(wrong)} is not a side of the mesh "
+                         f"({', '.join(sorted(known))})"
+                         + ("; STL walls and bodies are adiabatic" if b["bodies"] else ""))
 
 
 def t_field(name, internal, fixed, H):
@@ -363,6 +388,9 @@ def thermal_meta(th):
     return dict(T0=T0, voidT=T0 if th["voidT"] == schema.AUTO else float(th["voidT"]), zone=zone)
 
 
+# an inlet in the lid (feed.py): its faces become the patch inlet
+SPLIT_STEP = ('\n    { topoSet && createPatch -overwrite; } > log.inlet 2>&1 || '
+              '{ echo "making the inlet patch failed, see log.inlet"; exit 1; }')
 MESH_STEP = {
     "blockMesh": '    blockMesh > log.blockMesh 2>&1 || { echo "blockMesh failed, see log.blockMesh"; '
                  'exit 1; }',
@@ -414,12 +442,14 @@ def write_case(cfg, out_dir, src="celSetup"):
         foam.write(f"{out_dir}/constant/thermalProperties", H("dictionary", "thermalProperties")
                    + "// Temperature; keywords: manual, case setup, thermal\n"
                    + thermal_text(th, gas, mat))
-        foam.write(f"{out_dir}/0.orig/T", t_field("T", float(th["T0"]),
-                                                  patch_values(th.get("fixedT"), what="fixedT"), H))
-        gft = patch_values(th.get("gasFixedT"), what="gasFixedT")
+        T0 = float(th["T0"])
+        check_patches(wall_heat(th.get("wallHeat")), "wallHeat", b)
+        foam.write(f"{out_dir}/0.orig/T",
+                   t_field("T", T0, fixed_temperatures(th.get("fixedT"), "fixedT", T0, b), H))
         if th["model"] == "twoTemperature":
-            foam.write(f"{out_dir}/0.orig/Tg", t_field("Tg", float(th["T0"]), gft, H))
-        elif gft:
+            foam.write(f"{out_dir}/0.orig/Tg",
+                       t_field("Tg", T0, fixed_temperatures(th.get("gasFixedT"), "gasFixedT", T0, b), H))
+        elif patch_values(th.get("gasFixedT")):
             raise ValueError("thermal: gasFixedT needs model twoTemperature")
     if b["bodies"]:
         bodies = "".join(f"    {n}\n    {{\n" + "".join(
@@ -441,11 +471,11 @@ def write_case(cfg, out_dir, src="celSetup"):
             raise ValueError(f"run: {k}: {v!r} is not a number")
     foam.write(f"{out_dir}/system/controlDict", H("dictionary", "controlDict") + f"""
 application     celFoam;
-startFrom       {rv('startFrom')};     // latestTime: a second Allrun resumes from the last write
+startFrom       {rv('startFrom')};
 startTime       {rv('startTime', float)!r};
 stopAt          {rv('stopAt')};
 endTime         {float(run['endTime'])!r};
-deltaT          {rv('deltaT', float)!r};           // celFoam sets the stable step itself
+deltaT          {rv('deltaT', float)!r};
 writeControl    adjustableRunTime;
 writeInterval   {float(run['writeInterval'])!r};
 purgeWrite      {int(run['keepWrites'])};
@@ -484,7 +514,8 @@ solveMomentum   {yesno(run.get('solveMomentum', 'yes'))};
                 solids=b["solids"], volume=b["volume"], rho=float(mat["rho"]),
                 mass=None if b["volume"] is None else b["volume"] * float(mat["rho"]), massUnit=b.get("massUnit", "kg"),
                 plane=b.get("plane"), mesher=b.get("mesher", "blockMesh"),
-                patchTypes=b.get("patchTypes", {}), importSpec=b.get("importSpec"),
+                patchTypes=b.get("patchTypes", {}), splitTop=b.get("splitTop", False),
+                importSpec=b.get("importSpec"),
                 d=None if mat.get("d") is None else float(mat["d"]),
                 nonlocalA=mat.get("nonlocalA"), E=float(mat["E"]), nu=float(mat["nu"]),
                 maxCo=float(run["maxCo"]), endTime=float(run["endTime"]), nProcs=n,
@@ -496,8 +527,11 @@ solveMomentum   {yesno(run.get('solveMomentum', 'yes'))};
                .replace("@ATTEMPTS@", str(int(run["restartAttempts"])))
                .replace("@MIRROR@", "" if run.get("mirrorTo") in (None, "") else str(run["mirrorTo"]))
                .replace("@MIRROREVERY@", str(int(float(run["mirrorEvery"]))))
-               .replace("@MESH_STEP@", MESH_STEP[meta["mesher"]]), 0o755)
+               .replace("@MESH_STEP@", MESH_STEP[meta["mesher"]]
+                        + (SPLIT_STEP if meta["splitTop"] and meta["mesher"] == "blockMesh" else "")),
+               0o755)
     foam.write(f"{out_dir}/Allstop", ALLSTOP, 0o755)
+    explain.case(out_dir)
     foam.write(f"{out_dir}/Allclean", """#!/bin/sh
 # Removes the mesh, results and logs; keeps the setup.
 cd "${0%/*}" || exit
@@ -556,6 +590,14 @@ mirror() {
         cp -a . "$MIRROR/" 2>/dev/null
     fi
 }
+
+# A laptop with 2 cores and 4 threads: Open MPI 4 and 5 count the cores and refuse a third
+# process. Allowed here, as OpenFOAM's own scripts do; not inside a cluster job, where a
+# refusal shows that the job asked for too few tasks.
+if [ -z "$SLURM_JOB_ID$PBS_JOBID$LSB_JOBID" ]; then
+    export OMPI_MCA_rmaps_base_oversubscribe=1
+    export PRTE_MCA_rmaps_default_mapping_policy=:oversubscribe
+fi
 
 solve() {
     if [ "$NP" -gt 1 ]; then
@@ -789,7 +831,8 @@ def mesh(case):
             return False, str(e)
     if meta.get("mesher", "blockMesh") == "gmsh":
         from . import gmsh_mesh
-        return gmsh_mesh.mesh_case(case, meta.get("patchTypes", {}))
+        ok, msg = gmsh_mesh.mesh_case(case, meta.get("patchTypes", {}))
+        return split_top(case, msg) if ok and meta.get("splitTop") else (ok, msg)
     if shutil.which("blockMesh") is None:
         return False, "blockMesh not found: source OpenFOAM's bashrc, then run ./Allrun"
     with open(os.path.join(case, "log.blockMesh"), "w") as f:
@@ -797,7 +840,19 @@ def mesh(case):
                            env=dict(os.environ, PWD=os.path.abspath(case)))
     if r.returncode != 0:
         return False, "blockMesh failed, see " + os.path.join(case, "log.blockMesh")
-    return True, "blockMesh mesh written"
+    msg = "blockMesh mesh written"
+    return split_top(case, msg) if meta.get("splitTop") else (True, msg)
+
+
+def split_top(case, msg):
+    """Cut the inlet out of the patch top (feed.py). Returns (ok, message)."""
+    with open(os.path.join(case, "log.inlet"), "w") as f:
+        for cmd in (["topoSet"], ["createPatch", "-overwrite"]):
+            r = subprocess.run(cmd, cwd=case, stdout=f, stderr=subprocess.STDOUT,
+                               env=dict(os.environ, PWD=os.path.abspath(case)))
+            if r.returncode != 0:
+                return False, "making the inlet patch failed, see " + f.name
+    return True, msg + ", with the patch inlet"
 
 
 def run_mesh_and_fill(case):

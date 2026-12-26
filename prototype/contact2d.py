@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-17, celFoam 2.3.0 of 2026-12-26
 """WP 4.0: 2D experiments comparing two ways a rigid body pushes on Eulerian material.
 
 A deliberately small, first-order, unsplit cell-centred scheme (plane strain, linear

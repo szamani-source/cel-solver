@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-24, celFoam 2.3.0 of 2026-12-26
 """WP F.3 done-when: gas-filled column loaded at the top (decisions 0125, 0128).
 
 Two-way coupling: the solid's sigma is the effective stress, the gas

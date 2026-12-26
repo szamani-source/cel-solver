@@ -15,12 +15,12 @@ Want an AI assistant on the cluster to walk you through it? Give it
 | B. `./install.sh` | any Linux that has OpenFOAM v2512 (step 1); with `--get-openfoam` it also installs OpenFOAM on Ubuntu 24.04 and its derivatives | `./install.sh` |
 | C. Container | any Linux with Docker or Podman | `./install.sh --container` |
 | D. Bundled OpenFOAM | any Linux with g++ 9+ and an MPI, no root | `./install.sh --build-openfoam` |
-| E. Apptainer image | HPC clusters with Apptainer or Singularity | `./install.sh --apptainer` |
+| E. Apptainer image | HPC clusters with Apptainer or Singularity | `./install.sh --sif FILE` |
 
 All of them give the same `celfoam` command (step 4). Tested in CI on every change to the
 installer: route B on a clean Ubuntu 24.04, as root and as a normal user; route C with
 Docker; route E with Apptainer; and route D plus route B from a site module on Rocky
-Linux 9 as a normal user (`.github/workflows/install.yml`).
+Linux 9 as a normal user (workflow `install.yml`).
 
 ## What you need
 
@@ -143,16 +143,16 @@ for you.
 ## Step 3. Get and build celFoam
 
 ```bash
-git clone https://github.com/szamani-source/cel-solver.git   # or unpack celfoam-2.2.3.tar.gz
-cd cel-solver
+tar -xzf celfoam-2.3.0.tar.gz      # the package; or use your clone of the source
+cd celfoam-2.3.0
 ```
 
 **Route B** (recommended once OpenFOAM is there): one command does the build, the
 environment file, the `celfoam` command and a smoke test:
 
 ```bash
-./install.sh                       # as root: /opt/celfoam-2.2.3, celfoam in /usr/local/bin
-                                   # as a user: ~/celfoam-2.2.3, celfoam in ~/.local/bin
+./install.sh                       # as root: /opt/celfoam-2.3.0, celfoam in /usr/local/bin
+                                   # as a user: ~/celfoam-2.3.0, celfoam in ~/.local/bin
 ./install.sh --openfoam DIR        # OpenFOAM v2512 somewhere it does not look
 ./install.sh --prefix DIR          # install somewhere else
 ./install.sh --help
@@ -180,8 +180,9 @@ After route B or C:
 ```bash
 celfoam                            # a shell with OpenFOAM v2512 and celFoam loaded
 celfoam <command>                  # one command, e.g. celfoam ./Allrun
-source /opt/celfoam-2.2.3/etc/celfoam.sh    # the same in the current shell (your prefix)
+source /opt/celfoam-2.3.0/etc/celfoam.sh    # the same in the current shell (your prefix)
 celfoam test                       # smoke test, under a second
+celfoam test --all                 # one check for each capability, half an hour on 4 processors
 celfoam version
 celfoam manual                     # path of the HTML manual (opens it on a desktop)
 celfoam setup --gui                # the case setup page in your browser (manual: Setup tool)
@@ -214,8 +215,14 @@ and `solidFluidThermal/` (with gas and temperature). The solid ones
 | `siloCohesion`, `siloFed` | cohesive material; a tank fed from the top while it discharges | 7 to 60 min |
 | `stlSilo`, `stlHopper` | walls from STL files | 2 to 10 min |
 | `coutoHopper` | the validated Couto wheat silo (axisymmetric, MC or DP) | 2 h (standard) or 8 h (fine) on 4 cores |
+| `conicalSilo`, `flatBottomedBin`, `wedgeHopper` | silos of Ngo et al. (2027) against Abaqus CEL | 10 min (1 core) to 1 h (4 cores) |
 | `setupPlaneTank` | a plane tank written by `celfoam setup` from a short YAML file | about 1 h (`./Allrun 0.1`: minutes) |
 | `stripFooting` | a rigid footing pushed into clay (coupled Eulerian-Lagrangian) | about 1 min |
+| `coutoHopperFed` | the Couto silo fed through a solid inlet | 20 min |
+| `importedMesh`, `squareSilo3D` | a mesh from Gmsh; a silo in three dimensions | 4 and 15 min |
+| `compactionColumn` | powder that packs under its own weight | seconds |
+| `fallingBlock`, `deformablePad`, `adhesivePile` | a free body, a soft body, clay that sticks to a pile | 2 to 10 min |
+| `clusterRun` | SLURM job with MPI, time limit and restart | 1 min |
 | `rigidBodyMotion` | prescribed rigid bodies from STL files | seconds |
 
 Every tutorial folder has a `README.md`. Results are standard OpenFOAM time folders: open
@@ -248,7 +255,7 @@ there is none, `python3 -m pip install --user numpy`.
 ### Route 1. The cluster's OpenFOAM
 
 ```bash
-git clone https://github.com/szamani-source/cel-solver.git && cd cel-solver
+tar -xzf celfoam-2.3.0.tar.gz && cd celfoam-2.3.0
 module load OpenFOAM/v2412-foss-2023a        # your cluster's name for it
 module load Python                           # or SciPy-bundle: anything that has numpy
 source $FOAM_BASH                            # only if your OpenFOAM module asks for it
@@ -276,10 +283,11 @@ celFoam against it. Login nodes often limit long jobs, so run it as a batch job:
 sbatch -c 8 -t 03:00:00 --wrap "module load GCC/12.3.0 OpenMPI/4.1.5 Python && ./install.sh --build-openfoam --jobs 8"
 ```
 
-If it stops, run the same command again; a finished OpenFOAM build is reused. Notes:
+If it stops, run the same command again; a finished OpenFOAM build is reused. An earlier celFoam
+installed this way has an OpenFOAM that the new one can use, with the same modules loaded:
+`./install.sh --openfoam ~/celfoam-2.2.3/OpenFOAM-v2512` (minutes instead of hours; keep that folder). Notes:
 - No internet on the cluster: see [Clusters without internet](#clusters-without-internet)
-  (one file with everything), or download `celfoam-<version>-with-openfoam.tar.gz` from the
-  [releases page](https://github.com/szamani-source/cel-solver/releases), copy it over,
+  (one file with everything), or copy `celfoam-<version>-with-openfoam.tar.gz` over,
   unpack it and run `./install.sh --build-openfoam` inside (the OpenFOAM source is in
   its `thirdparty/` folder). Or `--openfoam-source FILE`.
 - Intel MPI or MPICH instead of Open MPI: add `--mpi SYSTEMMPI` (and set `MPI_ROOT`, see
@@ -292,14 +300,15 @@ If it stops, run the same command again; a finished OpenFOAM build is reused. No
 
 ```bash
 module load apptainer                        # or singularity
-./install.sh --apptainer                     # pulls ghcr.io/szamani-source/celfoam:<version>
+./install.sh --sif celfoam-2.3.0.sif         # the image file; or --apptainer in an offline package that holds it
 ```
 
 It saves the image as `~/celfoam-<version>/celfoam-<version>.sif` and installs a
 `celfoam` command that runs everything inside it. Your home, the current folder and /tmp
-are visible inside. No internet on the cluster: `apptainer pull celfoam.sif
-docker://ghcr.io/szamani-source/celfoam:<version>` on another machine, copy the file, then
-`./install.sh --sif celfoam.sif`. MPI runs inside the image: on one node with `mpirun`
+are visible inside. To make the image: `tools/make_offline_bundle.sh --image` on a machine with Docker or
+Podman packs it into the offline package (or `docker build -t celfoam .` and `docker save celfoam -o celfoam.tar`,
+then `./install.sh --sif celfoam.tar`). If you keep the image in a registry of your own, name it:
+`CELFOAM_IMAGE=registry/name:tag ./install.sh --apptainer`. MPI runs inside the image: on one node with `mpirun`
 (the default of `celfoam slurm`); across nodes `celfoam slurm -N 2 ...` uses
 `celfoam-mpirun-ssh`, installed next to `celfoam`: the image's `mpirun` starts the other
 nodes' ranks over passwordless ssh, inside the image, with InfiniBand through UCX
@@ -328,9 +337,9 @@ GCC (9 or newer) plus an Open MPI module means route 2; only apptainer means rou
 **On the laptop (5 minutes):**
 
 ```bash
-cd ~/Claude/cel-solver && git pull
+cd celfoam-2.3.0                        # the unpacked package
 tools/make_offline_bundle.sh            # wheels for Python 3.9 to 3.14
-# route 3 also needs the image (needs apptainer, docker or podman on the laptop):
+# route 3 also needs the image (needs docker or podman on the laptop):
 # tools/make_offline_bundle.sh --image
 ```
 
@@ -376,6 +385,26 @@ celfoam slurm -n 2 -t 00:10:00 -p <partition> -- ./Allrun && sbatch job.slurm
 
 `celfoam` loads the recorded modules itself, so job scripts need nothing else.
 
+**Check every capability** on a compute node (materials, silos, inlets, bodies, gas, temperature,
+MPI, restart, setup tool, tutorials, add-ons; no internet, decision 0174):
+
+```bash
+celfoam slurm -n 4 -t 01:00:00 -J celfoam-test -p <partition> -- celfoam test --all
+sbatch job.slurm                                # ends with ALL PASS, or names each failure and its log
+```
+
+**With an add-on** (a library outside this repository that adds a model, decision 0171): give
+its folder when you make the bundle, and it is installed, checked and copied by the same
+commands as above, on all three routes.
+
+```bash
+tools/make_offline_bundle.sh --image --addon ../my-addon   # celfoam-<version>-offline-with-addons.tar.gz
+```
+
+With `--addon`, `--image` builds the image on the laptop (docker or podman, 10 to 20 minutes), so
+that the add-on is inside. Do not publish such a file if the add-on is private. Without a bundle:
+`./install.sh --addon ../my-addon`. `tests/addon` is a small complete one to copy.
+
 **Case setup:** the setup GUI (`celfoam setup --gui`) is a local web page. Easiest is to
 set cases up on the laptop and copy the case folder over. On the cluster it works through
 an SSH tunnel: `ssh -L 8765:127.0.0.1:8765 cluster`, then `celfoam setup --gui
@@ -415,7 +444,7 @@ limit can simply be resubmitted.
 Any Linux with Docker or Podman (no OpenFOAM on the host):
 
 ```bash
-./install.sh --container           # builds image celfoam:2.2.3, installs a celfoam command
+./install.sh --container           # builds image celfoam:2.3.0, installs a celfoam command
 celfoam tutorials cases            # same commands as above
 cd cases/solid/coutoHopper && celfoam ./Allrun mc mesh
 ```
@@ -427,13 +456,12 @@ id, so results land in your folder. Paths outside the current folder are not vis
 inside; run from the case folder or a parent of it. By hand:
 
 ```bash
-docker build -t celfoam:2.2.3 .
-docker run --rm -it -u "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD":/work celfoam:2.2.3
+docker build -t celfoam:2.3.0 .
+docker run --rm -it --shm-size=2g -u "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD":/work celfoam:2.3.0
 ```
 
 Apptainer / Singularity (HPC clusters): see [HPC clusters](#hpc-clusters-modules-no-root-slurm),
-route 3. The same image is published with each release as
-`ghcr.io/szamani-source/celfoam:<version>`.
+route 3.
 
 ## Troubleshooting
 
@@ -448,12 +476,13 @@ route 3. The same image is published with each release as
 | `celFoam: command not found` | Load the environment (`celfoam`, or step 2 after a by-hand build). |
 | `celVoidCheck not found` (coutoHopper) | By-hand builds: `wmake tests/void/voidCheck`. Route B builds it. |
 | `No module named 'numpy'` | Install python3-numpy (step 1 for your distribution). |
+| `Bus error`, `signal 7`, in runs with several processors | MPI has too little shared memory (`df -h /dev/shm`). A container gets 64 MB unless it is started with `--shm-size=2g`, which the `celfoam` command of Route C does. |
 | MPI error about slots, or about running as root | See Parallel runs in step 5. |
 | `numpy for Python X.Y ... is not in .../wheels` | The offline bundle has no numpy for the cluster's Python: make it again on the laptop without `--python` (3.9 to 3.14), or with `--python X.Y`. |
 | `... does not build a working MPI program` | The MPI on the PATH is broken (some clusters' system `/usr/bin/mpicc`) or does not match the compiler: load a compiler and the MPI built with it from one toolchain. |
-| `test_inlet`, `test_deformable_push`, `test_mpi_bodies` fail natively on Rocky 9 | Known round-off sensitivity to the math library of glibc 2.34; physics tests pass; the Apptainer route passes all (`docs/CLUSTER_AGENT_INSTALL.md`, section 8). |
+| Exactly `test_inlet`, `test_deformable_push`, `test_mpi_bodies` fail natively on Rocky 9 | celFoam 2.2.2 or older with the math library of glibc 2.34. Fixed in 2.2.3 (`docs/CLUSTER_AGENT_INSTALL.md`, section 8). |
 | `OpenFOAM ... not found` with an OpenFOAM module loaded | The module sets nothing `install.sh` recognises: `--openfoam DIR` (the folder with `etc/bashrc`; `which blockMesh` shows a path inside it). |
 | `--get-openfoam ... needs Ubuntu 24.04` | That shortcut installs the Ubuntu 24.04 build only; elsewhere use step 1. |
 
 The HTML manual (`docs/manual/index.html`, also `celfoam manual`) has the case setup
-reference, meshing, theory and validation. Release notes: `docs/release-notes/v1.0.0.md`.
+reference, meshing, theory and validation. Release notes: `docs/release-notes/`.

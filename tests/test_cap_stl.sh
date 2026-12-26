@@ -1,4 +1,6 @@
 #!/bin/bash
+# Author: Sia Zamani, first version 2026-11-23, celFoam 2.3.0 of 2026-12-26
+#
 # WP K.4: compaction cap with STL (immersed) walls (decision 0124): the K.2
 # settling column held between frictionless STL walls lies on the line
 # and settles as the mesh-wall column within 1 %.

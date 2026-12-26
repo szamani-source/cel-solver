@@ -1,4 +1,6 @@
 #!/bin/bash
+# Author: Sia Zamani, first version 2026-11-24, celFoam 2.3.0 of 2026-12-26
+#
 # Gas validation pack test 4: fine-powder hopper discharge, gas on and gas
 # off on the same mesh (WP F.5). Runs both on 1, 2 and 4 processors,
 # checks that they match, writes times.csv and results.md. About 6 min.

@@ -7,9 +7,9 @@ FoamFile
 }
 
 // The gas temperature Tg is solved in the void (decision 0136)
-model        twoTemperature;
-c            1000;
-conductivity constant;
-k            0;
+model        twoTemperature;    // T of the grains and Tg of the gas
+c            1000;              // grains: not used, no material
+conductivity constant;          // as above
+k            0;                 // as above
 kGas         0.02569;   // air [W/(m K)]
 cGas         1006.0;    // air [J/(kg K)]

@@ -1,7 +1,8 @@
 # 0098: The Taylor-bar lip is first-order smearing; check the extrapolated widening
 
 Date: 2026-11-19 (accuracy package A.7, thread "Fix sand footing bearing capacity")
-Status: accepted (test check added; no solver change).
+Status: accepted (test check added; no solver change). Numbers and part of the explanation replaced by 0194: the
+edge of the foot also lifted off the floor, which the benchmark does not allow.
 
 ## Context
 

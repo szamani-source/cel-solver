@@ -1,4 +1,6 @@
 #!/bin/bash
+# Author: Sia Zamani, first version 2026-11-20, celFoam 2.3.0 of 2026-12-26
+#
 # WP N.2: a granular layer sheared by a moving lid under gravity, with the
 # nonlocal fluidity law (decision 0111): the band width converges on 1 and
 # 0.5 d cells and the velocity profile matches the 1D nonlocal solution

@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-19, celFoam 2.3.0 of 2026-12-26
 """WP 6.2a done-when check: a restarted celFoam run matches the continuous
 run (decision 0081). Run by tests/test_restart.sh after celFoam is built:
 

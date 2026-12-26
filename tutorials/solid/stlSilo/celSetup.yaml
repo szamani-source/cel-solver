@@ -1,6 +1,6 @@
 # stlSilo # from celSetup (WP UI.8): open this file in the setup GUI (celSetup --gui,
 case: case
-template: box
+template: box             # a rectangular tank; `celfoam setup --describe box` lists its keys
 
 geometry:
   width: 0.4              # m
@@ -15,18 +15,17 @@ mesh:
   cellSize: 0.01          # m: 40 x 62 cells; the walls are mesh patches (body-fitted), not STL surfaces
 
 material:
-  model: mohrCoulomb
+  model: mohrCoulomb      # Mohr-Coulomb: phi is the friction angle of the data sheet
   rho: 1800               # kg/m^3
   E: 1e7                  # Pa (T0)
-  nu: 0.3
+  nu: 0.3                 # Poisson's ratio; 0.3 gives the at-rest stress ratio K = 0.43
   phi: 35                 # deg
+  # dilation angle [deg]; keep it at 0 to 1, a large one slows a discharge (0109)
   psi: 0
-  c: 0
+  c: 0                    # cohesion [Pa]; with 0 the material separates instead of pulling
   d: 0.001                # m
   rhoS: 2650              # kg/m^3
   mu2: 0.961813           # as the tutorial (auto: tan(phi) + 0.26)
-  fullBlend: no           # as the tutorial (written before fullBlend)
-  normalCap: no           # as the tutorial
 
 run:
   openTime: 0.3           # s

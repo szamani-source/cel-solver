@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-20, celFoam 2.3.0 of 2026-12-26
 """Nonlocal granular fluidity (NGF), WP N.1, decision 0111.
 
 Kamrin and Koval (2012), Henann and Kamrin (2013, PNAS 110, 6730), in the

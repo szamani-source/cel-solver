@@ -1,4 +1,6 @@
 #!/bin/sh
+# Author: Sia Zamani, first version 2026-11-23, celFoam 2.3.0 of 2026-12-26
+#
 # Plane tank with a small bottom opening, set up with celSetup (WP G.7):
 # the case is written from planeTank.yaml into ./case, meshed (blockMesh),
 # filled, checked with celCheck and run. Run again to resume.
@@ -13,9 +15,11 @@ tools=../../../tools
 if [ ! -d case ]; then
     python3 "$tools/celSetup" planeTank.yaml case || exit 1
     if [ -n "$1" ]; then
-        foamDictionary -entry endTime -set "$1" case/system/controlDict > /dev/null
+        sed -i "s/^\(endTime  *\)[^;]*;/\1$1;/" case/system/controlDict
     fi
     python3 "$tools/celCheck" case
 fi
 ./case/Allrun
+rc=$?
 tail -n 5 case/log.celFoam
+exit $rc

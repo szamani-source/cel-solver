@@ -1,4 +1,6 @@
 #!/bin/bash
+# Author: Sia Zamani, first version 2026-11-15, celFoam 2.3.0 of 2026-12-26
+#
 # WP 3.2a: one material plus void in celFoam's cycle (free surface, decision 0031),
 # checked on the prototype's cases (WP 3.2p, decision 0021): lake at rest with a
 # half-full top cell, block translating through void, free fall and landing,

@@ -1,0 +1,21 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+  celFoam test add-on, case hardeningLayer
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       volSymmTensorField;
+    object      sigma;
+}
+// the same pressure of 1 kPa in all directions (stress is positive in tension)
+dimensions      [1 -1 -2 0 0 0 0];
+internalField   uniform (-1000 0 0 -1000 0 -1000);
+boundaryField
+{
+    base         { type zeroGradient; }
+    lid          { type zeroGradient; }
+    left         { type cyclic; }
+    right        { type cyclic; }
+    frontAndBack { type empty; }
+}

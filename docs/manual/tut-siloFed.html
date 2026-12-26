@@ -21,7 +21,7 @@ drains through its floor. A solid inlet is something Abaqus CEL does not offer.<
 <dt>Category</dt><dd><span class="tag">Solid only</span></dd>
 <dt>Folder</dt><dd><code>tutorials/solid/siloFed</code></dd>
 <dt>Shows</dt><dd>The <code>inlets</code> dictionary: material fed through a patch at a set speed, with a mass balance</dd>
-<dt>Run time</dt><dd>30 to 60 min on one core; minutes with <code>./Allrun 0.1</code></dd>
+<dt>Run time</dt><dd>About 12 min on one core; a minute or two with <code>./Allrun 0.1</code></dd>
 <dt>Checked by</dt><dd><code>tests/test_fed_silo.sh</code></dd>
 </dl>
 
@@ -43,7 +43,7 @@ feeding fresh material at 0.6 m/s, 64.8 kg/s per metre of depth, close to the ta
 <tbody>
 <tr><td>Tank</td><td>0.40 m wide, filled to 0.60 m, lid at 0.70 m; outlet 0.06 m wide in the middle of the floor</td></tr>
 <tr><td>Inlet</td><td>0.06 m wide in the middle of the lid, 0.6 m/s from \(t\) = 0.3 s: 64.8 kg/s/m</td></tr>
-<tr><td>Material</td><td>as siloDischarge: \(\rho\) = 1800 kg/m&sup3;, \(E\) = 10 MPa, Mohr-Coulomb \(\varphi = 35^\circ\), \(c = 0\), T0 rule set</td></tr>
+<tr><td>Material</td><td>as siloDischarge: \(\rho\) = 1800 kg/m&sup3;, \(E\) = 10 MPa, Mohr-Coulomb \(\varphi = 35^\circ\), \(c = 0\), flow rules for tanks and silos (decision 0185)</td></tr>
 <tr><td>Walls and floor</td><td>friction 20&deg;; outlet closed until 0.3 s</td></tr>
 <tr><td>Mesh</td><td>10 mm square cells, 40 &times; 70, one cell deep</td></tr>
 </tbody>
@@ -75,7 +75,7 @@ so the mass fed in is exact: <code>log.celFoam</code> prints <code>Fed mass</cod
 <h2 id="run">Running the case</h2>
 <pre><code>source /usr/lib/openfoam/openfoam2512/etc/bashrc
 cd tutorials/solid/siloFed
-./Allrun          # E = 10 MPa, about an hour on one core
+./Allrun          # E = 10 MPa, about 12 minutes on one core
 ./Allrun 0.1      # softer material, a few minutes
 ./Allrun 10 4     # on 4 processors
 python3 plot.py   # snapshots.png, mass.png, rate.txt
@@ -92,15 +92,17 @@ drains through the floor. The flow towards the outlet is the same as in siloDisc
 <figcaption>Mass in the tank, discharged and fed.</figcaption>
 </figure>
 <table>
-<thead><tr><th>Quantity</th><th>Value (run of 2026-11-27)</th></tr></thead>
+<thead><tr><th>Quantity</th><th>Value (run of 2026-12-26 with 2.3.0)</th></tr></thead>
 <tbody>
-<tr><td>Outflow from 0.35 s after opening</td><td class="num">63.9 kg/s/m (Beverloo C = 0.77, as the unfed tank)</td></tr>
+<tr><td>Outflow from 0.35 s after opening</td><td class="num">83.5 kg/s/m (Beverloo C = 1.01; the unfed tank gives 85.5)</td></tr>
 <tr><td>Feed</td><td class="num">64.8 kg/s/m</td></tr>
-<tr><td>Tank mass at 2.3 s</td><td class="num">1.025 &times; the mass at opening</td></tr>
-<tr><td>Tank + discharged &minus; fed</td><td class="num">constant to 3e-13</td></tr>
+<tr><td>Tank mass at 2.3 s</td><td class="num">0.920 &times; the mass at opening</td></tr>
+<tr><td>Tank + discharged &minus; fed</td><td class="num">constant to 1e-12</td></tr>
 </tbody>
 </table>
-<p>The feed is slightly larger than the outflow, so the tank gains slowly and the heap reaches the lid. Set
+<p>The heap stays just below the inlet. Where
+a heap can reach the inlet, the log warns that the inlet presses on it; give the inlet a <code>maxPressure</code>
+when it should wait instead. The outflow is larger than the feed, so the tank drains slowly. Set
 <code>speed</code> to the outflow divided by \(\rho \times 0.06\) m to hold the level, or lower to let the tank
 drain. The regression test checks, at \(E\) = 0.1 MPa, that a feed of half or all of the unfed rate leaves
 the outflow within 3 % of the unfed rate and that the matched feed holds the tank mass within 1.05 %.</p>

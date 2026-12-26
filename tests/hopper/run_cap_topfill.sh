@@ -1,4 +1,6 @@
 #!/bin/bash
+# Author: Sia Zamani, first version 2026-11-24, celFoam 2.3.0 of 2026-12-26
+#
 # Couto silo filled from the top with the compaction cap (WP K.5, decision
 # 0124): loose wheat (CEL_RHO, default 772 kg/m^3, the standard test weight
 # in Bhadra et al. 2018) fed until the Couto mass (1503 kg) is in, cap

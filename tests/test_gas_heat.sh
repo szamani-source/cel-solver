@@ -1,4 +1,6 @@
 #!/bin/bash
+# Author: Sia Zamani, first version 2026-11-26, celFoam 2.3.0 of 2026-12-26
+#
 # WP T.4: gas temperature and grain-gas exchange (decision 0136).
 # tests/thermal/gas_heat_checks.py: hot air into a cold packed column against
 # Schumann (1929) with Gunn's (1978) h (1 %), equilibrium front speed (1 %),

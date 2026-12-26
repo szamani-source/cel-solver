@@ -1,0 +1,39 @@
+# importedMesh: a plane hopper on a mesh made with another program.
+# Open it in the setup GUI (celSetup --gui, Open...) or write the case with:
+#   celSetup celSetup.yaml case
+case: case
+template: userMesh        # your own mesh; `celfoam setup --describe userMesh` lists its keys
+
+mesh:
+  # the mesh file, relative to this one: .msh (Gmsh, Fluent), .unv, .neu, .ans, or a folder
+  # with an OpenFOAM mesh. Drawn in mm? then scale: 0.001
+  file: hopper.msh
+  scale: 1                # metres per unit of the file
+
+geometry:
+  fillYMax: 0.65          # m: the cells below this height start full; no limit at the sides
+
+# One entry for each named side of the mesh. The setup tool stops if one is missing
+boundaries:
+  outlet: {type: outlet, friction: 20}       # a wall of 20 deg until openTime, then open
+  uprightWall: {type: wall, friction: 20}    # deg, friction of the material on the wall
+  inclinedWall: {type: wall, friction: 20}
+  leftWall: {type: wall, friction: 20}
+  lid: {type: free}                          # open: nothing pushes there
+  frontAndBack: {type: empty}                # the two big sides of a slice one cell thick
+
+material:
+  model: mohrCoulomb      # phi is the friction angle of the data sheet
+  rho: 1500               # kg/m^3
+  E: 1e6                  # Pa: ten times softer than sand, 3 times faster to run
+  nu: 0.3                 # Poisson's ratio
+  phi: 32                 # deg
+  psi: 0                  # deg, dilation angle
+  c: 0                    # Pa, no cohesion
+  d: 0.004                # m, grain diameter (mu(I) law); the outlet cells are about one grain
+  rhoS: 2500              # kg/m^3, density of the grains themselves
+
+run:
+  openTime: 0.4           # s: settles before that
+  endTime: 1.6            # s
+  writeInterval: 0.05     # s

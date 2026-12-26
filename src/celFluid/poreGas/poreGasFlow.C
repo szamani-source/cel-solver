@@ -1,4 +1,7 @@
 /*---------------------------------------------------------------------------*\
+Author
+    Sia Zamani, first version 2026-11-24, celFoam 2.3.0 of 2026-12-26
+
     poreGas: gas momentum in the void (WP F.6, decisions 0125, 0131)
 
     With `model gasFlow;` in constant/gasProperties the void cells (alpha
@@ -116,7 +119,9 @@ void Foam::poreGas::initFlow()
             (linearInterpolate(p) + dimensionedScalar(dimPressure, p0_))
            /faceMean(RT_)
         );
-        massFlux_ = voidFaces()*rhof*(linearInterpolate(*UgPtr_) & mesh.Sf());
+        flowFaceOld_.reset(new surfaceScalarField("gasFlowFaceOld", voidFaces()));
+        massFlux_ =
+            flowFaceOld_()*rhof*(linearInterpolate(*UgPtr_) & mesh.Sf());
     }
 
     if (poreInertia_ && dict_.getOrDefault<Switch>("inertiaForce", false))
@@ -244,6 +249,15 @@ void Foam::poreGas::predictMomentum(const scalar dt, const scalarField& pOld)
             (linearInterpolate(p) + dimensionedScalar(dimPressure, p0_))
            /faceMean(RT_)
         );
+        // A face that has just joined the void flow (the surface sank past
+        // it) held the flux through the grains only: it starts from the
+        // gas velocity of its two cells. Started from rest, the air above
+        // got a pressure blow each time the surface left a cell (WP F.11)
+        const surfaceScalarField now(voidFaces());
+        massFlux_ +=
+            now*(1 - flowFaceOld_())
+           *(rhof*(linearInterpolate(U) & mesh.Sf()) - massFlux_);
+        flowFaceOld_() = now;
         phiOld_.reset(new surfaceScalarField("phiUgOld", massFlux_/rhof));
     }
 
@@ -375,10 +389,68 @@ Foam::tmp<Foam::vectorField> Foam::poreGas::flowGradP()
     // gradient no face flux balances, and its velocity grew without bound
     correctFacePressure();
     const fvMesh& mesh = solid_.mesh();
-    return tmp<vectorField>::New
+    auto tg = tmp<vectorField>::New
     (
         fvc::surfaceIntegrate(mesh.Sf()*pf_)().primitiveField()
     );
+    vectorField& g = tg.ref();
+
+    // With the cell's own pressure on the faces that touch the material the
+    // gradient there is half of what speeds the gas up, and the void cell
+    // above a moving surface lags behind its own face fluxes (WP F.11). Take
+    // the pressure on those faces as pC + g.d instead, d from the centre to
+    // the face: (I - sum S d/V) g = the gradient above. A void cell
+    // between two surfaces has no such g and keeps the plain one
+    const scalarField& vd = void_.primitiveField();
+    const vectorField& C = mesh.C().primitiveField();
+    const scalarField& V = mesh.V().field();
+    tensorField M(g.size(), tensor::I);
+    boolList beside(g.size(), false);
+    auto touch = [&](const label c, const vector& S, const vector& Cf)
+    {
+        M[c] -= S*(Cf - C[c])/V[c];
+        beside[c] = true;
+    };
+    forAll(mesh.owner(), facei)
+    {
+        const label P = mesh.owner()[facei], N = mesh.neighbour()[facei];
+        if (vd[P] > 0.5 && vd[N] < 0.5)
+        {
+            touch(P, mesh.Sf()[facei], mesh.Cf()[facei]);
+        }
+        else if (vd[N] > 0.5 && vd[P] < 0.5)
+        {
+            touch(N, -mesh.Sf()[facei], mesh.Cf()[facei]);
+        }
+    }
+    forAll(mesh.boundary(), patchi)
+    {
+        const fvPatch& pp = mesh.boundary()[patchi];
+        if (!pp.coupled())
+        {
+            continue;
+        }
+        const scalarField vN
+        (
+            void_.boundaryField()[patchi].patchNeighbourField()
+        );
+        forAll(pp, i)
+        {
+            const label c = pp.faceCells()[i];
+            if (vd[c] > 0.5 && vN[i] < 0.5)
+            {
+                touch(c, pp.Sf()[i], pp.Cf()[i]);
+            }
+        }
+    }
+    forAll(g, celli)
+    {
+        if (beside[celli] && det(M[celli]) > 0.2)
+        {
+            g[celli] = inv(M[celli]) & g[celli];
+        }
+    }
+    return tg;
 }
 
 
@@ -544,42 +616,49 @@ void Foam::poreGas::startInertia(const scalar dt)
         );
     }
 
-    // On a face between a gas and a void cell the face coefficient is the
-    // gas side's over its distance to the face, fC of the centre distance
-    // (WP F.4): the old flux's part takes fC back out
+    // The face coefficient is the mobility over the thickness of material
+    // between the two centres, as a fraction of their distance (WP F.11;
+    // on a face between a gas and a void cell the gas side's alone, WP F.4):
+    // the old flux's part takes that thickness back out
     {
         const surfaceScalarField& w = mesh.weights();
         const labelUList& own = mesh.owner();
         const labelUList& nei = mesh.neighbour();
+        const scalarField& aF = solid_.alpha().primitiveField();
         scalarField& oi = on.primitiveFieldRef();
         forAll(oi, facei)
         {
-            const bool vP = vd[own[facei]] > 0.5, vN = vd[nei[facei]] > 0.5;
-            if (vP != vN)
-            {
-                oi[facei] *= vP ? w[facei] : 1 - w[facei];
-            }
+            const label P = own[facei], N = nei[facei];
+            oi[facei] *=
+                (vd[P] > 0.5 ? 0 : (1 - w[facei])*bedPart(aF[P]))
+              + (vd[N] > 0.5 ? 0 : w[facei]*bedPart(aF[N]));
         }
         forAll(mesh.boundary(), patchi)
         {
+            const labelUList& fc = mesh.boundary()[patchi].faceCells();
+            scalarField& ob = on.boundaryFieldRef()[patchi];
             if (!mesh.boundary()[patchi].coupled())
             {
+                forAll(fc, i)
+                {
+                    ob[i] *= bedPart(aF[fc[i]]);
+                }
                 continue;
             }
-            const labelUList& fc = mesh.boundary()[patchi].faceCells();
             const scalarField vN
             (
                 void_.boundaryField()[patchi].patchNeighbourField()
             );
+            const scalarField aN
+            (
+                solid_.alpha().boundaryField()[patchi].patchNeighbourField()
+            );
             const scalarField& wb = w.boundaryField()[patchi];
-            scalarField& ob = on.boundaryFieldRef()[patchi];
             forAll(fc, i)
             {
-                const bool vP = vd[fc[i]] > 0.5, vB = vN[i] > 0.5;
-                if (vP != vB)
-                {
-                    ob[i] *= vP ? wb[i] : 1 - wb[i];
-                }
+                ob[i] *=
+                    (vd[fc[i]] > 0.5 ? 0 : (1 - wb[i])*bedPart(aF[fc[i]]))
+                  + (vN[i] > 0.5 ? 0 : wb[i]*bedPart(aN[i]));
             }
         }
     }

@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-27, celFoam 2.3.0 of 2026-12-26
 """Figure for the smokeBox tutorial (run after ./Allrun; numpy, matplotlib,
 OpenFOAM sourced for the cell centres): profiles.png, the x velocity and the
 density along x at t = 0 and at the last write, averaged over y and z."""

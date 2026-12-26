@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-12-03, celFoam 2.3.0 of 2026-12-26
 """WP GT.0 done-when check (decision 0148): every input key celFoam reads can
 be set from the setup tool and its GUI.
 

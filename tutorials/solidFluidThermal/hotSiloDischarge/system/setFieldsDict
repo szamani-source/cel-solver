@@ -1,5 +1,5 @@
 /*--------------------------------*- C++ -*----------------------------------*\
-  celFoam tutorial hotSiloDischarge (WP T.8)
+  celFoam tutorial hotSiloDischarge
 \*---------------------------------------------------------------------------*/
 FoamFile
 {
@@ -16,6 +16,7 @@ defaultFieldValues
     volScalarFieldValue rho 0
     volScalarFieldValue T 293.15
 );
+// Cells whose centre lies in the box are filled: alpha 1 and the bulk density
 regions
 (
     boxToCell

@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-24, celFoam 2.3.0 of 2026-12-26
 """Gas flow in the void (WP F.6, decisions 0125, 0131).
 
 Shared by tests/gas/gas_flow_checks.py (done-when test). Every case uses the

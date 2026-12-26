@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-24, celFoam 2.3.0 of 2026-12-26
 """Gas validation pack, test 2 (WP F.7, decisions 0125 item 9, 0132):
 onset of fluidisation against Wen and Yu.
 

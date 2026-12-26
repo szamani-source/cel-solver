@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-15, celFoam 2.3.0 of 2026-12-26
 """WP 3.2b done-when: granular column collapse in celFoam's cycle with the
 face shear cap (rule 8, decision 0023) and top layers spread sideways
 (rule 9, decision 0024), neither rule 12 nor 13 (decision 0029); C++ in

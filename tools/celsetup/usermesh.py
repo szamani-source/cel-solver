@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-23, celFoam 2.3.0 of 2026-12-26
 """User-provided meshes (WP G.3): template `userMesh`.
 
 The mesh comes from the user: an OpenFOAM case or polyMesh folder, or a
@@ -62,6 +63,8 @@ BTYPES = {
                E("endTime", None, "s", "feeding stops; empty: never"),
                E("density", AUTO, "kg/m^3", "density of the fed material; auto: material rho"),
                E("pressure", 0.0, "Pa", "pressure of the fed material"),
+               E("maxPressure", None, "Pa", "choke feed: takes in less where the material pushes "
+                 "back with more than this; empty: feeds at any pressure (0172)"),
                E("friction", 0.0, "deg", "wall friction angle while closed")]),
     "symmetry": ("a symmetry plane: no normal velocity, no shear", []),
     "wedge": ("a side of an axisymmetric wedge (front or back)", []),
@@ -264,8 +267,9 @@ def parse_boundaries(bnd, run, mat, loads=None):
                        density=float(mat["rho"]) if vals["density"] == AUTO
                        else float(vals["density"]),
                        pressure=float(vals["pressure"]), friction=float(vals["friction"]))
-            if vals["endTime"] is not None:
-                inl["endTime"] = float(vals["endTime"])
+            for k in ("endTime", "maxPressure"):
+                if vals[k] is not None:
+                    inl[k] = float(vals[k])
             inlets[p] = inl
         elif t == "load":
             if loads is None:

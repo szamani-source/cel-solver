@@ -1,0 +1,29 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+  celFoam tutorial squareSilo3D
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       volScalarField;
+    object      alpha;
+}
+// Material volume fraction (0 void, 1 full). setFields fills the tank to 0.6 m.
+dimensions      [0 0 0 0 0 0 0];
+
+internalField   uniform 0;      // void everywhere; Allrun fills it (setFields)
+
+// zeroGradient everywhere: what walls, outlets and inlets do is set in constant/materialProperties,
+// not here
+boundaryField
+{
+    ".*"
+    {
+        type    zeroGradient;
+    }
+    // a symmetry plane needs its own type in every field; the list of names is a pattern
+    "symmetry.*"
+    {
+        type    symmetryPlane;
+    }
+}

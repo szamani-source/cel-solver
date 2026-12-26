@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-24, celFoam 2.3.0 of 2026-12-26
 """Cases for the pore-pressure tests (WP F.2, decision 0127).
 
 Shared by tests/gas/pore_pressure_checks.py (done-when test) and the gas

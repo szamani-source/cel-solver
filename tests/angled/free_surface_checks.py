@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-19, celFoam 2.3.0 of 2026-12-26
 """WP G.2 done-when checks: free surface on angled (leaning) cells
 (decision 0104). About 2 minutes.
 
@@ -8,8 +9,12 @@ same box as one Cartesian block is the reference.
 [1] Lake at rest: T0 Mohr-Coulomb (void_checks.MC) between smooth walls in a
     0.5 x 1.0 m box filled to 0.6 m, 25 mm rows, gravity ramp 0.1 s, damping
     100 1/s, 0.5 s: mass to 1e-10, surface flat (every column's top cell at
-    the same height), s_yy hydrostatic within 5 % of rho g H at most and
-    0.5 % on average below 0.5 m.
+    the same height), s_yy hydrostatic within 1 % of rho g H at most and
+    0.5 % on average below 0.5 m, at the end and at 40 moments before it. (0.24 % at
+    any time step. Before decision 0180 pairs of cells lost their load for a
+    step wherever round-off left a void of 1e-10: up to 16 % of rho g H, one
+    moment in three above 2 %, and the end of the run hit one or missed it by
+    chance: 1 to 8 %.)
 [2] Granular column collapse a = 0.5, E = 1 MPa (tests/test_collapse.sh
     set-up: shear cap, layer spreading), on cells leaning both ways: mass to
     1e-10, stops (kinetic energy below 0.1 of its peak at 1 s), front (interpolated
@@ -30,6 +35,9 @@ for d in ("void", "lagrange", "collapse"):
 import cases as cs  # noqa: E402
 import void_checks as vc  # noqa: E402
 import collapse_checks as cc  # noqa: E402
+
+# moments the lake is looked at besides its end [s]; it has settled by 0.3 s
+LAKE_TIMES = [round(0.3 + 0.005 * i, 3) for i in range(40)]
 
 fails = []
 
@@ -63,7 +71,8 @@ def check_lake(work):
     print("[1] Lake at rest on leaning cells", flush=True)
     W, H, nx, ny, fill = 0.5, 1.0, 20, 40, 0.6
     p = vc.make_case(f"{work}/lake", nx, ny, vc.MC,
-                     dict(fill=[-1, -1, 1, fill], U0=[0, 0, 0], tEnd=0.5, maxCo=0.4))
+                     dict(fill=[-1, -1, 1, fill], U0=[0, 0, 0], tEnd=0.5, maxCo=0.4,
+                          writeTimes=LAKE_TIMES))
     split_mesh(p, W, H, nx, ny, 0.1, 0.4, W / nx)
     open(f"{p}/system/controlDict", "a").write("gravityRamp 0.1;\ndamping 100;\n")
     vc.run(p)
@@ -78,9 +87,12 @@ def check_lake(work):
         ((a > 1e-6) & (y > fill + H / ny)).sum() == 0
     report("surface flat", bool(flat), f"top row at {top:.4f} m, nothing above {fill + H / ny:.3f} m")
     band = (a > 0.99) & (y > 0.1) & (y < 0.5)
-    e = np.abs(syy[band] + vc.RHO * vc.G_ACC * (fill - y[band])) / (vc.RHO * vc.G_ACC * fill)
-    report("s_yy hydrostatic", e.max() <= 0.05 and e.mean() <= 0.005,
-           f"largest {e.max() * 100:.2f} %, mean {e.mean() * 100:.2f} % of rho g H")
+    e = np.array([np.abs(s[band] + vc.RHO * vc.G_ACC * (fill - y[band]))
+                  / (vc.RHO * vc.G_ACC * fill)
+                  for s in [syy] + [np.loadtxt(f"{p}/cells_{t:g}.dat")[:, 7] for t in LAKE_TIMES]])
+    report("s_yy hydrostatic", e.max() <= 0.01 and e.mean(axis=1).max() <= 0.005,
+           f"largest {e[0].max() * 100:.2f} % at the end, {e.max() * 100:.2f} % at any of "
+           f"{len(LAKE_TIMES)} moments, mean {e.mean(axis=1).max() * 100:.2f} % of rho g H")
 
 
 def front(x, y, a):

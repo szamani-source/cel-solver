@@ -1,4 +1,6 @@
 #!/bin/bash
+# Author: Sia Zamani, first version 2026-12-04, celFoam 2.3.0 of 2026-12-26
+#
 # celfoam slurm: write a SLURM job script for a celFoam case (decision 0149).
 # Called by `celfoam slurm` as: celfoam-slurm <prefix> [options] [-- COMMAND ...]
 #
@@ -55,7 +57,7 @@ while [ $# -gt 0 ]; do
         --no-reset) reset=no; shift ;;
         --sbatch) extra+=("$2"); shift 2 ;;
         -o) out="$2"; shift 2 ;;
-        -h|--help) sed -n '2,33p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        -h|--help) sed -n '4,35p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
         --) shift; cmd=("$@"); break ;;
         *) die "unknown option $1 (celfoam slurm -h)" ;;
     esac

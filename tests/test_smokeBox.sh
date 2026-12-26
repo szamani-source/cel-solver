@@ -1,4 +1,6 @@
 #!/bin/bash
+# Author: Sia Zamani, first version 2026-11-11, celFoam 2.3.0 of 2026-12-26
+#
 # WP 0.1: celFoam runs on a 10^3 hex box and uses the expected stable time step.
 set -eu
 root="$(cd "$(dirname "$0")/.." && pwd)"

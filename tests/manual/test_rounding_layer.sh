@@ -1,4 +1,6 @@
 #!/bin/bash
+# Author: Sia Zamani, first version 2026-12-24, celFoam 2.3.0 of 2026-12-26
+#
 # WP SC.12 (manual): the wall layer at a rounded cylinder-hopper transition follows
 # from the force balance and from the wall friction (decision 0165). A small silo
 # with the 50 mm rounding settles and discharges for 0.03 s with wall friction 0.2

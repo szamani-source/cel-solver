@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-26, celFoam 2.3.0 of 2026-12-26
 """WP T.2 done-when: temperature moves with the material (decision 0136).
 
 Cases (celFoam, freeSurface yes, thermalProperties model equilibrium):
@@ -22,8 +23,8 @@ B  Box with an inlet and an outlet. 0.2 x 0.3 m, 10 mm cells, plain
      K and no cell is hotter than that or colder than the coldest start;
    - empty cells hold voidT;
    - on 2 processors (cut through the inlet and the outlet) T matches serial
-     to 1e-10 until 0.2 s (the plain Mohr-Coulomb solid itself parts once
-     the stream lands, decision 0134); the energy balance holds to 1e-12
+     to 1e-10 until 0.4 s, 0.24 s after the fed stream has landed (after
+     that the solid itself parts by round-off, decision 0134); the energy balance holds to 1e-12
      throughout.
 C  Box B with one temperature everywhere (start and inlet 293.15 K): T stays
    293.15 in every cell with material to 1e-12, and the heat carried in
@@ -278,6 +279,7 @@ def box(path, uniform, decomp=(1, 1, 1)):
              HEADER.format(cls="dictionary", obj="materialProperties") + """
 rho 1800;
 freeSurface yes;
+shearCap yes;
 type mohrCoulomb;
 E 1e6;
 nu 0.3;
@@ -323,24 +325,26 @@ def check_box(work):
     p2 = os.path.join(work, "box2")
     box(p2, uniform=False, decomp=(2, 1, 1))
     e2 = energy_log(p2)
-    # The plain Mohr-Coulomb solid itself parts serial and parallel once the
-    # fed stream lands (amplified round-off, decision 0134: rho differs by
-    # hundreds of kg/m^3 in a few surface cells after 0.2 s). Before that T
-    # must match everywhere; the channel (case A) checks T across a processor
-    # cut over the whole run.
+    # shearCap (part of the recommended rules) keeps the two runs together
+    # after the fed stream lands at 0.164 s. Without it a face between two
+    # falling cells passes a full elastic shear exchange whenever its normal
+    # stress is a compression, and there it is 0 but for round-off (1e-13 Pa),
+    # so round-off decided. With the cap no pressure means no shear. After
+    # 0.4 s the solid parts by round-off (decision 0134); the channel (case A)
+    # checks T across a processor cut over the whole run.
     worst, n_parted = 0.0, 0
     for t in ("0.1", "0.2", "0.3", "0.4", "0.5", "0.6"):
         Ts, Tp = cc.read_internal(f"{p}/{t}/T"), cc.read_internal(f"{p2}/{t}/T")
         rs, rp = cc.read_internal(f"{p}/{t}/rho"), cc.read_internal(f"{p2}/{t}/rho")
         d = np.abs(Ts - Tp) / (T_IN - T0)
-        if t in ("0.1", "0.2"):
+        if t in ("0.1", "0.2", "0.3", "0.4"):
             worst = max(worst, d.max())
         same = np.abs(rs - rp) < 1e-9 * 1800.0
         n_parted = max(n_parted, int(np.sum(~same)))
-    report("2 processors: T matches serial to 0.2 s", worst < 1e-10,
+    report("2 processors: T matches serial to 0.4 s", worst < 1e-10,
            f"largest difference {worst:.2e} of the inlet-start difference")
-    print(f"    (the solid itself parts in up to {n_parted} cells after the stream lands; "
-          "T after that is compared on the channel instead)")
+    print(f"    (the solid itself parts in up to {n_parted} cells by 0.6 s; "
+          "T after 0.4 s is compared on the channel instead)")
     report("2 processors: energy balance", max(abs(b) for b in e2["bal"]) / max(e2["E"]) < 1e-12,
            f"largest |balance| {max(abs(b) for b in e2['bal']):.2e} J")
 

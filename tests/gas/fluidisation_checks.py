@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-24, celFoam 2.3.0 of 2026-12-26
 """WP F.7 done-when part 2: gas through and around the grains (decisions 0125, 0132).
 Cases in tests/gas/fluid_cases.py and tests/gas/venting_cases.py; every run
 uses the ergunWenYu drag law (Sia, 2026-11-24) and `model gasFlow` with the
@@ -21,7 +22,8 @@ C  Stage A reproduced (decision 0125 item 6): F.4's venting column and
 P  2 and 4 processors against serial on the onset run: 2 x 1 (cut through
    the bed and the free surface, vertical) and 1 x 4 (cuts in the bed, at
    the surface and in the void). Up to the onset: p, Ug and U within 1e-10
-   of their largest |value| (pressure solve to 1e-12 Pa); gas mass less the
+   of their largest |value| (pressure solve to 1e-12 Pa), or the speeds
+   within 0.1 nm/s (decision 0177); gas mass less the
    inflow conserved to 1e-12 on every count. After the onset the lifting
    bed parts serial from parallel (round-off amplified, up to 1e-2:
    reported, F.9; decision 0132).
@@ -91,6 +93,13 @@ def main(work):
            f"rise speed extrapolated to 0 at {u_lift:.5f} m/s ({100 * (u_lift / fl.U_WY - 1):+.2f} % of "
            f"Wen-Yu); at the end it rises at {rows[-1, 3]:.4f} m/s, centre of mass up "
            f"{1e3 * (rows[-1, 4] - rows[0, 4]):.3f} mm")
+    # The bed goes where its velocity says (decision 0182; 27 % off before)
+    s = rows[rows[:, 3] > 2e-3]
+    way = float(np.sum((s[1:, 3] + s[:-1, 3]) / 2 * np.diff(s[:, 0])))
+    rose = float(s[-1, 4] - s[0, 4])
+    report("O bed rises at its velocity", abs(way / rose - 1) <= 0.03,
+           f"velocity over time {1e3 * way:.4f} mm, centre of mass up {1e3 * rose:.4f} mm "
+           f"({100 * (way / rose - 1):+.2f} %, <= 3 %)")
     after = rows[rows[:, 1] > 1.15 * u_dp]
     dpa = float(after[:, 2].mean())
     report("O pressure drop after lift", abs(dpa / fl.W_BED - 1) <= 0.10,
@@ -148,10 +157,13 @@ def main(work):
         secs[f"O{n}"] = pc.run(w, n)
         out[n] = w
         b, per, aft = fl.compare_runs(out[1], w, NBED, t_on)
+        gap = gf.speed_gap(out[1], w, NBED, t_on)
         report(f"P {n} processors {dec[0]} x {dec[1]}, up to the onset ({t_on:.3f} s)",
-               max(b.values()) <= 1e-10 and gf.drift(w) <= 1e-12,
+               b["p"] <= 1e-10 and (max(b.values()) <= 1e-10 or gap <= gf.SPEED_FLOOR)
+               and gf.drift(w) <= 1e-12,
                f"p within {b['p']:.1e}, Ug {b['Ug']:.1e}, U {b['U']:.1e} of their largest (each "
-               f"write's own largest: {per['p']:.1e}, {per['Ug']:.1e}, {per['U']:.1e}); gas mass "
+               f"write's own largest: {per['p']:.1e}, {per['Ug']:.1e}, {per['U']:.1e}), "
+               f"speeds within {gap:.1e} m/s; gas mass "
                f"{gf.drift(w):.1e}")
         print(f"    after the onset (report, F.9): p {aft['p']:.1e}, Ug {aft['Ug']:.1e}, U {aft['U']:.1e}")
     print(f"  wall times: {secs['O1']:.1f} / {secs['O2']:.1f} / {secs['O4']:.1f} s on 1 / 2 / 4 "

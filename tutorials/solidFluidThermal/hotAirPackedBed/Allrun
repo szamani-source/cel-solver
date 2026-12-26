@@ -1,4 +1,6 @@
 #!/bin/sh
+# Author: Sia Zamani, first version 2026-11-28, celFoam 2.3.0 of 2026-12-26
+#
 # Hot air blown into a cold packed bed (WP TU.3; the T.4 Schumann case, decision 0136).
 #   ./Allrun            # serial
 #   ./Allrun 4          # on 4 processors
@@ -12,8 +14,8 @@ restore0Dir
 runApplication blockMesh
 if [ "$nProcs" -gt 1 ]
 then
-    foamDictionary -entry numberOfSubdomains -set "$nProcs" system/decomposeParDict > /dev/null
-    foamDictionary -entry coeffs.n -set "($nProcs 1 1)" system/decomposeParDict > /dev/null
+    sed -i "s/^\(numberOfSubdomains *\)[0-9]*;/\1$nProcs;/; s/\bn\( *\)([0-9 ]*)/n\1($nProcs 1 1)/" \
+        system/decomposeParDict
     runApplication decomposePar
     runParallel celFoam
     runApplication reconstructPar

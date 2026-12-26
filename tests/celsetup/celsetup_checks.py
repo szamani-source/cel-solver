@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-23, celFoam 2.3.0 of 2026-12-26
 """WP S.1 done-when checks: celSetup writes a complete, runnable Couto case.
 
 1. The YAML reader reads the example (numbers, yes/no, comments) and a
@@ -89,6 +90,7 @@ def main(work):
     print(r.stdout + r.stderr)
     check(r.returncode == 0, "celSetup writes, meshes and fills the Couto case")
     import buffered_case as bc
+    bc.R_TRANS = 0.002      # the Couto example has the sharp transition (decision 0165)
     ref, _ = bc.aligned_buffered_case(work, "reference", "mc",
                                       dict(tEnd=1e-6, maxCo=0.4, writeTimes=[]), {}, 1)
     sh(["blockMesh"], ref, "log.blockMesh")

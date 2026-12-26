@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-21, celFoam 2.3.0 of 2026-12-26
 """WP K.1 done-when checks: the compaction cap at one point (decision 0113).
 Seconds.
 

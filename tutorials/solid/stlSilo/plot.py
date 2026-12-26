@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-18, celFoam 2.3.0 of 2026-12-26
 """Plots and discharge rate for the stlSilo tutorial (WP 4.3c), adapted from
 siloDischarge/plot.py (WP 3.6d).
 
@@ -60,7 +61,7 @@ def main():
     n = len(C)
     x, y = C[:, 0], C[:, 1]
     h = np.diff(np.unique(np.round(x, 9)))[0]
-    depth = h                                   # one cell thick (2D)
+    depth = 2 * C[0, 2]                         # one cell thick (2D), from z = 0
 
     # tank mass at every write time from the log (printed at writes)
     log = open(f"{HERE}/log.celFoam").read()

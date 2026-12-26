@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Author: Sia Zamani, first version 2026-11-24, celFoam 2.3.0 of 2026-12-26
 """Closed-form reference values for version 2, gas in the pores and the void (WP F.0).
 
 Prints the numbers tabulated in docs/spec/gas-references.md and checks the closed
@@ -35,6 +36,13 @@ Formulas (sources in docs/spec/gas-references.md):
     Di Felice (1994):     F = F_single(e) e^(-beta), beta = 3.7 - 0.65 exp(-(1.5 - log10 Re)^2 / 2)
     Richardson and Zaki (1954), exponent of Rowe (1987):
                           U_s = U_t e^n,  n = (4.7 + 0.41 Re_t^0.75)/(1 + 0.175 Re_t^0.75)
+    Fine sand from a hopper, rate with air over the dry rate w (WP F.11, decision 0176).
+    The sand loosens at the outlet and sucks air in against the flow; the pressure
+    gradient G < 0 there holds it back, w = sqrt(1 + G/(rho_b g)) (Crewdson 1977):
+      Verghese and Nedderman (1995): G/(rho_b g) = -L/d^2, L = 1.48e-8 m^2, measured on
+                          sands of narrow size distribution; w = 0 below d = 0.12 mm
+      the same L with the suction growing with the flow that causes it (Darcy):
+                          G/(rho_b g) = -w L/d^2, so w^2 + w L/d^2 = 1
 """
 
 import argparse
@@ -239,6 +247,20 @@ def ergun_umf(d, rho_p, rho_g, mu, e_mf):
     return (-a + math.sqrt(a * a + 4.0 * b * w)) / (2.0 * b)
 
 
+L_SAND = 1.48e-8                # m^2, Verghese and Nedderman (1995)
+
+
+def fine_sand_ratio(d, L=L_SAND):
+    """Hopper rate with air over the dry rate, Verghese and Nedderman (1995)."""
+    return math.sqrt(max(0.0, 1.0 - L / d ** 2))
+
+
+def fine_sand_ratio_flow(d, L=L_SAND):
+    """The same with the suction proportional to the rate itself: w^2 + w L/d^2 = 1."""
+    k = L / d ** 2
+    return -0.5 * k + math.sqrt(1.0 + 0.25 * k * k)
+
+
 # --------------------------------------------------------------------------- tables
 
 GRAINS = [0.1e-3, 0.5e-3, 1.0e-3, 4.0e-3]   # m: fine sand to wheat (Couto)
@@ -378,6 +400,11 @@ def check():
     report("Di Felice beta at Re = 10^1.5 vs 3.05", abs(di_felice_beta(10 ** 1.5) - 3.05), 1e-12)
     report("Richardson-Zaki n at Re -> 0 vs 4.7", abs(rz_exponent(1e-12) - 4.7), 1e-6)
     report("Richardson-Zaki n at Re -> inf vs 2.343", abs(rz_exponent(1e12) - 0.41 / 0.175), 1e-3)
+
+    # Fine sand: both forms agree for coarse grains, and the second solves its equation.
+    report("fine sand, two forms at 2 mm", abs(fine_sand_ratio(2e-3) - fine_sand_ratio_flow(2e-3)), 1e-5)
+    w = fine_sand_ratio_flow(0.2e-3)
+    report("fine sand, w^2 + w L/d^2 = 1 at 0.2 mm", abs(w * w + w * L_SAND / 0.2e-3 ** 2 - 1), 1e-12)
 
     # Terminal velocity: Stokes limit for a 20 micron grain.
     d = 20e-6

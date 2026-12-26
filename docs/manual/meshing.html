@@ -147,7 +147,7 @@ can show it; at coarser cells it does not reduce the mesh dependence (<a href="a
 cells (12 mm or less) are needed for wall pressures in the upper silo during discharge</td><td>Wall pressures higher up in
 the Couto silo were 15 to 25 % low at 25 mm and still low at 12 mm (decisions 0109, 0115).</td></tr>
 <tr><td>Under a footing or pile</td><td>At least 10 cells across the footing width, better 20</td><td>Bearing capacity
-was 8 % low with 10 cells across a 0.1 m footing and 2 % low with 20 (decision 0055).</td></tr>
+was 8 % low with 10 cells across a 0.1 m footing and 4 % low with 20 (decision 0055).</td></tr>
 <tr><td>Deformable bodies</td><td>Elements close to the Eulerian cell size</td><td>Much finer elements pack the
 material under them (decision 0073).</td></tr>
 </tbody>
@@ -177,17 +177,26 @@ part of the surface lies on a mesh face (decision 0093).</li>
 
 <h3 id="stl-shell">The best silo setup: an STL shell inside a wall-aligned mesh</h3>
 <p>For the Couto silo the most accurate setup so far combines both approaches: the wall-aligned mesh
-extends about three cells beyond the silo wall, and the wall itself is a 20 mm thick STL shell with
-rounded corners (a 50 mm fillet where the cylinder meets the hopper, 15 mm at the outlet edge, and a
-short 20 mm spout). Material that leaks through the wall would show up in the buffer cells; none did.
-With outlet cells of 3 to 5 mm and <code>fullBlend yes</code>, the Mohr-Coulomb rate was 124 kg/s, inside
-the Beverloo range of 110 to 131 kg/s. Rounded corners raised the rate without changing the wall pressures.
-The scripts that build it are <code>tests/hopper/buffered_case.py</code> and <code>tests/hopper/hopper_case.py</code>.</p>
+extends about three cells beyond the silo wall, and the wall itself is a 20 mm thick STL shell. Its outlet
+edge is rounded (15 mm) and ends in a short 20 mm spout. Material that leaks through the wall would show up
+in the buffer cells; none did. With outlet cells of 3 to 5 mm and Drucker-Prager the rate is 115 kg/s, and
+136 kg/s with the slow-flow options (Beverloo: 110 to 131 kg/s, Abaqus CEL: 131).</p>
+<ul>
+<li><strong>Keep the corner between cylinder and hopper as sharp as it is in the real silo.</strong> Up to version
+2.2 we rounded it with 50 mm. The rounding makes its own layer of high wall stress, a few millimetres wide,
+and a dip above it; both grow with the radius (decisions 0157 and 0165).</li>
+<li><strong>Let the wall leave a little more than half of the wall cells open</strong> (52 % in the silo tutorials).
+Cells cut to less than half are merged with their neighbour, and the last 20 mm above a sharp corner then read
+up to 25 % too high (decisions 0167 and 0168).</li>
+</ul>
+<p>The setup tool builds this mesh: template <code>conicalHopper</code>
+(<a href="tut-conicalSilo.html">conicalSilo tutorial</a>). The scripts of the validation case are
+<code>tests/hopper/buffered_case.py</code> and <code>tests/hopper/hopper_case.py</code>.</p>
 
 <figure>
 <img src="figures/couto-stl-shell-mesh.png" alt="Couto silo: STL shell 20 mm thick inside a wall-aligned wedge mesh, with zooms of the outlet edge and the hopper-to-cylinder transition">
 <figcaption>Couto silo: the STL shell (red) inside a wall-aligned wedge mesh of 7,584 cells, outlet rows 4 mm,
-about three buffer cells outside the shell. Left: whole silo; middle: outlet edge; right: transition.</figcaption>
+about three buffer cells outside the shell. Left: whole silo; middle: outlet edge; right: the sharp corner.</figcaption>
 </figure>
 
 <h2 id="wedge">Axisymmetric wedges</h2>
@@ -198,8 +207,8 @@ about three buffer cells outside the shell. Left: whole silo; middle: outlet edg
 <li>Cells next to the axis are prisms; that is expected.</li>
 <li>The outlet of a round silo is the floor patch from the axis to the outlet radius.</li>
 </ul>
-<p>A round silo on the wedge discharged at the same rate as a 3D quarter model of it to 0.2 %
-(validation report, benchmark 14), at a small fraction of the cost.</p>
+<p>A round silo on the wedge discharges at the same rate as a 90&deg; sector in 3D made of the same cells, to 0.1 %
+(<a href="validation.html">validation</a>, benchmark 14), at a small fraction of the cost.</p>
 
 <h2 id="cartesian">Simple Cartesian meshes</h2>
 <p>A uniform Cartesian blockMesh with STL walls is the quickest way to start, and it is what the

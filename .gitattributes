@@ -1,0 +1,4 @@
+# not in the packages made with git archive (decision 0197)
+/.github        export-ignore
+/.gitattributes export-ignore
+/.gitignore     export-ignore

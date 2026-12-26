@@ -1,4 +1,6 @@
 #!/bin/bash
+# Author: Sia Zamani, first version 2026-11-23, celFoam 2.3.0 of 2026-12-26
+#
 # celfoam: run celFoam and OpenFOAM v2512 commands with the environment loaded.
 # Installed by install.sh as <prefix>/bin/celfoam (INSTALL.md).
 #
@@ -12,8 +14,11 @@
 #                                  write a SLURM job script (job.slurm) that runs COMMAND,
 #                                  or decomposePar, celFoam -parallel and reconstructPar
 #                                  (`celfoam slurm -h` lists the options)
-#   celfoam test                   smoke test: a 10x10x10 box, checks the time step
-#   celfoam version                print the version
+#   celfoam test                   smoke test: a 10x10x10 box, checks the time step; then
+#                                  the checks of the installed add-ons (decision 0171)
+#   celfoam test --all [args]      one check for each capability, without the internet, about
+#                                  half an hour on 4 processors (`celfoam test --all -h`)
+#   celfoam version                print the version and the add-ons
 #   celfoam help                   this text
 set -eo pipefail
 
@@ -30,18 +35,37 @@ loadEnv()
     set -e
 }
 
+# Add-ons: folders with an Allwmake in <prefix>/addons, built by install.sh
+addonNames()
+{
+    local a
+    for a in "$prefix"/addons/*/Allwmake; do
+        [ ! -f "$a" ] || basename "$(dirname "$a")"
+    done | tr '\n' ' ' | sed 's/ $//'
+}
+
 case "${1:-}" in
     help|-h|--help)
-        sed -n '2,18p' "$self" | sed 's/^# \{0,1\}//'
+        sed -n '4,23p' "$self" | sed 's/^# \{0,1\}//'
         ;;
     version|--version)
         loadEnv > /dev/null 2>&1 || true
         echo "celFoam $(cat "$prefix/VERSION") (OpenFOAM ${WM_PROJECT_VERSION:-?}) in $prefix"
+        # name and date from CITATION.cff, the one place that holds them (decision 0196)
+        sed -n 's/^ *given-names: *//p; s/^  - family-names: *//p; s/^date-released: *//p' "$prefix/CITATION.cff" \
+            | paste -sd' ' | awk '{ print "author: " $2 " " $1 ", " $3 }'
+        names="$(addonNames)"
+        [ -z "$names" ] || echo "add-ons: $names"
         ;;
     tutorials)
         dest="${2:-celfoam-tutorials}"
         mkdir -p "$dest"
         cp -r "$prefix"/tutorials/* "$dest"/
+        for a in $(addonNames); do
+            [ -d "$prefix/addons/$a/tutorials" ] || continue
+            mkdir -p "$dest/addons/$a"
+            cp -r "$prefix/addons/$a/tutorials/." "$dest/addons/$a"/
+        done
         echo "tutorials copied to $dest. Each has a README.md; start with:"
         echo "  cd $dest/solid/siloDischarge && celfoam ./Allrun"
         ;;
@@ -68,7 +92,20 @@ case "${1:-}" in
         ;;
     test)
         loadEnv
+        if [ "${2:-}" = --all ]; then
+            shift 2
+            exec bash "$prefix/tools/celfoam-test-all" "$prefix" "$@"
+        fi
         bash "$prefix/tests/test_smokeBox.sh"
+        for a in $(addonNames); do
+            [ -f "$prefix/addons/$a/run_tests.sh" ] || continue
+            if bash "$prefix/addons/$a/run_tests.sh"; then
+                echo "add-on $a: PASS"
+            else
+                echo "add-on $a: FAIL ($prefix/addons/$a/run_tests.sh)"
+                exit 1
+            fi
+        done
         echo "celfoam test: PASS (celFoam $(cat "$prefix/VERSION") runs)"
         ;;
     "")

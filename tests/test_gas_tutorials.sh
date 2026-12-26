@@ -1,4 +1,6 @@
 #!/bin/bash
+# Author: Sia Zamani, first version 2026-11-27, celFoam 2.3.0 of 2026-12-26
+#
 # WP F.9: the gas tutorials (tutorials/solidFluid, decisions 0140, 0141).
 #
 # [1] Layout: tutorials/solidFluid/README.md lists every tutorial folder, and
@@ -80,6 +82,7 @@ import numpy as np
 import collapse_cases as cc
 import pore_cases as pc
 ref = f"{work}/ref"
+cc.FLOOR, cc.KAPPA_FIT = cc.FLOOR_PUBLISHED, cc.KAPPA_PUBLISHED      # as the tutorial (0192)
 cc.make(ref, end=0.04, extra_gas="pTolerance 0.0001;\n")   # the default the tutorial runs with
 cc.run(ref)
 d = max(float(np.abs(np.asarray(pc.field(ref, "0.04", f), float)

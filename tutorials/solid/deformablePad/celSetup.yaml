@@ -1,0 +1,50 @@
+# deformablePad: a rubber pad pressed on sand. The pad is a deformable body of hex8 finite
+# elements (Lagrangian), the sand flows on the fixed mesh (Eulerian); they push on each other.
+# Open it in the setup GUI (celSetup --gui, Open...) or write the case with:
+#   celSetup celSetup.yaml case
+case: case
+template: box             # a rectangular tank; `celfoam setup --describe box` lists its keys
+
+geometry:
+  width: 0.4              # m
+  height: 0.32            # m, the lid
+  fillYMax: 0.15          # m of sand on the floor, void above
+  # the pad ("footing" in the tool): starts on the sand surface
+  footingWidth: 0.1       # m
+  footingHeight: 0.1      # m
+  footingX: 0.1525        # m, left edge: a quarter cell off a mesh line
+  # deformable: a box of elastic finite elements; its top face is driven down
+  footingMotion: deformable
+  footingDrive: top       # its top face moves at footingSpeed; none: thrown at that speed
+  footingSpeed: 0.1       # m/s down
+  footingCells: 10 10     # elements across and up: about the size of the mesh cells
+  footingDensity: 1100    # kg/m^3
+  footingE: 1e6           # Pa: soft rubber, a tenth of the sand
+  footingNu: 0.3          # Poisson's ratio (0.5 is not possible: these elements lock)
+  footingHourglass: 0.3   # 0.3 for a soft body, 0.05 for steel
+  footingDamping: 0.2     # share of critical damping: quiets the ringing of the pad
+  footingFriction: 20     # deg, friction of sand on the pad
+
+walls:
+  friction: 20            # deg, sides and floor
+
+mesh:
+  cellSize: 0.01          # m
+
+material:
+  model: mohrCoulomb      # phi is the friction angle of the data sheet
+  rho: 1800               # kg/m^3
+  E: 1e7                  # Pa
+  nu: 0.3                 # Poisson's ratio
+  phi: 35                 # deg
+  psi: 0                  # deg, dilation angle
+  c: 0                    # Pa, no cohesion
+  d: 0.001                # m, grain diameter (mu(I) law)
+  rhoS: 2650              # kg/m^3, density of the grains themselves
+
+run:
+  openTime: 0             # no outlet
+  endTime: 0.35           # s: the top moves down 35 mm
+  writeInterval: 0.02     # s
+  gravityRamp: 0.05       # s
+  damping: 0              # the push drives the motion, nothing to settle

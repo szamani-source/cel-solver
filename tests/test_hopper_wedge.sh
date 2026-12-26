@@ -1,4 +1,6 @@
 #!/bin/bash
+# Author: Sia Zamani, first version 2026-11-19, celFoam 2.3.0 of 2026-12-26
+#
 # WP H.2: the conical hopper wall on the axisymmetric wedge (decision 0101):
 # the Couto silo at rest with a cut-cell hopper wall. About 4 minutes.
 #

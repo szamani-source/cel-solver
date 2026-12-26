@@ -1,0 +1,37 @@
+#!/bin/sh
+# Author: Sia Zamani, first version 2026-12-25, celFoam 2.3.0 of 2026-12-26
+#
+# adhesivePile: clay that sticks to a pile
+# celSetup writes two cases from celSetup.yaml: ./case as it stands (sticky) and ./smooth with
+# footingAdhesion 0. Both are meshed, filled and checked, then celFoam runs one after the
+# other. Run again to resume after a stop.
+#   ./Allrun            # both runs, about 10 minutes
+#   ./Allrun 0.002      # a short check: 0.002 s simulated
+#   ./Allrun 1.0 4      # on 4 processors
+# Then: python3 plot.py   (needs numpy and matplotlib)
+cd "${0%/*}" || exit
+tools=../../../tools
+# an installed copy (celfoam tutorials) runs the installed tools
+[ -d "$tools" ] || tools="$CELFOAM_DIR/tools"
+tEnd="${1:-1.0}"
+nProcs="${2:-1}"
+
+for c in case smooth; do
+    if [ ! -d "$c" ]; then
+        # the smooth pile differs in one line
+        a=1e4
+        [ "$c" = smooth ] && a=0
+        sed "s/^\( *footingAdhesion:\)[^#]*/\1 $a /" celSetup.yaml > "$c.yaml"
+        python3 "$tools/celSetup" "$c.yaml" "$c" || exit 1
+        rm -f "$c.yaml"
+        sed -i "s/^\(endTime  *\)[^;]*;/\1$tEnd;/" "$c/system/controlDict"
+        sed -i "s/^NP=.*/NP=$nProcs/" "$c/Allrun"
+        if [ "$nProcs" -gt 1 ]; then
+            sed -i "s/^\(numberOfSubdomains *\)[0-9]*;/\1$nProcs;/; s/\bn\( *\)([0-9 ]*)/n\1($nProcs 1 1)/" \
+                "$c/system/decomposeParDict"
+        fi
+        python3 "$tools/celCheck" "$c"
+    fi
+    "./$c/Allrun"
+    tail -n 5 "$c/log.celFoam"
+done

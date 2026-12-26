@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-18, celFoam 2.3.0 of 2026-12-26
 """WP 4.4 done-when check: bearing capacity of a strip footing on undrained
 clay (Prandtl, Nc = 2 + pi = 5.14), the footing a moving STL body (decision
 0053). Run by tests/test_footing.sh after celVoidCheck is built:

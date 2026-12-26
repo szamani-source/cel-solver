@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-27, celFoam 2.3.0 of 2026-12-26
 """Runs the strip footing of tests/footing/footing_checks.py (WP 4.4) with
 cell snapshots for the tutorial: python3 run_footing.py WORKDIR [--fine]."""
 import os

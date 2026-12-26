@@ -1,4 +1,6 @@
 #!/bin/bash
+# Author: Sia Zamani, first version 2026-12-11, celFoam 2.3.0 of 2026-12-26
+#
 # WP L.8: docs/CLUSTER_AGENT_INSTALL.md (the cluster install guide written for an AI
 # assistant) stays in step with the tools. Every install.sh option, celfoam
 # subcommand, celfoam slurm option, make_offline_bundle.sh option and tutorial folder
@@ -23,10 +25,16 @@ for sub in $(grep -o -E 'celfoam (tutorials|manual|setup|check|slurm|test|versio
     grep -q -E "^ +([a-z|-]+\|)?$sub(\|[a-z-]+)*\)" "$root/tools/celfoam" || bad "celfoam has no subcommand $sub"
 done
 
-# celfoam slurm options
-for opt in $(grep -E 'celfoam slurm|`-N`|`--srun`|`--mem`|`--sbatch' "$guide" | grep -o -E '(^| |`)(-N|-n|-t|-p|-A|--[a-z][a-z-]*[a-z])\b' | tr -d ' `' | sort -u); do
+# celfoam slurm options (what follows " -- " is the job's command, with options of its own)
+for opt in $(grep -E 'celfoam slurm|`-N`|`--srun`|`--mem`|`--sbatch' "$guide" | sed 's/ -- .*//' | grep -o -E '(^| |`)(-N|-n|-t|-p|-A|--[a-z][a-z-]*[a-z])\b' | tr -d ' `' | sort -u); do
     case "$opt" in --python|--image|--gui|--no-browser|--mpi|--build-openfoam|--jobs) continue ;; esac
     grep -q -E -- "(^|[ |])$opt(\||\))" "$root/tools/celfoam-slurm" || bad "celfoam slurm has no option $opt"
+done
+
+# celfoam test options
+for opt in $(grep -o -E 'celfoam test( -[a-z-]+( [0-9]+)?)+' "$guide" | grep -o -E -- ' --?[a-z-]+' | tr -d ' ' | sort -u); do
+    grep -q -E -- "(= $opt \]|^ +$opt\))" "$root/tools/celfoam" "$root/tools/celfoam-test-all" \
+        || bad "celfoam test has no option $opt"
 done
 
 # make_offline_bundle.sh options
@@ -42,7 +50,10 @@ done
 # the OpenFOAM statements
 grep -q 'OpenFOAM-v2512.tgz' "$guide" || bad "guide does not name OpenFOAM-v2512.tgz"
 grep -q '^foamTgzUrl=.*/v2512/OpenFOAM-v2512.tgz' "$root/install.sh" || bad "install.sh no longer builds v2512"
-grep -q 'thirdparty/OpenFOAM-v2512.tgz' "$root/.github/workflows/release.yml" || bad "release bundle no longer carries OpenFOAM-v2512.tgz"
+# (a released package leaves the folder of the automatic checks out)
+release="$(ls "$root"/.git*/workflows/release.yml 2> /dev/null || true)"
+[ -z "$release" ] && [ -d "$root/.git" ] && bad "no release workflow"
+[ -z "$release" ] || grep -q 'thirdparty/OpenFOAM-v2512.tgz' "$release" || bad "release bundle no longer carries OpenFOAM-v2512.tgz"
 grep -q 'thirdparty/OpenFOAM-v2512.tgz' "$root/tools/make_offline_bundle.sh" || bad "offline bundle no longer carries OpenFOAM-v2512.tgz"
 grep -q '^FROM opencfd/openfoam-dev:2512@sha256:' "$root/Dockerfile" || bad "image no longer based on pinned openfoam-dev:2512"
 supported="$(sed -n 's/^supported="\(.*\)"/\1/p' "$root/install.sh")"

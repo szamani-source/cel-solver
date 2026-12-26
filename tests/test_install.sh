@@ -1,9 +1,11 @@
 #!/bin/bash
+# Author: Sia Zamani, first version 2026-11-23, celFoam 2.3.0 of 2026-12-26
+#
 # WP L.3 (decision 0118): install.sh installs a working copy. Installs this checkout to
 # a temporary prefix against the loaded OpenFOAM v2512 (no link, no root), then runs
 # from the installed copy: the smoke test, the tutorial copy, smokeBox's Allrun and the
 # coutoHopper mesh check. The clean-system installs (fresh Ubuntu 24.04, container)
-# run in .github/workflows/install.yml. About 4 minutes.
+# run in the workflow install.yml. About 4 minutes.
 set -eu
 root="$(cd "$(dirname "$0")/.." && pwd)"
 work="$(mktemp -d)"
@@ -26,4 +28,14 @@ cd "$work"
 (cd cases/solid/setupPlaneTank && "$cf" setup planeTank.yaml case > setup.log 2>&1 \
     && { "$cf" check case > check.log 2>&1 || true; } && grep -q "PASS  time step" check.log)
 "$cf" setup --describe flatBottom | grep -q outletDiameter
+
+# the container route, with an engine that only writes down how it is called: the current folder is
+# mounted, and MPI gets more shared memory than docker's 64 MB
+mkdir -p "$work/fake"
+printf '#!/bin/sh\necho "$*" >> "%s/calls"\n' "$work" > "$work/fake/docker"
+chmod +x "$work/fake/docker"
+PATH="$work/fake:$PATH" "$root/install.sh" --container --prefix "$work/image" --no-link > "$work/container.log"
+PATH="$work/fake:$PATH" "$work/image/bin/celfoam" version
+grep -q "^build -t celfoam:" "$work/calls"
+grep -q "^run .*--shm-size=[1-9][0-9]*g .*:/work .*version$" "$work/calls"
 echo "install test: PASS"

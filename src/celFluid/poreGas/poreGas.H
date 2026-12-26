@@ -1,4 +1,7 @@
 /*---------------------------------------------------------------------------*\
+Author
+    Sia Zamani, first version 2026-11-24, celFoam 2.3.0 of 2026-12-26
+
 Class
     Foam::poreGas
 
@@ -68,7 +71,9 @@ Description
     gas cell's mobility over the distance from its centre to the face (a
     pressure face, like a fixedValue boundary), and the solid sees the
     void pressure on it (pFace). Partly filled cells keep k of their filled
-    part and store the gas of the whole open volume. Gas crosses outlets
+    part, resist the gas over the thickness of that part only (WP F.11,
+    decision 0176) and store the gas of the whole open volume. The moving
+    surface carries gas to and from the void (surfaceCarry). Gas crosses outlets
     and inlets with the material (dt phiL - dm/rhoP, at the boundary
     pressure when it comes in). Outlets (materialProperties outlets) must be
     fixedValue in 0/p (without 0/p they are fixedValue 0) and are sealed
@@ -241,6 +246,12 @@ class poreGas
             //- Gas mass flux through the faces of the last solve [kg/s]
             surfaceScalarField massFlux_;
 
+            //- Gas mass that the grains and the moving surface carry across
+            //  each face [kg/s], out of the owner (WP F.11): with massFlux_
+            //  it is all the gas that crosses, and heatTransfer carries heat
+            //  with it
+            surfaceScalarField carriedFlux_;
+
             //- Inflow patches: superficial velocity at p0 [m/s], a
             //  Function1 of time (WP F.7: ramps)
             HashPtrTable<Function1<scalar>> inflow_;
@@ -328,6 +339,10 @@ class poreGas
             autoPtr<volVectorField> Uold_;
             autoPtr<surfaceScalarField> phiOld_;
 
+            //- 1 on the faces that were in the void flow in the last step
+            //  (WP F.11): a face that joins it starts from the gas velocity
+            autoPtr<surfaceScalarField> flowFaceOld_;
+
         // WP F.7: gas momentum in the pores, drag on the grains (decision
         // 0132)
 
@@ -343,7 +358,9 @@ class poreGas
             //- The surface's own motion carries gas across faces between a
             //  gas cell and a void cell (the vacated or newly filled part
             //  of the cell exchanges gas with the void), as on every other
-            //  face; no: only grains crossing displace gas there (F.4)
+            //  face (default since WP F.11, decision 0176); no: only grains
+            //  crossing displace gas there (F.4), and a sinking surface
+            //  sucks the gas that fills its cell through the grains
             Switch surfaceCarry_;
 
             //- Smallest gas fraction of the filled part (WP F.8, F.8c,
@@ -551,6 +568,13 @@ public:
             return massFlux_;
         }
 
+        //- Gas mass carried across each face by the grains and by the
+        //  moving surface in the last step [kg/s] (WP F.11)
+        const surfaceScalarField& carriedFlux() const noexcept
+        {
+            return carriedFlux_;
+        }
+
         //- Superficial gas flux relative to the grains per cell [m/s]
         const volVectorField& qGas() const noexcept { return qGas_; }
         const gasDragModel& dragModel() const noexcept { return *dragModel_; }
@@ -572,6 +596,19 @@ public:
         bool drainAtSurface() const noexcept
         {
             return frictionOnly_ && kappa_ > 0 && coupled_ && freeSurface_;
+        }
+
+        //- WP F.11 (decision 0176): share of a cell that its material fills,
+        //  over which the gas pressure falls; the void part of a surface
+        //  cell does not resist the gas. 1 without a free surface, and with
+        //  drainAtSurface(), which has its own rule. At least 0.01, so that
+        //  a trace of grains keeps the equations well conditioned
+        scalar bedPart(const scalar alpha) const noexcept
+        {
+            return
+                (freeSurface_ && !drainAtSurface())
+              ? min(max(alpha, scalar(0.01)), scalar(1))
+              : scalar(1);
         }
 
         //- Face pressures for the solid (WP F.4): linear between cells,
@@ -621,6 +658,12 @@ public:
         //- Pore pressure over the step dt, solid frozen (WP F.2); call
         //  after correctFractions()
         void solve(const scalar dt);
+
+        //- Pressure of the cells without open space (inside a wall or a
+        //  body): the mean of the gas cells beside them, so that no
+        //  pressure gradient stands across the wall (decision 0175). They
+        //  hold no gas; 0 where no gas cell is beside them.
+        void mirrorCovered();
 
         //- Face pressures pFace() from p (WP F.4)
         void correctFacePressure();

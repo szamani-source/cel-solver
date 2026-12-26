@@ -1,5 +1,5 @@
 /*--------------------------------*- C++ -*----------------------------------*\
-  celFoam tutorial siloDischarge (WP 3.6d)
+  celFoam tutorial siloFed
 \*---------------------------------------------------------------------------*/
 FoamFile
 {
@@ -9,11 +9,12 @@ FoamFile
     object      alpha;
 }
 // Material volume fraction (0 void, 1 full). setFields fills the tank to 0.6 m.
-
 dimensions      [0 0 0 0 0 0 0];
 
-internalField   uniform 0;
+internalField   uniform 0;      // void everywhere; Allrun fills it (setFields)
 
+// zeroGradient everywhere: what walls, outlets and inlets do is set in constant/materialProperties,
+// not here
 boundaryField
 {
     ".*"

@@ -1,4 +1,7 @@
 /*---------------------------------------------------------------------------*\
+Author
+    Sia Zamani, first version 2026-11-11, celFoam 2.3.0 of 2026-12-26
+
 Application
     celFoam
 
@@ -20,6 +23,7 @@ Description
 \*---------------------------------------------------------------------------*/
 
 #include "fvCFD.H"
+#include "celVersion.H"
 #include "eulerianSolid.H"
 #include "rigidBodies.H"
 #include "bodyCells.H"
@@ -56,6 +60,7 @@ int main(int argc, char *argv[])
     );
 
     #include "setRootCase.H"
+    printCelFoamVersion();
     #include "createTime.H"
     #include "createMesh.H"
     #include "createFields.H"

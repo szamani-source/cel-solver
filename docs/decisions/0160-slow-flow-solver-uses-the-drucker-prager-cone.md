@@ -150,3 +150,8 @@ Fig. 36 (17 to 19 kg/s) is about twice what Fig. 39 carries and would empty the 
   smoothly to 4 or 5 of the 6 outlet cells. The outlet edges cut their cells to 25 and 75 %, and
   these hardly move. Half a cell less on each side would explain the lower rate
   ((5/6)^1.5 = 0.76). This is a reading, not tested on a finer mesh.
+
+**After decision 0191 (2026-12-26).** The dependence on E in the bin is nearly gone. The tutorial `flatBottomedBin` (7 mm
+cells) gives 8.84 kg/s at 1 MPa and 8.34 at 10.674 MPa (-6 %, it was -17 %). Peak speeds 80 and 120 mm above the outlet:
+0.610 / 0.415 m/s at 1 MPa and 0.582 / 0.427 at 10.674 MPa, against 0.613 / 0.406 in the paper. The cause was the predicted
+stress of yielding cells, which ignored their strength and grew with E.

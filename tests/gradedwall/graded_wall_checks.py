@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Author: Sia Zamani, first version 2026-12-21, celFoam 2.3.0 of 2026-12-26
 """WP SC.1 (decision 0155): face states on graded meshes.
 
 A granular column at rest in an annulus on an axisymmetric wedge (inner radius

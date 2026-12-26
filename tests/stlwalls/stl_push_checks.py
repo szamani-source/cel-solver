@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-18, celFoam 2.3.0 of 2026-12-26
 """WP 4.3b done-when check: a moving STL body pushes the material through its
 cut cells (decision 0042) and reports the force on it; the moving cut cells
 are decision 0053. Run by tests/test_stl_push.sh after celVoidCheck is built:

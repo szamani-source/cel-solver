@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-17, celFoam 2.3.0 of 2026-12-26
 """WP 4.2: build the celBodyCells test cases and check their output.
 
     cases.py make <dir>     write the cases plane, sphere10, sphere20, cube
@@ -113,6 +114,9 @@ def stl_volume(path):
     return np.einsum("ij,ij->i", P[:, 0], np.cross(P[:, 1], P[:, 2])).sum() / 6.0
 
 
+FLUSH = {"flush": (0.0, 1.0), "flushIn": (0.25, 0.75), "flushNear": (1e-7, 0.9999998)}
+
+
 def case(d, n, L, bodies, times="0"):
     """Box [0, L]^3 with n^3 cells; bodies: list of (name, tris, extra dict text)."""
     write(f"{d}/system/blockMeshDict", HDR.format("blockMeshDict") + f"""
@@ -178,6 +182,16 @@ def make(root):
     case(f"{root}/seam", (10, 10, 4), 1.0,
          [("seam", seam_box_tris((0.2117, 0.3089, 0.1043), (0.7883, 0.5589, 0.3543),
                                  [0.35, 0.5, 0.65]), "")])
+    # flush (decision 0179): the front and back of the body lie in the front and
+    # back of the mesh, as those of a plane body do; flushIn: in mesh faces inside
+    for name, z in FLUSH.items():
+        case(f"{root}/{name}", (10, 10, 4), 1.0,
+             [(name, seam_box_tris((0.2117, 0.3089, z[0]), (0.7883, 0.5589, z[1]),
+                                   [0.35, 0.47, 0.65]), "")])
+    # flushAll: every side of the body in mesh faces
+    case(f"{root}/flushAll", (10, 10, 4), 1.0,
+         [("flushAll", seam_box_tris((0.2, 0.3, 0.25), (0.8, 0.6, 0.75),
+                                     [0.35, 0.5, 0.65]), "")])
 
 
 # ---- reading OpenFOAM ascii fields ------------------------------------------------
@@ -289,6 +303,26 @@ def checks(root):
           float(np.abs(a[:, :, 3:7] - a[:, :, 3:4]).max()), 1e-12)
     Vs = stl_volume(f"{d}/constant/triSurface/seam.stl")
     check("seam: covered volume", abs(a.sum() * 0.1 * 0.1 * 0.25 / Vs - 1), 1e-10)
+
+    # flush: every cell and wall face as for the same body in the plane
+    for name, z in FLUSH.items():
+        d = f"{root}/{name}"
+        a = read_internal(f"{d}/0/alphaBody").reshape(4, 10, 10)
+        W = read_internal(f"{d}/0/wallArea", vector=True).reshape(4, 10, 10, 3)
+        lo, hi = np.float32((0.2117, 0.3089)), np.float32((0.7883, 0.5589))
+        e = np.arange(11) * 0.1
+        c = [np.clip(np.minimum(e[1:], hi[k]) - np.maximum(e[:-1], lo[k]), 0, None) / 0.1
+             for k in (0, 1)]
+        ex = np.zeros((4, 10, 10))
+        ex[[k for k in range(4) if z[0] <= (k + 0.5) / 4 <= z[1]]] = np.outer(c[1], c[0])
+        check(f"{name}: cell fractions", float(np.abs(a - ex).max()), 5e-5)
+        cut = (ex > 1e-6) & (ex < 1 - 1e-6)
+        check(f"{name}: no wall area along z on cut cells",
+              float(np.abs(W[..., 2][cut]).max()), 1e-9)
+    a = read_internal(f"{root}/flushAll/0/alphaBody").reshape(4, 10, 10)
+    ex = np.zeros((4, 10, 10))
+    ex[1:3, 3:6, 2:8] = 1
+    check("flushAll: cells inside covered, all others open", float(np.abs(a - ex).max()), 5e-5)
 
     if fails:
         print("FAILED:", ", ".join(fails))

@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-18, celFoam 2.3.0 of 2026-12-26
 """WP 3.8c done-when: a cylindrical silo discharging through a central
 circular outlet, run as an axisymmetric wedge (decision 0058), against the
 3D Beverloo correlation and against the same tank as a coarse 3D quarter
@@ -18,16 +19,27 @@ Checks:
    Nedderman 1992: 0.55 to 0.65; widened by the 20 % rate uncertainty
    accepted for the 2D silo, decision 0045).
 3. Quarter model: the same tank as a 3D quarter (symmetry planes x = 0 and
-   z = 0, STL cylinder wall, 10 mm cells, square quarter outlet 0.03 x 0.03 m,
-   so 3 cells across like the wedge's outlet radius; with 2 cells, 0.02 m,
-   the quarter reads C 0.50 against the wedge's 0.69, decision 0062): C of the wedge within 10 % of C of
-   the quarter model, both from their own outlet area.
+   z = 0, STL cylinder wall, square quarter outlet 0.03 x 0.03 m), both with
+   the recommended rules (decision 0185; until 2.3.0 with those of 0050, under
+   which the flow pulses and C hangs on the window by 7 %, decision 0193) and
+   on 5 mm cells, so 6 cells across the quarter outlet like the wedge's outlet
+   radius: C of the wedge within 10 % of C of the quarter model, both from
+   their own outlet area. On 10 mm cells (3 across) the square outlet runs 7 to
+   9 % slower than on 5 mm, and the comparison measures the mesh (decision
+   0186); those values are printed. Checks 1 and 2 are made on 10 mm.
 4. Quarter model by the hydraulic diameter (decision 0090): Beverloo for a
    non-circular outlet is W = C rho (4/pi) A_k sqrt(g D_h,k), A and D_h = 4A/P
    taken after the empty annulus k d (Zhao et al., arXiv 2610.02543, eq. 15).
    For the square, side a: C = pi W / (4 rho sqrt(g)
    (a - k d)^2.5). The equal-area circle of check 3 reads the square 6 to 7 %
-   low by construction; with D_h the wedge and the quarter agree within 3 %.
+   low by construction; with D_h the wedge and the quarter agree within 3 %
+   (5 mm cells).
+5. Sector of the wedge's own cells: a 90 degree sector of the tank in 3D,
+   round outlet and wall, six wedges of 15 degrees side by side between two
+   symmetry planes, against one such wedge, both with the recommended rules
+   (decision 0185) on 10 mm cells. The cells are the same, so only the wedge
+   treatment (hoop stress, front and back planes) can differ: C within 1 %
+   (decision 0193).
 
 Run by tests/test_wedge_silo.sh after celVoidCheck is built:
 
@@ -38,6 +50,7 @@ import math
 import os
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 
@@ -61,6 +74,8 @@ C_BAND = (0.45, 0.75)
 MATERIAL = (f"type mohrCoulomb;\nE {E!r};\nnu {NU!r};\nphi {PHI!r};\nc 0;\npsi 0;\n"
             "sigmaT 0;\nmu2 0.961813;\nI0 0.279;\nd 0.001;\nrhoS 2650;\n"
             "shearCap yes;\nspreadLayers yes;\nflowImpedance yes;\nnormalCap yes;\n")
+RULES = "fullBlend yes;\nfullBlendVoid (0.02 0.2);\nyieldShearJump no;\nslowFlowJump yes;\n"
+N_SECTOR = 6                                  # wedges in the 90 degree sector
 # history columns (voidCheck)
 STEP, T, MASS, OUT = 0, 1, 2, 14
 
@@ -214,6 +229,60 @@ def quarter_case(work, name="quarter"):
     return p
 
 
+def sector_case(work, name="sector"):
+    """90 degree sector with the cells of a wedge of 90 / N_SECTOR degrees."""
+    ny = int(round(H / CELL)) + HEADROOM
+    p = vc.make_case(f"{work}/{name}", 1, 1, MATERIAL + RULES,
+                     dict(fill=[-1.0, 0.0, 1.0, H], U0=[0.0, 0.0, 0.0],
+                          tEnd=T_OPEN + 1.0, maxCo=0.4))
+    Hm, q = ny * CELL, math.sqrt(0.5)
+    plan = [(0, 0), (R_OUT, 0), (0, R_OUT), (R, 0), (0, R)]
+    verts = "\n".join(f"    ({x!r} {k * Hm!r} {z!r})" for k in range(2) for x, z in plan)
+    edges = "\n".join(f"    arc {a + 5 * k} {b + 5 * k} ({r * q!r} {k * Hm!r} {r * q!r})"
+                      for k in range(2) for a, b, r in ((1, 2, R_OUT), (3, 4, R)))
+    n0, n1 = int(round(R_OUT / CELL)), int(round((R - R_OUT) / CELL))
+    blocks = (f"    hex (0 1 6 5 0 2 7 5) ({n0} {ny} {N_SECTOR}) simpleGrading (1 1 1)\n"
+              f"    hex (1 3 8 6 2 4 9 7) ({n1} {ny} {N_SECTOR}) simpleGrading (1 1 1)\n")
+    patches = {
+        "outlet": ("patch", "(0 1 2 0)"),
+        "bottom": ("patch", "(1 3 4 2)"),
+        "right": ("patch", "(3 8 9 4)"),
+        "top": ("patch", "(5 7 6 5) (6 7 9 8)"),
+        "symZ": ("symmetryPlane", "(0 5 6 1) (1 6 8 3)"),
+        "symX": ("symmetryPlane", "(0 2 7 5) (2 4 9 7)"),
+        "axis": ("empty", "(0 5 5 0)"),
+    }
+    pt = "\n".join(f"    {n}\n    {{\n        type {ty};\n        faces ({f});\n    }}"
+                   for n, (ty, f) in patches.items())
+    cs.write(f"{p}/system/blockMeshDict",
+             cs.HEADER.format(cls="dictionary", obj="blockMeshDict")
+             + f"scale 1;\nvertices\n(\n{verts}\n);\nedges\n(\n{edges}\n);\nblocks\n(\n"
+             + blocks + f");\nboundary\n(\n{pt}\n);\n")
+    finish_case(p, {"right": DELTA_W, "bottom": DELTA_W, "top": 0.0})
+    cs.write(f"{p}/system/decomposeParDict",
+             cs.HEADER.format(cls="dictionary", obj="decomposeParDict")
+             + "numberOfSubdomains 4;\nmethod simple;\ncoeffs { n (1 4 1); }\n")
+    return p
+
+
+def sector_pair(work):
+    """C of the 90 degree sector and of one wedge of the same cells."""
+    global THETA, MATERIAL, T_DIS
+    keep = THETA, MATERIAL, T_DIS
+    THETA, MATERIAL, T_DIS = 45.0 / N_SECTOR, MATERIAL + RULES, 1.0
+    try:
+        w = wedge_case(work, "wedge15deg")
+    finally:
+        THETA, MATERIAL, T_DIS = keep
+    s = sector_case(work)
+    vc.run(w)
+    sec = vc.run(s, 4 if (os.cpu_count() or 1) >= 4 else 1)
+    a, b = analyse(w, 4.0 * N_SECTOR), analyse(s, 4.0)
+    print(f"Sector of {N_SECTOR} wedges: {sec:.0f} s; W = {b['W']:.4f} kg/s, one wedge {a['W']:.4f}; "
+          f"left at the end {b['end']:.3f} and {a['end']:.3f}; tank plus discharged {b['cons']:.1e}")
+    return beverloo_C(a["W"], 2 * R_OUT), beverloo_C(b["W"], 2 * R_OUT)
+
+
 def steady_rate(t, m, m_open):
     sel = (m <= WINDOW[0] * m_open) & (m >= WINDOW[1] * m_open)
     if sel.sum() < 5:
@@ -238,6 +307,32 @@ def analyse(path, scale):
     cons = np.abs(m + out - (m[0] + out[0])).max() / m[0]
     W, win = steady_rate(t[i0:] - T_OPEN, m[i0:], m[i0])
     return dict(leak=leak, cons=cons, W=W, win=win, m0=m[0], end=m[-1] / m[i0])
+
+
+def fine_pair(work):
+    """C of the wedge, C of the quarter by its area and by D_h, on 5 mm cells.
+    The runs end once the tank mass is below the window of the rate."""
+    global CELL, T_DIS, MATERIAL
+    keep = CELL, T_DIS, MATERIAL
+    CELL, T_DIS, MATERIAL = 0.005, 1.1, MATERIAL + RULES
+    try:
+        w, q = wedge_case(work, "wedge5mm"), quarter_case(work, "quarter5mm")
+    finally:
+        CELL, T_DIS, MATERIAL = keep
+    n = 4 if (os.cpu_count() or 1) >= 4 else 2
+    cs.write(f"{q}/system/decomposeParDict",
+             cs.HEADER.format(cls="dictionary", obj="decomposeParDict")
+             + f"numberOfSubdomains {n};\nmethod simple;\ncoeffs {{ n (2 1 {n // 2}); }}\n")
+    with ThreadPoolExecutor(2) as pool:
+        fw, fq = pool.submit(vc.run, w), pool.submit(vc.run, q, n)
+        sec = fw.result(), fq.result()
+    a, b = analyse(w, 180.0 / THETA), analyse(q, 4.0)
+    for name, r, s in (("Wedge", a, sec[0]), ("Quarter", b, sec[1])):
+        print(f"{name}, 5 mm: {s:.0f} s; W = {r['W']:.4f} kg/s over t {r['win'][0]:.2f} to "
+              f"{r['win'][1]:.2f} s; end {r['end']:.3f}; tank plus discharged {r['cons']:.1e}")
+    return (beverloo_C(a["W"], 2 * R_OUT),
+            beverloo_C(b["W"], 2 * (2 * Q_OUT) / math.sqrt(math.pi)),
+            beverloo_C_square(b["W"], 2 * Q_OUT))
 
 
 def main():
@@ -272,11 +367,19 @@ def main():
         check(r["cons"] < 1e-10, f"{name}: tank plus discharged constant ({r['cons']:.1e})")
     check(C_BAND[0] <= C <= C_BAND[1], f"wedge Beverloo C = {C:.3f} in {C_BAND}")
     check(C_BAND[0] <= Cq <= C_BAND[1], f"quarter Beverloo C = {Cq:.3f} in {C_BAND}")
+    print(f"10 mm, 3 cells across the outlet, not checked: wedge against quarter "
+          f"{100 * (C / Cq - 1):+.1f} %, by D_h {100 * (C / Cqh - 1):+.1f} % (C_q = {Cqh:.3f})")
+
+    C, Cq, Cqh = fine_pair(work)
     gap = abs(C - Cq) / Cq
-    check(gap <= 0.10, f"wedge C within 10 % of the quarter's ({100 * gap:+.1f} %)")
+    check(gap <= 0.10, f"5 mm: wedge C = {C:.3f} within 10 % of the quarter's {Cq:.3f} "
+          f"({100 * (C / Cq - 1):+.1f} %)")
     gaph = abs(C - Cqh) / Cqh
-    check(gaph <= 0.03, f"wedge C within 3 % of the quarter's by D_h "
-          f"(C_q = {Cqh:.3f}, {100 * gaph:+.1f} %)")
+    check(gaph <= 0.03, f"5 mm: wedge C within 3 % of the quarter's by D_h "
+          f"(C_q = {Cqh:.3f}, {100 * (C / Cqh - 1):+.1f} %)")
+    C, Cs = sector_pair(work)
+    check(abs(C / Cs - 1) <= 0.01, f"recommended rules: wedge C = {C:.3f} within 1 % of the 3D "
+          f"sector's {Cs:.3f} ({100 * (C / Cs - 1):+.2f} %)")
     print(f"WP 3.8c checks: {'ALL PASS' if not fails else 'FAILED'} "
           f"({time.perf_counter() - t0:.0f} s)")
     return 1 if fails else 0

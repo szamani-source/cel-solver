@@ -1,4 +1,6 @@
 #!/bin/bash
+# Author: Sia Zamani, first version 2026-12-14, celFoam 2.3.0 of 2026-12-26
+#
 # fetch_gl_libs.sh DEST: the two OpenGL libraries gmsh's library needs that compute
 # nodes often lack, for <prefix>/python/lib next to libgmsh (decision 0154).
 #   libGLU.so.1     Mesa GLU 9.0.3 (SGI Free Software License B)

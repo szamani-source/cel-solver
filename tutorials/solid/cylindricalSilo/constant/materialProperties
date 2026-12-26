@@ -17,35 +17,43 @@ FoamFile
 // angle 30.17 deg, dilation 1 deg, E 10.674 MPa, nu 0.3, wall friction coefficient
 // 0.20 (11.3 deg). Decision 0146.
 
-rho          856.0;
+rho          856.0;     // bulk density as placed, grains and pores [kg/m^3]
 freeSurface  yes;       // material plus void
-type         mohrCoulomb;
-E            10674000.0;   // [Pa]
-nu           0.3;
+type         mohrCoulomb;   // phi is the friction angle of the data sheet
+E            10674000.0;    // Young's modulus [Pa]; sets the time step
+nu           0.3;       // Poisson's ratio; 0.3 gives the at-rest stress ratio K = 0.43
 phi          30.17;     // friction angle [deg]
-c            0;
-psi          1;         // dilation angle [deg]
-sigmaT       0;
+c            0;         // cohesion [Pa]
+psi          1;         // dilation angle [deg]; a large one slows a discharge (0109)
+sigmaT       0;         // tensile strength [Pa]
 // Rule set: the T0 rules without the nonlocal term (decision 0144), with the
 // Couto wheat mu(I) (decision 0102; Jop et al. 2006 form, as Staron et al. 2013
 // for silo discharge) and flowImpedance. Fine mesh: 16 % above Beverloo, against
 // 36 % with constant friction (remove mu2, I0, d, rhoS, flowImpedance), decision 0146.
-mu2          0.8412;
-I0           0.279;
+mu2          0.8412;    // friction coefficient in fast flow; at rest it is tan(phi)
+I0           0.279;     // inertial number at half of that rise
 d            0.004;     // grain diameter [m]
 rhoS         1380;      // kernel density [kg/m^3]
-flowImpedance yes;
-shearCap     yes;
-spreadLayers yes;
-normalCap    yes;
-fullBlend    yes;
+flowImpedance yes;      // flowing faces resist with the mu(I) viscosity, not with E (0040)
+shearCap     yes;       // a face carries at most the yield shear stress, then it slips (0023)
+spreadLayers yes;       // a partly filled top cell spreads along the surface (0024)
+normalCap    yes;       // the same limit for the normal stress jump (0035)
+fullBlend    yes;       // smooth change from full to partly filled cells (0049)
+// void range over which fullBlend acts; (0.02 0.2) keeps loosened cells second order (0160)
+fullBlendVoid (0.02 0.2);
+// The next two lines take the elastic damping out of the flow. With it the discharge of stiff
+// grains falls with E, down to half in a round silo (0185)
+yieldShearJump no;      // no elastic shear damping between flowing cells (0137)
+slowFlowJump yes;       // normal damping scaled down to the flow speed (0138)
 
+// Mesh sides that act as walls; friction is an angle [deg], not the coefficient
 walls
 {
     wall   { friction 11.3099; }   // wall friction angle [deg], atan 0.20
     bottom { friction 11.3099; }
     top    { friction 0; }
 }
+// A wall until openTime [s], then material leaves freely and the damping stops
 outlets
 {
     outlet { friction 11.3099; openTime 0.4; }   // closed (a wall) until 0.4 s

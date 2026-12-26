@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-14, celFoam 2.3.0 of 2026-12-26
 """WP 2.2: write reference strain paths from the Python constitutive models (WP 1.4).
 
 The C++ kernel test (tests/constitutive/compareReference.C) replays the same strain

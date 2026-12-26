@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-23, celFoam 2.3.0 of 2026-12-26
 """Template conicalHopper: a cylinder on a conical hopper, on an
 axisymmetric wedge, with the setup that worked best for the Couto silo
 (decisions 0105, 0107, 0115; manual, Meshing):
@@ -20,7 +21,7 @@ import math
 
 import numpy as np
 
-from . import foam, schema
+from . import feed, foam, schema
 from .schema import E
 
 R_ = schema.REQUIRED
@@ -38,6 +39,7 @@ SCHEMA = {
           level="advanced"),
         E("depth", "auto", "m", "thickness of a plane mesh (one cell); auto: outletCell; "
           "results are per metre", level="advanced"),
+        *feed.ENTRIES,
     ],
     "walls": [
         E("frictionCoefficient", None, "", "wall friction coefficient mu_w (or give friction)"),
@@ -46,8 +48,9 @@ SCHEMA = {
           "(a rough wall in clay: the undrained strength cu); 0: friction only",
           level="advanced"),
         E("thickness", 0.02, "m", "thickness of the STL shell that forms the wall"),
-        E("filletTransition", 0.05, "m", "radius of the rounded cylinder-hopper corner "
-          "(rounded corners raised the rate without changing wall pressures)"),
+        E("filletTransition", 0.002, "m", "radius of the cylinder-hopper corner; 0.002 is a sharp "
+          "corner. On a larger rounding the cells at the wall carry a layer of stress of their "
+          "own, a few mm wide, when the wall is smoother than the material (decision 0165)"),
         E("filletOutlet", 0.015, "m", "radius of the rounded outlet edge"),
         E("spout", 0.02, "m", "short vertical lip below the outlet; the outlet patch is its end"),
     ],
@@ -70,7 +73,8 @@ SCHEMA = {
           level="advanced"),
         E("bufferColumns", 4, "", "columns from the shell middle to the domain side",
           level="advanced"),
-        E("headroom", None, "m", "empty space above the fill; default 3 top rows",
+        E("headroom", None, "m", "empty space above the fill; default 3 top rows, with an inlet "
+          "up to the top of the cylinder, where the inlet is",
           level="advanced"),
         E("transitionMargin", 0.05, "m", "the hopper block ends this far above the transition "
           "fillet", level="advanced"),
@@ -117,6 +121,7 @@ class Geometry:
                              "0 to 89 deg (use the flatBottom template for 90)")
         self.ht = (self.R - self.Ro) / math.tan(self.beta)
         self.H = self.ht + self.Hc
+        self.inlet = g.get("inletDiameter") not in (None, "")
         tb = math.tan(self.beta)
         s = math.hypot(1.0, tb)
         # transition fillet centre height and its top (tangent to r = R)
@@ -241,7 +246,8 @@ def layout(G, m, y_fill):
     and row counts with their grading segments [(length, n, ratio)]."""
     R = G.R
     h_out, h_hop, h_top = m["outletCell"], m["hopperTopCell"], m["topCell"]
-    headroom = m["headroom"] if m["headroom"] is not None else 3 * h_top
+    headroom = m["headroom"] if m["headroom"] is not None else max(
+        3 * h_top, G.H - y_fill if G.inlet else 0.0)
     Hm = y_fill + headroom
     D = G.TS + m["bufferCells"] * m["bufferCell"]
     y_t = math.ceil((G.yt_fillet + m["transitionMargin"]) / 0.05 - 1e-9) * 0.05
@@ -448,7 +454,13 @@ def build(cfg, src):
         files["system/mesh.geo"] = gmsh_mesh.geo_script(layout(G, m, y_fill), G, depth)
     else:
         files["system/blockMeshDict"] = bmd
+    # the columns run from the axis to the middle of the shell
+    edges = feed.column_edges([(G.R + 0.5 * G.TS, info["ncols"], float(m["wallRatio"]))])
+    inlets, split, fed = feed.build(g, cfg["material"], edges, G.R,
+                                    1.0 if plane else math.cos(G.theta), plane)
+    files.update(split)
     return dict(
+        inlets=inlets, splitTop=bool(split),
         openPatches=["top"],
         files=files,
         wedge=not plane,
@@ -482,5 +494,5 @@ def build(cfg, src):
                  f"{'upper part' if plane else 'cylinder'} "
                  f"{G.Hc:g} m; fill to {y_fill:.3f} m; mesh {info['ncols']}+"
                  f"{int(m['bufferColumns'])} columns x {info['nRows']} rows "
-                 f"= {info['nCells']} cells"),
+                 f"= {info['nCells']} cells" + (f"; {fed}" if fed else "")),
     )

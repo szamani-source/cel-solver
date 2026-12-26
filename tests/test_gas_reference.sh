@@ -1,4 +1,6 @@
 #!/bin/bash
+# Author: Sia Zamani, first version 2026-11-24, celFoam 2.3.0 of 2026-12-26
+#
 # WP F.0: gas reference values for version 2. Runs the self-checks of
 # tools/gas_reference.py (Ergun -> Darcy, Terzaghi and erfc against finite
 # differences, Wen-Yu constants from Ergun, Di Felice and Richardson-Zaki limits,

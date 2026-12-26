@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-18, celFoam 2.3.0 of 2026-12-26
 """WP 3.8b done-when: the free surface (freeSurface yes, decision 0031) on an
 axisymmetric wedge mesh (decision 0061), as tests/test_void.sh on the
 Cartesian mesh.

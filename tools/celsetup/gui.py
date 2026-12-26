@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-23, celFoam 2.3.0 of 2026-12-26
 """celSetup GUI (WP S.4): a local web page, served by Python's own http.server.
 
     celSetup --gui [case.yaml] [--port 8765] [--no-browser]

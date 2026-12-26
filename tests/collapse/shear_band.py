@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-17, celFoam 2.3.0 of 2026-12-26
 """WP 3.6s: are the shear bands of the column collapse mesh dependent?
 
 Collapse a = 0.5 at E = 1 MPa (the tests/test_collapse.sh set-up, shear cap

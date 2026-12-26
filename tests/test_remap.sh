@@ -1,4 +1,6 @@
 #!/bin/bash
+# Author: Sia Zamani, first version 2026-11-14, celFoam 2.3.0 of 2026-12-26
+#
 # WP 2.4: remap in C++ (eulerianSolid::remap, eulerianSolidRemap.C).
 #
 # Builds tests/eulerian/remapCheck (celRemapCheck), which calls remap alone

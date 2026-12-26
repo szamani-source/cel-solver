@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-28, celFoam 2.3.0 of 2026-12-26
 """Plots for the hotAirPackedBed tutorial (WP TU.3, decision 0136).
 
 Run after ./Allrun (needs numpy and matplotlib):

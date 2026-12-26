@@ -1,4 +1,6 @@
 #!/bin/bash
+# Author: Sia Zamani, first version 2026-11-14, celFoam 2.3.0 of 2026-12-26
+#
 # WP 2.2: C++ constitutive library (src/celConstitutive). WP 2.5a added Drucker-Prager,
 # WP 2.5b Mohr-Coulomb, WP 2.5c its tension cut-off (sigmaT).
 #

@@ -1,0 +1,157 @@
+#!/bin/bash
+# Author: Sia Zamani, first version 2026-12-25, celFoam 2.3.0 of 2026-12-26
+#
+# celfoam test --all: does everything celFoam can do work on this machine? One check for each
+# capability, from the test suite, without the internet; then the checks of the installed
+# add-ons. Called by tools/celfoam with the prefix and the environment loaded.
+#
+#   celfoam test --all [-j N] [-o DIR] [WORD ...]
+#
+#     -j N     N checks at a time (default: a quarter of the processors, at least 1: many checks
+#              start 2 to 4 MPI processes, and those crawl when they share a processor)
+#     -o DIR   folder for the logs (default ./celfoam-test-all)
+#     WORD     only the checks whose line holds one of these words, e.g. gas or restart
+#     -l       list the checks
+#
+# About half an hour on 4 processors, best inside a job:
+#   celfoam slurm -n 4 -t 01:00:00 -J celfoam-test -- celfoam test --all
+# Ends with ALL PASS, or names what failed and where its log is (exit code 1).
+set -u
+prefix="$1"; shift
+
+# capability | test
+checks()
+{
+    cat <<'LIST'
+materials: von Mises, Mohr-Coulomb, Drucker-Prager | constitutive_cpp
+materials: strength that hardens and softens | cohesion_curve
+materials: compaction cap | cap
+materials: mu(I) friction | mu_i
+silo: discharge through an outlet | outlet
+silo: solid inlet, falling stream, landing, choke feed | silo_inlet
+silo: round silo on a wedge | wedge
+silo: wall-aligned, angled cells | angled_cells
+walls: STL file on angled cells | angled_stl
+bodies: rigid body pushed into material | stl_push
+bodies: free body | free_body
+bodies: deformable body | soft_push
+bodies: sticky and rough wall | rough_pile
+gas: air through and over the material | gas_flow
+gas: pore pressure | pore_pressure
+gas: consolidation | consolidation
+gas: drag laws | drag_laws
+gas: along STL walls | gas_stl_walls
+gas: at the free surface of the bed | gas_free_surface
+temperature: conduction | conduction
+temperature: heat through walls | thermal_walls
+temperature: gas and material exchange heat | gas_heat
+temperature: heat balance with gas, a surface and an outlet | gas_heat_balance
+several processors: material, STL walls, restart | angled_mpi_restart
+several processors: gas | gas_parallel
+restart goes on digit by digit | restart
+setup tool: silo from a short file | celsetup
+setup tool: mesh with Gmsh | celsetup_gmsh
+setup tool: own mesh | celsetup_usermesh
+setup tool: graphical page | celsetup_gui
+tutorials: material alone | solid_tutorials
+tutorials: with gas | gas_tutorials
+tutorials: with temperature | thermal_tutorials
+LIST
+}
+
+jobs=$(( $(nproc) / 4 )); [ "$jobs" -ge 1 ] || jobs=1
+out="$PWD/celfoam-test-all"
+words=()
+while [ $# -gt 0 ]; do
+    case "$1" in
+        -j) jobs="$2"; shift ;;
+        -o) mkdir -p "$2" && out="$(cd "$2" && pwd)"; shift ;;
+        -l) checks | sed 's/ *| */   tests\/test_/; s/$/.sh/'; exit 0 ;;
+        -h|--help) sed -n '4,18p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        -*) echo "celfoam test --all: unknown option $1 (-h lists them)" >&2; exit 2 ;;
+        *) words+=("$1") ;;
+    esac
+    shift
+done
+mkdir -p "$out"
+
+# as root in a container, and with more MPI processes than free processors (Open MPI 4 and 5)
+export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1
+export OMPI_MCA_rmaps_base_oversubscribe=1 PRTE_MCA_rmaps_default_mapping_policy=:oversubscribe
+# several checks at a time: the system places the processes, not all on the first processors
+export OMPI_MCA_hwloc_base_binding_policy=none PRTE_MCA_hwloc_default_binding_policy=none
+export PYTHONDONTWRITEBYTECODE=1
+
+wanted()
+{
+    [ ${#words[@]} -gt 0 ] || return 0
+    local w
+    for w in "${words[@]}"; do case "$1" in *"$w"*) return 0 ;; esac; done
+    return 1
+}
+
+run()   # name shown, log, script
+{
+    local t0=$SECONDS state=PASS
+    # no input: mpirun would read, and so swallow, the rest of the list of checks
+    bash "$3" > "$2" 2>&1 < /dev/null || state=FAIL
+    printf '%s  %-58s %4d s\n' "$state" "$1" $((SECONDS - t0))
+    echo "$1" >> "$out/done"
+    [ "$state" = PASS ] || { echo "$1 | $2" >> "$out/failed"; tail -n 5 "$2" | sed 's/^/      /'; }
+}
+
+rm -f "$out/failed" "$out/done"
+echo "celFoam $(cat "$prefix/VERSION"): every capability, $jobs checks at a time, logs in $out"
+# The checks build small programs of their own. In an installation (it has platforms/) they work in
+# a copy, linked with the libraries of that copy: the installation may be read-only (a container
+# image, a shared folder of the cluster), and the user's own OpenFOAM folder has no celFoam.
+if [ -d "$prefix/platforms/lib" ]; then
+    inst="$prefix"; prefix="$out/celfoam"
+    rm -rf "$out/celfoam"; mkdir -p "$prefix"
+    (cd "$inst" && tar -cf - --exclude=./python --exclude='./OpenFOAM-v*' --exclude=./thirdparty \
+        --exclude='./*.sif' --exclude='./log.*' --exclude='./tests/*/Make/linux64*' .) \
+        | tar -xf - -C "$prefix" || { echo "FAIL  copying the installation to $prefix"; exit 1; }
+    chmod -R u+w "$prefix"
+    export CELFOAM_DIR="$prefix" CEL_SOLVER="$prefix"
+    export FOAM_USER_APPBIN="$prefix/platforms/bin" FOAM_USER_LIBBIN="$prefix/platforms/lib"
+    export PATH="$FOAM_USER_APPBIN:$PATH" LD_LIBRARY_PATH="$FOAM_USER_LIBBIN${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+fi
+# the test drivers first: checks that run side by side must not build them at the same time
+wmake "$prefix/tests/void/voidCheck" > "$out/build.log" 2>&1 || {
+    tail -n 15 "$out/build.log" | sed 's/^/      /'
+    echo "FAIL  building the test driver, see $out/build.log"; exit 1; }
+n=0
+mapfile -t list < <(checks)
+for line in "${list[@]}"; do
+    IFS='|' read -r what name <<< "$line"
+    what="${what% }"; name="${name# }"
+    wanted "$what $name" || continue
+    n=$((n + 1))
+    while [ "$(jobs -rp | wc -l)" -ge "$jobs" ]; do wait -n; done
+    run "$what" "$out/$name.log" "$prefix/tests/test_$name.sh" &
+done
+wait
+for a in "$prefix"/addons/*/run_tests.sh; do        # one after the other, with all processors
+    [ -f "$a" ] || continue
+    name="$(basename "$(dirname "$a")")"
+    wanted "add-on $name" || continue
+    n=$((n + 1))
+    run "add-on $name" "$out/addon-$name.log" "$a"
+done
+
+[ "$n" -gt 0 ] || { echo "no check holds ${words[*]}; celfoam test --all -l lists them" >&2; exit 2; }
+if [ -f "$out/failed" ]; then
+    echo "celfoam test --all: $(wc -l < "$out/failed") of $n FAILED, logs:"
+    sed 's/^\(.*\) | \(.*\)$/  \1: \2/' "$out/failed"
+    # MPI passes messages through /dev/shm; where that is full a run dies without naming the cause
+    if sed 's/.* | //' "$out/failed" | tr '\n' '\0' | xargs -0 grep -qi "bus error\|signal 7\b"; then
+        echo "A run died of a bus error: too little shared memory for MPI (/dev/shm has" \
+            "$(df -Ph /dev/shm 2> /dev/null | awk 'NR == 2 {print $2 ", " $4 " free"}'))."
+        echo "In a container start it with --shm-size=2g; on a cluster ask for more memory or" \
+            "remove old files in /dev/shm. See docs/CLUSTER_AGENT_INSTALL.md, section 7."
+    fi
+    exit 1
+fi
+[ "$(wc -l < "$out/done")" -eq "$n" ] || {
+    echo "celfoam test --all: FAILED, only $(wc -l < "$out/done") of $n checks ended"; exit 1; }
+echo "celfoam test --all: ALL PASS ($n capabilities)"

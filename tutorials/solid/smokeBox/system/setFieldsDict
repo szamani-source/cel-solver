@@ -10,12 +10,14 @@ FoamFile
 // 1 m/s in x. Total mass 0.5*1800 + 0.5*2000 = 1900 kg, momentum
 // (1000 0 0) kg m/s. Used by Allrun and tests/test_eulerian_skeleton.sh.
 
+// Values of all cells: void
 defaultFieldValues
 (
     volScalarFieldValue rho 1800
     volVectorFieldValue U (0 0 0)
 );
 
+// Cells whose centre lies in the box are filled: alpha 1 and the bulk density
 regions
 (
     boxToCell

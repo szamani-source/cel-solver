@@ -30,8 +30,8 @@ range of 110 to 131). Drucker-Prager is smoother and slightly cheaper. If you us
 <h3 id="which-rules">Which flow rules should I switch on?</h3>
 <p>For silo and hopper discharge use the set in
 <a href="case-setup.html#rule-sets">Recommended rule sets</a>: <code>shearCap</code>,
-<code>normalCap</code>, <code>spreadLayers</code>, <code>flowImpedance</code> (with \(\mu(I)\)) and
-<code>fullBlend</code>. For clay under footings and piles leave them off; those cases use the set of
+<code>normalCap</code>, <code>spreadLayers</code>, <code>flowImpedance</code> (with \(\mu(I)\)),
+<code>fullBlend</code> and the slow-flow options. Without the last ones stiff grains flow too slowly. For clay under footings and piles leave them off; those cases use the set of
 decisions 0055 and 0056. The rules change how partly filled cells and faces at yield behave; they do
 not change the material law.</p>
 
@@ -90,10 +90,16 @@ the axis). Remesh with blockMesh (<a href="meshing.html">Meshing guide</a>).</td
 <tr><td><code>flowImpedance needs mu2 &gt; tan(phi)</code></td><td>The rule needs a \(\mu(I)\) law: set
 <code>mu2</code> above \(\tan\varphi\), with <code>I0</code> and <code>d</code>.</td></tr>
 <tr><td><code>restRelax needs gravity</code></td><td>Set a gravity vector in <code>constant/g</code>.</td></tr>
-<tr><td><code>capLambda ... is not yet remapped with immersed bodies</code></td><td>The cap cannot be used with
-STL or deformable bodies yet; use mesh walls, or switch the cap off.</td></tr>
 <tr><td><code>Body ... cannot start at t = ... without its state</code></td><td>Restart a free or
 deformable body only from a time that celFoam wrote.</td></tr>
+<tr><td><code>inlets: ... is also listed under walls or outlets</code></td><td>Take the patch out of
+<code>walls</code>: a patch is a wall, an outlet or an inlet, and a closed inlet is a wall by itself.</td></tr>
+<tr><td><code>Inlet ... presses on a full silo</code></td><td>The heap has reached the inlet, which goes on
+pushing at its speed. Set <code>maxPressure</code> in <code>inlets</code> (a few hundred Pa) or a lower
+speed; see <a href="case-setup.html#inlets">Inlets</a>.</td></tr>
+<tr><td><code>Inlet ... reaches past a wall</code></td><td>Part of the inlet lies outside the STL wall and
+fills the space behind it. Make the inlet patch end inside the wall (setup tool:
+<code>inletDiameter</code>).</td></tr>
 <tr><td><code>Inlet ...: negative speed</code></td><td>An inlet only feeds material in; use an outlet to let
 it out.</td></tr>
 <tr><td><code>rho must be positive in every cell</code></td><td>Set a positive density in every cell of
@@ -151,8 +157,9 @@ beneath them (1.039 \(\rho_0\) for a 20 &times; 20 footing on 1 cm cells). Keep 
 cell size; soft bodies need <code>hourglass 0.3</code>.</li>
 <li><strong>Free body rotating in contact</strong> (decision 0058). A symmetric block dropped with inertia
 picks up a small spin at impact from a few per cent of asymmetry in the reaction.</li>
-<li><strong>Taylor bar</strong> (decision 0098). The shortening matches Abaqus to 0.3 %; the lip at the
-impact face is first-order and slightly rounded.</li>
+<li><strong>Taylor bar</strong> (decisions 0098, 0194). The shortening matches Abaqus to 0.6 %; the lip at the
+impact face is first-order and slightly rounded. The foot is held in its plane, as in the Abaqus benchmark; on a wall,
+which only pushes, its edge lifts off.</li>
 </ul>
 
 <h3 id="ki-running">Running</h3>
@@ -166,9 +173,8 @@ takes about 3 hours.</li>
 </ul>
 
 <h2 id="help">Getting help</h2>
-<p>Open an issue in the repository <a href="https://github.com/szamani-source/cel-solver">szamani-source/cel-solver</a>
-with the case directory (without time folders), the end of <code>log.celFoam</code> and the version
-(<code>git rev-parse --short HEAD</code>). The status of every work package and the full list of open
+<p>Write to the author with the case directory (without time folders), the start and the end of
+<code>log.celFoam</code> and the version (<code>celfoam version</code>; the log names it too). The status of every work package and the full list of open
 issues is kept in <code>docs/STATUS.md</code>.</p>
 
 </main>

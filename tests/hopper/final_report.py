@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-23, celFoam 2.3.0 of 2026-12-26
 """Final Couto silo comparison on the 4 mm mesh (decision 0117).
 
 Reads the MC and DP cases of tests/hopper/run_final_4mm.sh and compares, as

@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>clusterRun · celFoam manual</title>
+<link rel="stylesheet" href="assets/katex/katex.min.css">
+<link rel="stylesheet" href="assets/manual.css">
+<script defer src="assets/katex/katex.min.js"></script>
+<script defer src="assets/katex/contrib/auto-render.min.js"></script>
+<script defer src="assets/manual.js"></script>
+</head>
+<body>
+<main>
+
+<h1>clusterRun: a run on a cluster, stopped and continued</h1>
+<p class="lead">How to run on a cluster: a job script for SLURM, several processors, a clean stop before the time limit, and
+further jobs that go on from there. The case itself is a small tank that takes a minute, so you can try
+every step before you start a long run.</p>
+
+<dl class="facts">
+<dt>Category</dt><dd><span class="tag">Solid only</span></dd>
+<dt>Folder</dt><dd><code>tutorials/solid/clusterRun</code></dd>
+<dt>Shows</dt><dd>SLURM job, MPI on several processors, stop at the time limit, restart</dd>
+<dt>Run time</dt><dd>about 1 min on 2 to 4 processors</dd>
+<dt>Checked by</dt><dd><code>tests/test_restart.sh</code>, the same run without a stop</dd>
+</dl>
+
+<!-- setup-sketch:begin -->
+<figure class="setup-sketch" id="setup-sketch">
+<div class="sk-scroll"><svg class="sk" viewBox="-13 18 592 310" width="592" height="310" style="--skw: 592px" role="img" aria-label="Small tank split over four processors"><defs><pattern id="sk-hatchp" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" class="sk-hatchline"/></pattern><marker id="sk-ah-load" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-load"/></marker><marker id="sk-ah-flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-flow"/></marker><marker id="sk-ah-feed" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-feed"/></marker><marker id="sk-ah-heat" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-heat"/></marker><marker id="sk-ah-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-g"/></marker><marker id="sk-ah-dim" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-dim"/></marker></defs><polygon class="sk-mat" points="150.0,286.0 317.7,286.0 317.7,76.3 150.0,76.3"/><polygon class="sk-void" points="150.0,76.3 317.7,76.3 317.7,26.0 150.0,26.0"/><polygon class="sk-hatch" points="150.0,26.0 150.0,286.0 143.0,286.0 143.0,26.0"/><polygon class="sk-hatch" points="150.0,286.0 221.3,286.0 221.3,293.0 150.0,293.0"/><polyline class="sk-wall" points="150.0,26.0 150.0,286.0 221.3,286.0"/><polygon class="sk-hatch" points="246.5,286.0 317.7,286.0 317.7,293.0 246.5,293.0"/><polygon class="sk-hatch" points="317.7,286.0 317.7,26.0 324.7,26.0 324.7,286.0"/><polyline class="sk-wall" points="246.5,286.0 317.7,286.0 317.7,26.0"/><polyline class="sk-shut" points="221.3,286.0 246.5,286.0"/><polygon class="sk-hatch" points="317.7,26.0 150.0,26.0 150.0,19.0 317.7,19.0"/><polyline class="sk-wall" points="317.7,26.0 150.0,26.0"/><polyline class="sk-lead" points="191.9,286.0 191.9,26.0"/><polyline class="sk-lead" points="233.9,286.0 233.9,26.0"/><polyline class="sk-lead" points="275.8,286.0 275.8,26.0"/><text class="sk-small" x="171.0" y="173.7" text-anchor="middle"><tspan x="171.0" dy="0">rank</tspan><tspan x="171.0" dy="15">0</tspan></text><text class="sk-small" x="212.9" y="173.7" text-anchor="middle"><tspan x="212.9" dy="0">rank</tspan><tspan x="212.9" dy="15">1</tspan></text><text class="sk-small" x="254.8" y="173.7" text-anchor="middle"><tspan x="254.8" dy="0">rank</tspan><tspan x="254.8" dy="15">2</tspan></text><text class="sk-small" x="296.8" y="173.7" text-anchor="middle"><tspan x="296.8" dy="0">rank</tspan><tspan x="296.8" dy="15">3</tspan></text><polyline class="sk-lead" points="233.9,286.0 377.7,304.0 377.7,304.0"/><circle class="sk-dot" cx="233.9" cy="286.0" r="2.2"/><text class="sk-label" x="381.7" y="301.0" text-anchor="start"><tspan x="381.7" dy="0">outlet 0.06 m,</tspan><tspan x="381.7" dy="15">opens at 0.2 s</tspan></text><polyline class="sk-lead" points="317.7,118.3 377.7,118.3 377.7,118.3"/><circle class="sk-dot" cx="317.7" cy="118.3" r="2.2"/><text class="sk-label" x="381.7" y="115.3" text-anchor="start"><tspan x="381.7" dy="0">each rank computes a strip</tspan><tspan x="381.7" dy="15">on its own processor</tspan></text><polyline class="sk-lead" points="150.0,160.2 138.0,160.2 138.0,160.2"/><circle class="sk-dot" cx="150.0" cy="160.2" r="2.2"/><text class="sk-label" x="134.0" y="157.2" text-anchor="end"><tspan x="134.0" dy="0">small tank of sand,</tspan><tspan x="134.0" dy="15">10 mm cells</tspan></text><line class="sk-g" x1="351.7" y1="32.0" x2="351.7" y2="62.0" marker-end="url(#sk-ah-g)"/><text class="sk-label sk-it" x="360.7" y="52.0" text-anchor="start"><tspan x="360.7" dy="0">g</tspan></text></svg></div>
+<figcaption><strong>Case setup.</strong> The case is small on purpose: the job script, the stop at the time limit and the restart are what it shows. <span class="sk-legend"><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><rect class="sk-mat" x="1" y="2" width="20" height="11"/></svg>granular material</span><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><rect class="sk-void" x="1" y="2" width="20" height="11"/></svg>void (empty cells)</span><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><rect class="sk-hatch" x="1" y="7" width="20" height="6"/><line class="sk-wall" x1="1" y1="7" x2="21" y2="7"/></svg>wall (friction as listed)</span><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><line class="sk-shut" x1="1" y1="8" x2="21" y2="8"/></svg>outlet: wall until it opens</span></span></figcaption>
+</figure>
+<!-- setup-sketch:end -->
+
+<h2 id="problem">Problem</h2>
+<p>A plane tank, 0.40 m wide, holds sand to 0.50 m. A slot of 60 mm opens in its floor at 0.2 s. The run is cut
+into 18 short jobs on two processors and compared with one run without a stop on one processor.</p>
+
+<h2 id="setup">Case setup</h2>
+<table>
+<thead><tr><th>Item</th><th>Value</th></tr></thead>
+<tbody>
+<tr><td>Tank</td><td>0.40 &times; 0.62 m, one cell deep; slot of 60 mm in the middle of the floor, open from 0.2 s</td></tr>
+<tr><td>Material</td><td>Mohr-Coulomb: rho 1800 kg/m<sup>3</sup>, E 0.1 MPa (soft, for a short run), nu 0.3, phi 35&deg;, c 0</td></tr>
+<tr><td>Walls</td><td>friction 20&deg;</td></tr>
+<tr><td>Mesh</td><td>40 &times; 62 cells of 10 mm</td></tr>
+<tr><td>Processors</td><td>strips along x; the number is the second argument of <code>./Allrun</code>, or the ranks of the job</td></tr>
+</tbody>
+</table>
+
+<h2 id="modelling">Modelling approach</h2>
+<ul>
+<li><code>celfoam slurm ... -- ./job.sh</code> writes the job script. It loads the modules and celFoam
+itself; nothing needs the internet.</li>
+<li><code>./Allrun</code> always goes on from the last write. A job that was stopped, or killed at its time
+limit, loses only the time since then (<code>writeInterval</code>).</li>
+<li><code>job.sh</code> stops the run two minutes before the job ends. Submit it several times with
+<code>--dependency=singleton</code>: the jobs wait for each other, and those left over at the end find
+nothing to do.</li>
+<li>Give each processor 5,000 cells or more. With fewer, the processors spend their time talking to each
+other. This small case is too small to gain from more than one.</li>
+</ul>
+
+<h2 id="numerics">Numerics</h2>
+<ul>
+<li><code>system/decomposeParDict</code> cuts the mesh into one part per processor; each writes to its own
+folder <code>processorN</code>. The case's <code>Allrun</code> joins them again at the end.</li>
+<li><code>./case/Allstop</code> stops the run and keeps the last write; the steps since then are computed
+again. <code>./case/Allstatus</code> tells where the run stands.</li>
+<li>A restart reads every field of the last complete write, also the stored state of the walls and the
+outlet's mass.</li>
+</ul>
+
+<h2 id="run">Running the case</h2>
+<pre><code>source /usr/lib/openfoam/openfoam2512/etc/bashrc   # not needed with an installed celFoam
+cd tutorials/solid/clusterRun
+
+# on this computer
+./Allrun                        # 1 s simulated, 4 processors, about a minute
+./Allrun 1.0 1 whole            # the same on one processor, in the folder whole
+python3 plot.py                 # restart.png
+./Allclean
+
+# on a cluster with SLURM
+celfoam slurm -n 4 -t 00:30:00 -J tank -- ./job.sh     # writes job.slurm; -p and -A for your partition and account
+sbatch --dependency=singleton job.slurm                # one job of half an hour
+sbatch --dependency=singleton job.slurm                # and one more, starts when the first is done
+
+# try the stop without SLURM: each call runs for 0.1 minutes at most
+./job.sh 0.1</code></pre>
+
+<h2 id="results">Results</h2>
+<figure>
+<img src="figures/tutorials/solid/clusterRun/restart.png" alt="Discharged mass of the run in 18 jobs and of the run without a stop">
+<figcaption>Discharged mass of the run cut into 18 jobs, on two processors, against one run without a stop on one processor.</figcaption>
+</figure>
+<table>
+<thead><tr><th>Quantity</th><th>celFoam</th><th>Compare with</th></tr></thead>
+<tbody>
+<tr><td>Discharged at 1.0 s</td><td>72.74 kg per metre of depth</td><td>72.67 without a stop on one processor: 0.10 % more</td></tr>
+<tr><td>Largest difference on the way</td><td>0.08 kg per metre of 73</td><td></td></tr>
+</tbody>
+</table>
+<p>Run of 2026-12-26 with 2.3.0.</p>
+<ul>
+<li>A restart on the same number of processors gives the same digits. On another number the sums are rounded
+in another order, and granular flow makes tiny differences grow: compare averages such as the discharged
+mass and not single cells.</li>
+<li>If the job ends with <code>job.sh: stopped</code>, it worked: submit it again.
+<code>./case/Allstatus</code> and the end of <code>case/log.celFoam</code> tell more.</li>
+</ul>
+
+<h2 id="summary">Summary</h2>
+<p>To make it your own case:</p>
+<ul>
+<li>Copy <code>job.sh</code> into the folder of your case and change its line <code>./Allrun &amp;</code> to
+the command that starts your run. Any <code>Allrun</code> made by the setup tool goes on from the last
+write.</li>
+<li>Set <code>writeInterval</code> so that a write comes every 10 to 30 minutes of computing time:
+<code>celfoam check case</code> estimates the time of the run.</li>
+<li>More nodes: <code>celfoam slurm -N 2 -n 64 ...</code>. The section on clusters in
+<code>INSTALL.md</code> has the choices for MPI and containers.</li>
+<li>Without the internet: install the offline package as <code>docs/CLUSTER_AGENT_INSTALL.md</code> says;
+every tutorial works there.</li>
+</ul>
+
+</main>
+</body>
+</html>

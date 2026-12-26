@@ -1,4 +1,6 @@
 #!/bin/bash
+# Author: Sia Zamani, first version 2026-11-23, celFoam 2.3.0 of 2026-12-26
+#
 # Couto silo with and without the compaction cap (WP K.5/K.7, decision 0124):
 # the run_final_4mm.sh setup (gravity-on start, outlet opens at 0.5 s, run to
 # 1.5 s, T0 rules + fullBlend + nonlocal), checkpointed and mirrored.

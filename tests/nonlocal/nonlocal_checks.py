@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-20, celFoam 2.3.0 of 2026-12-26
 """WP N.1 done-when checks: nonlocal granular fluidity (decision 0111).
 
 [1] Kernel (tests/nonlocal/kernelCheck.C, g++): homogeneous simple shear at

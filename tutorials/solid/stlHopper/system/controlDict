@@ -1,5 +1,5 @@
 /*--------------------------------*- C++ -*----------------------------------*\
-  celFoam tutorial stlHopper (WP 4.5)
+  celFoam tutorial stlHopper
 \*---------------------------------------------------------------------------*/
 FoamFile
 {
@@ -8,24 +8,26 @@ FoamFile
     class       dictionary;
     object      controlDict;
 }
-application     celFoam;
-startFrom       startTime;
-startTime       0;
-stopAt          endTime;
+application     celFoam;        // the solver
+startFrom       startTime;      // a new run; latestTime continues from the last write
+startTime       0;              // [s]
+stopAt          endTime;        // run until endTime
 endTime         5.8;       // settle 0.3 s, then 5.5 s: the hopper empties in about 5 s
 deltaT          1e-5;      // overwritten every step by celFoam (stable step)
-writeControl    adjustableRunTime;
-writeInterval   0.05;
-purgeWrite      0;
-writeFormat     ascii;
+writeControl    adjustableRunTime;  // steps are shortened to land on each write time
+writeInterval   0.05;           // [s] between writes; every write is a restart point
+purgeWrite      0;              // keep all writes
+writeFormat     ascii;          // readable; binary is smaller and restarts exactly
+// digits; a restart then differs in the last ones, 17 repeats the run (0081)
 writePrecision  8;
-timeFormat      general;
-timePrecision   6;
-runTimeModifiable false;
+timeFormat      general;        // form of the time folder names
+timePrecision   6;              // digits in the time folder names
+runTimeModifiable false;        // do not read this file again during the run
 maxCo           0.4;       // fraction of the CFL limit used for deltaT
 
 // Settling (decision 0020): gravity ramps in over 0.1 s (half cosine) and
 // the velocity is damped at 250 1/s until the outlet opens (damping is
 // switched off automatically then).
 gravityRamp     0.1;
+// velocity damping [1/s]; ends by itself when the first outlet opens (0020)
 damping         250;

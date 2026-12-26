@@ -1,4 +1,6 @@
 #!/bin/sh
+# Author: Sia Zamani, first version 2026-12-01, celFoam 2.3.0 of 2026-12-26
+#
 # cylindricalSilo: small flat-bottomed cylindrical silo on the axisymmetric
 # wedge (WP CS.1, decision 0146). The wheat settles with the outlet closed, the
 # outlet opens at 0.4 s, and it runs to 1.4 s.
@@ -42,8 +44,8 @@ fi
 
 if [ "$nProcs" -gt 1 ]
 then
-    foamDictionary -entry numberOfSubdomains -set "$nProcs" system/decomposeParDict > /dev/null
-    foamDictionary -entry coeffs.n -set "(1 $nProcs 1)" system/decomposeParDict > /dev/null
+    sed -i "s/^\(numberOfSubdomains *\)[0-9]*;/\1$nProcs;/; s/\bn\( *\)([0-9 ]*)/n\1(1 $nProcs 1)/" \
+        system/decomposeParDict
     if [ ! -d processor0 ]
     then
         restore0Dir

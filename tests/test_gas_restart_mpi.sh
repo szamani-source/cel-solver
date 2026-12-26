@@ -1,4 +1,6 @@
 #!/bin/bash
+# Author: Sia Zamani, first version 2026-11-27, celFoam 2.3.0 of 2026-12-26
+#
 # WP F.9: the gas runs restart and run in parallel (decision 0141).
 # tests/gas/restart_mpi_checks.py: the F.5 hopper and the F.8 dam break
 # restarted match the continuous runs to 1e-12 (every field); the hopper on

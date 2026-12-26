@@ -1,4 +1,7 @@
 /*---------------------------------------------------------------------------*\
+Author
+    Sia Zamani, first version 2026-11-18, celFoam 2.3.0 of 2026-12-26
+
     eulerianSolid immersed walls (WP 4.3a, decision 0047): rigid STL bodies
     cut the fixed mesh (geometry from bodyCells, WP 4.2, decision 0043) and
     act on the material as cut-cell walls (decision 0042):
@@ -20,9 +23,9 @@
 \*---------------------------------------------------------------------------*/
 
 #include "eulerianSolid.H"
-#include "equilibriumJump.H"
 #include "mathematicalConstants.H"
 #include "calculatedFvPatchFields.H"
+#include "regionSplit.H"
 
 // * * * * * * * * * * * * * * * Local Helpers * * * * * * * * * * * * * * //
 
@@ -57,6 +60,65 @@ tmp<GeometricField<Type, fvPatchField, volMesh>> work
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
+
+void Foam::eulerianSolid::checkInlets() const
+{
+    // An inlet patch that reaches past a wall feeds the space behind the
+    // wall as well (decision 0172): split the mesh where the bodies close it
+    // and see how many of the parts each inlet opens to
+    const fvMesh& mesh = mesh_;
+    const surfaceScalarField& fo = faceOpen_();
+    boolList blocked(mesh.nFaces(), false);
+    forAll(fo, facei)
+    {
+        blocked[facei] = fo[facei] <= 0;
+    }
+    forAll(mesh.boundary(), patchi)
+    {
+        const scalarField& pf = fo.boundaryField()[patchi];
+        const label start = mesh.boundary()[patchi].start();
+        if (mesh.boundary()[patchi].coupled())
+        {
+            forAll(pf, i)
+            {
+                blocked[start + i] = pf[i] <= 0;
+            }
+        }
+    }
+    const regionSplit region(mesh, blocked);
+
+    forAll(inletPatch_, k)
+    {
+        const fvPatch& p = mesh.boundary()[inletPatch_[k]];
+        const scalarField& pf = fo.boundaryField()[inletPatch_[k]];
+        Map<scalar> area;
+        forAll(pf, i)
+        {
+            if (pf[i] > 0)
+            {
+                area(region[p.faceCells()[i]]) += pf[i]*p.magSf()[i];
+            }
+        }
+        Pstream::mapCombineReduce(area, plusEqOp<scalar>());
+        if (area.size() < 2)
+        {
+            continue;
+        }
+        scalar total = 0, largest = 0;
+        forAllConstIters(area, iter)
+        {
+            total += iter.val();
+            largest = max(largest, iter.val());
+        }
+        WarningInFunction
+            << "Inlet " << inletName_[k] << " reaches past a wall: "
+            << 100*(1 - largest/total) << " % of its open area feeds "
+            << "material behind the wall, where it leaves the silo. Make the "
+            << "inlet patch end inside the wall (setup tool: inletDiameter)"
+            << nl << endl;
+    }
+}
+
 
 void Foam::eulerianSolid::setImmersedWalls
 (
@@ -154,6 +216,12 @@ void Foam::eulerianSolid::setImmersedWalls
               ? min(max(pf[i], scalar(0)), scalar(1))
               : 0;
         }
+    }
+
+    if (inletName_.size() && !inletsChecked_)
+    {
+        checkInlets();
+        inletsChecked_ = true;
     }
 
     // Wall faces: minus the open face areas times outward normals
@@ -640,7 +708,6 @@ void Foam::eulerianSolid::fillCovered()
         updateWallLines();
     }
     using namespace immersedDetail;
-    using eulerianDetail::equilibriumJump;
 
     const fvMesh& mesh = mesh_;
     const labelUList& own = mesh.owner();
@@ -683,7 +750,7 @@ void Foam::eulerianSolid::fillCovered()
         al[c] += ak;
         r[c] += rk;
         u[c] += uk;
-        s[c] += sk + equilibriumJump<symmTensor>(rk, d, g);
+        s[c] += sk + hydrostaticJump(rk, d, g, c);
         e[c] += ek;
         q[c] += qk;
         if (pk > 0)
@@ -897,9 +964,11 @@ void Foam::eulerianSolid::fillCovered()
         alpha_.correctBoundaryConditions();
     }
 
-    // Passengers (temperature, WP T.2b): the mean of the open neighbours,
-    // so the remap's reconstruction next to a wall sees a mirror-like
-    // value; covered cells hold no mass, so nothing is created
+    // Passengers (temperature, WP T.2b): the mean of the open neighbours
+    // that hold material, so the remap's reconstruction next to a wall sees a
+    // mirror-like value; covered cells hold no mass, so nothing is created.
+    // An empty neighbour has no value of its own (0 here): a wall between the
+    // bed and an empty cell would get half the bed's temperature.
     forAll(passengers_, k)
     {
         volScalarField& f = passengers_[k];
@@ -911,7 +980,7 @@ void Foam::eulerianSolid::fillCovered()
             const label P = own[facei];
             const label N = nei[facei];
             const bool oP = cellOpen_[P] > 0, oN = cellOpen_[N] > 0;
-            if (oP == oN) continue;
+            if (oP == oN || rho[oP ? P : N] <= 0) continue;
             if (oP) { sum[N] += fi[P]; cnt[N] += 1; }
             else { sum[P] += fi[N]; cnt[P] += 1; }
         }
@@ -923,9 +992,13 @@ void Foam::eulerianSolid::fillCovered()
             const labelUList& fc = p.faceCells();
             const scalarField on(to().boundaryField()[patchi].patchNeighbourField());
             const scalarField fn(f.boundaryField()[patchi].patchNeighbourField());
+            const scalarField rn
+            (
+                rho_.boundaryField()[patchi].patchNeighbourField()
+            );
             forAll(fc, i)
             {
-                if (cellOpen_[fc[i]] <= 0 && on[i] > 0)
+                if (cellOpen_[fc[i]] <= 0 && on[i] > 0 && rn[i] > 0)
                 {
                     sum[fc[i]] += fn[i];
                     cnt[fc[i]] += 1;
@@ -946,8 +1019,6 @@ void Foam::eulerianSolid::fillCovered()
 
 void Foam::eulerianSolid::mixSmallCells()
 {
-    using eulerianDetail::equilibriumJump;
-
     const fvMesh& mesh = mesh_;
     const vectorField& C = mesh.C().primitiveField();
     const scalarField& V = mesh.V().field();
@@ -1005,7 +1076,7 @@ void Foam::eulerianSolid::mixSmallCells()
             }
         }
         gp[t] += mk*U[k];
-        gs[t] += mk*(sigma[k] - equilibriumJump<symmTensor>(rho[k], C[k] - C[t], g));
+        gs[t] += mk*(sigma[k] - hydrostaticJump(rho[k], C[k] - C[t], g, t));
         ge[t] += mk*epsP[k];
         gq[t] += mk*epsPEq[k];
         if (pcf[k] > 0)
@@ -1075,7 +1146,7 @@ void Foam::eulerianSolid::mixSmallCells()
             passengers_[j].primitiveFieldRef()[k] = gf[j][t]/gm[t];
         }
         sigma[k] =
-            gs[t]/gm[t] + equilibriumJump<symmTensor>(r, C[k] - C[t], g);
+            gs[t]/gm[t] + hydrostaticJump(r, C[k] - C[t], g, t);
         epsP[k] = ge[t]/gm[t];
         epsPEq[k] = gq[t]/gm[t];
         pcf[k] = gpm[t] > 0 ? gpc[t]/gpm[t] : 0;
@@ -1085,6 +1156,10 @@ void Foam::eulerianSolid::mixSmallCells()
             // more material than open volume: clipped (its mass stays,
             // compressed)
             alpha[k] = a >= 1 - 1e-12 ? 1 : max(a, scalar(0));
+            if (movingWalls_)
+            {
+                squeeze(a, sigma[k]);
+            }
         }
     };
     forAll(mixTo_, celli)
@@ -1262,6 +1337,17 @@ void Foam::eulerianSolid::setMovingWalls(const bool moving)
             << "(WP 4.3b, decision 0053)" << exit(FatalError);
     }
     movingWalls_ = moving;
+}
+
+
+void Foam::eulerianSolid::squeeze(const scalar a, symmTensor& s) const
+{
+    if (a > 1)
+    {
+        const scalar K =
+            material().waveModulus() - 4.0*material().shearModulus()/3.0;
+        s -= K*Foam::log(a)*symmTensor::I;
+    }
 }
 
 
@@ -1446,7 +1532,7 @@ void Foam::eulerianSolid::moveImmersedWalls
         }
         rho[celli] = mk/Vo[celli];
         // material volume kept; more than the open volume: clipped (its
-        // mass stays, compressed)
+        // mass stays, compressed, and feels it: decision 0188)
         const scalar a = gmV[celli]/Vo[celli];
         alpha[celli] = a >= 1 - 1e-12 ? 1 : a;
         U[celli] = gp[celli]/mk;
@@ -1454,6 +1540,7 @@ void Foam::eulerianSolid::moveImmersedWalls
         epsP[celli] = ge[celli]/mk;
         epsPEq[celli] = gq[celli]/mk;
         pcf[celli] = gpm[celli] > 0 ? gpc[celli]/gpm[celli] : 0;
+        squeeze(a, sigma[celli]);
     }
     alphaL_ = alpha;
 

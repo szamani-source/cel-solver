@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-14, celFoam 2.3.0 of 2026-12-26
 """WP 1.4 verification checks (run by tests/test_proto_constitutive.sh).
 
 Each check prints one line with the computed and expected values and exits non-zero

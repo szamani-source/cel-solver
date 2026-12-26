@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-12-02, celFoam 2.3.0 of 2026-12-26
 """WP UI.6 done-when checks: gas and heat conditions per patch (decision 0147).
 
 Server side (always): the entries the panel writes (openPatches none and a

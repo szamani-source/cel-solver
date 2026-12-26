@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-12-24, celFoam 2.3.0 of 2026-12-26
 """Along-wall force in the wall layer of a silo with a rounded transition
 (decision 0165).
 

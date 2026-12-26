@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-20, celFoam 2.3.0 of 2026-12-26
 """Couto silo, MC, started with an empty gap along the wall (Sia,
 2026-11-20): the material is placed inside the silo but the GAP_CELLS cells
 next to the wall stay empty, and the material settles under gravity to fill

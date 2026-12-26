@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-12-03, celFoam 2.3.0 of 2026-12-26
 """WP GT.2 done-when checks: the Numerics tab entries (decision 0148).
 
 - Left at their defaults, the new entries write nothing new into
@@ -52,13 +53,24 @@ def raises(cfg, words, what):
 def main():
     air = miniyaml.load(os.path.join(EX, "airTank.yaml"))
 
-    # 1. defaults: nothing new written
+    # 1. defaults: of the new entries only the slow-flow face solver, which is
+    # part of rules: recommended (decision 0185); none of it with rules: none
+    # or without fullBlend
     c = os.path.join(WORK, "default")
     case.write_case(case.resolve(air), c)
     m = foamdict.read(f"{c}/constant/materialProperties")
     g = foamdict.read(f"{c}/constant/gasProperties")
-    check(not set(NEW_MAT) & set(m) and not set(NEW_GAS) & set(g),
-          "defaults: no new entries in materialProperties or gasProperties")
+    got = {k: m[k] for k in NEW_MAT if k in m}
+    check(got == schema.SLOW_FLOW and not set(NEW_GAS) & set(g),
+          f"defaults: the slow-flow face solver, no other new entry in materialProperties or "
+          f"gasProperties {got}")
+    for what, change in (("rules: none", {"rules": "none"}), ("fullBlend: no", {"fullBlend": "no"})):
+        off = copy.deepcopy(air)
+        off["material"].update(change)
+        c0 = os.path.join(WORK, "off")
+        case.write_case(case.resolve(off), c0)
+        m0 = foamdict.read(f"{c0}/constant/materialProperties")
+        check(not set(NEW_MAT) & set(m0), f"{what}: no slow-flow entry in materialProperties")
     s = foamdict.read(f"{c}/system/fvSchemes")
     want = {"ddtSchemes": "Euler", "gradSchemes": "Gauss linear", "divSchemes": "none",
             "laplacianSchemes": "none", "interpolationSchemes": "linear",

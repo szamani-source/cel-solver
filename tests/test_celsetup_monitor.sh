@@ -1,4 +1,6 @@
 #!/bin/bash
+# Author: Sia Zamani, first version 2026-12-02, celFoam 2.3.0 of 2026-12-26
+#
 # WP UI.7: the setup GUI's run monitor: start, status with the time left,
 # stop, continue to the end (about 1.5 min; the browser part needs Node with
 # Playwright).

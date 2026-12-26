@@ -1,4 +1,6 @@
 #!/bin/sh
+# Author: Sia Zamani, first version 2026-11-27, celFoam 2.3.0 of 2026-12-26
+#
 # Rigid strip footing pushed into undrained clay (Prandtl, Nc = 2 + pi): the
 # footing is a moving STL body, the clay the Eulerian material (WP 4.4,
 # decisions 0053, 0055). The case is written by tests/footing/footing_checks.py
@@ -10,7 +12,7 @@
 cd "${0%/*}" || exit 1
 root="${CELFOAM_DIR:-$(cd ../../.. && pwd)}"
 [ -f "$root/tests/footing/footing_checks.py" ] || { echo "cannot find $root/tests/footing; load the celFoam environment" >&2; exit 1; }
-command -v celVoidCheck > /dev/null || { echo "celVoidCheck not found; load the celFoam environment (celfoam)" >&2; exit 1; }
+command -v celVoidCheck > /dev/null || { echo "celVoidCheck not found: load the celFoam environment (celfoam), or in the source tree build it with: wmake tests/void/voidCheck" >&2; exit 1; }
 mkdir -p run
 CEL_ROOT="$root" python3 run_footing.py run "$@" 2>&1 | tee run/footing.out
 python3 plot.py

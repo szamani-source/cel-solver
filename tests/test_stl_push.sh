@@ -1,4 +1,6 @@
 #!/bin/bash
+# Author: Sia Zamani, first version 2026-11-18, celFoam 2.3.0 of 2026-12-26
+#
 # WP 4.3b: moving STL bodies (decision 0053). A footing pushed into a T0
 # layer and pulled out again: no mass lost, no gap under it, momentum
 # balance with the reported body force, separation on pull-out.

@@ -10,6 +10,21 @@ The same silo, with the same mesh and material, is in the two other categories:
 `solidFluid/cylindricalSilo` adds the air in the pores, `solidFluidThermal/cylindricalSilo`
 makes the wheat and its air hot. Each adds one dictionary to this case.
 
+## What this case teaches
+
+- The dry member of three cases with the same silo: dry, with air
+  ([solidFluid](../../solidFluid/cylindricalSilo/README.md)) and hot
+  ([solidFluidThermal](../../solidFluidThermal/cylindricalSilo/README.md)). Compare them to see
+  what each addition changes.
+- At rest the wall stress follows Janssen with K = nu/(1 - nu). This is the check to make before
+  opening any silo.
+- A round silo with a flat floor flows faster in celFoam than Beverloo's formula says, on every mesh. The page says by
+  how much and what to do about it.
+- Wall and floor are sides of the mesh here. Where the shape allows it this is the simplest
+  choice, and it has no cut cells.
+
+More: [mesh](../../LESSONS.md#mesh), [judging a result](../../LESSONS.md#judging-a-result).
+
 ## Setup
 
 | | |
@@ -33,9 +48,9 @@ script and rerun it rather than the files, so the three silos stay the same.
 - Axisymmetric wedge (decision 0061): OpenFOAM `wedge` patches `front` and `back`, prisms
   at the axis from blockMesh; the wall stress is extrapolated to the wall.
 - Mohr-Coulomb with the mu(I) rate law (Jop et al. 2006, the form Staron et al. 2013 used
-  for silo discharge) and `flowImpedance`, the T0 rules (`shearCap`, `spreadLayers`,
-  `normalCap`) and `fullBlend`; no nonlocal term (decision 0144). For constant friction
-  delete `mu2`, `I0`, `d`, `rhoS` and `flowImpedance`.
+  for silo discharge) and `flowImpedance`, `shearCap`, `spreadLayers`, `normalCap`,
+  `fullBlend` and the slow-flow options (decision 0185); no nonlocal term (decision 0144).
+  For constant friction delete `mu2`, `I0`, `d`, `rhoS` and `flowImpedance`.
 - Settling: gravity ramps in over 0.1 s (`gravityRamp`), velocity damped at 100 1/s
   (`damping`) until the outlet opens at 0.4 s. The outlet is a wall with friction until
   `openTime`, then an outflow face (decisions 0026, 0027).
@@ -62,45 +77,39 @@ python3 plot.py   # wallStress.png, discharge.png, snapshots.png and silo.txt
 
 ## Expected results
 
-Runs of 2026-11-30 and 2026-12-01 (figures: coarse mesh).
+Coarse mesh, run of 2026-12-26 with celFoam 2.3.0 (figures).
 
-**At rest (0.4 s, outlet closed).** The column is at rest and the wall normal stress
-follows Janssen's circular-section solution (Nedderman 1992, eq. 3.13) with
-K = nu/(1 - nu) = 0.43, the ratio an elastic column takes when gravity is switched on:
-within 2 % from the floor up to 0.30 m and 4 % to 0.35 m (fitted K 0.422); the top 0.15 m, under 0.5 kPa,
-reads up to 15 % low. The wall friction is fully mobilised (tau/sigma = 0.200) and the
-wall stress at the floor is 1.22 kPa against Janssen's 1.21 kPa. Coarse and fine meshes
-agree.
+**At rest (0.4 s, outlet closed).** The wall normal stress follows Janssen's circular-section solution
+(Nedderman 1992, eq. 3.13) with K = nu/(1 - nu) = 0.43, the ratio an elastic column takes when gravity is
+switched on: fitted K 0.429, from -9 to +0.8 % of the curve between 0.05 m above the floor and 0.05 m below the
+surface. The wall friction is fully mobilised (tau/sigma = 0.200) and the wall stress at the floor is 1.22 kPa
+against Janssen's 1.21 kPa.
 
 ![Wall normal stress](wallStress.png)
 
-**Discharge.** The whole column moves down (figure below): a flowing core over the outlet
-fed from above, with stagnant wheat in the floor corners. Over the bottom 0.2 m the wall
-stress rises to 1.3 times its at-rest value at the floor and peaks near 0.14 m, about
-where the stagnant corner zone meets the wall: the switch peak at the top of a hopper,
-here the effective hopper formed by the dead zone (Nedderman 1992, ch. 6, qualitative).
-Higher up it falls below the at-rest curve.
+**Discharge.** The column moves down (figure below): a flowing core over the outlet fed from above, with
+stagnant wheat in the floor corners. The wall stress rises: K fitted to its mean is 0.69, and at the floor it
+reaches 1.25 times its value at rest. It is highest where the stagnant corner meets the wall: the switch peak at the top of a hopper, here the effective hopper formed by the dead zone (Nedderman 1992, ch. 6, qualitative).
 
 ![Grain speed](snapshots.png)
 
 ![Discharge](discharge.png)
 
-**Rate against Beverloo** (C 0.58, k 1.5: 1.054 kg/s; usual band C 0.55 to 0.65,
-1.00 to 1.18 kg/s):
+**Rate against Beverloo** (C 0.58, k 1.5: 1.054 kg/s; usual band C 0.55 to 0.65, 1.00 to 1.18 kg/s):
 
-| Friction | Coarse (6 cells across the outlet radius) | Fine (12 cells) | xfine (30 cells) |
-| --- | --- | --- | --- |
-| mu(I) (shipped) | 0.867 kg/s (-18 %) | 1.217 kg/s (+16 %, C 0.67) | 1.276 kg/s (+21 %, C 0.70) |
-| Constant | 1.601 kg/s (+52 %) | 1.435 kg/s (+36 %) | 1.202 kg/s (+14 %, C 0.66) |
+| Mesh | Rate, 0.7 to 1.4 s | Beverloo's C |
+| --- | --- | --- |
+| Coarse, 6 cells across the outlet radius | 1.429 kg/s (+36 %) | 0.79 |
+| Fine, 12 cells | 1.470 kg/s (+39 %) | 0.81 |
 
-With mu(I) the rate converges with the outlet resolution (+5 % from 12 to 30 cells) to
-about 1.28 kg/s, 21 % above Beverloo with C 0.58 (C 0.70, just above the usual band).
-Constant friction keeps falling with refinement (1.601, 1.435, 1.202 kg/s; -16 % from
-12 to 30 cells) and has not converged; at 30 cells it is 14 % above Beverloo (C 0.66).
-The flat-bottomed Couto silo with constant friction and 36 cells across its outlet
-radius read 104 kg/s against Beverloo's 108 (hopper angle series, 2026-11-29).
-With constant friction the cells along the flowing channel dilate without limit
-(density 1590 exp(-tr epsP) in the first sand runs, decision 0146): a constant dilation
-angle has no critical state.
+**The silo flows faster than Beverloo's formula, a known limit.** Round silos with a flat floor flow 25 to 50 %
+faster than measured, tanks with a slot agree with theory within a few per cent. The material law has no grain size
+in it other than in mu(I): real grains leave the edge of the outlet empty (the k d in Beverloo's formula, here 6 of 60
+mm), and a continuum does not. Without that term the formula gives 1.37 kg/s; the coarse run is 4 % above it, the fine one 7 %. The wedge mesh is not the cause: a 90 degree sector in 3D made of the same cells
+gives the same rate within 0.1 % (`tests/test_wedge_silo.sh`). Use the rate of a round silo for comparisons between
+designs, and calibrate it on one measured outlet if you need the absolute value.
 
-Mass is conserved to 1e-13 kg.
+celFoam 2.2 and older gave 0.87 kg/s on the coarse mesh, 18 % too little, which looked closer. That was a
+fault: the cells above the outlet were too dense and the material too slow (decisions 0181, 0185, 0191).
+
+Mass is conserved to 1e-14 kg.

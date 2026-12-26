@@ -1,4 +1,6 @@
 #!/bin/bash
+# Author: Sia Zamani, first version 2026-11-16, celFoam 2.3.0 of 2026-12-26
+#
 # WP 3.6a: mu(I) friction (Jop law, optional Barker-Gray regularisation) in the
 # Drucker-Prager and Mohr-Coulomb models, Python then C++ (decision 0037).
 #

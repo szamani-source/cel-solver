@@ -5,5 +5,7 @@ FoamFile
     class       uniformDimensionedVectorField;
     object      g;
 }
+// Gravity [m/s^2]. The free-surface rules take "up" from its direction
 dimensions [0 1 -2 0 0 0 0];
+// No gravity in this case
 value (0 -0.0 0);

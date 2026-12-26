@@ -55,7 +55,10 @@ and the shape: a hopper or conical silo (<code>conicalHopper</code>), a flat-bot
 (<code>flatBottom</code>), a box (<code>box</code>: beds, columns, channels, dam breaks, moving beds,
 tanks with a floor outlet and a lid inlet, a strip footing) or your own mesh
 (<code>userMesh</code>). Or open an example.</li>
-<li><strong>Geometry and mesh</strong>: sizes, the fill, the footing body of a box (rigid, free or
+<li><strong>Geometry and mesh</strong>: sizes, the fill, an inlet in the lid of a silo
+(<code>inletDiameter</code> with <code>inletRate</code> in kg/s or <code>inletSpeed</code>,
+<code>inletStart</code>, <code>inletEnd</code>, <code>inletMaxPressure</code>; decision 0172, tutorial
+<a href="tut-coutoHopperFed.html">coutoHopperFed</a>), the footing body of a box (rigid, free or
 deformable, <a href="#bodies">below</a>), the mesher and the cell sizes.</li>
 <li><strong>Solid model</strong>: the law (Mohr-Coulomb, Drucker-Prager, von Mises, linear elastic),
 its strength, the mu(I) flow law, the compaction cap, the Princeton packing pressure and
@@ -98,13 +101,15 @@ the page's server, reopens the saved file, and checks that the written material,
 temperature dictionaries carry every entry of the tutorial's own, then runs 20 steps. Where
 the setup tool writes the case differently it says so:</p>
 <ul>
-<li><code>stlSilo</code>, <code>stlHopper</code>, <code>airImpededHopper</code>: body-fitted walls (box sides,
+<li><code>stlSilo</code>, <code>stlHopper</code>, <code>airImpededHopper</code>, <code>wedgeHopper</code>: body-fitted walls (box sides,
 or the hopper's wall-aligned mesh with a thin STL shell) instead of STL walls on a
 Cartesian mesh or the tutorial's own patch names;</li>
 <li><code>ergunPackedBed</code>, <code>hotAirPackedBed</code>: the box sides are written as walls (the
 tutorial lists none; its bed is held still);</li>
 <li><code>fluidisationOnset</code>: starts with gravity on instead of the at-rest stress its
 <code>initFields.py</code> writes;</li>
+<li><code>flatBottomedBin</code>: a symmetry patch on the centre plane instead of a frictionless
+wall;</li>
 <li>the meshes of the hopper and silo templates follow the template's grading, so the cell
 counts differ from the tutorial's hand-written <code>blockMeshDict</code>; the T0 tanks
 (<code>siloDischarge</code>, <code>siloCohesion</code>, <code>siloFed</code>, <code>hotSiloDischarge</code>)
@@ -146,7 +151,7 @@ that say how the equations are solved, each pre-filled with the solver's default
 <tr><td>Solid: flow rules</td><td><code>rules</code> and the five switches, <code>voidPlasticFlow</code>,
 <code>freeSurface</code></td><td>materialProperties</td></tr>
 <tr><td>Solid: face solver and overfill</td><td><code>yieldShearJump</code>, <code>slowFlowJump</code>,
-<code>slowFlowMin</code>, <code>fullBlendVoid</code>, <code>overfillStress</code>, <code>wallCornerFaces</code>, <code>faceStatePosition</code>, <code>wallLines</code>, <code>linearWalls</code>, <code>stressJumpVelocity</code>, <code>stressJumpTime</code>, <code>stressExchange</code>, <code>nodalStrain</code></td><td>materialProperties</td></tr>
+<code>slowFlowMin</code>, <code>fullBlendVoid</code>, <code>overfillStress</code>, <code>looseFall</code>, <code>wallCornerFaces</code>, <code>faceStatePosition</code>, <code>wallLines</code>, <code>linearWalls</code>, <code>stressJumpVelocity</code>, <code>stressJumpTime</code>, <code>stressExchange</code>, <code>nodalStrain</code></td><td>materialProperties</td></tr>
 <tr><td>Solid: Lagrange step</td><td><code>lagrangeScheme</code>, <code>hourglass</code>,
 <code>bulkViscosityLinear</code>, <code>bulkViscosityQuadratic</code></td><td>materialProperties</td></tr>
 <tr><td>Solid: remap limiters</td><td><code>limiterRho</code>, <code>limiterU</code>, <code>limiterSigma</code>,
@@ -285,7 +290,7 @@ symmetry plane at x = 0 are filled in for you.</p>
 <tr><th>Condition</th><th>Entries</th><th>Meaning</th></tr>
 <tr><td><code>wall</code></td><td>friction (deg)</td><td>the material slides along it with Coulomb friction</td></tr>
 <tr><td><code>outlet</code></td><td>friction, openTime</td><td>a wall until openTime, then open: material leaves and is counted</td></tr>
-<tr><td><code>inlet</code></td><td>speed, startTime, endTime, density, pressure, friction</td><td>feeds fresh material at a set speed</td></tr>
+<tr><td><code>inlet</code></td><td>speed, startTime, endTime, density, pressure, maxPressure, friction</td><td>feeds fresh material at a set speed; with maxPressure less where the silo is full</td></tr>
 <tr><td><code>symmetry</code></td><td></td><td>no normal velocity, no shear</td></tr>
 <tr><td><code>wedge</code>, <code>empty</code></td><td></td><td>the sides of a wedge or of a 2D mesh</td></tr>
 <tr><td><code>free</code></td><td></td><td>open and traction-free</td></tr>

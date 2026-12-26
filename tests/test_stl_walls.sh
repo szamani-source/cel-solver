@@ -1,4 +1,6 @@
 #!/bin/bash
+# Author: Sia Zamani, first version 2026-11-18, celFoam 2.3.0 of 2026-12-26
+#
 # WP 4.3a: fixed STL walls with friction as cut-cell walls (decisions 0042,
 # 0047). The WP 3.1 frictional tank with its walls given as STL boxes,
 # aligned with the mesh and turned 10 deg against it, against the mesh-wall

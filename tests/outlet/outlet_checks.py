@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-15, celFoam 2.3.0 of 2026-12-26
 """WP 3.3 done-when: the T0 tank in celFoam's cycle with an outlet that is a
 closed frictional wall while the material settles and opens at a set time
 (materialProperties outlets, decision 0033; prototype rule 10 and 10b,

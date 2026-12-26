@@ -1,4 +1,7 @@
 /*---------------------------------------------------------------------------*\
+Author
+    Sia Zamani, first version 2026-11-14, celFoam 2.3.0 of 2026-12-26
+
     eulerianSolid::remap (WP 2.4): see eulerianSolid.H and
     docs/decisions/0014-lagrange-remap-contract.md (what remap receives) and
     docs/decisions/0017-remap-cpp.md (how it is done).
@@ -1138,6 +1141,10 @@ void Foam::eulerianSolid::remapFreeSurface(const scalar dt)
     scalarField& rho = rho_.primitiveFieldRef();
     const scalarField mL(rho*VL);
     const scalarField AL(alphaL_*VL);
+    if (remapMass_)
+    {
+        strainVolume_ = AL - alpha_.primitiveField()*Vo;    // WP F.11
+    }
     scalarField rhoM(nCells, Zero);
     forAll(rhoM, celli)
     {
@@ -1250,6 +1257,94 @@ void Foam::eulerianSolid::remapFreeSurface(const scalar dt)
         }
     }
 
+    // A slab that leans along two axes has one void, not one per axis
+    // (decision 0181). Each face above held back up to the whole void; all
+    // faces together may hold back no more than there is, else the cell
+    // keeps material without room for it. Mixed cells share one void, and
+    // the faces between them do not count. An excess below 1e-9 of a cell
+    // stays, like the fluxes dropped below: voids of that size come and go
+    // with round-off, and moving them made one and two processors differ.
+    {
+        auto groupOf = [&](const label c) -> label
+        {
+            return grouped[c] && mixTo_[c] >= 0 ? mixTo_[c] : c;
+        };
+        scalarField share(nCells, scalar(1));
+        {
+            scalarField gap(nCells, Zero), held(nCells, Zero);
+            forAll(gap, celli)
+            {
+                gap[groupOf(celli)] += VL[celli] - AL[celli];
+            }
+            forAll(own, facei)
+            {
+                const label g = groupOf(own[facei]), h = groupOf(nei[facei]);
+                if (g != h)
+                {
+                    held[phiI[facei] > 0 ? g : h] +=
+                        dt*mag(phiI[facei]) - vfInt[facei];
+                }
+            }
+            forAll(bm, patchi)
+            {
+                const labelUList& fc = bm[patchi].faceCells();
+                const scalarField& pPhi = phi.boundaryField()[patchi];
+                forAll(fc, i)
+                {
+                    if (pPhi[i] > 0)
+                    {
+                        held[groupOf(fc[i])] +=
+                            dt*pPhi[i] - vfPatch[patchi][i];
+                    }
+                }
+            }
+            forAll(share, celli)
+            {
+                const label g = groupOf(celli);
+                const scalar room = max(gap[g], scalar(0));
+                const scalar most = room + 1e-9*Vo[g];
+                if (held[g] > most)
+                {
+                    share[celli] = most/held[g];
+                }
+            }
+        }
+        const List<scalarField> shareNbr(neighbourValues(mesh, share));
+        forAll(own, facei)
+        {
+            const label D = phiI[facei] > 0 ? own[facei] : nei[facei];
+            if (share[D] < 1 && groupOf(own[facei]) != groupOf(nei[facei]))
+            {
+                const scalar more =
+                    (1 - share[D])*(dt*mag(phiI[facei]) - vfInt[facei]);
+                vfInt[facei] += more;
+                outTot[D] += more;
+            }
+        }
+        forAll(bm, patchi)
+        {
+            const fvPatch& p = bm[patchi];
+            const labelUList& fc = p.faceCells();
+            const scalarField& pPhi = phi.boundaryField()[patchi];
+            forAll(fc, i)
+            {
+                if (pPhi[i] <= 0 && !p.coupled()) continue;
+                const scalar k =
+                    pPhi[i] > 0 ? share[fc[i]] : shareNbr[patchi][i];
+                if (k < 1)
+                {
+                    const scalar more =
+                        (1 - k)*(dt*mag(pPhi[i]) - vfPatch[patchi][i]);
+                    vfPatch[patchi][i] += more;
+                    if (pPhi[i] > 0)
+                    {
+                        outTot[fc[i]] += more;
+                    }
+                }
+            }
+        }
+    }
+
     // A donor that would keep less than 1e-9 of its volume gives all of it
     scalarField scale(nCells, scalar(1));
     forAll(scale, celli)
@@ -1283,10 +1378,21 @@ void Foam::eulerianSolid::remapFreeSurface(const scalar dt)
     // Held material (decision 0152): a donor with outflow through a face
     // whose flux falls below the floor, and nothing passed on through any
     // face
+    // The floor keeps round-off velocities from seeding dust in empty cells.
+    // Between two cells that hold material every flux counts (decision
+    // 0182): dropped there, it left voids of up to 1e-9 of a cell inside a
+    // slowly settling bed, and each void took load off a face
     boolList heldBack(nCells, false), passedOn(nCells, false);
-    auto drop = [&](const label D, const scalar v, const scalar floor)
+    auto counts = [](const scalar v, const scalar floor, const scalar aR)
     {
-        if (v > floor)
+        return v > floor || (v > 0 && aR > 1e-9);
+    };
+    auto drop = [&]
+    (
+        const label D, const scalar v, const scalar floor, const scalar aR
+    )
+    {
+        if (counts(v, floor, aR))
         {
             passedOn[D] = true;
             return false;
@@ -1300,7 +1406,8 @@ void Foam::eulerianSolid::remapFreeSurface(const scalar dt)
         const bool fromP = phiI[facei] > 0;
         const label D = fromP ? own[facei] : nei[facei];
         scalar v = vfInt[facei]*scale[D];
-        if (drop(D, v, 1e-9*magSf[facei]/dc[facei]))
+        const scalar aR = alphaL_[fromP ? nei[facei] : own[facei]];
+        if (drop(D, v, 1e-9*magSf[facei]/dc[facei], aR))
         {
             continue;
         }
@@ -1346,11 +1453,12 @@ void Foam::eulerianSolid::remapFreeSurface(const scalar dt)
             const scalar v =
                 vfPatch[patchi][i]
                *(local ? scale[fc[i]] : (p.coupled() ? scaleNbr[patchi][i] : 0));
+            const scalar aR =
+                !p.coupled() ? 0 : local ? aLNbr[patchi][i] : alphaL_[fc[i]];
+            const scalar floor = 1e-9*pmS[i]/pdc[i];
             if
             (
-                local
-              ? drop(fc[i], v, 1e-9*pmS[i]/pdc[i])
-              : v <= 1e-9*pmS[i]/pdc[i]
+                local ? drop(fc[i], v, floor, aR) : !counts(v, floor, aR)
             )
             {
                 continue;
@@ -1425,7 +1533,9 @@ void Foam::eulerianSolid::remapFreeSurface(const scalar dt)
             rho[celli] = mNew[celli]/Vt[celli];
             continue;
         }
-        if (mNew[celli] <= 0 || Vt[celli] <= 0)
+        // A cell that gave all it had keeps the rounding of the subtraction
+        // (5e-18 of a cell), or nothing: not material
+        if (mNew[celli] <= 1e-14*mL[celli] || Vt[celli] <= 0)
         {
             mNew[celli] = 0;
             alpha[celli] = 0;
@@ -1599,6 +1709,22 @@ void Foam::eulerianSolid::remapFreeSurface(const scalar dt)
             &smooth_, anyIn ? &qIn : nullptr
         );
     }
+    if (fed_.valid())
+    {
+        // Share of fed material (decision 0172): 1 comes in
+        List<scalarField> oneIn(bm.size());
+        forAll(inletPatch_, k)
+        {
+            if (!inletOpen_[k]) continue;
+            const label patchi = inletPatch_[k];
+            oneIn[patchi] = scalarField(bm[patchi].size(), scalar(1));
+        }
+        remapField
+        (
+            mesh, geo, phi, dmInt, dmPatch, mNew, lim("epsPEq"), fed_(),
+            &smooth_, &oneIn
+        );
+    }
     forAll(passengers_, k)
     {
         // open inlets bring the field's own patch value (WP T.2)
@@ -1627,11 +1753,21 @@ void Foam::eulerianSolid::remapFreeSurface(const scalar dt)
 
     vectorField& U = U_.primitiveFieldRef();
     symmTensorField& sigma = sigma_.primitiveFieldRef();
+    // A layer thinner than 1e-4 of a cell carries no stress of its own; it
+    // lies on what is below it (decision 0182). Its strain is the cell's
+    // over its fill, so the last digit of a velocity unloaded it or not,
+    // and the layers on a rising bed bounced in a phase set by rounding
+    const scalar thinLayer = 1e-4;
+    const bool loosens = tensileStrength_ < GREAT;
     forAll(U, celli)
     {
         if (dust[celli] || mNew[celli] <= 0)
         {
             U[celli] = Zero;
+            sigma[celli] = Zero;
+        }
+        else if (loosens && alpha[celli] < thinLayer && !grouped[celli])
+        {
             sigma[celli] = Zero;
         }
     }
@@ -1641,7 +1777,10 @@ void Foam::eulerianSolid::remapFreeSurface(const scalar dt)
         // overfilled cell in its volume, a compaction no strain saw; the
         // material takes it as an elastic volume strain ln(alpha) instead,
         // so its stress pushes the excess back out (without it the packing
-        // densified with no stress, by 20 % in a long fluidised flow)
+        // densified with no stress, by 20 % in a long fluidised flow).
+        // Not for a silo: overfilled and underfilled cells take turns in a
+        // dense flow and only the first add stress, which pumped pressure
+        // into the silo and cut its discharge by a quarter
         forAll(sigma, celli)
         {
             if (overfill[celli] > 1 && mNew[celli] > 0 && !dust[celli])

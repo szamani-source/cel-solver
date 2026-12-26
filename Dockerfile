@@ -1,15 +1,15 @@
 # celFoam in a container: works on any Linux with Docker or Podman (INSTALL.md, route C).
 #
-#   docker build -t celfoam:2.2.3 .                 # or: ./install.sh --container
-#   docker run --rm -it -v "$PWD":/work celfoam:2.2.3            # shell, environment loaded
-#   docker run --rm -v "$PWD":/work celfoam:2.2.3 ./Allrun       # one command in /work
+#   docker build -t celfoam:2.3.0 .                 # or: ./install.sh --container
+#   docker run --rm -it -v "$PWD":/work celfoam:2.3.0            # shell, environment loaded
+#   docker run --rm -v "$PWD":/work celfoam:2.3.0 ./Allrun       # one command in /work
 #
 # Base: the OpenFOAM v2512 image that CI and tools/setup_openfoam.sh use, pinned to the
 # same amd64 manifest (decision 0006), so the container has the same OpenFOAM bits.
 FROM opencfd/openfoam-dev:2512@sha256:0c279c90cc0531e4f5acfe5365c529d5794a50fc7d8e4a0a45037c5f404f21b9
 
 USER root
-LABEL org.opencontainers.image.source=https://github.com/szamani-source/cel-solver \
+LABEL org.opencontainers.image.authors="Sia Zamani" \
       org.opencontainers.image.description="celFoam: explicit CEL solver on OpenFOAM v2512" \
       org.opencontainers.image.licenses=GPL-3.0
 # The image's Open MPI (Ubuntu 4.1.6) is built with PMIx, UCX, verbs and SLURM support;

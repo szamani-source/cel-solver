@@ -1,0 +1,647 @@
+# What we learned: a guide for the next agent
+
+This page is for a Claude agent (or an engineer) who starts with celFoam and has none of our
+history. It collects what we found while building and validating the solver: which settings
+matter, why the tutorials are set up as they are, how to tell a good result from a bad one,
+and which ideas were tried and failed. Written for version 2.3.0 (December 2026).
+
+Numbers in brackets such as (0107) are decision notes: `docs/decisions/0107-*.md` in the
+source of celFoam. Each one
+has the evidence. Every entry of every tutorial input file also has a comment that says what
+it does. Read this page for the reasons and the files for the details.
+
+**Contents**
+
+1. [Where to start](#where-to-start)
+2. [What the solver does](#what-the-solver-does)
+3. [Mesh](#mesh)
+4. [Material](#material)
+5. [Flow rules](#flow-rules)
+6. [Walls, corners and outlets](#walls-corners-and-outlets)
+7. [The state before opening](#the-state-before-opening)
+8. [Time step, output, restart and parallel runs](#time-step-output-restart-and-parallel-runs)
+9. [The four modes: material, gas, temperature](#the-four-modes-material-gas-temperature)
+10. [Gas in the pores](#gas-in-the-pores)
+11. [Temperature](#temperature)
+12. [Judging a result](#judging-a-result)
+13. [Symptom, cause, cure](#symptom-cause-cure)
+14. [The false stress at silo walls](#the-false-stress-at-silo-walls)
+15. [Finding an error in the solver](#finding-an-error-in-the-solver)
+16. [Limits and open questions](#limits-and-open-questions)
+17. [Where things are](#where-things-are)
+
+## Where to start
+
+Copy the tutorial that is closest to the job and change it. Do not write a case from an empty
+folder. The setup tool (`celfoam setup`) writes complete cases from a short YAML file, with
+the same comments as the tutorials.
+
+| The job | Start from |
+| --- | --- |
+| Is the installation sound? | [smokeBox](solid/smokeBox/README.md) (seconds) |
+| Conical silo, wall pressure and flow | [conicalSilo](solid/conicalSilo/README.md); against measured pressures: [coutoHopper](solid/coutoHopper/README.md) |
+| Flat-bottomed silo or bin | [cylindricalSilo](solid/cylindricalSilo/README.md); with standing zones and softening strength: [flatBottomedBin](solid/flatBottomedBin/README.md) |
+| Plane tank with a slot | [siloDischarge](solid/siloDischarge/README.md), written by the setup tool: [setupPlaneTank](solid/setupPlaneTank/README.md) |
+| Plane wedge hopper | [wedgeHopper](solid/wedgeHopper/README.md) |
+| Cohesive material, arching | [siloCohesion](solid/siloCohesion/README.md) |
+| Material fed through an inlet | [siloFed](solid/siloFed/README.md); a round silo that fills and discharges: [coutoHopperFed](solid/coutoHopperFed/README.md) |
+| Walls from CAD (STL) | [stlSilo](solid/stlSilo/README.md), [stlHopper](solid/stlHopper/README.md) |
+| A mesh from another program | [importedMesh](solid/importedMesh/README.md) |
+| A case in three dimensions | [squareSilo3D](solid/squareSilo3D/README.md) |
+| Powder that packs under load | [compactionColumn](solid/compactionColumn/README.md) |
+| A body pushed into the material | [stripFooting](solid/stripFooting/README.md); bodies on a prescribed path: [rigidBodyMotion](solid/rigidBodyMotion/README.md) |
+| A body that falls or is carried along | [fallingBlock](solid/fallingBlock/README.md) |
+| A soft body that deforms | [deformablePad](solid/deformablePad/README.md) |
+| Sticky material on a wall | [adhesivePile](solid/adhesivePile/README.md) |
+| Air slows a fine powder down | [airImpededHopper](solidFluid/airImpededHopper/README.md), [cylindricalSilo with gas](solidFluid/cylindricalSilo/README.md) |
+| Pressure drop, consolidation, onset of fluidisation | [ergunPackedBed](solidFluid/ergunPackedBed/README.md), [consolidatingColumn](solidFluid/consolidatingColumn/README.md), [fluidisationOnset](solidFluid/fluidisationOnset/README.md) |
+| Collapse of an aerated column | [fluidisedDamBreak](solidFluid/fluidisedDamBreak/README.md) |
+| Hot material in a silo | [hotSiloDischarge](solidFluidThermal/hotSiloDischarge/README.md), [cylindricalSilo, hot](solidFluidThermal/cylindricalSilo/README.md) |
+| Metal forming, heat from plastic work | [heatedMetalPunch](solidFluidThermal/heatedMetalPunch/README.md) |
+| Heat between gas, grains and walls | [hotAirPackedBed](solidFluidThermal/hotAirPackedBed/README.md), [movingBedHeatedWall](solidFluidThermal/movingBedHeatedWall/README.md), [heatedAirChannel](solidFluidThermal/heatedAirChannel/README.md) |
+| A cluster with SLURM, long runs, restart | [clusterRun](solid/clusterRun/README.md) |
+
+Before a long run: build the mesh, look at it, run `celCheck CASE`, and run a coarse mesh
+first. Go to a fine mesh only when the coarse one is right. Many of our lost days were long
+runs of a case that a two-minute check would have rejected.
+
+## What the solver does
+
+- celFoam solves momentum for a solid on a fixed mesh. Material moves through the cells, and
+  the field `alpha` is the share of a cell that is filled.
+- Each step has two parts. The Lagrange step moves the material: velocities give the strain,
+  the material law gives the stress, the stress gives the acceleration. The remap then carries
+  mass, momentum, stress and history back onto the fixed mesh (0013, 0017).
+- Everything sits at cell centres. The velocity and the force at a face come from an acoustic
+  Riemann solver: the mean of both sides plus a term with the jump between them. That term is
+  the numerical damping. It grows with the wave speed, so with the stiffness E. Two of our
+  largest errors came from it (see [Flow rules](#flow-rules) and
+  [The false stress at silo walls](#the-false-stress-at-silo-walls)).
+- The scheme is explicit. The step is limited by the pressure wave through the smallest cell,
+  usually 1e-6 to 1e-4 s.
+- Stress is positive in tension. Pressures in tables and figures are positive in compression.
+- Without gas the void has no pressure and no weight.
+
+## Mesh
+
+**The cells over the outlet set the flow rate.** In the Couto silo the rate went from 21 kg/s
+with 25 mm cells at the outlet to 85 with graded cells and 106 to 124 with 3 to 5 mm cells
+(0105). Refining only near the walls changed almost nothing. In a small cylindrical silo the
+rate rose by 40 % from 6 to 12 cells across the outlet radius, and by 5 % from 12 to 30
+(0146). So use 3 to 5 mm cells at a silo outlet, and never fewer than 12 across a slot or an
+outlet radius when the rate counts.
+
+**Let the mesh follow the walls.** Cells parallel to the hopper wall (blockMesh blocks with
+curved or inclined sides) are better than a straight mesh cut by the wall. Keep one family of
+mesh lines horizontal: the free surface rules work per mesh line, and on a mesh turned by
+30 degrees a layer lifts off its slope (0104, 0106).
+
+**Put the STL wall inside the mesh, with cells outside it.** Our silos use a 20 mm STL shell
+with about three rows of cells behind it (0107). The rows behind the wall show any leak: the
+mass there must stay zero.
+
+**Where the wall passes through a cell matters:**
+
+| Wall position | Result |
+| --- | --- |
+| Wall cell a little more than half open (52 % in the silo tutorials) | best: same stress on 4 mm and 2 mm cells |
+| Wall cell less than half open | the cell is merged with its neighbour; right in the cylinder since 2.3.0, up to 25 % too high in the last 20 mm above a sharp corner |
+| Wall exactly on a mesh line | the same error at the corner. A flat STL floor on a mesh line even pumped up the stress and lost density: put it through the middle of a row |
+
+Let STL surfaces reach past the front and back of a plane mesh.
+
+**Other rules**
+
+- Neighbouring cells should differ by less than a factor 1.2. Grading towards a wall of 0.3 to
+  0.5 over a whole block is fine.
+- In a plane case make the depth of the slice about one cell size. Masses in the log are for
+  that depth, not per metre.
+- `celCheck` reports the time step, the cell that sets it, cell sizes at the outlet, and jumps
+  in size. One bad cell can make the whole run ten times slower.
+- Axisymmetric cases are a wedge of a few degrees, one cell deep. They cost a small fraction of
+  a 3D run. A 3D quarter of the Couto silo at rest agreed within 1.2 %.
+
+## Material
+
+**Mohr-Coulomb first.** `phi` is the friction angle from the data sheet. Drucker-Prager needs
+`fit plane_strain`. The other fits match a triaxial test and are wrong in a hopper: with
+`fit compression` the Couto silo ran at 45 kg/s, with `plane_strain` at 86 on the same mesh
+(0105).
+
+**Abaqus input has another form.** Abaqus gives beta and psi in the p-q plane and a uniaxial
+strength. [conicalSilo](solid/conicalSilo/README.md) shows the conversion: beta 41 degrees is
+phi 31.63 degrees here (0159).
+
+| Setting | What we learned |
+| --- | --- |
+| `E` | Use the measured value for the final run. The step grows as E falls, so ten times softer runs three times faster: good for a first look. With the flow rules below the rate depends on it by a few per cent; without the slow-flow options by a factor of two |
+| `nu` | 0.3 gives a horizontal to vertical stress ratio of 0.43 at rest. This, not `phi`, sets the wall pressure before opening |
+| `psi` | Keep 0 to 1 degree. A larger dilation angle makes the material swell in the outlet and slows the flow: 60 against 85 kg/s with 5 degrees (0109). flatBottomedBin and wedgeHopper have 2.9 because they repeat a published case |
+| `c` | Zero for dry grain. With cohesion the material carries tension up to c/tan(phi) (0054). A narrow outlet then arches; the critical width is Jenike's |
+| `mu2`, `I0`, `d`, `rhoS` | The mu(I) law: friction rises in fast flow. Without measurements we use mu2 = tan(phi) + 0.26, a value for glass beads and only a placeholder (0037) |
+| `cohesionCurve` | Strength that rises and falls with plastic strain (0159). Softening makes shear bands as thin as the cells, so the result depends on the mesh |
+| `capLambda`, `capP0` | Compaction. Needed only if the packing changes, as in fluidisedDamBreak, or if the filling history matters (0113, 0124). [compactionColumn](solid/compactionColumn/README.md) shows it; no silo tutorial uses it |
+| `nonlocalA` | Nonlocal friction. Off: it left a notch in the wall stress and did not reduce the mesh dependence (0144) |
+
+Sources for material values belong in the input file as a comment. Never invent a parameter
+to make a curve fit.
+
+## Flow rules
+
+The settings after the material values are rules at the cell faces. They decide how freely the
+material flows, and they come in sets. Take a whole set, not single lines.
+
+**The set for sand and grain in tanks and silos** (0185). mu(I) friction (`mu2`, `I0`, `d`, `rhoS`)
+with `flowImpedance yes`; `shearCap`, `normalCap`, `spreadLayers` and `fullBlend yes`; and the
+slow-flow options `yieldShearJump no`, `slowFlowJump yes`, `fullBlendVoid (0.02 0.2)`.
+`rules: recommended` of the setup tool writes exactly this. Used by siloDischarge, siloCohesion,
+siloFed, stlSilo, stlHopper, squareSilo3D, hotSiloDischarge, airImpededHopper and the three
+cylindricalSilo cases.
+
+**The same with constant friction** (0160). No `mu2` and no `flowImpedance`; `linearWalls yes` if
+walls are inclined. Closest to Abaqus and to published runs that use a constant friction angle.
+Used by conicalSilo, flatBottomedBin, wedgeHopper and `coutoHopper` with `slowflow`. In a round
+silo it discharges about 13 % faster than with mu(I).
+
+**Why the slow-flow options.** The face solver damps every jump in speed with the elastic
+impedance, which has nothing to do with material that is yielding. Without the options the rate
+of a round silo falls from 0.74 to 0.57 to 0.17 (Beverloo C at E = 0.1, 1 and 10 MPa on 10 mm
+cells; measured 0.55 to 0.65); with them it is 0.80, 0.82 and 0.93, and 0.85, 0.86 and 0.90 on 5 mm. A plane hopper fell from 1.06 to 0.45 kg/s
+between 0.1 and 10.7 MPa and now stays at 1.0 to 1.1, as in Abaqus. **They need `fullBlend yes`.**
+With `slowFlowJump` alone a tank became unstable.
+
+**Older case files** (2.2.3 and before) have the first set without the slow-flow options. They
+still run, and faster than in 2.2.3 over rough floors (decision 0191). Add the four lines (`fullBlend yes` and the three options) before you
+trust a discharge rate at E above about 1 MPa.
+
+fluidisedDamBreak keeps the solver's own `fullBlendVoid`, because it was calibrated with it.
+
+| Rule | Why it exists |
+| --- | --- |
+| `shearCap` | A face cannot carry more shear than the material's strength. Without it a collapse stops far too early (0023) |
+| `normalCap` | The same for the normal stress jump. Without it stiff grains flow slowly (0035) |
+| `spreadLayers` | Partly filled top cells spread sideways. Without it the surface is a staircase (0024) |
+| `flowImpedance` | Damping from the mu(I) viscosity instead of E where the material flows (0040). Needs `mu2` |
+| `fullBlend` | Smooth change between the rules for full and partly filled cells. Without it single cells reach 20 to 66 m/s in a 1 m/s flow (0049, 0105) |
+| `yieldShearJump no`, `slowFlowJump yes` | No elastic damping between yielding cells; the remaining normal part scales with the flow speed, a known cure for slow flow in Godunov schemes (0137, 0138) |
+| `linearWalls yes` | Velocity and stress follow straight lines up to an inclined wall instead of being constant in the wall cell (0158) |
+| `wallLines`, `stressExchange` | On by default on wedge meshes. See [the false stress at silo walls](#the-false-stress-at-silo-walls) |
+
+## Walls, corners and outlets
+
+- Wall friction is an **angle in degrees**, not a coefficient. A coefficient of 0.2 is
+  11.31 degrees.
+- **Use the real corner.** Between a cylinder and a hopper we once put a 50 mm rounding,
+  because it looked smoother. It creates a layer of high stress on the rounding and a dip above
+  it, and both are physically right for that shape: the material turning along the curve shears
+  at its own strength, the wall holds only its lower friction, and a thin layer carries the
+  difference (0157, 0165). The effect grows with the radius and vanishes with a sharp corner.
+  The silos we compare with are sharp there, so the tutorials are too.
+- Rounding the outlet edge (15 mm in our silos) is fine and keeps the cells well shaped.
+- Put the edges of an STL outlet on mesh lines if you can. With the older rules and six cells
+  across, edges inside cells cost up to 8 % of the flow; with the recommended rules nothing (0193).
+- **An outlet is a mesh side, not a hole in an STL.** It acts as a wall with friction until
+  `openTime`, then material leaves and the settling damping stops. Give it a short spout of
+  about 20 mm.
+- Where an STL wall meets an STL floor the corner cell gets two wall faces, one for each
+  direction (0143). A mesh side as the floor is simpler and always right.
+- **A wall pushes and never pulls.** Material may lift off it, as sand and metal do. A `symmetryPlane` side holds the
+  material: it cannot leave, and it slides without friction.
+- Wall adhesion (`adhesion`, STL bodies only) adds to friction for undrained clay (0059), see
+  [adhesivePile](solid/adhesivePile/README.md).
+- The bottom row of cells at an open outlet carries a false stress peak. Do not read stresses
+  there (0155).
+
+## The state before opening
+
+- Fill the silo with material at once and let gravity grow over `gravityRamp` (0.1 s) with
+  `damping` on. Do not pour it in from the top: the impact locks in stresses two to three times
+  the measured ones (0108).
+- Check that it is at rest before the outlet opens: the kinetic energy has died out, the wall
+  stress does not change any more, and in the cylinder it follows Janssen.
+- `damping` ends by itself when the first outlet opens. If there is no outlet, set it to zero
+  once you want real motion.
+- A smooth dip in the wall stress just above a hopper before opening is real. An independent
+  finite element model shows it too.
+
+## Time step, output, restart and parallel runs
+
+- celFoam sets its own time step. `deltaT` is only a start value; `maxCo 0.4` is the largest
+  value we tested (0018).
+- `writeControl adjustableRunTime` lands exactly on the write times. Every write is a restart
+  point.
+- Use `writeFormat binary` for a restart that repeats the run exactly; ascii needs
+  `writePrecision 17` (0081).
+- Each write ends with the file `uniform/celFoamWrite`. If it is missing, the run was killed
+  while writing: delete that time folder. The `Allrun` scripts of the setup tool do this
+  (0162).
+- Long runs get stopped. Write often enough that losing the last piece does not matter, and
+  start again from `latestTime`.
+- One rank per physical core, and nothing else on those cores. One extra busy process slows a
+  four-rank run to a crawl, because all ranks wait for the slowest.
+- Runs on 1 and on N cores agree to round-off at first and then drift apart by small amounts,
+  because yielding switches amplify the last digit (0080). Compare results, not digits. Cut a
+  tall silo into horizontal slabs.
+
+## The four modes: material, gas, temperature
+
+A case is always the material alone plus the files that switch something on. Without these files
+celFoam does not solve gas or temperature at all.
+
+| Mode | Files added to the material case | New results | Start from |
+| --- | --- | --- | --- |
+| Material alone | none | `alpha`, `rho`, `U`, `sigma`, `epsPEq` | [siloDischarge](solid/siloDischarge/README.md) |
+| Material and gas | `constant/gasProperties`, `0/p` | `p` (gauge), `qGas`, `phiS`, `phiG`, `k`; with `gasFlow` also `Ug` | [airImpededHopper](solidFluid/airImpededHopper/README.md) |
+| Material and temperature, no gas | `constant/thermalProperties` with `model equilibrium`, `0/T` | `T`; with `zehnerSchlunder` also `kBed` | [hotSiloDischarge](solidFluidThermal/hotSiloDischarge/README.md), [movingBedHeatedWall](solidFluidThermal/movingBedHeatedWall/README.md) |
+| Material, gas and temperature | both files, `0/p`, `0/T`; for `twoTemperature` also `0/Tg` | all of the above, `Tg` | [cylindricalSilo, hot](solidFluidThermal/cylindricalSilo/README.md), [hotAirPackedBed](solidFluidThermal/hotAirPackedBed/README.md) |
+
+[heatedAirChannel](solidFluidThermal/heatedAirChannel/README.md) is the odd one out: gas and
+temperature without any material. The two cases with temperature and no gas stay in the folder
+`solidFluidThermal`, because that folder holds everything that uses `thermalProperties`.
+
+**Go from left to right.** Run the material alone first and get it right. Add the gas, compare on
+the same mesh, then add the temperature. In this order each difference has one cause.
+
+What acts on what in one step:
+
+1. The material moves and is carried back to the mesh. It feels the gas pressure of the step
+   before.
+2. The gas pressure is solved with the new positions and the volume that the grains squeezed out
+   or opened up (0127, 0128).
+3. The temperature is carried with the material and the gas, exchanged between the two and
+   conducted (0136).
+
+The temperature does not act back on the material. It acts on the gas only with
+`variableGas yes`.
+
+In the setup tool the same modes are the sections `gas:` and `thermal:` of the YAML file; leave
+a section out to leave it off.
+
+## Gas in the pores
+
+### Does gas matter in my case?
+
+Decide this before you switch it on. It depends almost only on the grain size, because the
+permeability grows with the square of it. The same quartz hopper with gas and dry (0130, 0176):
+
+| Grain size | 4 mm | 1 mm | 0.5 mm | 0.2 mm | 0.1 mm |
+| --- | --- | --- | --- | --- | --- |
+| Rate with gas over the dry rate | 1.00 | 0.99 | 0.97 | 0.84 | 0.53 |
+| Formula for sands (Verghese and Nedderman) | 1.00 | 0.99 | 0.97 | 0.79 | 0 |
+
+Two estimates by hand; `tools/gas_reference.py` has the formulas:
+
+- The time the pore pressure needs to fade over a length H is H^2/c with c = k p0/(mu e), where
+  k is the permeability and e the gas fraction. For quartz and H = 0.5 m that is 1.5 s for
+  0.1 mm grains, 0.06 s for 0.5 mm and 1 ms for 4 mm. If the material needs much longer than this
+  to travel the same length, the gas keeps up and hardly acts.
+- Muite's number, the terminal speed of a grain over the outlet speed: above 10 the gas does not
+  matter. Below 10 it may; at 8 we saw only 2 %.
+
+### Adding gas to a case that works
+
+1. Write `constant/gasProperties`. Only `rhoP` (density of a grain) and `d` have no default. The
+   gas fraction 1 - `rho`/`rhoP` should come out at 0.35 to 0.5. If it does not, one of the two
+   densities is wrong: `rho` is the density of the bed with its pores.
+2. Write `0/p`. It is the gauge pressure, so the atmosphere is 0. `fixedValue 0` where the
+   material or the void meets the open air, `zeroGradient` at walls. An outlet must be
+   `fixedValue`; it stays shut for the gas until it opens. Without `0/p` every side is sealed.
+3. To blow gas in, make the side `fixedGradient` and name it under `inflow` with a superficial
+   speed in m/s. The speed may change with time (`table`). The solver works out the gradient.
+4. Run it dry and with gas on the same mesh, and quote the ratio. The absolute rate carries the
+   error of the outlet mesh; the ratio carries far less of it.
+
+### Which model
+
+| Setting | Use it for | Remember |
+| --- | --- | --- |
+| `model poreGas` | silos, hoppers, consolidation, gas through a fixed bed | the void stays at the ambient pressure |
+| `model gasFlow` | air in the void matters: blown beds, channels | needs `freeSurface yes`; costs more; the first step after a restart is not exact (0141) |
+| `coupled no` | a rigid bed, to check the drag law alone | the material does not feel the gas |
+| `poreGas` with `diffusivity` and `frictionOnly yes` | fast collapse of an aerated column | `sigma` is then the total stress, also in the start fields; pressure is carried, gas mass is not conserved (0133) |
+
+Keep `drag ergunWenYu`. All our checks use it. The other laws (`ergun`, `wenYu`, `diFelice`,
+`syamlalOBrien`, `beetstra`) agree with their formulas (0132), but no silo was checked with
+them.
+
+### Reading the result
+
+- `sigma` is the stress between the grains. The total stress is `sigma` minus `p`. Compare with a
+  load cell only after you know which of the two it measures.
+- In a flowing hopper `p` is *below* the ambient pressure: the material loosens as it speeds up
+  and sucks air in. The pressure rises again towards the open outlet, and this gradient holds fine
+  grains back.
+- Check the size of the effect with a formula. For sands: rate / dry rate = sqrt(1 - 1.48e-8 m2 / d2)
+  (Verghese and Nedderman 1995). For any material, with the pressure gradient G at the outlet from the
+  run (negative when it holds the grains back): sqrt(1 + G/(rho g)) (Crewdson). The second fits our
+  runs at 0.5 and 1 mm; below that the outlet cells do not resolve G and it gives too low a rate.
+- The size of the effect hangs on the dilation angle: 0.2 mm sand flows at 0.98, 0.84 and 0.64 of the
+  dry rate with `psi` 0, 1 and 5 deg, because the air has to fill what the loosening opens. It does not
+  hang on the mesh or on `E`: 0.84 also on cells half the size and with five times the stiffness, 0.85 with STL walls and a finer outlet.
+- For a coarse material the effect is smaller than the scatter of a coarse mesh. The cylindrical
+  silo with 4 mm wheat gave 0.98 of the dry rate, Crewdson says 0.993. Do not call that a result.
+- `log.celFoam` prints `Pore gas:` with the gas mass and `net in`. Mass minus `net in` must stay
+  constant to round-off.
+
+### What we learned the hard way
+
+- **The bed must stay packed.** The grains keep their packed density: a bed that expands opens
+  void inside its cells instead of loosening. Up to minimum fluidisation the result follows Ergun;
+  beyond it the numbers mean nothing (0135). `Gas lift:` in the log shows the share of the
+  material whose weight the gas carries. Above 1 % for longer than 0.01 s it warns. For bubbling
+  beds or conveying use a two-fluid solver.
+- **A bed without contact stress is at a tipping point.** There round-off decides whether a cell
+  yields. In the dam break a change of 1e-13 in E moved the run-out by 10 % and the front speed by
+  7 %, but the distance that holds 95 % of the material by 2 % only. Compare such runs by where the
+  material is, never by the front alone or cell by cell (0134, 0141).
+- **Get the dry case right first.** We could not judge the fluidised dam break until the dry one
+  was right. What helped was to read how the published models of that experiment do it, and to do
+  the same (0133).
+- **A fitted value can hide a fault.** The floor of the dam break was set to 22 degrees because the
+  measured 19 let the dry column run too far. The floor friction itself was wrong (0191). With it
+  cured, the measured value gives the better result (0192). When a published value fits worse than your
+  own, look for the reason before you change it.
+- **`pTolerance 1e-4` Pa is enough.** A step then costs 1.4 to 1.5 times a dry one instead of 1.9
+  times. Use 1e-9 or less only to compare processor counts (0141).
+- **Gas at a free surface** was wrong up to 2.2.3 (decision 0176). The void that a sinking surface
+  leaves in its cell filled through the grains, so every sinking bed hung on a false suction: fine
+  sand in a hopper came out 27 % slower than dry instead of 17 %. And a trace of grains in a cell
+  resisted the gas like a full cell, up to 5 % on the floor pressure of 20 rows. Repeat older runs
+  with gas and a moving surface; the finer the grains, the larger the change.
+- **To find such an error, take a case whose answer is zero.** A bed of fine sand that falls freely
+  in a tube does not loosen, so the gas goes with it and its pressure stays 0. It read -506 Pa. The
+  hopper alone showed only a rate that looked reasonable.
+- **Gas beside STL walls** was wrong up to 2.2.3: the speed in the cells along the wall by 7 % on
+  straight cells and by up to half on leaning ones, and with `variableGas yes` a false pressure
+  from inside the wall pushed the bed. Since 2.3.0 a packed channel between STL walls follows
+  Ergun's law within 1 % (decision 0175). The hoppers of the setup tool have STL walls. In
+  one of them with gas the discharge changed by 0.6 %, the gas pressure at the wall by up to 14 %.
+  Repeat older runs where that matters, and all with `variableGas yes`. Make a wall between two
+  gas-filled spaces at least two cells thick.
+- The gas pressure is solved implicitly and does not limit the step. `gasFlow` can still become
+  unstable at a large step. In heatedAirChannel, which has no material, the stiffness is chosen so
+  that the step is 4e-5 s; 2e-4 s was unstable (0136).
+- Overall, gas costs 1.3 to 2.5 times a dry step, more on very small meshes.
+
+### Not covered
+
+- The force reported on a body holds only the contact with the grains, not the gas pressure.
+- We ran the coupled gas only with E of 1 MPa or more. The pore air has a stiffness of its own of
+  about p0/e = 0.25 MPa that the time step does not count, so much softer grains are untested.
+
+### Checks, simplest first
+
+| Check | Formula | Case | Agreement |
+| --- | --- | --- | --- |
+| Pressure drop of a fixed bed | Ergun | [ergunPackedBed](solidFluid/ergunPackedBed/README.md) | 0.01 % |
+| Pressure decay under a load | Terzaghi | [consolidatingColumn](solidFluid/consolidatingColumn/README.md) | 0.7 % |
+| Onset of fluidisation | Wen and Yu | [fluidisationOnset](solidFluid/fluidisationOnset/README.md) | 4 % |
+| Hopper with fine sand | Verghese and Nedderman | [airImpededHopper](solidFluid/airImpededHopper/README.md) | rate with gas / dry 0.83, formula 0.79 |
+| Collapse of an aerated column | Roche et al. | [fluidisedDamBreak](solidFluid/fluidisedDamBreak/README.md) | run-out 5.4 column heights on 5 mm cells, measured 5.5 to 6; front 6 % slow |
+
+## Temperature
+
+### What it does and what it does not
+
+- The temperature is carried by the material, conducted through the bed, exchanged with the gas
+  and passed through walls, inlets and outlets. Friction, cohesion and stress do not change with
+  it, and nothing expands (0136).
+- In a silo that empties in seconds, heat moves with the material and hardly by conduction: sand
+  conducts over less than 1 mm in 2 s. Temperature then works like a dye that shows which
+  material leaves first ([hotSiloDischarge](solidFluidThermal/hotSiloDischarge/README.md)).
+
+### Adding temperature to a case that works
+
+1. Write `constant/thermalProperties`. `equilibrium` gives one temperature per cell and works with
+   and without gas. `twoTemperature` gives grains (`T`) and gas (`Tg`) their own and needs the
+   gas; use it where gas enters at another temperature than the bed.
+2. Give `c` of the grains and the conductivity of the *bed*, not of the grain. Take
+   `conductivity constant` with a measured `k`, or `zehnerSchlunder` with `kParticle`, which works
+   it out from the packing for a bed at rest. For quartz the grain has 3 W/(m K), the bed 0.25.
+3. Write `0/T` in kelvin. `fixedValue` holds a side at a temperature, `zeroGradient` insulates it.
+   An inlet needs `fixedValue`: the temperature of the material that comes in. With
+   `twoTemperature` do the same in `0/Tg` for the gas.
+4. Heat through a wall goes into `walls` of `thermalProperties`: `h` with `Tinf` for a wall that
+   loses heat to its surroundings, `q` for a heat flux. For a wall at a fixed temperature with a
+   resistance R in between, set h = 1/R. For a steel wall with insulation, put all layers into
+   one `h`.
+5. Add `variableGas yes` when the gas is hot: density, viscosity and conductivity then follow the
+   temperature. At 70 C air is 13 % more viscous. In 4 mm wheat that changes nothing you can
+   see; in a small silo with 0.2 mm sand the rate fell from 0.30 to 0.23 of the dry one (0146).
+
+### Checking a run
+
+`log.celFoam` prints at each write `Thermal energy`, `Heat in` (through walls), `Heat carried in`
+(through inlets and outlets, negative when it leaves) and `Energy balance`.
+
+- The balance is round-off, about 1e-14 of the thermal energy, in all modes. Anything larger is an
+  error. (Up to 2.2.3 gas under a free surface or through an outlet left 1e-5: the heat did not go
+  with exactly the gas that moved, decision 0176.)
+- Cells without material show `voidT`. Mask them with `alpha` before you average or plot. With
+  `poreGas`, `TgVoid` (default `voidT`) is also the temperature of the air drawn in from there.
+
+### What we learned the hard way
+
+- **Use the limiter `MC`,** the default. `superbee` keeps a front sharper (2 cells instead of 5)
+  but turns a smooth profile into steps: the local Nusselt number was 20 % off.
+- **Shorten slow problems by scaling.** A moving bed at 10 mm/s would take minutes to simulate.
+  movingBedHeatedWall runs 100 times faster with a `c` 100 times smaller: the Peclet number and
+  with it the dimensionless answer stay the same. hotAirPackedBed does the same with the speed of
+  the heat front. This works because temperature does not act on the flow.
+- **Work out the front speed first.** Gas at a pore speed u heats a bed at the speed
+  u e rho_g c_g/(e rho_g c_g + (1 - e) rho_s c_s), less than a thousandth of u in sand. Choose
+  the run time from it.
+- **STL walls are insulated.** Heat passes only through sides of the mesh. If the silo wall loses
+  heat, make it a side of the mesh, as cylindricalSilo does.
+- The layer of air between a wall and the grains next to it is not in the solver. Add it as a
+  resistance, in `h` or afterwards (movingBedHeatedWall).
+- The exchange between grains and gas is solved exactly within each cell, and conduction takes
+  smaller steps by itself if it must. Neither sets the time step.
+- `plasticHeating` turns friction work into heat. In a silo that is about 1e-5 K.
+- A restart continues the heat balance from the first start (`<time>/uniform/heatTransfer`); keep
+  that file with the fields.
+
+### Checks
+
+| Check | Formula | Case | Agreement |
+| --- | --- | --- | --- |
+| Hot gas into a cold bed | Schumann | [hotAirPackedBed](solidFluidThermal/hotAirPackedBed/README.md) | 0.5 % |
+| Moving bed along a heated plate | Adapa et al. | [movingBedHeatedWall](solidFluidThermal/movingBedHeatedWall/README.md) | 0.5 % |
+| Air between plates | Graetz, Nu 7.54 | [heatedAirChannel](solidFluidThermal/heatedAirChannel/README.md) | 1 % |
+| Silo wall that loses heat | h dT A | [cylindricalSilo](solidFluidThermal/cylindricalSilo/README.md) | 0.2 % |
+
+`tools/thermal_reference.py` has the formulas.
+
+## Judging a result
+
+**Compare with theory every time.** A formula on the plot shows an error at once that ten
+simulations beside each other hide.
+
+| Quantity | Compare with | Tool |
+| --- | --- | --- |
+| Wall stress in a cylinder | Janssen | `tools/conical_silo_theory.py`, `tools/silo_reference.py` |
+| Wall stress in a cone | Walters, Nedderman | `tools/conical_silo_theory.py` |
+| Flow rate | Beverloo. Its constant is uncertain, so it gives a range: 110 to 131 kg/s for the Couto silo | READMEs of the silo tutorials |
+| Force on a footing | Prandtl, 2 + pi | [stripFooting](solid/stripFooting/README.md) |
+| Gas and temperature | Ergun, Terzaghi, Wen and Yu, Schumann, Graetz | `tools/gas_reference.py`, `tools/thermal_reference.py` |
+
+**Average before you compare.** When an outlet opens, stress waves run through the silo. In a
+small silo they move every stress by up to 30 % up and down with a period of 15 ms, out of
+step between two runs. Compare means over at least one period: we use 20 outputs over 20 ms.
+We rejected good changes and accepted bad ones by looking at single moments.
+
+**Look at the single cells.** Smoothed pictures (ParaView's point data) hide one-cell errors.
+Draw cell values. `tools/cell_map.py` draws each cell in one colour. Then plot stress over
+the distance from the wall at a few heights.
+
+**Check the bookkeeping first.** In this order:
+
+1. Mass: filled + fed - discharged stays constant to round-off.
+2. Leaks: no material behind the walls.
+3. Density against pressure: `tools/density_check.py CASE`. A full cell that is denser than its pressure says holds
+   material that was packed in without resistance. Below 1 % is fine. This one check found the faults behind decisions
+   0181, 0187 and 0188; stress and flow rate had looked right.
+4. Largest velocity: the same size as the outlet velocity.
+5. Rest state against Janssen.
+6. Flow rate against Beverloo.
+7. Wall stress during flow against theory, averaged.
+8. The same on a finer mesh.
+
+A check without any reference: turn mesh, gravity, walls and bodies by 30 degrees, set `secondOrder no;` and compare.
+Until rounding has grown (a few hundred steps in flowing sand) both runs must agree (`tests/test_turned_mesh.sh`, 0190).
+
+**Is a difference of a few per cent real?** Repeat both runs three or four times with gravity changed a little, such as
+`(0.01 -9.81 0)` or `(0 -9.805 0)`. airImpededHopper then repeats its rate within 0.2 % with 0.2 mm sand and within 1 % with
+4 mm grains. Before the last corrections the 4 mm runs scattered by 7 %, and one pair looked as if air slowed coarse grains.
+
+**When you compare with another code or a paper,** use the same averaging. The published
+Abaqus wall stress of conicalSilo is a mean over about 100 mm of wall. Our peak looked wrong
+until it was averaged in the same way. Compare the boundaries too, not only the material. Abaqus's
+copper bar on a rigid plate is a bar whose foot is held in its plane, so its foot stays flat. On a wall that
+only pushes, the edge of the foot lifts off, and the part on the plate is a quarter narrower.
+
+**Say what is not right.** Each README lists the gaps that remain. Give the limit, the value
+and the difference. Never loosen a limit so that a check passes.
+
+## Symptom, cause, cure
+
+| What you see | Usual cause | What to do |
+| --- | --- | --- |
+| Flow rate far too low | coarse outlet cells; `fit` is not `plane_strain`; `normalCap` missing; default damping with stiff grains | 3 to 5 mm outlet cells; check the set of flow rules; compare two values of E |
+| Flow stops though the outlet is open | cohesion or an outlet below the critical width: this can be real | compare with Jenike's width; run with `c 0` |
+| Single cells at 20 m/s or more | partly filled cells | `fullBlend yes` |
+| Run blows up while settling | tiny cells; an STL that is not closed or overlaps another; wall on a mesh line | `celCheck`, `surfaceCheck`; move the wall by half a cell |
+| Material behind the wall | STL not closed, or it ends inside the mesh; an inlet wider than the silo | `surfaceCheck`; extend the STL past the mesh; end the inlet inside the wall |
+| Material hangs in the air or packs under the inlet | settling damping holds the feed, or versions before 2.3.0 | version 2.3.0 or later; `dampingStart` only after the fill (0172) |
+| The falling stream has gaps or does not speed up | thin streams were treated as solid slabs before 2.3.0 | version 2.3.0 or later (`looseFall`, 0173); compare with U = sqrt(v^2 + 2 g h), alpha = v/U |
+| Material is too dense where it lands, without pressure | no contact across a hair of void (before 2.3.0): a cell was filled beyond what it holds | version 2.3.0 or later (0180) |
+| Single cells in a flowing silo jump to many times the weight of the column for a few milliseconds, or material shoots out of the heap | the same: a cell with 0.1 % void was not in contact with a neighbour that closed in on it (before 2.3.0) | version 2.3.0 or later (0180). Look at every step (`postProcessing`, largest stress and speed), not at a few pictures: averages do not show it |
+| Single cells above an outlet are up to 18 % too dense, without pressure; stiff material flows more slowly than soft | a cell with a gap on two sides counted it twice and kept too much material (before 2.3.0) | version 2.3.0 or later (0181) |
+| Cells at a free surface, in a thin fast layer or beside a moving body are several per cent too dense, without pressure | a cell squeezed from two sides used its empty space twice; what a turning body took was not felt (before 2.3.0) | version 2.3.0 or later (0187, 0188); `tools/density_check.py` |
+| A film of cohesive material creeps along a smooth wall or body, or its stress is at the strength though nothing touches it | what slid past it across a gap sheared it (before 2.3.0) | version 2.3.0 or later (0187) |
+| Material runs too far over a rough floor, or the cell at the floor is faster than the ones above it | the floor passed on the shear stress of the cell instead of its own friction (`flowImpedance` before 2.3.0) | version 2.3.0 or later (0191). Check: a flat layer on a floor smoother than the material slows at g tan(delta) (`tests/test_sliding_layer.sh`) |
+| Metal that deforms and turns stays cold though `plasticHeating` is on | the turning of the stored strain counted as negative work (before 2.3.0) | version 2.3.0 or later (0189); compare each cell with `beta (sigma_y e + H e^2/2)/(rho c)` |
+| A run changes when an STL part moves by 1e-9 m | its face lies on a mesh line, or it touches the material in that step; STL coordinates have seven digits | place faces off the mesh lines; for exact comparisons use an OBJ file, which keeps all digits (0190) |
+| Pressure under the inlet rises without end | the silo is full and the inlet goes on pushing | `maxPressure` in `inlets`, a few hundred Pa |
+| One column of cells at the wall in another colour | see [the next section](#the-false-stress-at-silo-walls) | version 2.3.0 or later; sharp corner; wall cells more than half open |
+| High stress on a rounded corner | real for that shape | model the real corner |
+| Wall pressure at rest twice too high | filled from the top, or gravity without ramp and damping | start with a full silo and `gravityRamp` |
+| Wall pressure wrong by a constant factor | the friction coefficient was entered where an angle belongs | convert it: atan(coefficient) in degrees |
+| Two runs differ after a while | round-off at yielding switches | compare averages; see (0080) |
+| Restart does not repeat the run | ascii with few digits; a write cut short | binary; delete the incomplete time folder |
+| Very small time step | one small or flat cell | `celCheck` names it |
+| `Gas lift` warning | the gas carries the bed | outside the valid range (0135) |
+| Gas has no effect at all | `coupled no`; coarse grains; `d` in mm instead of m | compare the time H^2/c with the time of the flow |
+| Stop at the start: outlet must be `fixedValue` in `0/p` | the gas needs a pressure outside | `fixedValue 0` on the outlet |
+| Pore pressure grows and never leaves | the bed has no free surface and no side with `fixedValue` in `0/p` | open the side where the gas may leave |
+| Temperatures are far off at a wall | `q` with the wrong sign, or a temperature given in C | `q` is positive into the material; kelvin everywhere |
+| `Energy balance` grows | an inlet without `fixedValue` in `0/T`; with gas, a version up to 2.2.3 (0176) | give the inlet a temperature; use 2.3.0 or later |
+
+## The false stress at silo walls
+
+This took us five days, and the way there is as useful as the result.
+
+**What was seen.** On fine meshes the column of cells at an STL wall had a strong colour in the
+stress plots and the next column did not. A real stress profile does not jump in one cell.
+
+**What it was.** Several things on top of each other, which is why each single fix failed:
+
+| Cause | How it was shown | Cure |
+| --- | --- | --- |
+| Nothing evens out the vertical stress of two neighbouring columns. It does not act on the face between them, so a tiny error stays and grows | term by term trace of one run: 0.06 mm/s velocity difference is enough, because a strain error of 2.5e-5 is 0.3 kPa at E = 10 MPa | `stressExchange` (0168), as used in particle codes for granular flow |
+| Cells cut to less than half are merged with a neighbour and got one flat stress | seven wall positions on the same mesh | `wallLines` (0167): the stress follows a line inside the merged pair |
+| The cell at the hopper corner had two wall directions and one velocity | two cases with identical cells, restarted from the same state, compared after 0.2 ms | one wall face at corners below 60 degrees (0170) |
+| A wrong wall distance in tall, leaning cut cells | the 1 mm mesh blew up | width from the cell volume (0166) |
+| Our own 50 mm rounding | the same silo with radii from 0 to 100 mm | sharp corner (0157, 0165) |
+
+The rules for the corner cell and the wall distance are always on. `wallLines` and
+`stressExchange` are on by default on axisymmetric meshes only. On plane and 3D meshes
+`wallLines yes;` and `stressExchange 0.05;` in `constant/materialProperties` switch them on. In
+a plane hopper the first two columns then agree within 3 % along the straight wall.
+
+**What did not help:** a higher order at the wall alone, velocities at the mesh points
+(`nodalStrain`), a staggered scheme (`lagrangeScheme staggered`), removing the stress jump from
+the velocity (`stressJumpVelocity`, `stressJumpTime`; it cures the cone but makes a false dip
+above the corner), merging fewer cells, and blaming the material law because it has no length
+scale. These settings still exist for study. Leave them at their defaults.
+
+**What remains:** the last 20 mm above a sharp corner, in the first column only, when the wall
+sits in an unusual place. The error spans about five cells, so it halves with the cell size.
+Plane hoppers have it too.
+
+## Finding an error in the solver
+
+1. **Describe it in numbers**: which cells, which stress component, when does it start.
+2. **Use the saved data first.** Most questions are answered by results that already exist.
+3. **Change one thing at a time**, and always keep a run with the old setting beside it.
+4. **Find a case with a known answer**: a layer at rest, rigid rotation, a formula.
+5. **The pair test.** Build two cases with identical cells that should give the same result,
+   restart both from the same state and compare after a few steps. The cell where they first
+   differ is where the error is. Seconds instead of hours, and it found the corner error.
+6. **Trace the terms** in one cell: strain, material law, transport, merging. Add them up over
+   a millisecond and see which one makes the difference.
+7. **Test long enough.** Several cures looked right after 0.02 s and failed at 0.1 s.
+8. **Ask what others do.** Published schemes for slow flow and for granular particle codes had
+   the answer to our two hardest problems.
+9. **Write the failing test first**, then the fix. Note what was tried in `docs/decisions/`,
+   also when it failed.
+
+Be careful with the sentence "this is a property of the model". We wrote it about the wall
+stress (0155, 0156), and most of the effect was an error of the scheme and of our own geometry.
+Check such a claim with another code that uses the same model.
+
+## Limits and open questions
+
+- The last 20 mm above a sharp corner (see above).
+- The wall rules of 2.3.0 are tested in flow on axisymmetric and plane hoppers, not in 3D.
+- With a dilation angle of 5 degrees the flow is about 10 % below Abaqus.
+- Two of the eleven load-cell checks of the Couto silo are outside the measured band with
+  Drucker-Prager, four with Mohr-Coulomb.
+- With Mohr-Coulomb the stress peak at a sharp hopper corner is higher and sharper than theory
+  (Couto silo, 12 mm cells: 26 against 20 kPa, and up to 22 against 12 in the first two or three
+  cells above the corner). Drucker-Prager gives 20.5. The cause is not known.
+- Footings on sand read too high (0095, 0096). On clay they are 7 % low with 10 cells across
+  the footing and right with 20.
+- Shear bands are as thin as the cells: their pattern does not converge.
+- The discharge of a round silo rises as the cells get smaller: Beverloo's constant 0.80, 0.85 and 0.98 with 3,
+  6 and 12 cells across the outlet radius (measured: 0.55 to 0.65; published mu(I) calculations also end above it).
+  With 12 cells the core falls freely for a while, because the shear bands around it are as thin as the cells.
+  In a plane tank 5 instead of 10 mm cells raise it by 3 to 4 % (0185).
+- Temperature does not act on the flow, and gas needs a packed bed. The force on a body
+  leaves out the gas pressure.
+
+## Where things are
+
+| Looking for | Place |
+| --- | --- |
+| What a setting does | the comments in the tutorial files; `docs/manual/case-setup.html` |
+| Equations | `docs/manual/theory-*.html` |
+| Why something is the way it is | `docs/decisions/` |
+| State of the work, next steps | `docs/STATUS.md`, `docs/work-packages.md` |
+| How to work on the code | `CLAUDE.md`, `docs/MANAGEMENT.md` |
+| Checks behind each tutorial | `tests/test_*.sh`, long ones in `tests/manual/` |
+| Mesh and case checks | `celCheck CASE` |
+| Comments in the files written by the setup tool | `tools/celsetup/explain.py` |
+
+In an installed copy, `celfoam tutorials DIR` copies this folder; `docs/` and `tests/` are in
+the folder of the installation.

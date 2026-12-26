@@ -1,4 +1,6 @@
 #!/bin/bash
+# Author: Sia Zamani, first version 2026-11-14, celFoam 2.3.0 of 2026-12-26
+#
 # Install OpenFOAM v2512 (openfoam.com) in a fresh Ubuntu 24.04 container, fast.
 #
 #   tools/setup_openfoam.sh            # then: source /usr/lib/openfoam/openfoam2512/etc/bashrc

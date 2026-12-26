@@ -1,4 +1,6 @@
 #!/bin/bash
+# Author: Sia Zamani, first version 2026-11-19, celFoam 2.3.0 of 2026-12-26
+#
 # A.4 done-when (decision 0095): smooth strip footing pushed into phi 30 sand
 # with associated flow (psi 30), 10 mm cells, to a settlement of 0.06 B. Before
 # voidPlasticFlow the partly filled surface cells beside the footing could not

@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-30, celFoam 2.3.0 of 2026-12-26
 """Analysis of the cylindricalSilo tutorials (WP CS.1, decision 0146).
 
     python3 silo_analysis.py CASE [mesh]
@@ -348,7 +349,7 @@ def main(case, argv=()):
             hts = np.linspace(t0, tl, 200)
             hh = np.interp(hts, [0, mc.T_OPEN, mc.T_END], [mc.H_FILL, hr, hd])
             A = mc.R * math.radians(2 * mc.THETA) * hh
-            qb = np.trapezoid(U * (mc.T_HOT - 293.15) * A, hts)
+            qb = (getattr(np, "trapezoid", None) or np.trapz)(U * (mc.T_HOT - 293.15) * A, hts)
             say(f"thermal: heat through the wall {-Q[tl]:.3f} J (wedge, from {t0:g} s); wall law U dT A t "
                 f"{qb:.3f} J ({-Q[tl] / qb:.3f}); U/h {U / 10:.3f}, k {k:.3f} W/(m K)")
         mu_h, mu_c = sutherland(mc.T_HOT), sutherland(293.15)

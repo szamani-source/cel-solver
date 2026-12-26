@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-24, celFoam 2.3.0 of 2026-12-26
 """WP F.8 done-when: initially fluidised dam break against Roche et al.
 (2008) (cases in collapse_cases.py; decision 0133). Run by
 tests/manual/test_fluidised_collapse.sh, about 8 minutes on 4 cores.
@@ -24,8 +25,8 @@ C  2 and 4 processors (manual cuts: x = 0.1 m through the column, its free
 K  cost per step, gas on against gas off (report; F.9 target 1.5x).
 
 Every gas run: ergunWenYu, the cap, overfillStress yes and route B (F.8e):
-model poreGas, diffusivity collapse_cases.KAPPA_FIT (fitted, as Aravena et
-al. 2021); A also reports a run with the theoretical k p0/(mu e). Route B
+model poreGas, diffusivity 0.015 m^2/s (fitted by Aravena et al. 2021);
+A also reports a run with the theoretical k p0/(mu e). Route B
 carries pore pressure, not gas mass, so the gas mass checks apply only to the
 compressible route (KAPPA_FIT = 0: model gasFlow, surfaceCarry yes).
 Since F.8g route B uses frictionOnly (collapse_cases.FRICTION_ONLY): the
@@ -38,6 +39,10 @@ yieldShearJump no and slowFlowJump yes, floor 22 deg, kappa the theoretical
 k p0/(mu e) = 0.11 m^2/s (no fitted parameter), measured on 5 mm cells with
 the front at 5 mm deposit thickness: run-out 6.24 h0 (+8.5 %), front
 2.26 m/s (-19.5 %); dry (with the cap) 2.73 h0 (+5 %).
+
+Decision 0192 (2026-12-26): with the floor friction right (0191) the case
+runs on the values published for these experiments, floor 19 deg and kappa
+0.015 m^2/s; the limits stay.
 
     python3 collapse_checks.py WORKDIR [--only A,B,C,K] [--cell 5]
 """
@@ -221,6 +226,7 @@ def main(work, only):
 
 
 if __name__ == "__main__":
+    cc.FLOOR, cc.KAPPA_FIT = cc.FLOOR_PUBLISHED, cc.KAPPA_PUBLISHED      # decision 0192
     only = "ABCK"
     if "--only" in sys.argv:
         only = sys.argv[sys.argv.index("--only") + 1].replace(",", "")

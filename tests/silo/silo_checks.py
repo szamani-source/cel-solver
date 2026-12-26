@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-15, celFoam 2.3.0 of 2026-12-26
 """WP 3.1 done-when checks: celFoam's cycle settles a tank under gravity with
 smooth and frictional walls and matches the 2D prototype (WP 3.1p,
 prototype/silo2d.py, decision 0020). The C++ scheme is decision 0030.

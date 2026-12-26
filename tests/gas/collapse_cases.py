@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-24, celFoam 2.3.0 of 2026-12-26
 """Initially fluidised dam break in air (WP F.8, decisions 0125, 0133).
 
 Shared by tests/gas/collapse_checks.py (done-when test,
@@ -108,6 +109,13 @@ ARAVENA_RUNOUT = 3.8                  # x/h0, a = 2, horizontal
 # passes on 5 mm cells (run-out +8.5 %, front -19.5 %); 0.15 / 0.22 gave
 # 5.60 / 4.77 h0 with the front -24 / -28 %
 KAPPA_FIT = 0.11
+# Decision 0192: the values published for these experiments, used by the
+# tutorial fluidisedDamBreak and by collapse_checks.py: floor 19 deg
+# (Gueugneau et al. 2017), diffusivity 0.015 m^2/s (Aravena et al. 2021).
+# The 22 deg above made up for a solver fault cured by decision 0191 (floors
+# hardly slowed a sliding layer). The other tests that share this case
+# compare runs with each other and keep FLOOR and KAPPA_FIT
+FLOOR_PUBLISHED, KAPPA_PUBLISHED = 19.0, 0.015
 # F.8g: route B as published, the pore pressure only lowers the friction
 FRICTION_ONLY = True
 # Expanded (fluidised) packing: soft until compacted (decision 0133): the
@@ -145,14 +153,16 @@ def describe():
             f"reservoir air {supply() * 1e3:.2f} mm/s")
 
 
-def make(path, *, gas=True, decomp=(1, 1, 1), end=T_END, extra_gas="", cap=True, kappa=KAPPA_FIT,
+def make(path, *, gas=True, decomp=(1, 1, 1), end=T_END, extra_gas="", cap=True, kappa=None,
          friction_only=None, slow=None):
-    """kappa > 0: route B (model poreGas, diffusivity kappa); kappa = 0: the
+    """kappa (default KAPPA_FIT) > 0: route B (model poreGas, diffusivity kappa); kappa = 0: the
     compressible gas of F.8c (model gasFlow, surfaceCarry yes).
     friction_only (route B only, F.8g): the pore pressure only lowers the
     friction (gasProperties frictionOnly); sigma starts as the total stress,
     isotropic -rho_b g (H0 - y). slow (default: with the cap) adds SLOW_FLOW
     (WP F.8k); cap=False is the v1 material with the 19 deg floor."""
+    if kappa is None:
+        kappa = KAPPA_FIT
     if slow is None:
         slow = cap
     floor = FLOOR if cap else FLOOR_V1

@@ -1,4 +1,6 @@
 #!/bin/bash
+# Author: Sia Zamani, first version 2026-11-26, celFoam 2.3.0 of 2026-12-26
+#
 # WP T.5: gas heat in the void (decision 0136). tests/thermal/void_heat_checks.py:
 # laminar air between plates at a fixed wall temperature (model gasFlow,
 # twoTemperature) against the developed Nu 7.5407 (3 %), steady profile,

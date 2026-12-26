@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-12-22, celFoam 2.3.0 of 2026-12-26
 """WP SC.3a done-when: the staggered Lagrange step (lagrangeScheme staggered,
 decision 0156) on its own.
 

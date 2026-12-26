@@ -9,32 +9,47 @@ FoamFile
 rho          1590.0;
 freeSurface  yes;       // material plus void
 
-type         mohrCoulomb;
+type         mohrCoulomb;       // phi is the friction angle of the data sheet
 E            1e6;       // [Pa]; soft to keep the time step long (the rate
                         // does not depend on E, decision 0036)
 nu           0.3;
 phi          30;        // friction angle [deg]
-c            0;
+c            0;                 // cohesion [Pa]; with 0 the material separates instead of pulling
 psi          1;         // low dilation (Sia, 2026-11-19)
-sigmaT       0;
+sigmaT       0;                 // tensile strength [Pa]; 0: no tension at all
 fullBlend    yes;       // blend full / partly filled rules (decision 0049)
 
 // v1's T0 rule set for flowing grains (decision 0050): mu(I) friction with
 // the grain diameter of the case, and the flow rules
 mu2          0.8412;
+// mu(I) law: inertial number at half of that rise; 0.279 for glass beads
 I0           0.279;
 d            0.0002;    // the same as gasProperties d
-rhoS         2650.0;
+rhoS         2650.0;            // density of a grain, not of the bulk [kg/m^3]
+// a face carries at most the yield shear stress, then it slips (0023)
 shearCap     yes;
+// a partly filled top cell spreads along the surface: no staircase (0024)
 spreadLayers yes;
+// flowing faces resist with the mu(I) viscosity, not with E (0040); needs mu2
 flowImpedance yes;
+// the normal stress jump at a face is limited at yield; without it stiff grains flow slowly (0035)
 normalCap    yes;
+// void range over which fullBlend acts; (0.02 0.2) keeps loosened cells second order (0160)
+fullBlendVoid (0.02 0.2);
+// The next two lines take the elastic damping out of the flow. With it the discharge of stiff
+// grains falls with E, down to half in a round silo (0185)
+yieldShearJump no;      // no elastic shear damping between flowing cells (0137)
+slowFlowJump yes;       // normal damping scaled down to the flow speed (0138)
 
+// Mesh sides that act as walls. friction is the angle [deg] between material and wall, not the
+// coefficient: 11.31 deg is a coefficient of 0.2; 0 is a smooth wall. Sides not named are smooth
 walls
 {
     hopperWall { friction 20.0; }   // wall friction angle [deg]
     binWall    { friction 20.0; }
 }
+// Openings. An outlet is a wall with this friction angle [deg] until openTime [s]; then material
+// leaves freely and the settling damping stops
 outlets
 {
     outlet { friction 20.0; openTime 0.15; }   // a wall until 0.15 s

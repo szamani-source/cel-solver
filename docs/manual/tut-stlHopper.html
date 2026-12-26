@@ -73,22 +73,32 @@ python3 plot.py   # snapshots.png, mass.png, rate.txt
 </figure>
 <figure>
 <img src="figures/tutorials/solid/stlHopper/mass.png" alt="Mass in the hopper against time">
-<figcaption>Mass in the hopper. It empties completely 5 s after opening.</figcaption>
+<figcaption>Mass in the hopper. It falls on a straight line, and the hopper is empty 3.5 s after opening.</figcaption>
 </figure>
 <table>
-<thead><tr><th>Quantity</th><th>Value (run of 2026-11-27)</th></tr></thead>
+<thead><tr><th>Quantity</th><th>Value (run of 2026-12-26 with 2.3.0)</th></tr></thead>
 <tbody>
-<tr><td>Steady rate</td><td class="num">65.7 kg/s/m (C = 0.79)</td></tr>
-<tr><td>Flat STL tank, bands of three runs</td><td class="num">68.8 kg/s/m</td></tr>
+<tr><td>Steady rate, 10 mm cells (this tutorial)</td><td class="num pass">100 kg/s/m (&minus;10 % of the theory)</td></tr>
+<tr><td>Steady rate, 5 mm cells</td><td class="num pass">105 kg/s/m (&minus;5 %)</td></tr>
+<tr><td>Hour-glass theory</td><td class="num">111 kg/s/m</td></tr>
+<tr><td>Flat tank, same material (<a href="tut-stlSilo.html">stlSilo</a>)</td><td class="num">95 kg/s/m</td></tr>
 </tbody>
 </table>
-<p>The Rose-Tanaka correlation predicts about 1.2 times the flat-bottom rate for a 30&deg; half angle. The
-correlations are for 3D orifices and measured materials, so no pass band is set for this plane case.</p>
+<p>The hour-glass theory <a class="cite" href="references.html#ref-nedderman1992">Nedderman 1992</a> takes a radial flow
+in which the material yields everywhere and no stress is left on the arc \(r = r_0\) through the outlet edges. For a
+plane hopper of half angle \(\alpha\), with the wall friction averaged over the section, the speed on that arc is</p>
+<p>\[ v_0^2 = g\,\frac{\sin\alpha}{\alpha}\, r_0\,\frac{N+2}{N-1},\qquad
+N = K - 1 + \frac{K\mu_w}{\alpha},\quad K = \frac{1+\sin\varphi}{1-\sin\varphi},\quad
+r_0 = \frac{D}{2\sin\alpha}, \]</p>
+<p>and the rate is \(W = 2\alpha r_0\,\rho v_0\). <code>plot.py</code> prints it beside the result;
+<code>tools/silo_reference.py --hopper 30</code> gives it for other hoppers (<code>--cone</code> for a cone). In the flat
+tank the sand itself has to form the funnel, so it flows more slowly. Up to version 2.2.3 this hopper gave 66 kg/s/m,
+because cells above the outlet were filled too densely.</p>
 
 <h2 id="summary">Summary</h2>
 <ul>
 <li>Inclined STL walls give mass flow and complete emptying, as expected for a steep, smooth-enough hopper.</li>
-<li>The plane hopper rate is close to the flat-bottom rate; no published band applies to this 2D geometry.</li>
+<li>The rate is 8 % below the hour-glass theory on 10 mm cells and 4 % below it on 5 mm cells.</li>
 </ul>
 
 </main>

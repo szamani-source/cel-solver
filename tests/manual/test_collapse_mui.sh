@@ -1,4 +1,6 @@
 #!/bin/bash
+# Author: Sia Zamani, first version 2026-11-18, celFoam 2.3.0 of 2026-12-26
+#
 # WP 3.6e done-when (decision 0050): granular column collapse with the T0
 # rule set mu(I) + flowImpedance + normalCap (decision 0037 placeholders),
 # 10 mm cells, a = 0.5 and 2 at E = 1 MPa and T0's E = 10 MPa. Every case is

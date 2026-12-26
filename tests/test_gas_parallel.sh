@@ -1,4 +1,6 @@
 #!/bin/bash
+# Author: Sia Zamani, first version 2026-11-26, celFoam 2.3.0 of 2026-12-26
+#
 # WP F.9a: parallel runs with gas (decision 0134). Processor boundaries of
 # every gas and solid field consistent to round-off (gasProperties
 # parallelCheck) on a fluidised bed (2 x 2, 1 x 4) and a hopper with gas

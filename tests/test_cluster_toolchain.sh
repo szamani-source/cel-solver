@@ -1,4 +1,6 @@
 #!/bin/bash
+# Author: Sia Zamani, first version 2026-12-12, celFoam 2.3.0 of 2026-12-26
+#
 # WP L.9 (decision 0151): the fixes from the first real offline cluster install
 # (Rocky 9, EasyBuild toolchains as modules, Python modules without numpy or pip).
 #   1. the offline bundle fetches wheels for Python 3.9 to 3.14 by default, and pip's

@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-12-25, celFoam 2.3.0 of 2026-12-26
 """Two wall faces in an STL wall cell only at steep corners (decision 0170).
 
 A cell with a corner of the STL surface in it gets two wall faces where the

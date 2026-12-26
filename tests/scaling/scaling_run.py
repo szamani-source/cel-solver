@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-19, celFoam 2.3.0 of 2026-12-26
 """WP 6.3a: parallel scaling of celFoam on the T0 tank (tutorials/solid/siloDischarge,
 E 10 MPa, T0 rule set). Run by tests/manual/test_scaling.sh:
 

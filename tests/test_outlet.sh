@@ -1,4 +1,6 @@
 #!/bin/bash
+# Author: Sia Zamani, first version 2026-11-15, celFoam 2.3.0 of 2026-12-26
+#
 # WP 3.3: the T0 tank with an outlet that is a closed wall while the material
 # settles and opens at a set time (materialProperties outlets, decision 0033;
 # prototype rules 10 and 10b). Nothing leaves before the opening, mass balance

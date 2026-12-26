@@ -1,6 +1,8 @@
 #!/bin/bash
+# Author: Sia Zamani, first version 2026-11-21, celFoam 2.3.0 of 2026-12-26
+#
 # Top-fill fix step 2 (decision 0114): rest relaxation removes the
-# impact-locked lateral stress of a box filled from the top (K 0.87 ->
+# impact-locked lateral stress of a box filled from the top (K 0.68 ->
 # about K0) and leaves a box placed with gravity on unchanged.
 # About 6 minutes.
 #

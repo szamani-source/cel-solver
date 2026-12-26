@@ -52,15 +52,15 @@ with its default and unit (<a href="setup-tool.html">setup tool</a>).</p>
 </table>
 
 <h2 id="modelling">Modelling approach</h2>
-<p>The setup tool writes the validated hopper settings (decision 0119): Mohr-Coulomb with \(\mu(I)\), the T0
-rule set and <code>fullBlend</code>, a graded blockMesh mesh that is fine at the outlet, gravity ramp and damping
+<p>The setup tool writes the validated hopper settings (decision 0119): Mohr-Coulomb with \(\mu(I)\), the recommended
+flow rules, a graded blockMesh mesh that is fine at the outlet, gravity ramp and damping
 until the outlet opens. The symmetry plane halves the cost; the mirrored half is drawn in the figures.</p>
 
 <h2 id="numerics">Numerics</h2>
 <ul>
 <li>Explicit Lagrange step plus remap, <code>maxCo 0.4</code>.</li>
-<li>T0 rule set (\(\mu(I)\), <code>shearCap</code>, <code>spreadLayers</code>, <code>flowImpedance</code>,
-<code>normalCap</code>) and <code>fullBlend</code>.</li>
+<li>The recommended flow rules: \(\mu(I)\) with <code>flowImpedance</code>, <code>shearCap</code>, <code>normalCap</code>,
+<code>spreadLayers</code>, <code>fullBlend</code> and the slow-flow options (decision 0185).</li>
 <li><code>celfoam check</code> (celCheck, decision 0121) checks the mesh, the time step, the outlet cell size
 against the grain size and the dictionaries before the run.</li>
 <li>Every write is a restart point: <code>./Allrun</code> again resumes from the last write.</li>
@@ -82,10 +82,10 @@ axis. The flow converges on the outlet in a narrow funnel; the top surface sinks
 </figure>
 <figure>
 <img src="figures/tutorials/solid/setupPlaneTank/mass.png" alt="Mass in the tank against time">
-<figcaption>Mass in the tank (run of 2026-11-27).</figcaption>
+<figcaption>Mass in the tank (run of 2026-12-26 with 2.3.0).</figcaption>
 </figure>
-<p>After a start-up of about 0.3 s the tank empties at a steady <strong>152 kg/s per metre of depth</strong>
-(fit from 97 % to 85 % of the mass at opening), Beverloo \(C\) = 1.02 for a 0.1 m slot, inside the 1.0 to 1.9
+<p>After a start-up of about 0.3 s the tank empties at a steady <strong>162 kg/s per metre of depth</strong>
+(fit from 97 % to 85 % of the mass at opening), Beverloo \(C\) = 1.09 for a 0.1 m slot, inside the 1.0 to 1.9
 band of decision 0019.</p>
 
 <h2 id="summary">Summary</h2>

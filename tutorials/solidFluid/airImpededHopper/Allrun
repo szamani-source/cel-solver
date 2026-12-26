@@ -1,4 +1,6 @@
 #!/bin/sh
+# Author: Sia Zamani, first version 2026-11-27, celFoam 2.3.0 of 2026-12-26
+#
 # Air-impeded discharge of fine sand from a plane-flow hopper (WP F.5,
 # decision 0130; tutorial WP F.9). Runs the case with gas, then the same
 # hopper without gas in dry/ for comparison.
@@ -31,8 +33,8 @@ do
         runApplication setFields
         if [ "$nProcs" -gt 1 ]
         then
-            foamDictionary -entry numberOfSubdomains -set "$nProcs" system/decomposeParDict > /dev/null
-            foamDictionary -entry coeffs.n -set "($nProcs 1 1)" system/decomposeParDict > /dev/null
+            sed -i "s/^\(numberOfSubdomains *\)[0-9]*;/\1$nProcs;/; s/\bn\( *\)([0-9 ]*)/n\1($nProcs 1 1)/" \
+                system/decomposeParDict
             runApplication decomposePar
             runParallel celFoam
             runApplication reconstructPar

@@ -1,4 +1,6 @@
 #!/bin/bash
+# Author: Sia Zamani, first version 2026-11-15, celFoam 2.3.0 of 2026-12-26
+#
 # WP 3.3r done-when: the T0 discharge rate does not depend on the stiffness
 # (decision 0028). prototype/discharge2d.py --stiffness-check: 10 mm cells, D = 0.06 m,
 # H = 0.6 m, E = 0.1, 1 and 10 MPa (T0) in three parallel processes. Checks: rates
