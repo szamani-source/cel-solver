@@ -1,6 +1,6 @@
 # 0182 Thin layers carry no stress, and every flow between filled cells counts
 
-2026-12-26, WP 3.7g. Found when five GitHub checks failed with decisions 0180 and 0181.
+2026-12-26, WP 3.7h. Found when five GitHub checks failed with decisions 0180 and 0181.
 
 ## Context
 

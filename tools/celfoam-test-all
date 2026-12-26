@@ -100,8 +100,23 @@ run()   # name shown, log, script
 
 rm -f "$out/failed" "$out/done"
 echo "celFoam $(cat "$prefix/VERSION"): every capability, $jobs checks at a time, logs in $out"
+# The checks build small programs of their own. In an installation (it has platforms/) they work in
+# a copy, linked with the libraries of that copy: the installation may be read-only (a container
+# image, a shared folder of the cluster), and the user's own OpenFOAM folder has no celFoam.
+if [ -d "$prefix/platforms/lib" ]; then
+    inst="$prefix"; prefix="$out/celfoam"
+    rm -rf "$out/celfoam"; mkdir -p "$prefix"
+    (cd "$inst" && tar -cf - --exclude=./python --exclude='./OpenFOAM-v*' --exclude=./thirdparty \
+        --exclude='./*.sif' --exclude='./log.*' --exclude='./tests/*/Make/linux64*' .) \
+        | tar -xf - -C "$prefix" || { echo "FAIL  copying the installation to $prefix"; exit 1; }
+    chmod -R u+w "$prefix"
+    export CELFOAM_DIR="$prefix" CEL_SOLVER="$prefix"
+    export FOAM_USER_APPBIN="$prefix/platforms/bin" FOAM_USER_LIBBIN="$prefix/platforms/lib"
+    export PATH="$FOAM_USER_APPBIN:$PATH" LD_LIBRARY_PATH="$FOAM_USER_LIBBIN${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+fi
 # the test drivers first: checks that run side by side must not build them at the same time
 wmake "$prefix/tests/void/voidCheck" > "$out/build.log" 2>&1 || {
+    tail -n 15 "$out/build.log" | sed 's/^/      /'
     echo "FAIL  building the test driver, see $out/build.log"; exit 1; }
 n=0
 mapfile -t list < <(checks)

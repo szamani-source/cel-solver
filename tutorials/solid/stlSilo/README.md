@@ -71,10 +71,10 @@ body). Field `alphaBody` (written with the others) shows the walls in ParaView.
 
 - No material leaves while the outlet is closed: the mass stays at 431.5 kg/m to 1e-15
   through the settling, so nothing leaks through the STL walls or floor.
-- The flow looks like the mesh-wall tank: a fast stream over the gap, a slower
-  converging zone, the top coming down nearly level.
-- Steady rate 72.6 kg/s per metre of depth (Beverloo C = 0.88, run of
-  2026-12-26 with 2.3.0); the mesh-wall tank (`siloDischarge`) gave 69.9 in the same
-  session. Single 10 mm rates scatter by up to 4 % from round-off; in means of three runs
+- The flow looks like the mesh-wall tank: a fast stream over the gap, a funnel that
+  narrows with time, sand at rest in the corners and a crater in the surface.
+- Steady rate 71.3 kg/s per metre of depth (Beverloo C = 0.86, run of
+  2026-12-26 with 2.3.0); the mesh-wall tank (`siloDischarge`) gave 73.6 in the same
+  session. No full cell is more than 0.5 % too dense or too light at any time. Single 10 mm rates scatter by up to 4 % from round-off; in means of three runs
   the STL tank reads 2.4 % above the mesh-wall tank (66.1 against 64.5 at 0.1 MPa,
   `tests/test_stl_silo.sh`, decision 0052).

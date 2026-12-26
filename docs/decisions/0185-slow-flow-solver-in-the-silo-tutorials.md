@@ -1,6 +1,6 @@
 # 0185 The silo tutorials and the setup tool use the slow-flow face solver
 
-2026-12-26, WP 3.7g. Changes the advice of decisions 0050 and 0160.
+2026-12-26, WP 3.7h. Changes the advice of decisions 0050 and 0160.
 
 ## Context
 

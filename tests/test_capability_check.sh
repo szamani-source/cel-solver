@@ -2,7 +2,10 @@
 # WP L.13 (decision 0174): `celfoam test --all` checks every capability of an installation.
 # 1. Every check it lists is a script of this suite. 2. It runs a check and ends with ALL PASS.
 # 3. A check that fails is named with its log, and the exit code is 1. 4. No check of the
-# list is left out. 5. An unknown word is refused. The checks themselves are part of this suite. About 20 s.
+# list is left out. 5. An unknown word is refused. 6. In an installation (its programs and libraries
+# in platforms/, none in the user's OpenFOAM folder, no write permission) a check that builds and links
+# its own program works, and nothing in the installation changes. The checks themselves are part of
+# this suite. About a minute.
 set -u
 root="$(cd "$(dirname "$0")/.." && pwd)"
 tool="$root/tools/celfoam-test-all"
@@ -50,6 +53,22 @@ ok $? "4 every check of the list runs"
 "$tool" "$root" -o "$work/c" nosuchword > "$work/c.out" 2>&1
 [ $? = 2 ] && grep -q "no check holds" "$work/c.out"
 ok $? "5 an unknown word is refused"
+
+mkdir -p "$work/i/platforms"
+(cd "$root" && tar -cf - --exclude=.git --exclude='*/Make/linux64*' --exclude=docs .) | tar -xf - -C "$work/i"
+cp -r "$FOAM_USER_APPBIN" "$work/i/platforms/bin"
+cp -r "$FOAM_USER_LIBBIN" "$work/i/platforms/lib"
+chmod -R a-w "$work/i"
+(cd "$work/i" && find . -type f -exec cksum {} + | sort) > "$work/before"
+run="env FOAM_USER_APPBIN=$work/none/bin FOAM_USER_LIBBIN=$work/none/lib"
+PATH="$work/i/platforms/bin:$(echo "$PATH" | tr ':' '\n' | grep -vxF "$FOAM_USER_APPBIN" | paste -sd:)" \
+LD_LIBRARY_PATH="$work/i/platforms/lib:$(echo "$LD_LIBRARY_PATH" | tr ':' '\n' | grep -vxF "$FOAM_USER_LIBBIN" | paste -sd:)" \
+    $run "$work/i/tools/celfoam-test-all" "$work/i" -j 1 -o "$work/e" "through an outlet" > "$work/e.out" 2>&1 \
+    && grep -q "ALL PASS (1 " "$work/e.out" || { tail -5 "$work/e.out"; false; }
+ok $? "6 a check of an installation that is read-only"
+(cd "$work/i" && find . -type f -exec cksum {} + | sort) | cmp -s - "$work/before"
+ok $? "6 the installation is unchanged"
+chmod -R u+w "$work/i"
 
 if [ "$fail" -eq 0 ]; then echo "capability check: PASS"; else echo "capability check: FAILED"; fi
 exit $fail

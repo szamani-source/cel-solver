@@ -66,16 +66,16 @@ in `log.celFoam` at each write; `plot.py` turns it into the steady rate.
 
 ![Snapshots](snapshots.png)
 
-The outlet opens at 0.3 s. A fast stream forms above the outlet (dark), with a slower
-converging zone around it; the top surface comes down nearly level. Grey cells inside
-the stream are void: the material loosens as it speeds up towards the outlet.
+The outlet opens at 0.3 s. A fast stream forms above the outlet (dark). First the whole bed
+sinks; then a funnel forms that narrows with time, the sand in the corners comes to rest, and a
+crater opens in the surface: the funnel flow of a tank with a flat floor.
 
 ![Mass in the tank](mass.png)
 
 After a short start the tank empties at a steady rate (the Beverloo regime, rate
-independent of the fill height): 69.9 kg/s per metre of depth here (C = 0.84;
+independent of the fill height): 73.6 kg/s per metre of depth here (C = 0.89;
 run of 2026-12-26 with 2.3.0).
-The tank holds 432.0 kg per metre at opening and 70 % of it at 2.3 s.
+The tank holds 432.0 kg per metre at opening and 67 % of it at 2.3 s.
 
 ### Rate against stiffness
 

@@ -25,3 +25,6 @@ The checks are the tests of the suite themselves, not copies, so they keep their
 - `tests/test_capability_check.sh` checks the command. The CI job `rocky-cluster` runs all of it in an
   installation built from the bundled OpenFOAM on Rocky Linux.
 - It needs a compiler, as the tests build their small drivers. The container image has one.
+- 2026-12-26: in an installation the checks work in a copy of it (`celfoam-test-all/celfoam`, about 100 MB) and link with
+  the libraries of that copy. The CI job on Rocky Linux had failed at the first line: the test driver was linked with the
+  user's own, empty OpenFOAM folder, and a read-only installation would have failed next. Check 6 of the test covers both.

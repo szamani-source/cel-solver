@@ -1,6 +1,6 @@
 # 0184 A thin layer loses its load as fast as a step can follow, not faster
 
-2026-12-26, WP 3.7g. Found by following the last difference between one and two processors in `tests/test_collapse.sh`.
+2026-12-26, WP 3.7h. Found by following the last difference between one and two processors in `tests/test_collapse.sh`.
 
 ## Context
 

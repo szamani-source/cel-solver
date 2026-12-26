@@ -1,6 +1,6 @@
 # 0186 The round silo is compared with a 3D quarter on 5 mm cells
 
-2026-12-26, WP 3.7g. Corrects one sentence of decision 0062.
+2026-12-26, WP 3.7h. Corrects one sentence of decision 0062.
 
 ## Context
 
@@ -10,9 +10,15 @@ square. Both had 10 mm cells, three across the outlet radius and three across th
 because with two the quarter was far too slow and with three it agreed.
 
 With the corrections 0180 to 0184 the pair on 10 mm cells reads +10.6 % and +3.4 %, just outside both limits. To see which
-side is wrong, both were refined, and the outlet of the 3D model was made round (@build@):
+side is wrong, both were refined, and the outlet of the 3D model was made round (corrections up to 0181, E 0.1 MPa, rules
+of decision 0050; 10 mm values are means of three to six runs that differ in round-off):
 
-@table@
+| Beverloo's C | 10 mm | 7.5 mm | 5 mm |
+| --- | --- | --- | --- |
+| Wedge, round outlet of radius 30 mm | 0.693 | 0.722 | 0.720 |
+| 3D quarter, square outlet, by its area | 0.605 | 0.621 | 0.689 |
+| 3D quarter, square outlet, by its hydraulic diameter | 0.647 | 0.664 | 0.737 |
+| 3D quarter, round outlet, mesh that follows it | 0.716 | | 0.738 |
 
 The square outlet still gains 9 to 14 % from 10 to 5 mm, the wedge 3 to 5 %. Three cells across are not enough for the square,
 and the agreement of decision 0062 was a coincidence of two mesh errors. The wedge treatment itself is right: a 90 degree

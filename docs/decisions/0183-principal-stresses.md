@@ -1,6 +1,6 @@
 # 0183 Principal stresses of a face by a square root, not by a cubic
 
-2026-12-26, WP 3.7g. Found by following one difference between one and two processors to the face where it began.
+2026-12-26, WP 3.7h. Found by following one difference between one and two processors to the face where it began.
 
 ## Context
 
