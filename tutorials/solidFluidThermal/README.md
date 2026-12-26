@@ -21,7 +21,7 @@ three are the validated cases of the temperature series, set up as templates. Re
 | `hotAirPackedBed` | Hot air blown through a cold packed bed: gas and grain temperatures, grain-gas exchange (`twoTemperature`, Gunn) | Schumann (1929): 0.5 % | 15 s |
 | `movingBedHeatedWall` | Particles flowing in plug flow past a plate heated by a uniform flux (`equilibrium`, wall `q`) | Adapa et al. (2024): mean h -0.5 % | 45 s |
 | `heatedAirChannel` | Laminar air cooled between two plates in the void (`gasFlow`, `twoTemperature`, fixed wall temperature) | Shah and London (1978), Nu 7.5407: -1.1 % | 100 s |
-| `cylindricalSilo` | The small cylindrical silo with hot wheat and hot air (70 C, `variableGas`): discharge, wall cooling, energy balance (WP CS.1) | heat through the wall 0.998 of h dT A; rate 0.96 of the dry one, Crewdson et al. (1977) 0.993 | 35 min on 4 cores |
+| `cylindricalSilo` | The small cylindrical silo with hot wheat and hot air (70 C, `variableGas`): discharge, wall cooling, energy balance (WP CS.1) | heat through the wall 0.993 of the wall law; rate 0.990 of the dry one, Crewdson et al. (1977) 0.993 | 35 min on 4 cores |
 | `heatedMetalPunch` | A punch pressed into aluminium: plastic work turns into heat (`plasticHeating`, `vonMises`) | Prandtl; energy balance; temperature by hand | 90 s |
 | `hotSiloDischarge` | Hot sand under cold sand in the T0 tank: temperature carried by the discharge, cooled side walls | energy balance, outlet temperature | 10 min, 1 min with `./Allrun 0.1` |
 

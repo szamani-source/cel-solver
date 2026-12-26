@@ -14,7 +14,7 @@ it matters, which files to write, and what to check.
 | [`consolidatingColumn`](consolidatingColumn/README.md) | A loaded fine-powder column: the pore pressure decays through the drained top as Terzaghi (1943) says; two-way coupling, effective stress (gas pack test 3) | about 16 seconds |
 | [`fluidisationOnset`](fluidisationOnset/README.md) | Air lifting a sand bed: pressure drop up to the bed's weight, U_mf against Wen and Yu (1966); `gasFlow` with gas in the void (gas pack test 2) | about 40 seconds |
 | [`airImpededHopper`](airImpededHopper/README.md) | Fine sand discharging from a slot hopper, slowed by the air it must draw in (WP F.5); with gas and dry | about 2 minutes |
-| [`cylindricalSilo`](cylindricalSilo/README.md) | The small cylindrical silo of `solid/cylindricalSilo` with air in the pores of 4 mm wheat: almost no air effect, 0.98 of the dry rate against 0.993 from Crewdson et al. (1977) (WP CS.1) | about 35 minutes on 4 cores |
+| [`cylindricalSilo`](cylindricalSilo/README.md) | The small cylindrical silo of `solid/cylindricalSilo` with air in the pores of 4 mm wheat: almost no air effect, 0.996 of the dry rate against 0.993 from Crewdson et al. (1977) (WP CS.1) | about 35 minutes on 4 cores |
 | [`fluidisedDamBreak`](fluidisedDamBreak/README.md) | A fluidised column of glass beads collapsing along a channel against Roche et al. (2008) (WP F.8); fluidised and dry | about 20 minutes (10 mm) |
 
 From the setup GUI: every tutorial folder here has `celSetup.yaml`,
