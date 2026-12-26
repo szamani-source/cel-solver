@@ -331,9 +331,9 @@ them.
   (Verghese and Nedderman 1995). For any material, with the pressure gradient G at the outlet from the
   run (negative when it holds the grains back): sqrt(1 + G/(rho g)) (Crewdson). The second fits our
   runs at 0.5 and 1 mm; below that the outlet cells do not resolve G and it gives too low a rate.
-- The size of the effect hangs on the dilation angle: 0.2 mm sand flows at 0.99, 0.83 and 0.62 of the
+- The size of the effect hangs on the dilation angle: 0.2 mm sand flows at 0.98, 0.83 and 0.62 of the
   dry rate with `psi` 0, 1 and 5 deg, because the air has to fill what the loosening opens. It does not
-  hang on the mesh or on `E`: 0.83 also on cells half the size, 0.84 with five times the stiffness.
+  hang on the mesh or on `E`: 0.83 also on cells half the size, 0.82 with five times the stiffness, 0.86 with STL walls and a finer outlet.
 - For a coarse material the effect is smaller than the scatter of a coarse mesh. The cylindrical
   silo with 4 mm wheat gave 0.98 of the dry rate, Crewdson says 0.993. Do not call that a result.
 - `log.celFoam` prints `Pore gas:` with the gas mass and `net in`. Mass minus `net in` must stay

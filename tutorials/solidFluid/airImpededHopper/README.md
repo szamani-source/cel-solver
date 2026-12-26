@@ -146,14 +146,14 @@ of the grains, which would loosen there in reality, and the model keeps them at 
 
 | Change | Dry | With gas | Ratio |
 | --- | --- | --- | --- |
-| this case | 74.4 | 61.9 | 0.83 |
-| cells half the size | 87.5 | 72.9 | 0.83 |
-| written by the setup tool (`celSetup.yaml`: STL walls, finer outlet) | 90.9 | 75.8 | 0.83 |
-| `E` 5 MPa instead of 1 | 57.3 | 48.3 | 0.84 |
-| `psi` 0 deg | 79.3 | 78.5 | 0.99 |
-| `psi` 5 deg | 57.4 | 35.8 | 0.62 |
+| this case | 85.8 | 71.3 | 0.83 |
+| cells half the size | 95.4 | 79.3 | 0.83 |
+| written by the setup tool (`celSetup.yaml`: STL walls, finer outlet) | 95.5 | 82.1 | 0.86 |
+| `E` 5 MPa instead of 1 | 81.2 | 66.3 | 0.82 |
+| `psi` 0 deg | 91.0 | 89.1 | 0.98 |
+| `psi` 5 deg | 69.7 | 43.2 | 0.62 |
 
-- The **ratio** does not depend on the mesh, the kind of wall or the stiffness. The **rates** do, by 20 %:
+- The **ratio** hardly depends on the mesh, the kind of wall or the stiffness (0.82 to 0.86). The **rates** do, by 11 %:
   so always run the case dry as well, and compare the two.
 - The ratio depends on `psi`: it says how much the sand loosens as it shears, and that is the pore
   volume the air has to fill. With 1 deg the case agrees with the formula; other powders need their own value.

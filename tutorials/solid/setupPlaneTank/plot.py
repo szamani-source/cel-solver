@@ -107,7 +107,6 @@ def main():
             snaps.append(ts[k])
     xx = np.r_[x, -x]
     yy = np.r_[y, y]
-    tri = mtri.Triangulation(xx, yy)
     fig, axs = plt.subplots(1, len(snaps), figsize=(1.6 * len(snaps) + 0.9, 3.0),
                             constrained_layout=True, sharey=True)
     for ax, (tv, d) in zip(np.atleast_1d(axs), snaps):
@@ -115,6 +114,8 @@ def main():
         U = read_internal(f"{CASE}/{d}/U", n)
         sp_ = np.hypot(U[:, 0], U[:, 1])
         a2, s2 = np.r_[al, al], np.r_[sp_, sp_]
+        # one triangulation per picture: matplotlib draws at the end, with the mask set last
+        tri = mtri.Triangulation(xx, yy)
         tri.set_mask(np.min(a2[tri.triangles], axis=1) < 0.5)
         im = ax.tripcolor(tri, s2, shading="gouraud", cmap="inferno", vmin=0, vmax=1.5)
         ax.set_title(f"t = {tv:g} s", fontsize=8)
