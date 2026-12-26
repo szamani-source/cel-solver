@@ -51,7 +51,7 @@ result](../../LESSONS.md#judging-a-result).
 source /usr/lib/openfoam/openfoam2512/etc/bashrc   # tools/setup_openfoam.sh installs it
 ./Allwmake                                          # from the repository root, once
 cd tutorials/solid/siloDischarge
-./Allrun          # E = 10 MPa, about 11 minutes on one core
+./Allrun          # E = 10 MPa, about 7 minutes on one core
 ./Allrun 0.1      # softer material, about 40 s
 ./Allrun 10 4     # on 4 processors
 python3 plot.py   # snapshots.png, mass.png, rate.txt (needs numpy, matplotlib)
@@ -73,7 +73,7 @@ crater opens in the surface: the funnel flow of a tank with a flat floor.
 ![Mass in the tank](mass.png)
 
 After a short start the tank empties at a steady rate (the Beverloo regime, rate
-independent of the fill height): 73.6 kg/s per metre of depth here (C = 0.89;
+independent of the fill height): 74.4 kg/s per metre of depth here (C = 0.90;
 run of 2026-12-26 with 2.3.0).
 The tank holds 432.0 kg per metre at opening and 67 % of it at 2.3 s.
 
@@ -81,26 +81,24 @@ The tank holds 432.0 kg per metre at opening and 67 % of it at 2.3 s.
 
 ![Rate against E](rate_vs_E.png)
 
-The rate should not depend on E (Sia rejected a soft E as unmeasurable, decision 0036).
 Each point is the mean of three runs that differ only in round-off (bars: the range).
-With the T0 rule set (blue, decision 0050) the tank gives 72.3 / 64.4 / 66.4 kg/s/m at
-0.1 / 1 / 10 MPa: the stiff materials are 8 to 11 % below the soft one, and runs that
-differ only in round-off lie within 4 %. In 2.2.3 (orange) the same input gave 73.6 / 61.0 /
-58.8, and a single 10 MPa run could land anywhere from 52 to 68: cells above the outlet
-that lean two ways were filled too densely and slowed the stiff materials (decision
-0181). The same rule set keeps the inclined
-layer within 5 % of the exact flow and puts the column collapse in its experimental
-band at T0's E (decision 0050).
+The tank (blue) gives 89.5 / 79.9 / 74.1 kg/s/m at 0.1 / 1 / 10 MPa, and runs that differ
+only in round-off lie within 2 %. The rate of a real bed hardly depends on E. Here it falls by
+7 % from 1 to 10 MPa and by 11 % from 0.1 to 1 MPa. Part of the last step is real for such a
+soft material: at 0.1 MPa the bed is several per cent denser under its own weight. So use a soft E to try things
+out, and at least 1 MPa for a number you report. With 2.2.3 and its flow rules (orange) a
+single 10 MPa run could land anywhere from 52 to 68: cells above the outlet that lean two ways
+were filled too densely and slowed the stiff materials (decisions 0181, 0185).
 
-Beverloo constant C = rate / (rho sqrt(g) D^1.5) is 0.77 to 0.94, below the band from
-the continuum mu(I) papers (C about 1.45; Staron et al. 2014, Zhou et al. 2017, see
+Beverloo constant C = rate / (rho sqrt(g) D^1.5) is 0.90 to 1.08, below the 1.45 of
+the continuum mu(I) papers (Staron et al. 2014, Zhou et al. 2017, see
 `docs/spec/validation-references.md`). Those used a friction of 0.32 to 0.38 against
-0.70 here, so a slower flow is expected; C also rises with mesh refinement (0.79 against
-0.94 at 5 mm, 0.1 MPa, before the normal cap; now 0.87 at 10 mm, 0.1 MPa).
+0.70 here, so a slower flow is expected.
 
-`rate_vs_E.py` redraws the plot from the numbers of
-`tests/manual/test_discharge_scatter.sh`
-(`CEL_EXTRA_MATERIAL='normalCap yes;'` for the blue line).
+@mesh@
+
+`rate_vs_E.py` redraws the plot from the numbers of `tests/manual/test_discharge_scatter.sh`, run with
+`CEL_EXTRA_MATERIAL='normalCap yes; fullBlend yes; fullBlendVoid (0.02 0.2); yieldShearJump no; slowFlowJump yes;'`.
 
 ## Dictionaries first used here
 

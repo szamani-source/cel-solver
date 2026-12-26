@@ -1,9 +1,11 @@
 """Figures of the importedMesh tutorial (after ./Allrun; numpy, matplotlib, OpenFOAM loaded).
 
 snapshots.png   the mesh made in Gmsh, and the speed of the material while it discharges
-rate.png        discharged mass and rate against Beverloo's formula for a slot at a wall
+rate.png        discharged mass and rate, between Beverloo's formula (flat floor) and the
+                hour-glass theory (hopper)
 """
 
+import math
 import os
 import sys
 
@@ -18,6 +20,7 @@ sys.path.insert(0, os.path.join(os.environ.get("CELFOAM_DIR", os.path.join(TUT, 
                                 "tools"))
 
 from case_plot import Case, axes, INK, MUTED, SECOND, SERIES, SURFACE  # noqa: E402
+from silo_reference import hour_glass  # noqa: E402
 
 RHO, G, B, D, DEPTH, T_OPEN = 1500.0, 9.81, 0.06, 0.004, 0.01, 0.4
 W, HC, H = 0.30, 0.42, 0.75
@@ -26,6 +29,13 @@ W, HC, H = 0.30, 0.42, 0.75
 def beverloo():
     """kg/s per metre: a slot at an upright wall is half of a free slot twice as wide"""
     return 0.5 * 1.03 * RHO * G ** 0.5 * (2 * B - 1.4 * D) ** 1.5
+
+
+def hopper():
+    """kg/s per metre by the hour-glass theory: half of a hopper with 30 deg walls and a slot
+    twice as wide, the upright wall as the mirror"""
+    return 0.5 * hour_glass(RHO, G, 2 * B, math.radians(30), math.radians(32),
+                            math.tan(math.radians(20)))
 
 
 def main():
@@ -55,17 +65,20 @@ def main():
     rate = np.diff(np.interp(np.r_[tg, tg[-1] + 0.05], t, m)) / 0.05
     steady = (t > T_OPEN + 0.2) & (t < T_OPEN + 0.8)
     r = np.polyfit(t[steady], m[steady], 1)[0]
-    bev = beverloo()
+    bev, hop = beverloo(), hopper()
     fig, ax = plt.subplots(1, 2, figsize=(9.5, 3.4), facecolor=SURFACE, layout="constrained")
     ax[0].plot(t, m, color=SERIES, lw=1.8)
     axes(ax[0], "Discharged mass", "time [s]", "kg per metre of depth")
     ax[1].step(np.r_[tg, tg[-1] + 0.05], np.r_[rate, rate[-1]], where="post", color=SERIES, lw=1.8)
-    ax[1].axhline(bev, color=SECOND, lw=1.5)
-    ax[1].text(t[-1], bev, "Beverloo ", color=INK, fontsize=9, ha="right", va="bottom")
-    ax[1].set_ylim(0, None)
+    for y, name in ((bev, "Beverloo, flat floor "), (hop, "hour-glass theory, hopper ")):
+        ax[1].axhline(y, color=SECOND, lw=1.5)
+        ax[1].text(t[-1], y, name, color=INK, fontsize=9, ha="right",
+                   va="top" if y == bev else "bottom")
+    ax[1].set_ylim(0, 1.15 * hop)
     axes(ax[1], "Rate, means over 0.05 s", "time [s]", "kg/s per metre of depth")
     fig.savefig(f"{TUT}/rate.png", dpi=120)
-    print(f"steady rate {r:.1f} kg/s per metre, Beverloo {bev:.1f}: {r / bev:.2f}")
+    print(f"steady rate {r:.1f} kg/s per metre; Beverloo, flat floor, {bev:.1f}: {r / bev:.2f}; "
+          f"hour-glass theory {hop:.1f}: {r / hop:.2f}")
 
 
 if __name__ == "__main__":

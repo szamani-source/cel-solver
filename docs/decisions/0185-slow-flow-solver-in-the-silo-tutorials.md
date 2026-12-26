@@ -31,7 +31,9 @@ The rate still rises with a finer mesh, as it does in published mu(I) calculatio
 | 0050 (E 0.1 MPa, before decisions 0182 to 0184) | 0.69 | 0.72 | 0.84 |
 | 0050 with the slow-flow options | 0.73 | 0.78 | 0.87 |
 
-@tank@
+The plane tank T0 (10 mm cells, means of three runs that differ by round-off, `tests/manual/test_discharge_scatter.sh`,
+final solver of 2.3.0) gives 89.5 / 79.9 / 74.1 kg/s per metre at E = 0.1 / 1 / 10 MPa with the new set (range 1 to 2 %).
+In 2.2.3 with 0050 it gave 73.6 / 61.0 / 58.8, with a range of 27 % at 10 MPa.
 
 ## Decision
 

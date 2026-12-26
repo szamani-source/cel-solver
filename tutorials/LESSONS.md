@@ -499,6 +499,9 @@ the distance from the wall at a few heights.
 7. Wall stress during flow against theory, averaged.
 8. The same on a finer mesh.
 
+A check without any reference: turn mesh, gravity, walls and bodies by 30 degrees, set `secondOrder no;` and compare.
+Until rounding has grown (a few hundred steps in flowing sand) both runs must agree (`tests/test_turned_mesh.sh`, 0190).
+
 **When you compare with another code or a paper,** use the same averaging. The published
 Abaqus wall stress of conicalSilo is a mean over about 100 mm of wall. Our peak looked wrong
 until it was averaged in the same way.
@@ -522,6 +525,8 @@ and the difference. Never loosen a limit so that a check passes.
 | Single cells above an outlet are up to 18 % too dense, without pressure; stiff material flows more slowly than soft | a cell with a gap on two sides counted it twice and kept too much material (before 2.3.0) | version 2.3.0 or later (0181) |
 | Cells at a free surface, in a thin fast layer or beside a moving body are several per cent too dense, without pressure | a cell squeezed from two sides used its empty space twice; what a turning body took was not felt (before 2.3.0) | version 2.3.0 or later (0187, 0188); `tools/density_check.py` |
 | A film of cohesive material creeps along a smooth wall or body, or its stress is at the strength though nothing touches it | what slid past it across a gap sheared it (before 2.3.0) | version 2.3.0 or later (0187) |
+| Metal that deforms and turns stays cold though `plasticHeating` is on | the turning of the stored strain counted as negative work (before 2.3.0) | version 2.3.0 or later (0189); compare each cell with `beta (sigma_y e + H e^2/2)/(rho c)` |
+| A run changes when an STL part moves by 1e-9 m | its face lies on a mesh line, or it touches the material in that step; STL coordinates have seven digits | place faces off the mesh lines; for exact comparisons use an OBJ file, which keeps all digits (0190) |
 | Pressure under the inlet rises without end | the silo is full and the inlet goes on pushing | `maxPressure` in `inlets`, a few hundred Pa |
 | One column of cells at the wall in another colour | see [the next section](#the-false-stress-at-silo-walls) | version 2.3.0 or later; sharp corner; wall cells more than half open |
 | High stress on a rounded corner | real for that shape | model the real corner |

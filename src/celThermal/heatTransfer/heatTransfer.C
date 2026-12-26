@@ -169,9 +169,12 @@ Foam::heatTransfer::heatTransfer
     nSubAdv_(1),
     variableGas_(dict_.getOrDefault<Switch>("variableGas", false)),
     beta_(dict_.getOrDefault<scalar>("plasticHeating", 0)),
-    plasticHeat_(0),
-    epsPOld_()
+    plasticHeat_(0)
 {
+    if (beta_ > 0)
+    {
+        solid_.trackPlasticWork();
+    }
     if (rhoP_ <= 0 && gas_)
     {
         rhoP_ = gas_->rhoP();
@@ -862,7 +865,6 @@ void Foam::heatTransfer::beforeLagrange()
 {
     if (beta_ > 0)
     {
-        epsPOld_ = solid_.epsP().primitiveField();
         // The heat capacity and material volume at the start of the step:
         // the Lagrange step keeps each cell's mass but sets rho = m/V_L,
         // so capacity() before the remap would not be m c (WP T.7)
@@ -883,10 +885,9 @@ void Foam::heatTransfer::beforeRemap()
     // beta, heats the material where it is (fill times the open volume at
     // the start of the step is the material's volume, the capacity is that
     // of the step's start, m c); with equilibrium the gas shares it
-    if (beta_ > 0 && epsPOld_.size() == mesh_.nCells())
+    if (beta_ > 0 && CPre_.size() == mesh_.nCells())
     {
-        const symmTensorField& sig = solid_.sigma().primitiveField();
-        const symmTensorField& epsP = solid_.epsP().primitiveField();
+        const scalarField& work = solid_.plasticWork();
         const scalarField& C = CPre_;
         scalarField& T = T_.primitiveFieldRef();
         scalar added = 0;
@@ -896,9 +897,7 @@ void Foam::heatTransfer::beforeRemap()
             {
                 continue;
             }
-            const scalar dE =
-                beta_*(sig[celli] && (epsP[celli] - epsPOld_[celli]))
-               *VMat_[celli];
+            const scalar dE = beta_*work[celli]*VMat_[celli];
             T[celli] += dE/C[celli];
             added += dE;
         }

@@ -73,8 +73,8 @@ body). Field `alphaBody` (written with the others) shows the walls in ParaView.
   through the settling, so nothing leaks through the STL walls or floor.
 - The flow looks like the mesh-wall tank: a fast stream over the gap, a funnel that
   narrows with time, sand at rest in the corners and a crater in the surface.
-- Steady rate 71.3 kg/s per metre of depth (Beverloo C = 0.86, run of
-  2026-12-26 with 2.3.0); the mesh-wall tank (`siloDischarge`) gave 73.6 in the same
-  session. No full cell is more than 0.5 % too dense or too light at any time. Single 10 mm rates scatter by up to 4 % from round-off; in means of three runs
+- Steady rate 71.5 kg/s per metre of depth (Beverloo C = 0.86, run of
+  2026-12-26 with 2.3.0); the mesh-wall tank (`siloDischarge`) gives 74.4. No full
+  cell is more than 0.8 % too dense at any time (`tools/density_check.py`). Single 10 mm rates scatter by up to 4 % from round-off; in means of three runs
   the STL tank reads 2.4 % above the mesh-wall tank (66.1 against 64.5 at 0.1 MPa,
   `tests/test_stl_silo.sh`, decision 0052).

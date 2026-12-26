@@ -36,7 +36,9 @@ def number(text, key, default=None):
 
 def error(case, t, rho0, K):
     """Density of the full cells of write t beyond the range their stress and plastic strain explain (0 inside)"""
-    f = {k: field(f"{case}/{t}/{k}") for k in ("alpha", "rho", "sigma", "epsP")}
+    f = {k: field(f"{case}/{t}/{k}") for k in ("rho", "sigma", "epsP")}
+    # a case without a free surface has no alpha: every cell is full
+    f["alpha"] = field(f"{case}/{t}/alpha") if os.path.exists(f"{case}/{t}/alpha") else np.ones((1, 1))
     n = max(len(v) for v in f.values())
     f = {k: np.broadcast_to(v, (n, v.shape[1])) for k, v in f.items()}
     tr = {k: f[k][:, 0] + f[k][:, 3] + f[k][:, 5] for k in ("sigma", "epsP")}

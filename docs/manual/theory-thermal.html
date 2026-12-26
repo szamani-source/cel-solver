@@ -40,7 +40,8 @@ $$\frac{\partial(\phi_s\rho_s c_s T_s)}{\partial t} + \nabla\cdot(\phi_s\rho_s c
 $$\frac{\partial(e\rho_g c_g T_g)}{\partial t} + \nabla\cdot\big(\rho_g c_g T_g\,(e\,\mathbf u_s + \mathbf q)\big)
 = \nabla\cdot(e\,k_{g,\text{eff}}\nabla T_g) + h\,a_s\,(T_s - T_g) .$$
 <p class="eq-where">\(h\) is the grain-gas heat transfer coefficient, \(a_s = 6\phi_s/d\) the specific surface,
-\(\beta\) the share of plastic work turned into heat (<code>plasticHeating</code>, default 0). In a cell, the grain
+\(\beta\) the share of plastic work turned into heat (<code>plasticHeating</code>, default 0). The work is added up in
+the stress update, so the turning of already strained material does not count (decision 0189, new in 2.3.0). In a cell, the grain
 heat capacity is \(\rho c V\) with \(\rho\) the bulk density.</p>
 
 <h2 id="equilibrium">Local equilibrium</h2>

@@ -58,17 +58,23 @@ The mesh, and the speed of the material before and after the slot opens.
 
 ![Discharged mass and rate](rate.png)
 
-Discharged mass and rate, against Beverloo's formula for a slot at a wall.
+Discharged mass and rate, between Beverloo's formula for a flat floor and the hour-glass theory of
+a hopper.
 
 | Quantity | celFoam | Compare with |
 | --- | --- | --- |
-| Steady rate | 76.4 kg/s per metre of depth | 93.6 from Beverloo, a slot beside a wall without friction: 0.82 |
+| Steady rate | 104.6 kg/s per metre of depth | 93.6 from Beverloo for a slot in a flat floor: 1.12 |
+| | | 136 from the hour-glass theory of a hopper (upper limit): 0.77 |
 | Rate from 0.3 s after opening | constant within 1 % | a hopper's rate does not depend on the height of the fill |
 
-Run of 2026-12-25 with 2.3.0.
+Run of 2026-12-26 with 2.3.0.
 
-- Beverloo's formula takes the upright wall as a mirror. The real wall rubs at 20 deg, so
-  the flow is slower beside it and the rate is lower.
+- Both formulas take the upright wall as a mirror, so the case is half of a hopper with a slot twice
+  as wide. A hopper flows faster than a tank with a flat floor (Beverloo). The hour-glass theory
+  assumes that the material yields everywhere and that no wall rubs at the mirror; it gives the
+  upper limit. Here the upright wall rubs at 20 deg, so the rate lies between the two.
+- 2.2.3 gave 76 kg/s per metre, below the flat floor: cells above the slot were filled too densely
+  (decisions 0180, 0181).
 
 ## Make it your own case
 

@@ -12,7 +12,8 @@ outlet closed, then the hopper runs empty.
 - For wall stresses use a mesh that follows the hopper wall, as
   [wedgeHopper](../wedgeHopper/README.md) or [conicalSilo](../conicalSilo/README.md) do. Here
   the wall cuts every cell differently, so the stress of a single wall cell is less certain.
-- On steep walls the whole fill moves (mass flow) and nothing stays behind.
+- On steep walls the whole fill moves (mass flow) and nothing stays behind. For mass flow there
+  is a theory of the flow rate, the hour-glass theory (`tools/silo_reference.py --hopper 30`).
 
 More: [mesh](../../LESSONS.md#mesh).
 
@@ -61,8 +62,24 @@ python3 plot.py   # snapshots.png, mass.png, rate.txt (needs numpy, matplotlib)
 ![Mass in the hopper](mass.png)
 
 - Mass flow: the whole fill moves and the hopper empties completely (no dead zones on
-  the 60 deg walls), 5 s after opening.
-- Steady rate 66.0 kg/s per metre of depth (C = 0.80, run of 2026-12-26 with 2.3.0),
-  about the same as the flat STL tank (66.1, mean of three runs, `tests/test_stl_silo.sh`). The Rose-Tanaka correlation predicts about
-  1.2 times the flat-bottom rate for a 30 deg half angle; the correlations are for 3D
-  orifices and measured materials, so no pass band is set until Sia agrees one.
+  the 60 deg walls), 3.5 s after opening. The mass falls on a straight line: the rate does not
+  depend on how full the hopper is.
+- Steady rate per metre of depth, run of 2026-12-26 with 2.3.0:
+
+| | Rate (kg/s/m) | Against theory |
+| --- | --- | --- |
+| This tutorial, 10 mm cells (6 across the outlet) | 101 | -8 % |
+| 5 mm cells | 107 | -4 % |
+| Hour-glass theory | 111 | |
+
+The hour-glass theory (Nedderman, Statics and Kinematics of Granular Materials, 1992, chapter 10)
+takes a radial flow in which the material yields everywhere and no stress is left on the arc
+through the outlet edges. With the angle of internal friction phi, the wall friction mu_w, the half
+angle alpha, K = (1 + sin phi)/(1 - sin phi), N = K - 1 + K mu_w/alpha and
+r0 = D/(2 sin alpha), the speed on that arc is
+v0^2 = g (sin alpha/alpha) r0 (N + 2)/(N - 1), and the rate is 2 alpha r0 rho v0.
+`plot.py` prints it beside the result.
+
+The flat tank of `stlSilo` gives 71 to 74 with the same material: there the sand itself has to
+form the funnel, so it is slower. Up to version 2.2.3 this hopper gave 66, no more than the flat
+tank, because cells above the outlet were filled too densely (decisions 0180, 0181, 0185).

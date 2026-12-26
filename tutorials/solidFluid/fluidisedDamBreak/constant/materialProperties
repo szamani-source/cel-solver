@@ -28,7 +28,8 @@ fullBlend      yes;         // decision 0049
 fullBlendVoid  (1e-4 1e-2);
 capLambda      0.0044;      // compaction cap (WP K.1): the expanded packing
 capP0          1.0;         // is soft until compacted (decision 0133)
-overfillStress yes;         // an overfilled cell pushes back (WP F.8c)
+overfillStress yes;         // an overfilled cell pushes back (WP F.8c). A safety net: since
+                            // 2.3.0 no cell is overfilled here (decision 0187)
 yieldShearJump no;          // no elastic shear jump between yielding cells (0137)
 slowFlowJump   yes;         // normal jump scaled by the Mach number (0138)
 

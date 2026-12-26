@@ -65,9 +65,9 @@ force.
 | Quantity | celFoam | Compare with |
 | --- | --- | --- |
 | Shortening of the pad | 0.91 of the column, from 0.88 to 0.93 | elastic column in plane strain, F h (1 - nu^2)/(E A) |
-| Largest shortening | 5.0 mm of 100 mm, at 60 N |  |
+| Largest shortening | 4.8 mm of 100 mm, at 58 N |  |
 
-Run of 2026-12-25 with 2.3.0.
+Run of 2026-12-26 with 2.3.0.
 
 - The pad is a little stiffer than the column because friction holds its foot and its sides
   carry no load.

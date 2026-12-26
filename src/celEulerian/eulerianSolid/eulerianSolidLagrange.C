@@ -2785,7 +2785,7 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
             side2[c] += sqr(a);
             sum[c] += a*S/mag(S);
             L[c] +=
-                (a/mag(dx))*(ds - equilibriumJump<symmTensor>(rho_[c], dx, g));
+                (a/mag(dx))*(ds - hydrostaticJump(rho_[c], dx, g, c));
         };
         // Exchange through a face, positive into the owner
         auto exchange = [&]
@@ -4551,6 +4551,7 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
     symmTensorField& epsP = epsP_.primitiveFieldRef();
     scalarField& epsPEq = epsPEq_.primitiveFieldRef();
     scalarField& rho = rho_.primitiveFieldRef();
+    plasticWork_ = 0;
 
     // Axes of a partly filled cell open to plastic flow into its void
     // (voidPlasticFlow, decision 0095)
@@ -4781,6 +4782,7 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
 
         if (dEps != symmTensor::zero || fluidity_.valid())
         {
+            const symmTensor epsPStart(epsP[celli]);    // turned, before yield
             constitutiveModel::history hOld, hNew;
             constitutiveModel::toVoigt(epsP[celli], hOld.epsP, 2);
             hOld.epsPEq = epsPEq[celli];
@@ -4829,10 +4831,15 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
                 symmTensor dEF(voidRot ? transform(voidR, dEps) : dEps);
                 for (label pass = 0; pass < 3; ++pass)
                 {
-                    const symmTensor dPg
+                    symmTensor dPg
                     (
                         constitutiveModel::fromVoigt(hNew.epsP) - eOld
                     );
+                    // the history holds 2 x shear: halve it before the
+                    // tensor is turned to the cell's lines (decision 0189)
+                    dPg.xy() *= 0.5;
+                    dPg.yz() *= 0.5;
+                    dPg.xz() *= 0.5;
                     const symmTensor dP
                     (
                         voidRot ? transform(voidR, dPg) : dPg
@@ -4906,6 +4913,10 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
             e.xz() *= 0.5;
             epsP[celli] = e;
             epsPEq[celli] = hNew.epsPEq;
+            if (plasticWork_.size())
+            {
+                plasticWork_[celli] = sigma[celli] && (e - epsPStart);
+            }
             if (pc_.valid())
             {
                 pc_()[celli] = hNew.pc;

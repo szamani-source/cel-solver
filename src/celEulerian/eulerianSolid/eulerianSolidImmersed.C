@@ -20,7 +20,6 @@
 \*---------------------------------------------------------------------------*/
 
 #include "eulerianSolid.H"
-#include "equilibriumJump.H"
 #include "mathematicalConstants.H"
 #include "calculatedFvPatchFields.H"
 #include "regionSplit.H"
@@ -706,7 +705,6 @@ void Foam::eulerianSolid::fillCovered()
         updateWallLines();
     }
     using namespace immersedDetail;
-    using eulerianDetail::equilibriumJump;
 
     const fvMesh& mesh = mesh_;
     const labelUList& own = mesh.owner();
@@ -749,7 +747,7 @@ void Foam::eulerianSolid::fillCovered()
         al[c] += ak;
         r[c] += rk;
         u[c] += uk;
-        s[c] += sk + equilibriumJump<symmTensor>(rk, d, g);
+        s[c] += sk + hydrostaticJump(rk, d, g, c);
         e[c] += ek;
         q[c] += qk;
         if (pk > 0)
@@ -1018,8 +1016,6 @@ void Foam::eulerianSolid::fillCovered()
 
 void Foam::eulerianSolid::mixSmallCells()
 {
-    using eulerianDetail::equilibriumJump;
-
     const fvMesh& mesh = mesh_;
     const vectorField& C = mesh.C().primitiveField();
     const scalarField& V = mesh.V().field();
@@ -1077,7 +1073,7 @@ void Foam::eulerianSolid::mixSmallCells()
             }
         }
         gp[t] += mk*U[k];
-        gs[t] += mk*(sigma[k] - equilibriumJump<symmTensor>(rho[k], C[k] - C[t], g));
+        gs[t] += mk*(sigma[k] - hydrostaticJump(rho[k], C[k] - C[t], g, t));
         ge[t] += mk*epsP[k];
         gq[t] += mk*epsPEq[k];
         if (pcf[k] > 0)
@@ -1147,7 +1143,7 @@ void Foam::eulerianSolid::mixSmallCells()
             passengers_[j].primitiveFieldRef()[k] = gf[j][t]/gm[t];
         }
         sigma[k] =
-            gs[t]/gm[t] + equilibriumJump<symmTensor>(r, C[k] - C[t], g);
+            gs[t]/gm[t] + hydrostaticJump(r, C[k] - C[t], g, t);
         epsP[k] = ge[t]/gm[t];
         epsPEq[k] = gq[t]/gm[t];
         pcf[k] = gpm[t] > 0 ? gpc[t]/gpm[t] : 0;

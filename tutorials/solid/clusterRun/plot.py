@@ -36,6 +36,9 @@ def starts(log):
 
 
 def main():
+    for name, how in (("case", "./job.sh or ./Allrun"), ("whole", "./Allrun 1.0 1 whole")):
+        if not os.path.isdir(os.path.join(TUT, name)):
+            sys.exit(f"The run in ./{name} is missing: run {how} first (README.md)")
     a, b = (Case(os.path.join(TUT, n)) for n in ("case", "whole"))
     m, w = (c.log("Discharged mass") / [1, DEPTH] for c in (a, b))
     t = np.linspace(T_OPEN, min(m[-1, 0], w[-1, 0]), 200)

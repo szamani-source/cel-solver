@@ -3,6 +3,7 @@
 \*---------------------------------------------------------------------------*/
 
 #include "eulerianSolid.H"
+#include "equilibriumJump.H"
 #include "celNonlocal.H"
 #include "celCap.H"
 #include "unitConversion.H"
@@ -1396,6 +1397,24 @@ void Foam::eulerianSolid::setLineDirections()
             }
         }
     }
+}
+
+
+Foam::symmTensor Foam::eulerianSolid::hydrostaticJump
+(
+    const scalar rho,
+    const vector& d,
+    const vector& g,
+    const label celli
+) const
+{
+    using eulerianDetail::equilibriumJump;
+    if (lineRot_.empty() || lineRot_[celli] == tensor::I)
+    {
+        return equilibriumJump<symmTensor>(rho, d, g);
+    }
+    const tensor& R = lineRot_[celli];
+    return transform(R.T(), equilibriumJump<symmTensor>(rho, R & d, R & g));
 }
 
 

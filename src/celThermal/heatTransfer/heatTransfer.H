@@ -100,7 +100,10 @@ Description
     plasticHeating beta adds beta sigma : d(epsP) per unit material volume
     in each step's Lagrange update (the stress after the update; for an
     associated von Mises material sigma_y d(epsPEq)): the Taylor-Quinney
-    coefficient, about 0.9 for metals; for sand the frictional work.
+    coefficient, about 0.9 for metals; for sand the frictional work. The
+    solid adds the work up where it updates the stress, so that the turning
+    of the plastic strain tensor with the material does not count
+    (decision 0189).
 
     With no file, or model none, nothing is created and every v1 and v2
     result is unchanged bit for bit.
@@ -208,12 +211,10 @@ class heatTransfer
         //- Gas properties from the gas temperature (WP T.7)
         Switch variableGas_;
 
-        //- Share of the plastic work that heats the grains (WP T.7), the
-        //  plastic heat since the start [J] and the plastic strain before
-        //  the Lagrange step
+        //- Share of the plastic work that heats the grains (WP T.7) and the
+        //  plastic heat since the start [J]
         scalar beta_;
         scalar plasticHeat_;
-        symmTensorField epsPOld_;
 
         //- Heat capacity [J/K] and material volume [m^3] per cell at the
         //  start of the step (plasticHeating)
@@ -338,8 +339,8 @@ public:
         //- Explicit conduction limit [s] (all processors)
         scalar stableDeltaT() const;
 
-        //- Call before the solid's Lagrange step: keeps the plastic strain
-        //  (WP T.7, plasticHeating)
+        //- Call before the solid's Lagrange step: keeps the heat capacity
+        //  and the material volume (WP T.7, plasticHeating)
         void beforeLagrange();
 
         //- Call before the solid's remap: adds the plastic heat of the

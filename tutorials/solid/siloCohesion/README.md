@@ -12,7 +12,8 @@ one it flows. Allrun runs two outlet widths side by side.
 - A tank that stops flowing can be right: below Jenike's critical width the material arches over
   the outlet. Run the wide and the narrow outlet side by side to see that the solver knows the
   difference.
-- A stopped tank still creeps slowly. The remaining 1 % is not flow (0097).
+- First a piece drops out below the arch, then the flow stops. Judge by the rate at the end,
+  not by the mass that has left. What remains is a slow creep, not flow (0097).
 
 More: [material](../../LESSONS.md#material).
 
@@ -69,20 +70,21 @@ critical width (decision 0054).
 
 ![Snapshots](snapshots.png)
 
-The outlet opens at 0.3 s. With 100 mm (below Jenike's 109 mm, top row) a small piece
-drops out of the opening and the rest stays put: the cohesive material arches over the
-outlet. With 140 mm (bottom row) a flowing zone forms above the outlet and the tank
-empties; grey cells inside the stream are void, where the material tears apart at its
-tensile strength.
+The outlet opens at 0.3 s. With 100 mm (below Jenike's 109 mm, top row) a piece about as
+high as half the opening drops out and the rest stays put: the cohesive material forms an arch
+over the outlet, with an empty space below it. With 140 mm (bottom row) a flowing zone forms
+above the outlet and the tank empties; grey cells inside the stream are void, where the
+material tears apart at its tensile strength.
 
 ![Mass in the tank](mass.png)
 
 | Outlet | Discharged in 1 s | Rate over the last 0.2 s |
 | --- | --- | --- |
-| 100 mm | 1.0 % of the fill | 4.2 kg/s/m (2.3 % of Beverloo with C = 1): stopped |
-| 140 mm | 35 % of the fill | 183 kg/s/m (62 % of Beverloo with C = 1): flows |
+| 100 mm | 3.7 % of the fill | 2.8 kg/s/m (1.6 % of Beverloo with C = 1): stopped |
+| 140 mm | 32 % of the fill | 169 kg/s/m (57 % of Beverloo with C = 1): flows |
 
-Run of 2026-12-25 with 2.3.0 (E 10 MPa, 10 mm); the run of 2026-11-27 gave the same numbers.
+Run of 2026-12-26 with 2.3.0 (E 10 MPa, 10 mm). Up to 2.2.3 the narrow outlet let 1.0 % out and
+the arch was not visible; the wide one gave 183 kg/s/m.
 
 The stopped tank still creeps slowly (a known issue, decision 0054). The test
 `tests/test_cohesion.sh` brackets the critical width at c = 500 Pa between 100 and

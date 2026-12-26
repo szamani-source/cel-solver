@@ -146,6 +146,11 @@ class eulerianSolid
         //- Its value in this step
         scalarField epsStrength_;
 
+        //- Plastic work of the last Lagrange step per material volume
+        //  [J/m3], sigma : d(epsP) without the turning of epsP; empty unless
+        //  trackPlasticWork() was called (decision 0189)
+        scalarField plasticWork_;
+
         //- Compaction cap (WP K.2, decision 0113): preconsolidation
         //  pressure pc [Pa] per cell (0 = not yet loaded), mass-weighted
         //  in the remap; only with capLambda
@@ -695,6 +700,18 @@ class eulerianSolid
         //  off the x, y and z axes, on any processor (WP G.1)
         bool meshHasAngledFaces() const;
 
+        //- Hydrostatic stress jump over d of material of density rho in
+        //  gravity g (equilibriumJump), taken in the frame of the mesh
+        //  lines of a turned cell (lineRot_), so a turned mesh gives what a
+        //  Cartesian one gives (decision 0190)
+        symmTensor hydrostaticJump
+        (
+            const scalar rho,
+            const vector& d,
+            const vector& g,
+            const label celli
+        ) const;
+
         //- Angled meshes: V over the cell's largest face area (WP G.1)
         tmp<scalarField> angledCellSize() const;
 
@@ -887,6 +904,13 @@ public:
         const volSymmTensorField& sigma() const { return sigma_; }
         const volSymmTensorField& epsP() const { return epsP_; }
         const volScalarField& epsPEq() const { return epsPEq_; }
+
+        //- Keep the plastic work of each step (plastic heating)
+        void trackPlasticWork()
+        {
+            plasticWork_.setSize(epsPEq_.primitiveField().size(), scalar(0));
+        }
+        const scalarField& plasticWork() const { return plasticWork_; }
         const surfaceScalarField& phiL() const { return phiL_; }
         const surfaceVectorField& vStar() const { return vStar_; }
         const surfaceVectorField& Fstar() const { return Fstar_; }

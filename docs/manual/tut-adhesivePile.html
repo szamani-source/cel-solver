@@ -79,7 +79,7 @@ python3 plot.py   # snapshots.png, force.png
 <h2 id="results">Results</h2>
 <figure>
 <img src="figures/tutorials/solid/adhesivePile/snapshots.png" alt="Clay around the rough and the smooth pile">
-<figcaption>Clay round the pile. The rough pile drags it down, beside it the surface rises by 18 mm.</figcaption>
+<figcaption>Clay round the pile. The rough pile drags it down, beside it the surface rises by 17 mm.</figcaption>
 </figure>
 <figure>
 <img src="figures/tutorials/solid/adhesivePile/force.png" alt="Force on the rough and on the smooth pile against depth">
@@ -88,12 +88,12 @@ python3 plot.py   # snapshots.png, force.png
 <table>
 <thead><tr><th>Quantity</th><th>celFoam</th><th>Compare with</th></tr></thead>
 <tbody>
-<tr><td>Rough minus smooth</td><td>1.35 of the hand value, from 1.20 to 1.52</td><td>adhesion &times; 2 sides &times; depth</td></tr>
-<tr><td>Force at 98 mm, rough</td><td>11.1 c B</td><td></td></tr>
-<tr><td>Force at 98 mm, smooth</td><td>6.4 c B</td><td>5.14 c B for a strip on the surface (Prandtl), more with depth</td></tr>
+<tr><td>Rough minus smooth</td><td>1.34 of the hand value, from 1.27 to 1.47</td><td>adhesion &times; 2 sides &times; depth</td></tr>
+<tr><td>Force at 98 mm, rough</td><td>11.6 c B</td><td></td></tr>
+<tr><td>Force at 98 mm, smooth</td><td>6.6 c B</td><td>5.14 c B for a strip on the surface (Prandtl), more with depth</td></tr>
 </tbody>
 </table>
-<p>Run of 2026-12-25 with 2.3.0.</p>
+<p>Run of 2026-12-26 with 2.3.0.</p>
 <ul>
 <li>The difference is above the hand value because a rough foot also carries more than a smooth one, and the
 hand value counts only the sides.</li>

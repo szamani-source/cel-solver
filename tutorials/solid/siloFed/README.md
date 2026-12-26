@@ -89,10 +89,11 @@ the tank drains through the floor. The flow towards the outlet is the same as in
 
 ![Mass](mass.png)
 
-From 0.35 s after opening (run of 2026-12-26 with 2.3.0): 71.7 kg/s/m out (Beverloo C = 0.87; the
-unfed tank gives 73.6) against 64.8 kg/s/m fed in: the outlet sets the rate, not the feed. The outflow needs a
-moment to build up, so the tank first gains 0.6 % by 0.4 s; then it loses, and at 2.3 s it holds 97.6 % of what it
-held at opening. The heap stays just below the inlet. Where a heap can reach the inlet, the log warns that
+From 0.35 s after opening (run of 2026-12-26 with 2.3.0): 70.6 kg/s/m out (Beverloo C = 0.85; the
+unfed tank gives 74.4) against 64.8 kg/s/m fed in: the outlet sets the rate, not the feed. The outflow needs a
+moment to build up, so the tank first gains 0.7 % by 0.45 s; then it loses, and at 2.3 s it holds 98.2 % of what it
+held at opening. The landed sand has the density of the bed: no full cell is more than 1 % too dense
+(`tools/density_check.py`). The heap stays just below the inlet. Where a heap can reach the inlet, the log warns that
 the inlet presses on it: give the inlet a `maxPressure` when it should wait instead.
 Tank + discharged - fed is constant to 1e-12. Set `speed` to the outflow over rho times 0.06 m to hold the level,
 or lower to let the tank drain.

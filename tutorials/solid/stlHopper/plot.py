@@ -16,6 +16,7 @@ import math
 import os
 import re
 import subprocess
+import sys
 
 import numpy as np
 import matplotlib
@@ -23,6 +24,10 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(os.environ.get("CELFOAM_DIR", os.path.join(HERE, "../../..")),
+                                "tools"))
+from silo_reference import hour_glass  # noqa: E402
+
 T_OPEN, D, RHO, G, DEPTH = 0.3, 0.06, 1800.0, 9.81, None
 SNAPS = [0.3, 1.0, 2.0, 3.0, 4.0, 5.0]
 INK, MUTED, SURFACE, SERIES = "#1f1f1e", "#6b6b68", "#fcfcfb", "#2a78d6"
@@ -40,6 +45,12 @@ def read_internal(path, n):
     if rows and rows[0][0]:
         return np.array([r[0].split() for r in rows[:n]], float)
     return np.array([r[1] for r in rows[:n]], float)
+
+
+def theory():
+    """Rate of a plane mass-flow hopper by the hour-glass theory (kg/s per m of depth)"""
+    return hour_glass(RHO, G, D, math.radians(30.0), math.radians(35.0),
+                      math.tan(math.radians(20.0)))
 
 
 def time_dirs():
@@ -60,7 +71,7 @@ def main():
     n = len(C)
     x, y = C[:, 0], C[:, 1]
     h = np.diff(np.unique(np.round(x, 9)))[0]
-    depth = h                                   # one cell thick (2D)
+    depth = 2 * C[0, 2]                         # one cell thick (2D), from z = 0
 
     # tank mass at every write time from the log (printed at writes)
     log = open(f"{HERE}/log.celFoam").read()
@@ -81,7 +92,9 @@ def main():
     msg = (f"E = {E / 1e6:g} MPa, {h * 1000:g} mm cells: steady rate {rate:.1f} kg/s per m "
            f"of depth, Beverloo C = {Cb:.2f} (reference 1.45, test band 1.0 to 1.9, "
            f"decision 0019); mass at opening {m_open:.1f} kg/m, at the end "
-           f"{m[-1] / m_open:.2f} of it\n")
+           f"{m[-1] / m_open:.2f} of it\n"
+           f"hour-glass theory of a mass-flow hopper: {theory():.1f} kg/s per m "
+           f"(tools/silo_reference.py)\n")
     open(f"{HERE}/rate.txt", "w").write(msg)
     print(msg, end="")
 

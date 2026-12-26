@@ -217,6 +217,7 @@ meshes bit-for-bit. Packages:
 | G.4 | Wedge with fanned trapezoid blocks | Couto silo at rest on the aligned wedge mesh with free surface: Janssen within 5 % |
 | G.5 | STL walls on angled meshes | STL wall on a sheared mesh holds material like the Cartesian case, or a clear error |
 | G.6 | MPI and restart on angled meshes | 4-processor and restarted runs of the G.2 case match serial to round-off |
+| G.8 | The same case on a turned mesh gives the same result; STL walls on turned meshes (decision 0190). Done 2026-12-26 | `tests/test_turned_mesh.sh`: tank, STL walls, gas, moving body with heat, turned by 30 degrees, first order: same result within 1e-4 while rounding stays below that |
 | H.7 | Couto comparison on the aligned mesh | `tests/manual/test_hopper_pressure.sh` on the aligned mesh, compared with the cut-cell results |
 
 
@@ -400,6 +401,7 @@ processors against serial (1e-10). Brief: `docs/wp/WP-T.md`. References:
 | T.6 | Moving bed past a heated wall (validation) | Plug flow between heated plates against the slug-flow solution with the wall gap within 5 %; against Adapa et al. (2024) measured h within 20 %; mesh shown to Sia first | 2 h + 2 h runs |
 | T.7 | Gas density and viscosity with temperature; plastic heating (after the F.8 thread ends) | Sealed heated box keeps p/T to 1e-10; adiabatic shear rise beta W/(rho c) to 1e-10; T.4 and T.5 within 1 % (as built: a sealed cell keeps p/T, a heated sealed box keeps its gas mass; the plastic rise is checked on a von Mises box returning to the yield surface, sigma_y d(epsPEq); T.4 and T.5 within their limits with variableGas; `tests/test_thermal_gas_state.sh`) | 4 h, done 2026-11-27 |
 | T.8 | Restart, MPI, tutorial `hotSiloDischarge` (planned as `hotBedCooling`), manual, thermal validation pack | Restart and 2/4 processors match serial to 1e-10 on T.4 and T.6; temperature costs at most 1.2x a gas-on step; `test_manual` passes | 3 h |
+| T.9 | Heat of plastic work where the material turns (decision 0189). Done 2026-12-26 | `tests/test_plastic_heat.sh`: heat of every strained cell under a punch equals the work by hand within 1 % | 2 h |
 
 ## Cylindrical silo in three modes (CS series, decision 0146)
 
