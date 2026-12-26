@@ -94,15 +94,15 @@ drains through the floor. The flow towards the outlet is the same as in siloDisc
 <table>
 <thead><tr><th>Quantity</th><th>Value (run of 2026-12-26 with 2.3.0)</th></tr></thead>
 <tbody>
-<tr><td>Outflow from 0.35 s after opening</td><td class="num">72.7 kg/s/m (Beverloo C = 0.88; the unfed tank gives 69.9)</td></tr>
+<tr><td>Outflow from 0.35 s after opening</td><td class="num">71.7 kg/s/m (Beverloo C = 0.87; the unfed tank gives 73.6)</td></tr>
 <tr><td>Feed</td><td class="num">64.8 kg/s/m</td></tr>
-<tr><td>Tank mass at 2.3 s</td><td class="num">1.000 &times; the mass at opening, after a gain of 3 % by 0.9 s</td></tr>
+<tr><td>Tank mass at 2.3 s</td><td class="num">0.976 &times; the mass at opening, after a gain of 0.6 % by 0.4 s</td></tr>
 <tr><td>Tank + discharged &minus; fed</td><td class="num">constant to 1e-12</td></tr>
 </tbody>
 </table>
-<p>The outflow needs a moment to build up, so the tank gains at first and the heap reaches the lid at 0.5 s.
-The log then warns that the inlet presses on a full silo; give the inlet a <code>maxPressure</code> when it should
-wait instead. Later the outflow is a little larger than the feed. Set
+<p>The outflow needs a moment to build up, so the tank gains at first. The heap stays just below the inlet. Where
+a heap can reach the inlet, the log warns that the inlet presses on it; give the inlet a <code>maxPressure</code>
+when it should wait instead. Later the outflow is a little larger than the feed. Set
 <code>speed</code> to the outflow divided by \(\rho \times 0.06\) m to hold the level, or lower to let the tank
 drain. The regression test checks, at \(E\) = 0.1 MPa, that a feed of half or all of the unfed rate leaves
 the outflow within 3 % of the unfed rate and that the matched feed holds the tank mass within 1.05 %.</p>

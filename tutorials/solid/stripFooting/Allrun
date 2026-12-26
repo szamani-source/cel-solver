@@ -10,7 +10,7 @@
 cd "${0%/*}" || exit 1
 root="${CELFOAM_DIR:-$(cd ../../.. && pwd)}"
 [ -f "$root/tests/footing/footing_checks.py" ] || { echo "cannot find $root/tests/footing; load the celFoam environment" >&2; exit 1; }
-command -v celVoidCheck > /dev/null || { echo "celVoidCheck not found; load the celFoam environment (celfoam)" >&2; exit 1; }
+command -v celVoidCheck > /dev/null || { echo "celVoidCheck not found: load the celFoam environment (celfoam), or in the source tree build it with: wmake tests/void/voidCheck" >&2; exit 1; }
 mkdir -p run
 CEL_ROOT="$root" python3 run_footing.py run "$@" 2>&1 | tee run/footing.out
 python3 plot.py

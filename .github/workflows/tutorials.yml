@@ -57,7 +57,7 @@ jobs:
         shell: bash
         run: |
           source /usr/lib/openfoam/openfoam2512/etc/bashrc || true
-          ./Allwmake > build.log 2>&1 || { tail -n 40 build.log; exit 1; }
+          { ./Allwmake && wmake tests/void/voidCheck; } > build.log 2>&1 || { tail -n 40 build.log; exit 1; }
 
       - name: Run
         shell: bash

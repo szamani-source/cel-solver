@@ -26,7 +26,7 @@ t0=$SECONDS; rc=0
 echo "== $t $*: Allrun exit $rc, $((SECONDS - t0)) s"
 [ "$rc" = 0 ] || tail -n 15 "$top/run.log"
 if [ -f plot.py ]; then
-    python3 plot.py > "$top/plot.log" 2>&1 || { rc=1; echo "plot.py failed"; }
+    python3 plot.py > "$top/plot.log" 2>&1 || { rc=1; echo "plot.py failed"; tail -n 15 "$top/run.log"; }
     cat "$top/plot.log"
 fi
 exit $rc

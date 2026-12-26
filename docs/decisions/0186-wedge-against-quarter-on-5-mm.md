@@ -28,10 +28,12 @@ sector of the wedge's own cells, with real walls and no wedge, gives C 0.764 aga
 
 The two comparisons with the quarter are made on 5 mm cells, with the same limits. The checks of mass, leaks and the Beverloo
 band stay on 10 mm, and the test prints what the 10 mm pair would read. The fine quarter runs on up to four processors and
-stops 1 s after opening, when the window of the rate is over.
+stops 1.1 s after opening, when the window of the rate is over.
 
 ## Consequences
 
-- The test takes longer: @time@.
+- With all corrections up to 0184 the 5 mm pair reads: wedge 0.723, quarter 0.690 by its area (+4.8 %) and 0.738 by its
+  hydraulic diameter (-2.1 %).
+- The test takes about 8 minutes longer on four processors.
 - A square outlet needs six cells across the half side for a rate within a few per cent; a round one on a wedge is
   within 5 % with three.

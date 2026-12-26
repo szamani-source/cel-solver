@@ -249,7 +249,7 @@ def fine_pair(work):
     The runs end once the tank mass is below the window of the rate."""
     global CELL, T_DIS
     keep = CELL, T_DIS
-    CELL, T_DIS = 0.005, 1.0
+    CELL, T_DIS = 0.005, 1.1
     try:
         w, q = wedge_case(work, "wedge5mm"), quarter_case(work, "quarter5mm")
     finally:

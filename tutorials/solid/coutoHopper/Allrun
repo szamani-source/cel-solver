@@ -29,7 +29,7 @@ cd "${0%/*}" || exit 1
 root="${CELFOAM_DIR:-$(cd ../../.. && pwd)}"
 hop="$root/tests/hopper"
 [ -f "$hop/hopper_pressure_checks.py" ] || { echo "cannot find $hop; load the celFoam environment" >&2; exit 1; }
-command -v celVoidCheck > /dev/null || { echo "celVoidCheck not found; load the celFoam environment (celfoam)" >&2; exit 1; }
+command -v celVoidCheck > /dev/null || { echo "celVoidCheck not found: load the celFoam environment (celfoam), or in the source tree build it with: wmake tests/void/voidCheck" >&2; exit 1; }
 
 model="${1:-mc}"
 level="${2:-standard}"

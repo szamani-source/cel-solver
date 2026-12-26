@@ -55,7 +55,8 @@ def main():
     print(f"at rest: force {F[late, 1].mean():.3f} N against a weight of {M * G:.3f} N, "
           f"tilt {tilt[-1]:.1f} deg, speed {1000 * np.hypot(*b[-1, 13:15]):.2f} mm/s")
     drop = t < 0.02
-    print(f"impact: {np.trapezoid(F[drop, 1], t[drop]):.3f} N s in the first 20 ms, momentum "
+    integral = getattr(np, "trapezoid", None) or np.trapz      # numpy 2 renamed it
+    print(f"impact: {integral(F[drop, 1], t[drop]):.3f} N s in the first 20 ms, momentum "
           f"at the start {M * 1.0:.3f} N s")
 
 

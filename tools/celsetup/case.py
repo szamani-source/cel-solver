@@ -132,7 +132,7 @@ def material_text(mat):
             raise ValueError("material: mu(I) dilatancy needs all of phi0, phiC, bPhi and "
                              "KDil, with a granular model")
         lines += [(k, float(mat[k])) for k in schema.DILATANCY]
-    txt = "".join(f"{k + " ":<16}{foam.fmt(v)};\n" for k, v in lines)
+    txt = "".join(f"{k + ' ':<16}{foam.fmt(v)};\n" for k, v in lines)
     lim = {f: mat[k] for k, f in schema.REMAP_LIMITERS.items()
            if mat.get(k, defaults[k]) != defaults[k]}
     if lim:
@@ -249,7 +249,7 @@ def gas_text(gas, mat, b):
         lines.append(("diffusivity", float(gas["diffusivity"])))
     elif gas["frictionOnly"] in (True, "yes"):
         raise ValueError("gas: frictionOnly needs a diffusivity")
-    txt = "".join(f"{k + " ":<16}{foam.fmt(v)};\n" for k, v in lines)
+    txt = "".join(f"{k + ' ':<16}{foam.fmt(v)};\n" for k, v in lines)
     for sub, kv in subs.items():                # linear solvers, only what changed
         txt += f"{sub:<16}{{ " + " ".join(f"{kw} {foam.fmt(v)};" for kw, v in kv) + " }\n"
     _, inflow = gas_patches(gas, b)
@@ -335,7 +335,7 @@ def thermal_text(th, gas, mat):
         if not 0 <= b <= 1:
             raise ValueError("thermal: plasticHeating is a share, 0 to 1")
         lines.append(("plasticHeating", b))
-    txt = "".join(f"{k + " ":<16}{foam.fmt(v)};\n" for k, v in lines)
+    txt = "".join(f"{k + ' ':<16}{foam.fmt(v)};\n" for k, v in lines)
     wh = wall_heat(th.get("wallHeat"))
     if wh:
         txt += "\nwalls\n{\n" + "".join(
@@ -589,6 +589,14 @@ mirror() {
         cp -a . "$MIRROR/" 2>/dev/null
     fi
 }
+
+# A laptop with 2 cores and 4 threads: Open MPI 4 and 5 count the cores and refuse a third
+# process. Allowed here, as OpenFOAM's own scripts do; not inside a cluster job, where a
+# refusal shows that the job asked for too few tasks.
+if [ -z "$SLURM_JOB_ID$PBS_JOBID$LSB_JOBID" ]; then
+    export OMPI_MCA_rmaps_base_oversubscribe=1
+    export PRTE_MCA_rmaps_default_mapping_policy=:oversubscribe
+fi
 
 solve() {
     if [ "$NP" -gt 1 ]; then

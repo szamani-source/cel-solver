@@ -13,6 +13,8 @@ too), about 6000 stable steps with a write every 1000:
    A last write without its end marker (killed between two files, decision
    0162) is set aside at once, and never restarted from.
 4. On 2 processors: decomposed, run, reconstructed (reconstructPar) at the end.
+5. More processes than cores (a laptop with 2 cores and 4 threads) are allowed by Allrun, as Open
+   MPI refuses them; not inside a cluster job. Seen by a stand-in for mpirun.
 
     python3 tests/celsetup/run_checks.py WORKDIR
 """
@@ -187,6 +189,23 @@ def main():
           and abs(last(c, "processor0") / ((N + EVERY) * dt) - 1) < 1e-4,
           f"2 processors: write {name} cut short on one, set aside on both, run continued to "
           f"{last(c, 'processor0'):.4g} s: {status(c)!r}")
+
+    # 5. what mpirun is told about more processes than cores
+    fake = os.path.join(WORK, "bin")
+    os.makedirs(fake, exist_ok=True)
+    with open(f"{fake}/mpirun", "w") as f:
+        f.write('#!/bin/sh\necho "seen <$OMPI_MCA_rmaps_base_oversubscribe>'
+                '<$PRTE_MCA_rmaps_default_mapping_policy>"\necho End\n')
+    os.chmod(f"{fake}/mpirun", 0o755)
+    seen = []
+    for job in ("", "7"):
+        env = {k: v for k, v in os.environ.items()
+               if not k.startswith(("OMPI_MCA", "PRTE_MCA")) and k not in ("PBS_JOBID", "LSB_JOBID")}
+        env.update(PWD=c, SLURM_JOB_ID=job, PATH=f"{fake}:{env['PATH']}")
+        subprocess.run(["./Allrun"], cwd=c, env=env, capture_output=True)
+        seen.append(re.findall(r"seen (.*)", open(f"{c}/log.celFoam").read())[-1])
+    check(seen == ["<1><:oversubscribe>", "<><>"],
+          f"more processes than cores: allowed on a workstation, not in a job {seen}")
     print("FAILED: " + "; ".join(fails) if fails else "ALL PASS")
     return 1 if fails else 0
 

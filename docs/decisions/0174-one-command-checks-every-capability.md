@@ -28,3 +28,6 @@ The checks are the tests of the suite themselves, not copies, so they keep their
 - 2026-12-26: in an installation the checks work in a copy of it (`celfoam-test-all/celfoam`, about 100 MB) and link with
   the libraries of that copy. The CI job on Rocky Linux had failed at the first line: the test driver was linked with the
   user's own, empty OpenFOAM folder, and a read-only installation would have failed next. Check 6 of the test covers both.
+- 2026-12-26: `tests/test_python_version.sh` reads every Python file as Python 3.9 does. The setup tool of 2.2.3 needed 3.12
+  because of one line. The workflow `tutorials` runs every tutorial in full on a clean machine; its first run showed that the
+  setup tool's cases did not start where Open MPI counts fewer cores than processes, and a plot that needed numpy 2.

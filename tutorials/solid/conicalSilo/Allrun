@@ -22,4 +22,6 @@ if [ ! -d case ]; then
     python3 "$tools/celCheck" case
 fi
 ./case/Allrun
+rc=$?
 tail -n 5 case/log.celFoam
+exit $rc
