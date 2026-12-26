@@ -605,19 +605,21 @@ Check such a claim with another code that uses the same model.
 - The last 20 mm above a sharp corner (see above).
 - The wall rules of 2.3.0 are tested in flow on axisymmetric and plane hoppers, not in 3D.
 - With a dilation angle of 5 degrees the flow is about 10 % below Abaqus.
-- In the flat-bottomed bin the flow is about 15 % lower at the measured stiffness than at the
+- In the flat-bottomed bin the flow is 17 % lower at the measured stiffness than at the
   ten times softer one that the tutorial uses.
 - Two of the eleven load-cell checks of the Couto silo are outside the measured band with
   Drucker-Prager, four with Mohr-Coulomb.
 - With Mohr-Coulomb the stress peak at a sharp hopper corner is higher and sharper than theory
   (Couto silo, 12 mm cells: 26 against 20 kPa, and up to 22 against 12 in the first two or three
   cells above the corner). Drucker-Prager gives 20.5. The cause is not known.
-- Footings on sand read too high (0095, 0096). On clay they are 8 % low with 10 cells across
-  the footing and 4 % low with 20.
-- Shear bands are as thin as the cells. The flow rate converges, the pattern of bands does not.
+- Footings on sand read too high (0095, 0096). On clay they are 7 % low with 10 cells across
+  the footing and right with 20.
+- Shear bands are as thin as the cells: their pattern does not converge.
+- The discharge of a round silo rises as the cells get smaller: Beverloo's constant 0.73, 0.78 and 0.87 with 3,
+  6 and 12 cells across the outlet radius (measured: 0.55 to 0.65; published mu(I) calculations also end above it).
+  In a plane tank it moves by 1 to 8 % (0185).
 - Temperature does not act on the flow, and gas needs a packed bed. The force on a body
   leaves out the gas pressure.
-- With pore gas under a free surface the heat balance closes to 1e-5, not to round-off (0146).
 
 ## Where things are
 

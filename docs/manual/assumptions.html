@@ -73,6 +73,10 @@ length scale is available (<a href="theory-materials.html#nonlocal">nonlocal fri
 test on 10, 5 and 2.5 mm cells it did not reduce the spread of the rate (12 % against 4 % without it), and it
 leaves a notch in the silo wall stress at opening. It is therefore off by default and is not a fix for mesh
 dependence. Report results on the mesh they were obtained on, and refine to see the trend.</p>
+<p><strong>The discharge of a round silo rises as the cells get smaller</strong> (flat floor, flow rules of 2.3.0,
+decision 0185): Beverloo's constant is 0.73 with 3 cells across the outlet radius, 0.78 with 6 and 0.87 with 12. Measured values are 0.55 to
+0.65, and published \(\mu(I)\) calculations end above them too. In a plane tank the same change of cells moves the rate by 1 %
+(\(E\) = 0.1 MPa) to 8 % (10 MPa).</p>
 
 <h2 id="initial-state">Initial state</h2>
 <ul>
@@ -92,7 +96,8 @@ rules, chosen and checked case by case:</p>
 <li>The set for tanks and silos (decision 0185) is checked on plane and round silos, hoppers, the inclined layer and the
 column collapse. Case files from version 2.2.3 and older lack the slow-flow options; their discharge rate depends on
 \(E\), down to half in a round silo at 10 MPa.</li>
-<li>Single runs on 10 mm cells scatter by up to about 4 % from round-off; compare means of several runs.</li>
+<li>Single runs on 10 mm cells scatter by about 2 % from round-off, and by up to 7 % where the grains are as large as the cells
+(<a href="tut-airImpededHopper.html#results">an example</a>); compare means of several runs.</li>
 <li>Quasi-static loads on frictional material (sand footings) include a numerical rate effect and are upper
 estimates.</li>
 </ul>

@@ -11,7 +11,7 @@ et al. (2027).
 - Softening makes the shear band as thin as the cells. Compare meshes of the same cell size, as
   the paper does.
 - The stiffness is ten times lower than in the paper to save time. At the paper's stiffness the
-  flow is about 15 % lower: this is an open point, not a free choice.
+  flow is 17 % lower: this is an open point, not a free choice.
 - The outlet needs low cells: the rate depends on their height.
 
 More: [material](../../LESSONS.md#material), [limits and open
@@ -96,6 +96,6 @@ Beverloo's law for a slot gives rho sqrt(g) D^1.5 = 12.0 kg/s times a constant C
 0.142 m, no grain size). celFoam gives C = 0.74, the paper 0.67 to 0.78. Published continuum runs
 with less friction give 1.4 to 1.55 (`docs/spec/silo-reference.md`), and C falls with the friction.
 
-**Stiffness.** With the paper's 10.674 MPa the flow is about 15 % lower and the standing
-zones do not form completely. The cause is not known yet, so do not read the match above
+**Stiffness.** With the paper's 10.674 MPa (`./Allrun 10.674`, about 1.8 h on 4 cores) the flow is 17 % lower: 7.3 kg/s,
+with peak speeds of 0.50 and 0.35 m/s at the two heights. The cause is not known yet, so do not read the match above
 as a match at full stiffness.
