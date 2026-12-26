@@ -69,13 +69,13 @@ celFoam. A stopped run continues from its last write: run `./Allrun` again.
 
 ## Expected results
 
-Run of 2026-12-25 on the shipped settings:
+Run of 2026-12-26 with 2.3.0 on the shipped settings:
 
 |  | celFoam, 7 mm | Abaqus, 7 mm |
 | --- | --- | --- |
-| Peak speed 80 mm above the outlet, m/s | 0.593 | 0.613 |
-| Peak speed 120 mm above the outlet, m/s | 0.405 | 0.406 |
-| Mass flow of the full bin, 1.4 to 2.8 s after opening, kg/s | 8.85 | 8.1 to 9.4 |
+| Peak speed 80 mm above the outlet, m/s | 0.609 | 0.613 |
+| Peak speed 120 mm above the outlet, m/s | 0.436 | 0.406 |
+| Mass flow of the full bin, 1.4 to 2.8 s after opening, kg/s | 8.84 | 8.1 to 9.4 |
 
 ![Speed across the bin at two heights](speed.png)
 

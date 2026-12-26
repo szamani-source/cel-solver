@@ -63,13 +63,14 @@ celFoam. A stopped run continues from its last write: run `./Allrun` again.
 
 ## Expected results
 
-Run of 2026-12-24 on the shipped settings:
+Run of 2026-12-26 with 2.3.0 on the shipped settings:
 
 |  | celFoam | Abaqus, paper |
 | --- | --- | --- |
 | Mean outlet speed 0.1 s after opening, m/s | 0.86 | 0.87 |
 | Mean outlet speed 0.2 s after opening, m/s | 1.11 | 1.16 |
-| Mean mass flow 0.15 to 0.25 s after opening, kg/s | 1.11 | 1.14 |
+| Mean mass flow 0.15 to 0.25 s after opening, kg/s | 1.10 | 1.14 |
+| Mass flow at the end, 0.29 s after opening, kg/s | 1.13 | 1.18 |
 
 ![Outlet speed and mass flow](outlet.png)
 
@@ -79,4 +80,9 @@ Mean speed and mass flow at the outlet against Fig. 34 of the paper.
 
 Speed in the hopper at the end of the run: the whole width moves (mass flow).
 
-celFoam stays within about 3 % of the Abaqus speed from 0.05 to 0.15 s after opening and is 5 % slower at 0.3 s; the mass flow is 2 to 4 % lower from 0.15 s on.
+celFoam stays within about 3 % of the Abaqus speed from 0.05 to 0.15 s after opening and is 6 % slower at 0.3 s; the mass flow is 1 to 4 % lower from 0.14 s on.
+
+Two formulas bracket both codes (this half slice of 25 mm). Beverloo for a slot in a flat floor
+gives 1.09 kg/s (C = 1.03). The hour-glass theory for a mass-flow hopper gives 1.66 kg/s; it leaves out the
+stress on the free arch at the outlet, so it is an upper limit
+(`tools/silo_reference.py --hopper 30 --rho 856 --phi 30.65 --delta_w 11.31 --D 0.1`).

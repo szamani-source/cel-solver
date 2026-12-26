@@ -103,8 +103,8 @@ tutorial as shipped (10 mm, default `pTolerance`, 2026-12-26 with 2.3.0):
 
 | | Run-out from the gate | Front speed, t/sqrt(h0/g) 1.5 to 4 |
 | --- | --- | --- |
-| Fluidised, 10 mm (this run) | 5.15 h0 (-10 % of 5.75) | 2.01 m/s (-28 % of sqrt(2 g h0) = 2.80) |
-| Dry, 10 mm (this run) | 2.88 h0 (+9 % of 2.63, Breard et al. 2019) | 1.23 m/s |
+| Fluidised, 10 mm (this run) | 5.00 h0 (-13 % of 5.75) | 2.12 m/s (-24 % of sqrt(2 g h0) = 2.80) |
+| Dry, 10 mm (this run) | 2.90 h0 (+10 % of 2.63, Breard et al. 2019) | 1.24 m/s |
 | Fluidised, 5 mm (WP F.8k, `tests/manual/test_fluidised_collapse.sh`) | 6.24 h0 (+8.5 %) | 2.26 m/s (-19.5 %) |
 | Dry, 5 mm (WP F.8k) | 2.73 h0 (+5 %) | |
 | Roche et al. (2008), fluidised | 5.5 to 6 h0, stops at about 6.5 sqrt(h0/g) | sqrt(2 g h0) |
@@ -123,10 +123,10 @@ the front breaks into patches less than half a cell thick.
 
 | | Run-out | Front speed | 95 % of the material within |
 | --- | --- | --- | --- |
-| five runs (one of 2026-11-28 gave a run-out of 4.90) | 5.15 to 5.72 h0 | 2.01 to 2.16 m/s | 5.94 to 6.17 h0 |
+| five runs | 4.65 to 5.40 h0 | 2.00 to 2.12 m/s | 5.82 to 6.11 h0 |
 
 Round-off decides where the thin sheet at the front breaks up, and the front is counted to the first
-gap. The distance that holds 95 % of the material moves by 2 % only. Compare two runs by it
+gap. The distance that holds 95 % of the material moves by 2.5 % either way only. Compare two runs by it
 (`front.txt` lists it), and read run-out and front speed as the bands above. The 5 mm mesh cuts the
 sheet less.
 

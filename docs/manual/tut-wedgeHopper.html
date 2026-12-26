@@ -69,13 +69,14 @@ python3 plot.py      # outlet.png, snapshots.png and rate.txt
 <p>A stopped run continues from its last write: run <code>./Allrun</code> again.</p>
 
 <h2 id="results">Results</h2>
-<p>Run of 2026-12-24 on the shipped settings:</p>
+<p>Run of 2026-12-26 with 2.3.0 on the shipped settings:</p>
 <table>
 <thead><tr><th></th><th>celFoam</th><th>Abaqus, paper</th></tr></thead>
 <tbody>
 <tr><td>Mean outlet speed 0.1 s after opening, m/s</td><td class="num">0.86</td><td class="num">0.87</td></tr>
 <tr><td>Mean outlet speed 0.2 s after opening, m/s</td><td class="num">1.11</td><td class="num">1.16</td></tr>
-<tr><td>Mean mass flow 0.15 to 0.25 s after opening, kg/s</td><td class="num">1.11</td><td class="num">1.14</td></tr>
+<tr><td>Mean mass flow 0.15 to 0.25 s after opening, kg/s</td><td class="num">1.10</td><td class="num">1.14</td></tr>
+<tr><td>Mass flow at the end, 0.29 s after opening, kg/s</td><td class="num">1.13</td><td class="num">1.18</td></tr>
 </tbody>
 </table>
 <figure>
@@ -86,7 +87,11 @@ python3 plot.py      # outlet.png, snapshots.png and rate.txt
 <img src="figures/tutorials/solid/wedgeHopper/snapshots.png" alt="Speed in the hopper">
 <figcaption>Speed in the hopper at the end of the run: the whole width moves (mass flow).</figcaption>
 </figure>
-<p>celFoam stays within about 3 % of the Abaqus speed from 0.05 to 0.15 s after opening and is 5 % slower at 0.3 s; the mass flow is 2 to 4 % lower from 0.15 s on.</p>
+<p>celFoam stays within about 3 % of the Abaqus speed from 0.05 to 0.15 s after opening and is 6 % slower at 0.3 s; the mass flow is 1 to 4 % lower from 0.14 s on.</p>
+<p>Two formulas bracket both codes (this half slice of 25 mm). Beverloo for a slot in a flat floor gives 1.09 kg/s
+(C = 1.03). The hour-glass theory for a mass-flow hopper gives 1.66 kg/s; it leaves out the stress on the free arch at the
+outlet, so it is an upper limit (<code>tools/silo_reference.py --hopper 30 --rho 856 --phi 30.65 --delta_w 11.31 --D
+0.1</code>).</p>
 
 <h2 id="summary">Summary</h2>
 <ul>

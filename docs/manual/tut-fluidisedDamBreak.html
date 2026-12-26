@@ -113,13 +113,13 @@ thin flowing layer; the dry one (right) stops as a wedge from the wall.</figcapt
 </figure>
 <figure>
 <img src="figures/tutorials/solidFluid/fluidisedDamBreak/front.png" alt="Front position against time in Roche's units">
-<figcaption>Front of the deposit against time in Roche's units (10 mm, run of 2026-12-25 with 2.3.0).</figcaption>
+<figcaption>Front of the deposit against time in Roche's units (10 mm, run of 2026-12-26 with 2.3.0).</figcaption>
 </figure>
 <table>
 <thead><tr><th>Run</th><th>Run-out from the gate</th><th>Front speed</th></tr></thead>
 <tbody>
-<tr><td>Fluidised, 10 mm (this tutorial)</td><td class="num">5.15 \(h_0\) (&minus;10 % of 5.75)</td><td class="num">2.01 m/s (&minus;28 %)</td></tr>
-<tr><td>Dry, 10 mm</td><td class="num">2.88 \(h_0\) (+9 % of 2.63)</td><td class="num">1.23 m/s</td></tr>
+<tr><td>Fluidised, 10 mm (this tutorial)</td><td class="num">5.00 \(h_0\) (&minus;13 % of 5.75)</td><td class="num">2.12 m/s (&minus;24 %)</td></tr>
+<tr><td>Dry, 10 mm</td><td class="num">2.90 \(h_0\) (+10 % of 2.63)</td><td class="num">1.24 m/s</td></tr>
 <tr><td>Fluidised, 5 mm (validated mesh)</td><td class="num pass">6.24 \(h_0\) (+8.5 %)</td><td class="num">2.26 m/s (&minus;19.5 %)</td></tr>
 <tr><td>Dry, 5 mm</td><td class="num pass">2.73 \(h_0\) (+5 %)</td><td class="num"></td></tr>
 <tr><td>Roche et al. 2008, fluidised</td><td class="num">5.5 to 6 \(h_0\)</td><td class="num">\(\sqrt{2gh_0}\) = 2.80 m/s</td></tr>
@@ -133,8 +133,8 @@ number, so full support alone does not close that gap.</p>
 <div class="warn"><p><strong>The front is not repeatable, the material behind it is.</strong> The column starts at
 zero effective stress, where round-off decides which cells yield first, and later where the thin sheet at the front
 breaks up; the front is counted to the first gap. Five runs on 10 mm that differ only by round-off gave a run-out of
-5.15 to 5.72 \(h_0\) (one older run 4.90) and a front speed of 2.01 to 2.16 m/s, while the distance that holds 95 %
-of the material moved between 5.94 and 6.17 \(h_0\) only. Compare two runs by that distance
+4.65 to 5.40 \(h_0\) and a front speed of 2.00 to 2.12 m/s, while the distance that holds 95 % of the material
+moved between 5.82 and 6.11 \(h_0\) only. Compare two runs by that distance
 (<code>front.txt</code> lists it) and use the 5 mm mesh for comparisons with the experiment.</p></div>
 
 <h2 id="summary">Summary</h2>

@@ -60,7 +60,7 @@ In a source checkout run `./Allrun` here after sourcing OpenFOAM; it uses
 
 ## Expected results
 
-Run of 2026-12-25 with 2.3.0 (2 s simulated, one core; the same result as on 2026-11-27):
+Run of 2026-12-26 with 2.3.0 (2 s simulated, one core; the same result as on 2026-11-27):
 
 ![Speed in discharge](snapshots.png)
 

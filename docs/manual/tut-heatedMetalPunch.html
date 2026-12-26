@@ -23,7 +23,7 @@ stress that hardens. Use it as the template for forming, forging, cutting and im
 <dt>Folder</dt><dd><code>tutorials/solidFluidThermal/heatedMetalPunch</code></dd>
 <dt>Shows</dt><dd>Plastic work turned into heat, von Mises metal with hardening, temperature without gas</dd>
 <dt>Run time</dt><dd>about 90 s on one core</dd>
-<dt>Checked by</dt><dd><code>tests/test_taylor_bar.sh</code> (metal), <code>tests/celsetup/thermal_checks.py</code> (heating), Prandtl and the energy balance by hand</dd>
+<dt>Checked by</dt><dd><code>tests/test_taylor_bar.sh</code> (metal), <code>tests/test_plastic_heat.sh</code> (heating), Prandtl and the energy balance by hand</dd>
 </dl>
 
 <!-- setup-sketch:begin -->
@@ -90,16 +90,19 @@ python3 plot.py   # snapshots.png, punch.png
 <thead><tr><th>Quantity</th><th>celFoam</th><th>Compare with</th></tr></thead>
 <tbody>
 <tr><td>Pressure at 0.2 to 0.6 mm</td><td>3.07 yield stresses</td><td>2.97 (Prandtl, (2 + pi)/sqrt(3)); more later, as the metal hardens</td></tr>
-<tr><td>Work of the punch</td><td>10.11 J</td><td></td></tr>
-<tr><td>Heat in the metal</td><td>7.31 J, 72 % of the work</td><td>at most 90 %; the rest is elastic energy and numerical damping</td></tr>
-<tr><td>Hottest cell</td><td>+23.7 K at a plastic strain of 0.54</td><td>+25.3 K by hand from its strain</td></tr>
-<tr><td>Energy balance</td><td>closed to 3e-7 J</td><td></td></tr>
+<tr><td>Work of the punch</td><td>10.14 J</td><td></td></tr>
+<tr><td>Heat in the metal</td><td>7.66 J, 76 % of the work</td><td>at most 90 %; the rest is elastic energy and numerical damping</td></tr>
+<tr><td>Hottest cell</td><td>+32.2 K at a plastic strain of 0.69</td><td>+34.4 K by hand from its strain, before heat flows away</td></tr>
+<tr><td>Energy balance</td><td>closed to 1e-9 J</td><td></td></tr>
 </tbody>
 </table>
-<p>Run of 2026-12-25 with 2.3.0.</p>
+<p>Run of 2026-12-26 with 2.3.0.</p>
 <ul>
 <li>The heat must stay below <code>plasticHeating</code> times the work. If it is above, the time step or
 the cells are too large.</li>
+<li>By hand the heat of a cell is <code>plasticHeating</code> (sigmaY e + H e<sup>2</sup>/2)/(rho c), with e the
+field <code>epsPEq</code>. Compare a hot cell like this in your own case. Versions before 2.3.0 failed this check: the
+hottest cell stayed almost cold (decision 0189).</li>
 <li>The temperature does not change the strength here. celFoam has no thermal softening.</li>
 </ul>
 
