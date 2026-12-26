@@ -883,6 +883,13 @@ boundaryKind kindOf
 //  cell, from the cell-side state (vL, sL): v_n = 0 unless that pulls on
 //  the wall (then zero traction); sticking shear clipped to mu |t_n|
 //  (decision 0030). Returns face velocity v and traction t = sigma* & n.
+//  A flowing cell (WP 3.6c) gives kj >= 0, its viscosity over the distance to
+//  the wall, and sinMob = sin(phi_m). Whether the wall slides, and which way,
+//  is still the elastic solution's to say. The shear on a wall that slides is
+//  the wall's own friction or, if less, what the flowing material can carry
+//  there. The cell's shear stress alone will not do: it lags, it holds half
+//  the weight in a layer one cell thick, and with the wrong sign it pushed
+//  the material along (decision 0191)
 inline void wallFace
 (
     const vector& n,
@@ -890,7 +897,8 @@ inline void wallFace
     const scalar zp, const scalar zs, const scalar mu,
     vector& v, vector& t,
     const scalar kj = -1,
-    const scalar adh = 0
+    const scalar adh = 0,
+    const scalar sinMob = 0
 )
 {
     const vector tL(sL & n);
@@ -906,15 +914,48 @@ inline void wallFace
         t = Zero;
         return;
     }
-    vector tt(ttL - (kj < 0 ? zs : kj)*vtL);
+    const vector ttStick(ttL - zs*vtL);
+    const scalar magStick = mag(ttStick);
     // Coulomb with adhesion (rough walls, WP 4.3e): |tt| <= adh - tn mu
     const scalar limit = adh - tn*mu;
-    const scalar magTt = mag(tt);
+    vector tt(ttStick);
     v = Zero;
-    if (magTt > limit)
+    if (kj < 0)
     {
-        tt *= limit/magTt;
-        v = vtL + (tt - ttL)/zs;
+        if (magStick > limit)
+        {
+            tt *= limit/magStick;
+            v = vtL + (tt - ttL)/zs;
+        }
+    }
+    else
+    {
+        // Flowing cell. Small elastic answer: the cell's shear stress with its
+        // viscosity (0040). From the strength on (or the wall's friction, if
+        // less): along the elastic answer, what the material can carry.
+        // Weighted in between, so that nothing jumps where the elastic answer
+        // changes its sign
+        const scalar strength = min(-tn*sinMob, limit);
+        const vector dir(magStick > VSMALL ? ttStick/magStick : vector(Zero));
+        const vector ttFlow(ttL - kj*vtL);
+        const scalar carried = max(ttFlow & dir, min(magStick, strength));
+        if (magStick > limit && carried >= limit)
+        {
+            tt = limit*dir;
+            v = vtL + (tt - ttL)/zs;
+        }
+        else
+        {
+            // The wall holds; what the material cannot carry it shears
+            const scalar w =
+                magStick < strength ? magStick/strength : scalar(1);
+            tt = (1 - w)*ttFlow + w*carried*dir;
+            const scalar magTt = mag(tt);
+            if (magTt > limit)
+            {
+                tt *= limit/magTt;
+            }
+        }
     }
     t = tn*n + tt;
 }
@@ -1914,6 +1955,18 @@ inline scalar flowViscosity
 }
 
 
+//- Size of the deviator as Mohr-Coulomb reads it: (s1 - s3)/2 + sinPhi (s1 +
+//  s3)/2 of the deviatoric part. The material carries it at the mean stress m
+//  while it is at most sinPhi (c cot(phi) - m)
+inline scalar shearLoad(const symmTensor& s, const scalar sinPhi)
+{
+    const vector ev(principal(s));
+    const scalar m = tr(s)/3;
+    const scalar a1 = cmptMax(ev) - m, a3 = cmptMin(ev) - m;
+    return 0.5*(a1 - a3) + 0.5*sinPhi*(a1 + a3);
+}
+
+
 //- Shear jump coefficient of a face between two cells (flow impedance):
 //  each side contributes zs, or 2 eta/delta if flowing (whichever is
 //  smaller), in series. delta is the distance between the cell centres.
@@ -2420,6 +2473,14 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
     zs.correctBoundaryConditions();
     const volSymmTensorField& sref = fs ? tseff() : sigma_;
 
+    // Material without cohesion that a pore pressure carries completely has no
+    // strength: it flows. Its effective stress is zero up to rounding, whose
+    // sign must not decide that (decision 0191)
+    auto afloat = [&](const label celli)
+    {
+        return supportP_ && capCCos_ <= 0 && frictionScale_[celli] < 1e-9;
+    };
+
     // Flow impedance (WP 3.6c, decision 0040): mu(I) tangent viscosity of
     // flowing full cells (0 elsewhere) and sin(phi_m), with neighbour values
     // on coupled patches
@@ -2443,7 +2504,12 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
                     fullBlend_ ? blendVoid_[1] : 0
                 )
               : 1;
-            if (w > 0)
+            if (w > 0 && afloat(celli))
+            {
+                e[celli] = SMALL;
+                sm[celli] = capSinPhi_;
+            }
+            else if (w > 0)
             {
                 // WP F.8g: with frictionOnly the law sees the effective
                 // stress sigma + lambda P I
@@ -2540,6 +2606,11 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
             y[celli] = 0;
             if (fs && alpha_[celli] <= alphaEmpty)
             {
+                continue;
+            }
+            if (afloat(celli))
+            {
+                y[celli] = 1;
                 continue;
             }
             const symmTensor sEff
@@ -3004,7 +3075,12 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
                                 teta()[P]
                                *deltaCoeffs.boundaryField()[patchi][i]
                             )
-                          : -1
+                          : -1,
+                            0,
+                            fi
+                          ? tsinMob()[P]
+                           *(supportP_ ? frictionScale_[P] : scalar(1))
+                          : 0
                         );
                         if (share < 1)
                         {
@@ -3130,11 +3206,10 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
             }
             const symmTensor D(symm(gradU[celli])/VoP[celli]);
             symmTensor Dd(dev(D));
-            if
-            (
+            const bool yields =
                 (fi && teta()[celli] > 0)
-             || (noYieldJump && tyield()[celli] > 0.5)    // WP F.8j
-            )
+             || (noYieldJump && tyield()[celli] > 0.5);   // WP F.8j
+            if (yields)
             {
                 // Flowing cell: no elastic stress rate along the plastic
                 // flow direction m = (e1 e1 - e3 e3)/sqrt(2) while loading
@@ -3156,6 +3231,54 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
                 }
             }
             dS[celli] = 0.5*dt*(K*tr(D)*symmTensor::I + 2*G*Dd);
+            if (fi || noYieldJump)
+            {
+                // The strength holds for the predicted stress as well
+                // (decision 0191). What is left of the elastic rate turns the
+                // principal axes; in half a step it can reach many times the
+                // strength, and no shear cap follows between flowing cells.
+                // The deviator may reach what the material carries at the
+                // predicted mean stress, or what the cell has now if more
+                const symmTensor& s0 = sref[celli];
+                const symmTensor s1(s0 + dS[celli]);
+                const scalar lift =
+                    supportP_
+                  ? (1 - frictionScale_[celli])*max(-tr(s0)/3, scalar(0))
+                  : 0;
+                const scalar r1 =
+                    material_->strengthRatio
+                    (
+                        s1 + lift*symmTensor::I,
+                        strengthVar_ ? epsStrength_[celli] : epsPEq_[celli]
+                    );
+                scalar f = 1;
+                if (r1 >= 0)
+                {
+                    f =
+                        max
+                        (
+                            1/max(r1, VSMALL),
+                            mag(dev(s0))/max(mag(dev(s1)), VSMALL)
+                        );
+                }
+                else
+                {
+                    const scalar load1 = shearLoad(s1, capSinPhi_);
+                    scalar most = capCCos_ - capSinPhi_*(tr(s1)/3 + lift);
+                    if (load1 > most)
+                    {
+                        most = max(most, shearLoad(s0, capSinPhi_));
+                    }
+                    if (load1 > max(most, scalar(0)))
+                    {
+                        f = max(most, scalar(0))/load1;
+                    }
+                }
+                if (f < 1)
+                {
+                    dS[celli] -= (1 - f)*dev(s1);
+                }
+            }
             if (fs && smooth_[celli] < 1)
             {
                 // Blended cell (WP 3.6h): part of the stress predictor
@@ -3910,7 +4033,11 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
                     v, t,
                     fi && teta()[P] > 0
                   ? min(zs[P], teta()[P]*deltaCoeffs.boundaryField()[patchi][i])
-                  : -1
+                  : -1,
+                    0,
+                    fi
+                  ? tsinMob()[P]*(supportP_ ? frictionScale_[P] : scalar(1))
+                  : 0
                 );
             }
             else if (kind == boundaryKind::symmetry)

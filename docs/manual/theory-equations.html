@@ -194,7 +194,7 @@ characteristic velocity at capped faces, keeping its volume.</td></tr>
 uses the tangent viscosity of the \(\mu(I)\) law,
 \(\eta = \partial\tau/\partial\dot\gamma\), in place of \(z_s\): each side contributes \(\min(z_s, 2\eta/\delta)\), \(\delta\)
 the distance between cell centres. The predictor drops the elastic stress rate along the plastic flow
-direction (decision 0040). With the nonlocal law the face viscosity comes from the nonlocal law's tangent
+direction (decision 0040), and the stress it predicts is brought back to the strength of the material (decision 0191). With the nonlocal law the face viscosity comes from the nonlocal law's tangent
 (decision 0111).</td></tr>
 <tr><td><code>looseFall</code></td><td>A partly filled cell that falls (faster than \(\tfrac12\sqrt{gh}\), \(h\) its height) between two partly
 filled ones is spread along gravity: the flux through its lower face is \(\alpha U\). Where it lands the face is free and moves at
@@ -224,6 +224,8 @@ sticking shear \(\mathbf t_t^\text{stick} = \mathbf t_{tI} - z_s\mathbf v_{tI}\)
 with the wall friction angle \(\delta_w\) and, on STL bodies, the adhesion \(a\),</p>
 $$|\mathbf t_t^*| \le a + \tan\delta_w\,|t_n^*| ;$$
 <p>beyond it the shear is clipped and the wall slips, with \(\mathbf v_t^*\) from the interior characteristic.
+Under a flowing cell (<code>flowImpedance</code>) a wall that slides carries its own friction or, if less, what the
+material can carry there, \(\sin\varphi_m\,|t_n^*|\): then the material shears and the wall holds (decision 0191).
 On wedge meshes the wall stress is extrapolated to second order to keep the hoop balance at the wall.</p>
 <p><strong>Outlets</strong> (decision 0033). Before <code>openTime</code> a frictional wall. Afterwards a traction-free
 outflow face, \(\mathbf t^* = \mathbf 0\), \(\mathbf v^* = \mathbf v_I - \mathbf t_I/z_I\); the swept material leaves and is

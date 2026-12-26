@@ -28,7 +28,7 @@ jobs:
           - {name: bodies, atOnce: 4, runs: "solid/deformablePad; solid/fallingBlock; solid/stripFooting; solid/stripFooting --fine; solid/compactionColumn; solid/rigidBodyMotion; solid/smokeBox"}
           - {name: gas, atOnce: 4, runs: "solidFluid/airImpededHopper; solidFluid/fluidisedDamBreak; solidFluid/fluidisationOnset; solidFluid/consolidatingColumn; solidFluid/ergunPackedBed; solidFluid/ergunPackedBed sweep"}
           - {name: heat, atOnce: 4, runs: "solidFluidThermal/hotSiloDischarge; solidFluidThermal/heatedMetalPunch; solidFluidThermal/movingBedHeatedWall; solidFluidThermal/heatedAirChannel; solidFluidThermal/hotAirPackedBed"}
-          - {name: parallel and 3D, atOnce: 1, runs: "solid/clusterRun; solid/wedgeHopper; solid/squareSilo3D; solid/coutoHopperFed"}
+          - {name: parallel and 3D, atOnce: 1, runs: "solid/clusterRun 1.0 + 1.0 1 whole; solid/wedgeHopper; solid/squareSilo3D; solid/coutoHopperFed"}
           - {name: conicalSilo, atOnce: 1, runs: "solid/conicalSilo"}
           - {name: flatBottomedBin, atOnce: 1, runs: "solid/flatBottomedBin"}
           - {name: flatBottomedBin 10.674, atOnce: 1, runs: "solid/flatBottomedBin 10.674"}

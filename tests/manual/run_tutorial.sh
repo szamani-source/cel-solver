@@ -4,6 +4,7 @@
 #
 #   tests/manual/run_tutorial.sh solid/siloDischarge
 #   tests/manual/run_tutorial.sh solid/coutoHopper dp standard slowflow
+#   tests/manual/run_tutorial.sh solid/clusterRun 1.0 + 1.0 1 whole    # two runs, one after the other
 #   CEL_WORK=/scratch/run tests/manual/run_tutorial.sh solidFluid/cylindricalSilo fine
 #
 # The copy is $CEL_WORK/<tutorial>_<arguments> (default ./tutorial-runs). A run that was stopped goes
@@ -23,12 +24,20 @@ ln -sfn "$root/tools" "$top/tools"
 export CELFOAM_DIR="${CELFOAM_DIR:-$root}" OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1
 cd "$d" || exit 1
 t0=$SECONDS; rc=0
-./Allrun "$@" > "$top/run.log" 2>&1 || rc=1
+: > "$top/run.log"
+call=()
+for a in "$@" +; do
+    if [ "$a" != + ]; then call+=("$a"); continue; fi
+    ./Allrun ${call[@]+"${call[@]}"} >> "$top/run.log" 2>&1 || rc=1
+    call=()
+done
 echo "== $t $*: Allrun exit $rc, $((SECONDS - t0)) s"
 [ "$rc" = 0 ] || tail -n 15 "$top/run.log"
 if [ -f plot.py ]; then
     python3 plot.py > "$top/plot.log" 2>&1 || { rc=1; echo "plot.py failed"; tail -n 15 "$top/run.log"; }
     cat "$top/plot.log"
+else
+    tail -n 40 "$top/run.log"         # its Allrun writes the report itself
 fi
 # Is every full cell as dense as its pressure says (tools/density_check.py)? Reported, not judged
 find . -path "*/constant/materialProperties" | sort | while read -r m; do
