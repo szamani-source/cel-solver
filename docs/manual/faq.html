@@ -157,8 +157,9 @@ beneath them (1.039 \(\rho_0\) for a 20 &times; 20 footing on 1 cm cells). Keep 
 cell size; soft bodies need <code>hourglass 0.3</code>.</li>
 <li><strong>Free body rotating in contact</strong> (decision 0058). A symmetric block dropped with inertia
 picks up a small spin at impact from a few per cent of asymmetry in the reaction.</li>
-<li><strong>Taylor bar</strong> (decision 0098). The shortening matches Abaqus to 0.3 %; the lip at the
-impact face is first-order and slightly rounded.</li>
+<li><strong>Taylor bar</strong> (decisions 0098, 0194). The shortening matches Abaqus to 0.6 %; the lip at the
+impact face is first-order and slightly rounded. The foot is held in its plane, as in the Abaqus benchmark; on a wall,
+which only pushes, its edge lifts off.</li>
 </ul>
 
 <h3 id="ki-running">Running</h3>

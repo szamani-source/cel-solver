@@ -1,6 +1,6 @@
 # 0063: Eulerian Taylor bar on the wedge, widening tolerance 20 %
 
-Date: 2026-11-18 (WP 2.6)
+Date: 2026-11-18 (WP 2.6). The set-up changed with 0194: the floor now holds the foot in its plane, as the benchmark does.
 
 ## Context
 

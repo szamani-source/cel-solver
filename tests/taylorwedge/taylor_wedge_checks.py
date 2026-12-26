@@ -1,5 +1,5 @@
 """WP 2.6 done-when: the Taylor bar on the axisymmetric wedge (decisions 0061,
-0063), the Eulerian counterpart of the Lagrangian WP 5.2 (decision 0071).
+0063, 0194), the Eulerian counterpart of the Lagrangian WP 5.2 (decision 0071).
 
 Copper rod of the Abaqus Benchmarks ("Impact of a copper rod", after
 Ferencz 1989): 32.4 mm long, radius 3.2 mm, 227 m/s onto a rigid
@@ -8,6 +8,11 @@ plastic at 314 MPa, 80 microseconds, no gravity. Reference: the axisymmetric
 CAX4R run of that benchmark, shortening 13.11 mm, widening (radial
 displacement of the impact face edge) 6.006 mm (other elements 12.71 to
 13.18 / 5.52 to 6.06).
+
+The benchmark sets the axial displacement of the impact face to zero, so the foot
+stays flat on the floor. The floor here is a symmetry plane, which does the same:
+no axial speed, no friction. A celFoam wall only pushes; on it the edge of the
+foot lifts off, in this solver and in the hex8 bodies alike (decision 0194).
 
 Eulerian wedge (2.5 deg half angle) 12 x 36 mm, void around the rod,
 `freeSurface yes`, maxCo 0.4, cells 0.4 mm and 0.2 mm.
@@ -32,6 +37,7 @@ Run by tests/test_taylor_wedge.sh after celVoidCheck is built:
 
 import math
 import os
+import re
 import sys
 import time
 
@@ -58,7 +64,15 @@ def taylor(work, h):
                            gravity=False)
     mp = f"{p}/constant/materialProperties"
     txt = open(mp).read().replace(f"rho {vc.RHO};", f"rho {RHO};")
+    # the floor holds the foot in its plane, as in the benchmark: a symmetry
+    # plane, which is not one of the walls
+    txt = txt.replace("    bottom { friction 0; }\n", "")
     open(mp, "w").write(txt)
+    mesh = f"{p}/system/blockMeshDict"
+    txt, n = re.subn(r"(bottom\s*\{\s*type )patch;", r"\1symmetryPlane;", open(mesh).read())
+    if n != 1:
+        sys.exit(f"{mesh}: no patch 'bottom'")
+    open(mesh, "w").write(txt)
     sec = vc.run(p)
     c = np.loadtxt(f"{p}/cells.dat")
     r, y, a = c[:, 0] / wv.COS_T, c[:, 1], c[:, 2]
