@@ -9,13 +9,13 @@ or as algorithm references (any licence).
 | Code | What it is | Licence | How we use it |
 | --- | --- | --- | --- |
 | OpenFOAM v2512 isoAdvector | Geometric VOF interface advection, in OpenFOAM itself | GPL-3.0 | **Use directly** for volume fractions (WP 3.1) |
-| [solids4foam](https://github.com/solids4foam/solids4foam) | Solid mechanics and FSI toolbox for OpenFOAM; v2 adds multi-material and solid-to-solid contact ([v2 notes](https://solids4foam.github.io/about/solids4foam-v2-vs-v1.html), [JOSS 2025](https://joss.theoj.org/papers/10.21105/joss.07407)) | GPL-3.0 | Reference and possible code source for constitutive laws and contact; Lagrangian, not Eulerian |
-| [explicitSolidDynamics (vertex-centred)](https://github.com/jibranhaider/explicitsoliddynamics_vc) | Explicit FV for large-deformation solids in OpenFOAM: first-order hyperbolic laws for momentum and deformation gradient | GPL-3.0 | Closest FV reference for explicit solid dynamics in OpenFOAM; informs the WP 1.3 formulation choice |
-| [Remhos](https://github.com/CEED/Remhos) | Monotone, conservative high-order remap for the Eulerian phase of ALE (MFEM) | BSD-2-Clause | Algorithm reference for the remap (WP 2.4) |
-| [Fierro](https://github.com/lanl/Fierro) | LANL C++ code for transient material dynamics, Lagrangian and Eulerian, multi-material volume fractions | BSD-3-Clause | Algorithm reference for multi-material cells (WP 3.3) |
-| [NimbleSM](https://github.com/sandialabs/nimblesm) | Sandia explicit Lagrangian FE with contact; archived June 2025 | Licence file present, type not read | Reference for explicit hex8 FE and contact (WP 5.1, 4.3) |
-| [WeldFormFEM](https://github.com/mfkiwl/WeldFormFEM) | Explicit FEM solver for forming; lists a CEL solver based on Benson's work, contact still in progress | Not stated | Read-only reference; do not copy code (no licence) |
-| [Anura3D](https://github.com/Anura3D/Anura3D_OpenSource) | MPM for large deformation and soil-water-structure interaction | LGPL-3.0 (licence file in repo) | Independent reference results for penetration benchmarks (WP 4.4) |
+| solids4foam | Solid mechanics and FSI toolbox for OpenFOAM; v2 adds multi-material and solid-to-solid contact (v2 notes, [JOSS 2025](https://joss.theoj.org/papers/10.21105/joss.07407)) | GPL-3.0 | Reference and possible code source for constitutive laws and contact; Lagrangian, not Eulerian |
+| explicitSolidDynamics (vertex-centred) | Explicit FV for large-deformation solids in OpenFOAM: first-order hyperbolic laws for momentum and deformation gradient | GPL-3.0 | Closest FV reference for explicit solid dynamics in OpenFOAM; informs the WP 1.3 formulation choice |
+| Remhos | Monotone, conservative high-order remap for the Eulerian phase of ALE (MFEM) | BSD-2-Clause | Algorithm reference for the remap (WP 2.4) |
+| Fierro | LANL C++ code for transient material dynamics, Lagrangian and Eulerian, multi-material volume fractions | BSD-3-Clause | Algorithm reference for multi-material cells (WP 3.3) |
+| NimbleSM | Sandia explicit Lagrangian FE with contact; archived June 2025 | Licence file present, type not read | Reference for explicit hex8 FE and contact (WP 5.1, 4.3) |
+| WeldFormFEM | Explicit FEM solver for forming; lists a CEL solver based on Benson's work, contact still in progress | Not stated | Read-only reference; do not copy code (no licence) |
+| Anura3D | MPM for large deformation and soil-water-structure interaction | LGPL-3.0 (licence file in repo) | Independent reference results for penetration benchmarks (WP 4.4) |
 
 ## A known weakness to target
 

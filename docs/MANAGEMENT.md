@@ -47,7 +47,7 @@ End (always, even if the package is not finished):
 
 ## Before a release that changes the solver
 
-Run every tutorial in full and compare what it reports with its page: the GitHub workflow `tutorials`
+Run every tutorial in full and compare what it reports with its page: the workflow `tutorials`
 (Actions, tutorials, Run workflow) runs all of them, the long ones on a machine each, in at most six hours;
 `tests/manual/run_tutorial.sh solid/siloDischarge` does one. The re-check before 2.3.0 found faults that no
 test had shown (decisions 0175 to 0185): a tutorial whose number moves without a known reason is a fault

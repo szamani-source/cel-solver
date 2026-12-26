@@ -6,7 +6,7 @@ matter, why the tutorials are set up as they are, how to tell a good result from
 and which ideas were tried and failed. Written for version 2.3.0 (December 2026).
 
 Numbers in brackets such as (0107) are decision notes: `docs/decisions/0107-*.md` in the
-[repository](https://github.com/szamani-source/cel-solver/tree/main/docs/decisions). Each one
+source of celFoam. Each one
 has the evidence. Every entry of every tutorial input file also has a comment that says what
 it does. Read this page for the reasons and the files for the details.
 
@@ -644,4 +644,4 @@ Check such a claim with another code that uses the same model.
 | Comments in the files written by the setup tool | `tools/celsetup/explain.py` |
 
 In an installed copy, `celfoam tutorials DIR` copies this folder; `docs/` and `tests/` are in
-the [repository](https://github.com/szamani-source/cel-solver).
+the folder of the installation.

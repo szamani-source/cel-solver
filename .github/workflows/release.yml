@@ -6,7 +6,7 @@ name: release
 # Since 2.2.0 (decision 0149) also, for HPC clusters: celfoam-<VERSION>-with-openfoam.tar.gz
 # (the same source plus OpenFOAM-v2512.tgz, for install.sh --build-openfoam without
 # internet) and the container image ghcr.io/szamani-source/celfoam:<VERSION> (and
-# :latest), which install.sh --apptainer pulls.
+# :latest); install.sh takes it from there only if CELFOAM_IMAGE names it (decision 0197).
 on:
   push:
     branches: [main]

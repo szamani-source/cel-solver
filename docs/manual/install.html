@@ -49,11 +49,10 @@ tutorial plots.</td></tr>
 
 <h2 id="get-source">1. Get the source</h2>
 
-<pre><code>git clone https://github.com/szamani-source/cel-solver.git
-cd cel-solver</code></pre>
+<pre><code>tar -xzf celfoam-2.3.0.tar.gz
+cd celfoam-2.3.0</code></pre>
 
-<p>Without git, download the repository as a ZIP from GitHub (<em>Code &rarr; Download ZIP</em>)
-and unpack it. The rest of this page assumes you are in the repository folder.</p>
+<p>The rest of this page assumes you are in this folder, or in a clone of the source.</p>
 
 <h2 id="openfoam">2. Install OpenFOAM v2512</h2>
 
@@ -169,7 +168,7 @@ bash tests/test_discharge.sh &amp;&amp; echo OK</code></pre>
 <pre><code>tests/run_tests.sh</code></pre>
 <p>It runs every <code>tests/test_*.sh</code>, prints <code>PASS</code> or <code>FAIL</code> for each, and
 writes each test's output to <code>tests/&lt;name&gt;.log</code>. It takes about three hours on two
-cores, so it is mainly for developers; the automated checks on GitHub run it for every change.</p>
+cores, so it is mainly for developers; the automatic checks run it for every change.</p>
 
 <h2 id="cluster">HPC clusters (modules, no root, SLURM)</h2>
 
@@ -180,7 +179,7 @@ root, and runs go through SLURM. Three routes, all into your home folder
 <tr><th>Route</th><th>Load first</th><th>Command</th><th>Parallel runs</th></tr>
 <tr><td>The cluster's OpenFOAM (v2512, v2412 or v2406 from openfoam.com)</td><td>the OpenFOAM module, a Python with numpy</td><td><code>./install.sh</code></td><td>any number of nodes</td></tr>
 <tr><td>Bundled OpenFOAM v2512, built once (1 to 2 hours)</td><td>GCC 9 or newer, an Open MPI built with it, a Python with numpy</td><td><code>./install.sh --build-openfoam</code></td><td>any number of nodes</td></tr>
-<tr><td>Apptainer image of the release</td><td>apptainer or singularity</td><td><code>./install.sh --apptainer</code></td><td>one node with mpirun; several with <code>celfoam slurm -N 2</code> (image's mpirun over ssh)</td></tr>
+<tr><td>Apptainer image (a file, or in the offline package)</td><td>apptainer or singularity</td><td><code>./install.sh --sif FILE</code></td><td>one node with mpirun; several with <code>celfoam slurm -N 2</code> (image's mpirun over ssh)</td></tr>
 </table>
 <p>The modules loaded during the install are recorded and loaded again by
 <code>celfoam</code> and by job scripts. <code>celfoam slurm -n 8 -t 02:00:00 -- ./Allrun 10 8</code>

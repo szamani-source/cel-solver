@@ -37,12 +37,11 @@
 #   --no-openfoam           leave OpenFOAM's source out (route 1: the cluster has one)
 #   --no-python             leave the wheels out (the cluster's Python has numpy)
 #   --no-gmsh, --no-matplotlib   leave these optional packages out
-#   --image                 add the container image: apptainer/singularity pull, or
-#                           docker/podman pull and save (needs one of them here); if
-#                           this version is not published yet, docker/podman build it
-#                           from the source tree instead
-#   --build-image           always build the image here from the source tree (docker or
-#                           podman), never pull it
+#   --image                 add the container image, built here from the source tree (docker
+#                           or podman). With CELFOAM_IMAGE=registry/name:tag it is pulled
+#                           from there (apptainer, singularity, docker or podman), and built
+#                           only if that fails
+#   --build-image           always build the image here, never pull it
 #   --addon DIR             also pack the add-on library in DIR (a folder with an Allwmake,
 #                           git HEAD if it is a clone; repeatable). install.sh builds it
 #                           with celFoam; with --image the image is built here, with the
@@ -91,7 +90,9 @@ version="$(cat "$src/VERSION")"
 name="celfoam-$version"
 foamTgzSha="$(sed -n 's/^foamTgzSha=//p' "$src/install.sh")"
 foamTgzUrl="$(sed -n 's/^foamTgzUrl=//p' "$src/install.sh")"
-image="ghcr.io/szamani-source/celfoam:$version"
+# an image in a registry can be named; without one the image is built here
+image="${CELFOAM_IMAGE:-}"
+[ -n "$image" ] || { image="celfoam:$version"; buildImage=yes; }
 file="$name-offline"
 if [ ${#addons[@]} -gt 0 ]; then
     # never the public image's name, and never pulled: the image must hold the add-ons
@@ -119,7 +120,7 @@ packTree()
         git -C "$1" archive HEAD | tar -xf - -C "$2"
     else
         log "$3: copy of $1"
-        (cd "$1" && tar -cf - --exclude=.git --exclude=platforms --exclude=lnInclude \
+        (cd "$1" && tar -cf - --exclude='.git*' --exclude=platforms --exclude=lnInclude \
             --exclude='*/Make/linux64*' --exclude='*.o' --exclude='*.dep' --exclude=thirdparty \
             --exclude=__pycache__ .) | tar -xf - -C "$2"
     fi

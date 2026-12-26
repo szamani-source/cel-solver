@@ -4,6 +4,11 @@
 # Build everything in this repository. Needs an OpenFOAM v2512 environment.
 cd "${0%/*}" || exit
 set -e
+# renew the lists of headers: wmake adds a new one only when it starts from nothing
+for lib in src/*/
+do
+    wmakeLnInclude -u -s "$lib"
+done
 wmake libso src/celConstitutive
 wmake libso src/celEulerian
 wmake libso src/celLagrangian

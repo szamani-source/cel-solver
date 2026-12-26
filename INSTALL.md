@@ -15,12 +15,12 @@ Want an AI assistant on the cluster to walk you through it? Give it
 | B. `./install.sh` | any Linux that has OpenFOAM v2512 (step 1); with `--get-openfoam` it also installs OpenFOAM on Ubuntu 24.04 and its derivatives | `./install.sh` |
 | C. Container | any Linux with Docker or Podman | `./install.sh --container` |
 | D. Bundled OpenFOAM | any Linux with g++ 9+ and an MPI, no root | `./install.sh --build-openfoam` |
-| E. Apptainer image | HPC clusters with Apptainer or Singularity | `./install.sh --apptainer` |
+| E. Apptainer image | HPC clusters with Apptainer or Singularity | `./install.sh --sif FILE` |
 
 All of them give the same `celfoam` command (step 4). Tested in CI on every change to the
 installer: route B on a clean Ubuntu 24.04, as root and as a normal user; route C with
 Docker; route E with Apptainer; and route D plus route B from a site module on Rocky
-Linux 9 as a normal user (`.github/workflows/install.yml`).
+Linux 9 as a normal user (workflow `install.yml`).
 
 ## What you need
 
@@ -143,8 +143,8 @@ for you.
 ## Step 3. Get and build celFoam
 
 ```bash
-git clone https://github.com/szamani-source/cel-solver.git   # or unpack celfoam-2.3.0.tar.gz
-cd cel-solver
+tar -xzf celfoam-2.3.0.tar.gz      # the package; or use your clone of the source
+cd celfoam-2.3.0
 ```
 
 **Route B** (recommended once OpenFOAM is there): one command does the build, the
@@ -255,7 +255,7 @@ there is none, `python3 -m pip install --user numpy`.
 ### Route 1. The cluster's OpenFOAM
 
 ```bash
-git clone https://github.com/szamani-source/cel-solver.git && cd cel-solver
+tar -xzf celfoam-2.3.0.tar.gz && cd celfoam-2.3.0
 module load OpenFOAM/v2412-foss-2023a        # your cluster's name for it
 module load Python                           # or SciPy-bundle: anything that has numpy
 source $FOAM_BASH                            # only if your OpenFOAM module asks for it
@@ -285,8 +285,7 @@ sbatch -c 8 -t 03:00:00 --wrap "module load GCC/12.3.0 OpenMPI/4.1.5 Python && .
 
 If it stops, run the same command again; a finished OpenFOAM build is reused. Notes:
 - No internet on the cluster: see [Clusters without internet](#clusters-without-internet)
-  (one file with everything), or download `celfoam-<version>-with-openfoam.tar.gz` from the
-  [releases page](https://github.com/szamani-source/cel-solver/releases), copy it over,
+  (one file with everything), or copy `celfoam-<version>-with-openfoam.tar.gz` over,
   unpack it and run `./install.sh --build-openfoam` inside (the OpenFOAM source is in
   its `thirdparty/` folder). Or `--openfoam-source FILE`.
 - Intel MPI or MPICH instead of Open MPI: add `--mpi SYSTEMMPI` (and set `MPI_ROOT`, see
@@ -299,14 +298,15 @@ If it stops, run the same command again; a finished OpenFOAM build is reused. No
 
 ```bash
 module load apptainer                        # or singularity
-./install.sh --apptainer                     # pulls ghcr.io/szamani-source/celfoam:<version>
+./install.sh --sif celfoam-2.3.0.sif         # the image file; or --apptainer in an offline package that holds it
 ```
 
 It saves the image as `~/celfoam-<version>/celfoam-<version>.sif` and installs a
 `celfoam` command that runs everything inside it. Your home, the current folder and /tmp
-are visible inside. No internet on the cluster: `apptainer pull celfoam.sif
-docker://ghcr.io/szamani-source/celfoam:<version>` on another machine, copy the file, then
-`./install.sh --sif celfoam.sif`. MPI runs inside the image: on one node with `mpirun`
+are visible inside. To make the image: `tools/make_offline_bundle.sh --image` on a machine with Docker or
+Podman packs it into the offline package (or `docker build -t celfoam .` and `docker save celfoam -o celfoam.tar`,
+then `./install.sh --sif celfoam.tar`). If you keep the image in a registry of your own, name it:
+`CELFOAM_IMAGE=registry/name:tag ./install.sh --apptainer`. MPI runs inside the image: on one node with `mpirun`
 (the default of `celfoam slurm`); across nodes `celfoam slurm -N 2 ...` uses
 `celfoam-mpirun-ssh`, installed next to `celfoam`: the image's `mpirun` starts the other
 nodes' ranks over passwordless ssh, inside the image, with InfiniBand through UCX
@@ -335,9 +335,9 @@ GCC (9 or newer) plus an Open MPI module means route 2; only apptainer means rou
 **On the laptop (5 minutes):**
 
 ```bash
-cd ~/Claude/cel-solver && git pull
+cd celfoam-2.3.0                        # the unpacked package
 tools/make_offline_bundle.sh            # wheels for Python 3.9 to 3.14
-# route 3 also needs the image (needs apptainer, docker or podman on the laptop):
+# route 3 also needs the image (needs docker or podman on the laptop):
 # tools/make_offline_bundle.sh --image
 ```
 
@@ -459,8 +459,7 @@ docker run --rm -it --shm-size=2g -u "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD":
 ```
 
 Apptainer / Singularity (HPC clusters): see [HPC clusters](#hpc-clusters-modules-no-root-slurm),
-route 3. The same image is published with each release as
-`ghcr.io/szamani-source/celfoam:<version>`.
+route 3.
 
 ## Troubleshooting
 

@@ -37,7 +37,7 @@ source /usr/lib/openfoam/openfoam2512/etc/bashrc
 tests/run_tests.sh
 ```
 
-CI (`.github/workflows/ci.yml`) runs the same in the `opencfd/openfoam-dev:2512` image.
+CI (workflow `ci.yml`) runs the same in the `opencfd/openfoam-dev:2512` image.
 
 ### Setting up OpenFOAM in a new session
 

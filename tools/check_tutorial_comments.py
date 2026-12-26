@@ -132,7 +132,7 @@ def missing(path):
 
 
 def headings(path):
-    """GitHub anchors of the headings of a Markdown file."""
+    """Anchors of the headings of a Markdown file."""
     out = set()
     fence = False
     for line in open(path, encoding="utf-8"):

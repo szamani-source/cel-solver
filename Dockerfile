@@ -9,7 +9,7 @@
 FROM opencfd/openfoam-dev:2512@sha256:0c279c90cc0531e4f5acfe5365c529d5794a50fc7d8e4a0a45037c5f404f21b9
 
 USER root
-LABEL org.opencontainers.image.source=https://github.com/szamani-source/cel-solver \
+LABEL org.opencontainers.image.authors="Sia Zamani" \
       org.opencontainers.image.description="celFoam: explicit CEL solver on OpenFOAM v2512" \
       org.opencontainers.image.licenses=GPL-3.0
 # The image's Open MPI (Ubuntu 4.1.6) is built with PMIx, UCX, verbs and SLURM support;

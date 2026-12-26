@@ -5,7 +5,7 @@
 # a temporary prefix against the loaded OpenFOAM v2512 (no link, no root), then runs
 # from the installed copy: the smoke test, the tutorial copy, smokeBox's Allrun and the
 # coutoHopper mesh check. The clean-system installs (fresh Ubuntu 24.04, container)
-# run in .github/workflows/install.yml. About 4 minutes.
+# run in the workflow install.yml. About 4 minutes.
 set -eu
 root="$(cd "$(dirname "$0")/.." && pwd)"
 work="$(mktemp -d)"

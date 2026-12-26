@@ -5,8 +5,7 @@ the date, before release 2.3.0).
 
 ## Decision
 
-- `CITATION.cff` holds the author's name, the version and its date. It is the only place to edit them. GitHub shows it as
-  "Cite this repository".
+- `CITATION.cff` holds the author's name, the version and its date. It is the only place to edit them.
 - Every code file (C++, Python, shell, JavaScript, CSS; 604 files) has one line at its head:
   `Author: Sia Zamani, first version 2026-11-19, celFoam 2.3.0 of 2026-12-26`. The first date is the day the file was added
   to git, also if it was renamed since. `tools/author_stamp.py` writes the lines; `--date YYYY-MM-DD` sets the date of the

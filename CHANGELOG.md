@@ -121,7 +121,7 @@ Installs on HPC clusters (decision 0149). The solver is unchanged.
   clear message (`--any-version` to try another openfoam.com release).
 - `--build-openfoam`: OpenFOAM v2512 built from source into the prefix, no root
   (`--mpi`, `--openfoam-source`); release asset `celfoam-<v>-with-openfoam.tar.gz`.
-- `--apptainer` / `--sif`: the release image `ghcr.io/szamani-source/celfoam:<v>`, now
+- `--apptainer` / `--sif`: the released image, now
   pushed by the release workflow.
 - `celfoam slurm`: SLURM job scripts (`tools/celfoam-slurm`).
 - Tests: `tests/test_cluster_install.sh`; Rocky Linux 9 and Apptainer jobs in

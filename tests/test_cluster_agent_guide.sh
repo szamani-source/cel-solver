@@ -50,7 +50,10 @@ done
 # the OpenFOAM statements
 grep -q 'OpenFOAM-v2512.tgz' "$guide" || bad "guide does not name OpenFOAM-v2512.tgz"
 grep -q '^foamTgzUrl=.*/v2512/OpenFOAM-v2512.tgz' "$root/install.sh" || bad "install.sh no longer builds v2512"
-grep -q 'thirdparty/OpenFOAM-v2512.tgz' "$root/.github/workflows/release.yml" || bad "release bundle no longer carries OpenFOAM-v2512.tgz"
+# (a released package leaves the folder of the automatic checks out)
+release="$(ls "$root"/.git*/workflows/release.yml 2> /dev/null || true)"
+[ -z "$release" ] && [ -d "$root/.git" ] && bad "no release workflow"
+[ -z "$release" ] || grep -q 'thirdparty/OpenFOAM-v2512.tgz' "$release" || bad "release bundle no longer carries OpenFOAM-v2512.tgz"
 grep -q 'thirdparty/OpenFOAM-v2512.tgz' "$root/tools/make_offline_bundle.sh" || bad "offline bundle no longer carries OpenFOAM-v2512.tgz"
 grep -q '^FROM opencfd/openfoam-dev:2512@sha256:' "$root/Dockerfile" || bad "image no longer based on pinned openfoam-dev:2512"
 supported="$(sed -n 's/^supported="\(.*\)"/\1/p' "$root/install.sh")"

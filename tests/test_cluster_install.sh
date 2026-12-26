@@ -8,7 +8,7 @@
 # etc/celfoam.sh. Then `celfoam slurm` writes a job script that runs smokeBox on two
 # MPI ranks outside SLURM, and the version checks refuse OpenFOAM v2312 and
 # openfoam.org trees. The Rocky Linux 9 run with real Lmod and --build-openfoam is in
-# .github/workflows/install.yml (rocky-cluster). About 4 minutes.
+# the workflow install.yml (rocky-cluster). About 4 minutes.
 set -eu
 root="$(cd "$(dirname "$0")/.." && pwd)"
 foam="${WM_PROJECT_DIR:-/usr/lib/openfoam/openfoam2512}"

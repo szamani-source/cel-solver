@@ -25,10 +25,10 @@ code line and never work). What each download contains:
 
 | What you have | OpenFOAM inside? |
 | --- | --- |
-| `git clone` of the repository, or `celfoam-<version>.tar.gz` | **No.** Uses an OpenFOAM module, or downloads v2512's source with `--build-openfoam` (needs internet). |
-| `celfoam-<version>-with-openfoam.tar.gz` (release page) | **Yes, v2512 source** (`thirdparty/OpenFOAM-v2512.tgz`, the official 55 MB tarball, sha256 checked). `install.sh --build-openfoam` compiles it on the cluster (1 to 2 hours). Not a prebuilt binary. |
+| `celfoam-<version>.tar.gz`, or a clone of the source | **No.** Uses an OpenFOAM module, or downloads v2512's source with `--build-openfoam` (needs internet). |
+| `celfoam-<version>-with-openfoam.tar.gz` | **Yes, v2512 source** (`thirdparty/OpenFOAM-v2512.tgz`, the official 55 MB tarball, sha256 checked). `install.sh --build-openfoam` compiles it on the cluster (1 to 2 hours). Not a prebuilt binary. |
 | `celfoam-<version>-offline.tar.gz` (made on a laptop with `tools/make_offline_bundle.sh`) | **Yes, v2512 source**, same as above, plus numpy wheels; with `--image` also the container image below. |
-| Apptainer image `ghcr.io/szamani-source/celfoam:<version>` | **Yes, v2512 already built** (OpenCFD's own `opencfd/openfoam-dev:2512` image, pinned by digest) with celFoam built inside. Nothing to compile. |
+| Apptainer image `celfoam-<version>.sif` (or the `.tar` of `docker save`) | **Yes, v2512 already built** (OpenCFD's own `opencfd/openfoam-dev:2512` image, pinned by digest) with celFoam built inside. Nothing to compile. |
 
 | `celfoam-<version>-offline-with-addons.tar.gz` | **Yes**, as the offline bundle. It also holds one or more add-on libraries in `addons/` (section 9). |
 
@@ -51,7 +51,7 @@ cat /etc/os-release | head -3  # Rocky, RHEL, Alma, Ubuntu...: all fine
 df -h ~ | tail -1              # need about 3 GB free (route 2: about 5 GB during the build)
 module avail 2>&1 | grep -i -E "openfoam|gcc|openmpi|intel-?mpi|mpich|python|scipy|apptainer|singularity"
 command -v sbatch && sinfo -s  # SLURM present? partitions
-curl -sI https://github.com | head -1   # internet from this node? (timeout or error = no)
+curl -sI https://sourceforge.net | head -1   # internet from this node? (timeout or error = no)
 ```
 
 Then load a Python module (if any) and check it:
@@ -99,31 +99,27 @@ Then the **internet** answer from step 1 decides how the files get there:
 
 ```bash
 cd ~
-git clone https://github.com/szamani-source/cel-solver.git
-cd cel-solver
+tar -xzf celfoam-<version>.tar.gz     # the package the person has
+cd celfoam-<version>
 ```
 
-(No git: download `celfoam-<version>.tar.gz` from
-https://github.com/szamani-source/cel-solver/releases and `tar -xzf` it.)
 Continue at section 4.
 
 ## 3B. Get the files (cluster has no internet)
 
-**On the laptop** (needs internet, Python 3 with pip; route 3 also needs apptainer,
-docker or podman there):
+**On the laptop** (needs internet, Python 3 with pip; route 3 also needs docker or
+podman there):
 
 ```bash
-git clone https://github.com/szamani-source/cel-solver.git   # or: cd cel-solver && git pull
-cd cel-solver
+tar -xzf celfoam-<version>.tar.gz && cd celfoam-<version>      # or the person's clone of the source
 tools/make_offline_bundle.sh            # routes 1 and 2
 tools/make_offline_bundle.sh --image    # all three routes (adds the image, ~1 GB)
 ```
 
 Keep the default Python list (wheels for Python 3.9 to 3.14, about 50 MB each, plus pip
 itself): the person may load a different Python module on the cluster later, and a
-narrow `--python` list is the most common reason an offline install stops. If the
-version being bundled has no published image yet, `--image` builds it on the laptop with
-docker or podman (10 to 20 minutes).
+narrow `--python` list is the most common reason an offline install stops. `--image` builds
+the image on the laptop with docker or podman (10 to 20 minutes).
 
 It writes `celfoam-<version>-offline.tar.gz` and `celfoam-<version>-offline.tar.gz.sha256`.
 Copy **both** to the cluster (`scp`, `rsync`, or the cluster's transfer node).
@@ -185,7 +181,7 @@ tail -30 build-*.log            # must end with the smoke test PASS
 ```bash
 module reset
 module load apptainer           # or singularity (skip if `command -v apptainer` finds it)
-./install.sh --apptainer        # internet: pulls the image; offline bundle: uses thirdparty/
+./install.sh --apptainer        # uses the image in thirdparty/; another image file: --sif FILE
 ```
 
 Without the offline bundle but with an image file copied by hand:
@@ -370,11 +366,11 @@ celfoam tutorials ~/cases && ls ~/cases/addons/<name>
   /opt/celfoam/addons/<name>/README.md`) before you use the model: they say what it does, which
   entries a case needs, and what to check.
 - An add-on may be private although celFoam is public. Do not upload the bundle, the image or
-  the `addons/` folder anywhere, and do not quote their code in a public issue.
+  the `addons/` folder anywhere, and do not quote their code in a public place.
 - To make such a bundle: `tools/make_offline_bundle.sh --image --addon DIR` on the laptop.
 - The add-on's checks may start 2 or 3 MPI processes. If the login node forbids that, run
   `celfoam test` in a small job.
 
 Still stuck: collect the command, the full error, `module list`, `echo
 $WM_PROJECT_VERSION` and `cat ~/celfoam-<version>/etc/celfoam.sh`, and report them
-(GitHub issues: https://github.com/szamani-source/cel-solver/issues).
+to the author of celFoam.

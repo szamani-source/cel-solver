@@ -14,9 +14,9 @@
 #   ./install.sh --container          # Docker or Podman: build the celfoam image and
 #                                     #   install a `celfoam` command that runs it
 #   ./install.sh --apptainer [--sif FILE]
-#                                     # Apptainer/Singularity (HPC clusters): pull the
-#                                     #   released image (or use FILE) and install a
-#                                     #   `celfoam` command that runs it
+#                                     # Apptainer/Singularity (HPC clusters): use the
+#                                     #   image FILE, or the one in an offline package,
+#                                     #   and install a `celfoam` command that runs it
 #
 # Clusters (INSTALL.md, "HPC clusters"): load the modules first (`module load ...`), then
 # run ./install.sh. The modules loaded at install time are recorded in etc/celfoam.sh and
@@ -73,7 +73,7 @@ jobs="$(nproc 2>/dev/null || echo 2)"
 # openfoam.com releases celFoam builds with and is tested on (decision 0149). v2312 and
 # older lack an API celFoam uses; --build-openfoam gives v2512 where only those exist.
 supported="2512 2412 2406"
-image="ghcr.io/szamani-source/celfoam:$version"
+image="${CELFOAM_IMAGE:-}"                          # an image in a registry, for --apptainer without a file
 foamTgzSha=ae9a0a133a2e996b88bd1d0f3cc229e3c49968c368feae61bd3ec63deaf337aa
 foamTgzUrl=https://sourceforge.net/projects/openfoam/files/v2512/OpenFOAM-v2512.tgz/download
 
@@ -150,7 +150,7 @@ EOF
 fi
 
 # ---------------------------------------------------------------- apptainer route
-# The released image (ghcr.io, published by release.yml with each version) holds
+# The image (built from Dockerfile, as a file or in an offline package) holds
 # OpenFOAM v2512 and celFoam; Apptainer runs it without root. The wrapper runs the
 # image's own celfoam command with the host's current folder, home and /tmp visible.
 if [ "$apptainer" = yes ]; then
@@ -188,6 +188,9 @@ if [ "$apptainer" = yes ]; then
         mkdir -p "$prefix"
         sif="$prefix/celfoam-$version.sif"
         if [ ! -f "$sif" ]; then
+            [ -n "$image" ] || die "--apptainer needs the image: --sif FILE (celfoam-$version.sif, or the .tar of
+    docker save), an offline package made with tools/make_offline_bundle.sh --image, or
+    CELFOAM_IMAGE=registry/name:tag to pull it"
             log "pulling docker://$image with $engine (about 1 GB, a few minutes)"
             "$engine" pull "$sif" "docker://$image" \
                 || die "pull failed. Without internet on this machine: pull on another one
