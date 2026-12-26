@@ -24,6 +24,13 @@ are 0.55 to 0.65.
 The rate of a real silo does not depend on the stiffness of the bed. With the old rules it changes by a factor of 2.5, and at
 the stiffness of the tutorials it is about half of what is measured.
 
+The rate still rises with a finer mesh, as it does in published mu(I) calculations, which also end above the measured values:
+
+| Rules, E = 0.1 MPa | 10 mm (3 cells across the outlet radius) | 5 mm | 2.5 mm |
+| --- | --- | --- | --- |
+| 0050 (E 0.1 MPa, before decisions 0182 to 0184) | 0.69 | 0.72 | 0.84 |
+| 0050 with the slow-flow options | 0.73 | 0.78 | 0.87 |
+
 @tank@
 
 ## Decision

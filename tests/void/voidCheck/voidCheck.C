@@ -175,6 +175,14 @@ int main(int argc, char *argv[])
             }
             fx *= min(max((xl - bb.min().x())/hx, 0), 1);
         }
+        if (dict.found("emptyBand"))
+        {
+            // No material in x0 < x < x1: two blocks with a gap (0187)
+            const vector2D xb(dict.get<vector2D>("emptyBand"));
+            const scalar inBand =
+                max(min(bb.max().x(), xb.y()) - max(bb.min().x(), xb.x()), 0);
+            fx = max(fx - inBand/hx, 0);
+        }
         scalar a = fx*fy;
         // round-off of the fill frame (fillAngle, fillSlope: turned points)
         // leaves slivers of 1e-9 next to the fill; treat them as empty/full

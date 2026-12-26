@@ -832,6 +832,11 @@ class eulerianSolid
             const label k
         ) const;
 
+        //- Moving bodies (decision 0188): material that would fill a times
+        //  the volume a body leaves it is compressed to fit, and its stress
+        //  s feels it
+        void squeeze(const scalar a, symmTensor& s) const;
+
         //- Immersed walls: mix each small cut cell with its neighbour
         //  (decision 0042 item 2): mass, momentum, mass-weighted stress
         //  (less the hydrostatic part) and history kept

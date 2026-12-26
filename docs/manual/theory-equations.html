@@ -158,7 +158,15 @@ which pressed material springs back into a gap. Without this rule a nearly full 
 never felt its pressure, until it burst, and round-off voids made cells at rest lose their load for a step (decision 0180,
 new in 2.3.0).</li>
 <li><strong>Void closure.</strong> Compression closes void first; expansion unloads the material to zero
-normal stress, then opens void. Shear goes to the material.</li>
+normal stress, then opens void. Shear goes to the material. The axes of a cell share its one void: with \(\alpha\) the
+fill, \(r_d\) the strain of the cell along axis \(d\) and \(m_d\) that of the material, \(\alpha+\sum_d m_d \le 1+\sum_d r_d\),
+so the material never needs more room than the cell has. Before 2.3.0 each axis closed the whole void, and cells squeezed
+from two sides became too dense without pressure (decision 0187).</li>
+<li><strong>No shear across a gap.</strong> While the two sides of a face are apart, or material and a wall, each side
+strains with its own speed along the face, \(\mathbf v_t - \boldsymbol\tau/(\rho c_s)\), as at a free surface (decision
+0187, new in 2.3.0).</li>
+<li><strong>Room taken by a moving body.</strong> If the body leaves the material \(1/a\) of the volume it needs,
+\(a>1\), the pressure rises by \(K\ln a\) (decision 0188, new in 2.3.0).</li>
 <li><strong>Remap of \(\alpha\).</strong> The material volume crossing a face is the donor's material within the
 swept slice, from its slab position; mass follows at the donor's material density.</li>
 <li><strong>Small cells.</strong> Nearly empty cells and slivers next to walls are mixed with a neighbour so that

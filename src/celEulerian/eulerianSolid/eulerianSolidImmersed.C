@@ -1157,6 +1157,10 @@ void Foam::eulerianSolid::mixSmallCells()
             // more material than open volume: clipped (its mass stays,
             // compressed)
             alpha[k] = a >= 1 - 1e-12 ? 1 : max(a, scalar(0));
+            if (movingWalls_)
+            {
+                squeeze(a, sigma[k]);
+            }
         }
     };
     forAll(mixTo_, celli)
@@ -1334,6 +1338,17 @@ void Foam::eulerianSolid::setMovingWalls(const bool moving)
             << "(WP 4.3b, decision 0053)" << exit(FatalError);
     }
     movingWalls_ = moving;
+}
+
+
+void Foam::eulerianSolid::squeeze(const scalar a, symmTensor& s) const
+{
+    if (a > 1)
+    {
+        const scalar K =
+            material().waveModulus() - 4.0*material().shearModulus()/3.0;
+        s -= K*Foam::log(a)*symmTensor::I;
+    }
 }
 
 
@@ -1518,7 +1533,7 @@ void Foam::eulerianSolid::moveImmersedWalls
         }
         rho[celli] = mk/Vo[celli];
         // material volume kept; more than the open volume: clipped (its
-        // mass stays, compressed)
+        // mass stays, compressed, and feels it: decision 0188)
         const scalar a = gmV[celli]/Vo[celli];
         alpha[celli] = a >= 1 - 1e-12 ? 1 : a;
         U[celli] = gp[celli]/mk;
@@ -1526,6 +1541,7 @@ void Foam::eulerianSolid::moveImmersedWalls
         epsP[celli] = ge[celli]/mk;
         epsPEq[celli] = gq[celli]/mk;
         pcf[celli] = gpm[celli] > 0 ? gpc[celli]/gpm[celli] : 0;
+        squeeze(a, sigma[celli]);
     }
     alphaL_ = alpha;
 

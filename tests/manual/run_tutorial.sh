@@ -1,5 +1,6 @@
 #!/bin/bash
-# Run one tutorial in full, as its page says, in a copy, and print what its plot script reports.
+# Run one tutorial in full, as its page says, in a copy, and print what its plot script reports,
+# and whether the density of its cells fits their pressure.
 #
 #   tests/manual/run_tutorial.sh solid/siloDischarge
 #   tests/manual/run_tutorial.sh solid/coutoHopper dp standard slowflow
@@ -29,4 +30,10 @@ if [ -f plot.py ]; then
     python3 plot.py > "$top/plot.log" 2>&1 || { rc=1; echo "plot.py failed"; tail -n 15 "$top/run.log"; }
     cat "$top/plot.log"
 fi
+# Is every full cell as dense as its pressure says (tools/density_check.py)? Reported, not judged
+find . -path "*/constant/materialProperties" | sort | while read -r m; do
+    c="$(dirname "$(dirname "$m")")"
+    ls "$c"/[0-9]*/epsP > /dev/null 2>&1 || continue
+    echo "density, $c: $(python3 "$root/tools/density_check.py" "$c" 2>&1 | tail -n 1)"
+done
 exit $rc

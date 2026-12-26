@@ -490,11 +490,14 @@ the distance from the wall at a few heights.
 
 1. Mass: filled + fed - discharged stays constant to round-off.
 2. Leaks: no material behind the walls.
-3. Largest velocity: the same size as the outlet velocity.
-4. Rest state against Janssen.
-5. Flow rate against Beverloo.
-6. Wall stress during flow against theory, averaged.
-7. The same on a finer mesh.
+3. Density against pressure: `tools/density_check.py CASE`. A full cell that is denser than its pressure says holds
+   material that was packed in without resistance. Below 1 % is fine. This one check found the faults behind decisions
+   0181, 0187 and 0188; stress and flow rate had looked right.
+4. Largest velocity: the same size as the outlet velocity.
+5. Rest state against Janssen.
+6. Flow rate against Beverloo.
+7. Wall stress during flow against theory, averaged.
+8. The same on a finer mesh.
 
 **When you compare with another code or a paper,** use the same averaging. The published
 Abaqus wall stress of conicalSilo is a mean over about 100 mm of wall. Our peak looked wrong
@@ -517,6 +520,8 @@ and the difference. Never loosen a limit so that a check passes.
 | Material is too dense where it lands, without pressure | no contact across a hair of void (before 2.3.0): a cell was filled beyond what it holds | version 2.3.0 or later (0180) |
 | Single cells in a flowing silo jump to many times the weight of the column for a few milliseconds, or material shoots out of the heap | the same: a cell with 0.1 % void was not in contact with a neighbour that closed in on it (before 2.3.0) | version 2.3.0 or later (0180). Look at every step (`postProcessing`, largest stress and speed), not at a few pictures: averages do not show it |
 | Single cells above an outlet are up to 18 % too dense, without pressure; stiff material flows more slowly than soft | a cell with a gap on two sides counted it twice and kept too much material (before 2.3.0) | version 2.3.0 or later (0181) |
+| Cells at a free surface, in a thin fast layer or beside a moving body are several per cent too dense, without pressure | a cell squeezed from two sides used its empty space twice; what a turning body took was not felt (before 2.3.0) | version 2.3.0 or later (0187, 0188); `tools/density_check.py` |
+| A film of cohesive material creeps along a smooth wall or body, or its stress is at the strength though nothing touches it | what slid past it across a gap sheared it (before 2.3.0) | version 2.3.0 or later (0187) |
 | Pressure under the inlet rises without end | the silo is full and the inlet goes on pushing | `maxPressure` in `inlets`, a few hundred Pa |
 | One column of cells at the wall in another colour | see [the next section](#the-false-stress-at-silo-walls) | version 2.3.0 or later; sharp corner; wall cells more than half open |
 | High stress on a rounded corner | real for that shape | model the real corner |
