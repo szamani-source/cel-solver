@@ -156,6 +156,18 @@ If it says OpenFOAM is not found although the module is loaded: `./install.sh --
 DIR`, where DIR is the folder holding `etc/bashrc` (`which blockMesh` shows a path inside
 it, e.g. `.../OpenFOAM-v2412/platforms/.../bin/blockMesh` means DIR is `.../OpenFOAM-v2412`).
 
+**An older celFoam of route 2 is already there** (for example `~/celfoam-2.2.3`): its OpenFOAM can
+be used again, and the installation takes minutes instead of hours. Load the same compiler, MPI and
+Python modules as then (`~/celfoam-2.2.3/etc/celfoam.sh` names them):
+
+```bash
+module reset
+module load <gcc module> <openmpi module> <python module>
+./install.sh --openfoam ~/celfoam-2.2.3/OpenFOAM-v2512
+```
+
+Keep the old folder: OpenFOAM stays in it.
+
 **Route 2. Bundled OpenFOAM v2512** (as a batch job; adjust partition, account, time)
 
 ```bash

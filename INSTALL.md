@@ -283,7 +283,9 @@ celFoam against it. Login nodes often limit long jobs, so run it as a batch job:
 sbatch -c 8 -t 03:00:00 --wrap "module load GCC/12.3.0 OpenMPI/4.1.5 Python && ./install.sh --build-openfoam --jobs 8"
 ```
 
-If it stops, run the same command again; a finished OpenFOAM build is reused. Notes:
+If it stops, run the same command again; a finished OpenFOAM build is reused. An earlier celFoam
+installed this way has an OpenFOAM that the new one can use, with the same modules loaded:
+`./install.sh --openfoam ~/celfoam-2.2.3/OpenFOAM-v2512` (minutes instead of hours; keep that folder). Notes:
 - No internet on the cluster: see [Clusters without internet](#clusters-without-internet)
   (one file with everything), or copy `celfoam-<version>-with-openfoam.tar.gz` over,
   unpack it and run `./install.sh --build-openfoam` inside (the OpenFOAM source is in
