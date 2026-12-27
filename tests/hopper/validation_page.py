@@ -195,7 +195,8 @@ def main():
             a.plot(ranges[ph][g], [h, h], color=MEASURED, lw=6, solid_capstyle="butt",
                    label="Measured range (Couto et al. 2013)" if (g, ph) == ("GA0", "static") else None)
             if ph == "static":
-                a.annotate(g, (ranges[ph][g][1], h), xytext=(9, -4), textcoords="offset points", fontsize=8, color=SOFT)
+                a.annotate(g, (ranges[ph][g][1], h), xytext=(9, -4), textcoords="offset points", fontsize=8, color=SOFT,
+                           bbox={"fc": "white", "ec": "none", "pad": 1, "alpha": 0.85})
     for a, t in zip(ax, ("At rest", "In discharge: maximum (line), mean (dots)", "0.5 s after opening")):
         style(a, t)
         a.set_xlabel("Stress normal to the wall (kPa)", color=SOFT)

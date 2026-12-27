@@ -122,9 +122,16 @@ start, and the mean at GA2 in discharge is 15 % below Couto's range of maxima; t
 and GA2 are inside the measured ranges. The earlier nonlocal setup (decision 0117) read GA1 and GA2 11 to 17 %
 low in discharge, as the Abaqus model of <a class="cite" href="references.html#ref-zheng2015">Zheng and Yu 2015</a>
 does at GA2. Details: <a href="validation-couto.html">Couto silo validation</a>.</li>
-<li><strong>Silo with \(\mu(I)\)</strong> (decisions 0045, 0046). The discharge rate depends on how cells
-that have just loosened are counted, about 20 % between stiffnesses; dilatancy and blended rules did not
-cure it.</li>
+<li><strong>Round silos with a flat floor</strong> flow 25 to 50 % faster than Beverloo's formula, more so on finer
+meshes, as in published calculations of this kind: real grains leave the edge of an outlet empty, a continuum does
+not. Tanks with a slot and hoppers with inclined walls agree with theory within a few per cent. Compare designs with the
+rate of a round flat silo, or calibrate on one measured outlet.</li>
+<li><strong>Stiffness and discharge rate</strong> (decisions 0185, 0191). With the recommended rules a tank with a slot gives
+94, 94 and 86 kg/s per metre at a grain stiffness of 0.1, 1 and 10 MPa. With the older rules, which leave out the slow-flow
+options, stiff grains flow too slowly.</li>
+<li><strong>Just above a sharp hopper corner</strong> (decision 0168) the wall cells of the last five rows can read up to 25 % too
+high, unless the STL wall lies where the tutorials and the setup tool put it (wall cells just over half open). The excess
+halves with the cell size.</li>
 <li><strong>Cohesive tank creep</strong> (decisions 0054, 0097). A tank held up by a cohesive arch keeps
 creeping out at under 1 % of the Beverloo rate (4.5 % near the critical width).</li>
 <li><strong>Free-surface tanks without \(\mu(I)\)</strong> (decision 0051). A plain Mohr-Coulomb tank with
@@ -138,12 +145,6 @@ switches full cells to the partly filled rules. Silo runs avoid it with <code>fl
 four cells wide and collapse run-out grows with refinement. The nonlocal law gives them a width set by
 the grain size only on cells of about one grain diameter; at practical cell sizes it did not reduce the
 spread of a discharge rate (12 % against 4 % on 10, 5 and 2.5 mm cells), so it is off by default.</li>
-<li><strong>Turned and sheared cells</strong> (decision 0106). On meshes whose lines are turned away from
-the walls, a layer sliding along a wall lifts off slightly (normal speed 0.033 m/s against a limit of
-0.0145). Keep mesh lines along the walls, as in the <a href="meshing.html">Meshing guide</a>.</li>
-<li><strong>STL walls</strong> (decision 0051). Where an STL floor meets an STL wall, the corner cell has
-one oblique wall face and is not exactly in equilibrium; a lake in an all-STL tank moves up to 0.3 m/s at
-the corners without damping. Body-fitted meshes avoid this.</li>
 </ul>
 
 <h3 id="ki-bodies">Bodies and geotechnics</h3>

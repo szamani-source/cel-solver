@@ -10,10 +10,13 @@ Material T0 (cohesionless Mohr-Coulomb, rho 1800, E 10 MPa, nu 0.3, phi 35),
 
 1. Lake at rest in an STL tank: STL side walls cutting cells at a quarter
    (open 0.75) and three quarters (open 0.25, a small cell mixed with its
-   neighbour), mesh-wall floor (an STL floor makes corner cells with one
-   oblique wall face, not in discrete equilibrium: decision 0051), 0.1 m wide,
+   neighbour), mesh-wall floor, 0.1 m wide,
    filled to 0.455 m (top cell half full), K0 stress of the weight above,
    full gravity, 1000 steps: speeds below 1e-10 m/s, mass to 1e-12.
+   The same tank with an STL floor that cuts its cells at a quarter: the corner
+   cells hold a wall and a floor (two wall faces, decision 0143) and are not in
+   exact equilibrium. Largest speed below 1 % of sqrt(g H), no more than a tenth
+   of that at the end (it was 0.3 m/s with one oblique face, decision 0051).
 2. Block falling onto a 10 deg STL floor: a 0.1 x 0.1 m block of T0 falls
    about 0.07 m onto a 3-cell-thick floor slab turned 10 deg against the mesh
    (wall friction 20 deg), open mesh below the slab. Material below the slab
@@ -96,9 +99,27 @@ def check_lake(work):
     vmax = h[1:, UMAX].max()
     dm = abs(h[-1, MASS] / h[0, MASS] - 1)
     ok = vmax <= 1e-10 and dm <= 1e-12
-    return sc.report("Lake at rest in an STL tank", ok, [
+    ok = sc.report("Lake at rest in an STL tank", ok, [
         f"largest speed {vmax:.1e} m/s (<= 1e-10), mass change {dm:.0e} (<= 1e-12), "
         f"{int(h[-1, STEP])} steps, {t:.0f} s"])
+
+    p = vc.make_case(f"{work}/lakeFloor", 15, 50, vc.MC,
+                     {"fill": [-1.0, -1.0, 1.0, 0.455], "U0": [0, 0, 0],
+                      "initK0": vc.NU / (1 - vc.NU), "nSteps": 1000})
+    move_mesh(p, -0.0225, -0.0125)
+    add_bodies(p, {
+        "leftWall": ((-0.2, -0.1, -0.01), (0.0, 1.0, 0.02), 0.0, 0.0),
+        "rightWall": ((0.1, -0.1, -0.01), (0.3, 1.0, 0.02), 0.0, 0.0),
+        "floor": ((-0.2, -0.2, -0.01), (0.3, 0.0, 0.02), 0.0, 0.0)})
+    t = vc.run(p)
+    h = history(p)
+    vmax, vend = h[1:, UMAX].max(), h[-1, UMAX]
+    dm = abs(h[-1, MASS] / h[0, MASS] - 1)
+    lim = 0.01 * math.sqrt(sc.G_ACC * 0.455)
+    good = vmax <= lim and vend <= 0.1 * lim and dm <= 1e-12
+    return sc.report("Lake at rest in a tank with an STL floor", good, [
+        f"largest speed {vmax:.4f} m/s (<= {lim:.4f}), at the end {vend:.4f} (<= {0.1 * lim:.4f}), "
+        f"mass change {dm:.0e} (<= 1e-12), {int(h[-1, STEP])} steps, {t:.0f} s"]) and ok
 
 
 def move_mesh(path, x0, y0):

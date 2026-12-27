@@ -111,7 +111,7 @@ solver. What changed and which runs of older versions to repeat: `docs/release-n
 | H.3b | Drucker-Prager robustness in discharge | Next | DP spikes (to 680 kPa, 8-40 m/s) start at partly filled cells near the outlet and at hopper cut cells; round-off decides whether a run survives (decision 0102) |
 | G.1 | Time step on angled cells, skewed-mesh CI test | Done | Decision 0103, audit `docs/spec/angled-cells-audit.md`. Angled meshes use V over the largest face as the stable length; Cartesian unchanged. `tests/test_angled_cells.sh` (CI, under a minute): 45 degree sheared P-wave error 0.95 to 0.98 of Cartesian, 2nd order; leaning-cell column settles, stress within 1.1 % of closed form |
 | G.2 | Free surface along mesh lines | Done | Decision 0104. Each cell's three mesh lines (face pairs) replace x, y, z in the slab, void closure, remap and layer rules; rule 9 uses the true alpha gradient. `tests/test_angled_free_surface.sh` (CI, 75 s): lake at rest on leaning cells flat with exact mass, s_yy within 4.5 % (block kink); collapse on cells leaning both ways within 2.7 cells of Cartesian front, profile RMS under 1 cell. Cartesian unchanged |
-| G.3 | Walls, outlet, inlet on angled faces | In progress (decision 0106): turned cells now use the lines frame for the hydrostatic jump, face reconstruction and remap; at rest passes on turned and sheared meshes (the top-row creep was a fill artifact); the sliding layer still lifts off the wall on turned and sheared cells (normal speed 0.033 m/s, limit 0.0145) | Open: top full row under the void on turned cells, sheared mesh |
+| G.3 | Walls, outlet, inlet on angled faces | In progress (decision 0106): turned cells now use the lines frame for the hydrostatic jump, face reconstruction and remap; at rest passes on turned and sheared meshes (the top-row creep was a fill artifact); the sliding layer lifted off the wall on turned and sheared cells (normal speed 0.033 m/s, limit 0.0145); **cured in 2.3.0**, test now in `tests/` | Was open: top full row under the void on turned cells, sheared mesh |
 | G.4 | Wedge with fanned trapezoid blocks | Done | Decision 0110. `tests/test_angled_wedge.sh` (about 13 min, 25 mm): Couto silo at rest on the aligned wedge, GA1-GA7 within -2.6 to +0.8 % of Janssen, mass drift 6e-15, closed outlet holds |
 | G.6 | MPI and restart on angled meshes | Done | Decision 0110. `tests/test_angled_mpi_restart.sh` (about 1 min): leaning-cell collapse on 4 processors matches serial at 9e-13 without the shear cap (with it, the cap switch flips on round-off and the runs part at 1e-8, reported); leaning-block silo restart identical bit for bit, serial and 2 processors. Coupled faces read the neighbour's mesh-line frame |
 | G.8 | Same case on a turned mesh | Done | Decision 0190. An exact check of the whole solver: mesh, gravity, walls and bodies turned by 30 degrees must give the same result. It found the hydrostatic stress jump beside STL walls taken along x, y, z on turned meshes (10 % of the stress at first); corrected. `tests/test_turned_mesh.sh`, about half a minute |
@@ -451,11 +451,13 @@ mesh, as Abaqus CEL). Order:
   1e-10 noise to 0.1) and take the partly-filled rules; the nearly-full snap (decision
   0044) that cures noise void runs only with `flowImpedance`. Silo runs use it; plain
   free-surface tanks do not. Not fixed here.
-- STL corners (decision 0051): a cell closed on two sides (STL floor meeting an STL wall)
+- STL corners (decision 0051), **cured** (two wall faces, decision 0143; 0.017 m/s at most in 2.3.0,
+  checked in `test_stl_void`): a cell closed on two sides (STL floor meeting an STL wall)
   has one oblique wall face, not in discrete equilibrium; a lake in an all-STL tank
   moves up to 0.3 m/s at the floor corners without damping.
 
-- Silo with mu(I) (WP 3.6d/3.6f, decisions 0045, 0046): rate at 1 MPa about 20 % below
+- Silo with mu(I) (WP 3.6d/3.6f, decisions 0045, 0046), **cured with the recommended rules** (decisions
+  0185, 0191: 94, 94, 86 kg/s/m at 0.1, 1, 10 MPa): rate at 1 MPa about 20 % below
   0.1 and 10 MPa (bands of three runs: 65.8 / 52.0 / 60.8 kg/s/m at 10 mm). Caused by the
   nearly-full rule; removing it fixes the silo but fails the inclined layer. The silo
   rate depends on how loosened cells count (full or partly filled). Dilatancy in the
