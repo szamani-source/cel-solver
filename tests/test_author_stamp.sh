@@ -8,6 +8,7 @@
 # nothing, a new version changes the version only, and a file without the line is found.
 # 4. celFoam prints version, date and author. A few seconds.
 set -u
+command -v git > /dev/null || { echo "author stamp: FAILED, this test needs git (part 3 dates files by their history)"; exit 1; }
 root="$(cd "$(dirname "$0")/.." && pwd)"
 stamp="$root/tools/author_stamp.py"
 work="$(mktemp -d)"
