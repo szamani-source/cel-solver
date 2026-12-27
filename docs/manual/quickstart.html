@@ -30,7 +30,7 @@ Mohr-Coulomb friction angle 35&deg;, no cohesion</td></tr>
 <tr><td>Friction law</td><td>\(\mu(I)\): friction rises with the shear rate, grains 1 mm</td></tr>
 <tr><td>Walls and floor</td><td>wall friction angle 20&deg;</td></tr>
 <tr><td>Mesh</td><td>10 mm square cells, 40 &times; 62</td></tr>
-<tr><td>Run time</td><td>about 11 minutes on one core (40 s with a softer material, see below)</td></tr>
+<tr><td>Run time</td><td>about 7 minutes on one core (40 s with a softer material, see below)</td></tr>
 </tbody>
 </table>
 
@@ -39,7 +39,7 @@ Mohr-Coulomb friction angle 35&deg;, no cohesion</td></tr>
 <p>Load OpenFOAM and build celFoam first (<a href="install.html">Installation</a>). Then:</p>
 
 <pre><code>cd tutorials/solid/siloDischarge
-./Allrun              # E = 10 MPa, about 11 minutes
+./Allrun              # E = 10 MPa, about 7 minutes
 python3 plot.py       # pictures and the discharge rate</code></pre>
 
 <p>Variants:</p>
@@ -167,16 +167,16 @@ Fed mass        = ...     (came in through inlets so far)</code></pre>
 <code>python3 plot.py</code>, which writes the two pictures below and <code>rate.txt</code>.</p>
 
 <figure>
-<img src="figures/silo-snapshots.png" alt="Six snapshots of the tank from 0.3 s to 2.3 s: a fast stream above the outlet, a converging zone around it, the free surface coming down">
+<img src="figures/tutorials/solid/siloDischarge/snapshots.png" alt="Six snapshots of the tank from 0.3 s to 2.3 s: a fast stream above the outlet, a converging zone around it, the free surface coming down">
 <figcaption>Speed in the tank (blue) and empty cells (grey). After the outlet opens at
 0.3 s, a fast stream forms above it with a converging zone around it, and the top
 surface comes down nearly level, then dips above the outlet.</figcaption>
 </figure>
 
 <figure>
-<img src="figures/silo-mass.png" alt="Mass in the tank against time, falling linearly after the outlet opens">
+<img src="figures/tutorials/solid/siloDischarge/mass.png" alt="Mass in the tank against time, falling linearly after the outlet opens">
 <figcaption>Mass in the tank. After a short start it falls at a steady rate, about
-64 kg/s per metre of depth here.</figcaption>
+85 kg/s per metre of depth here.</figcaption>
 </figure>
 
 <p>A steady rate that does not depend on the fill height is what experiments show for
@@ -185,7 +185,8 @@ silos, and the Beverloo correlation predicts it
 For a slot of width \(D\) in 2D, per metre of depth,</p>
 $$W = C\,\rho\,\sqrt{g}\,D^{3/2},$$
 <p class="eq-where">where \(\rho\) is the bulk density and \(C\) a constant of order 1. Here
-\(C = 64/(1800\cdot\sqrt{9.81}\cdot 0.06^{1.5}) \approx 0.78\). The
+\(C = 85.5/(1800\cdot\sqrt{9.81}\cdot 0.06^{1.5}) \approx 1.03\); the hour-glass theory
+gives 92 kg/s per metre for this tank, 8 % more. The
 <a href="validation.html">validation</a> page compares celFoam with experiments and other
 solvers in more detail.</p>
 

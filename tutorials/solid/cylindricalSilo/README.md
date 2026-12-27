@@ -66,7 +66,7 @@ cd tutorials/solid/cylindricalSilo
 ./Allrun mesh     # mesh only: checkMesh and mesh.png (seconds)
 ./Allrun          # coarse mesh on 4 processors, about 22 minutes
 ./Allrun coarse 1 # on one processor
-./Allrun fine     # fine mesh, about 4.5 hours on 4 processors
+./Allrun fine     # fine mesh, about 3 hours on 4 processors
 ./Allrun xfine    # 30 cells across the outlet radius, about 14 hours
 python3 plot.py   # wallStress.png, discharge.png, snapshots.png and silo.txt
 ./Allclean
