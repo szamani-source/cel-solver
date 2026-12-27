@@ -29,3 +29,10 @@ gas mass and the processor cuts stay. The checks print the difference in m/s.
 - A real fault in the exchange between processors still fails: the values on the two sides of a cut are compared
   directly, to 1e-12 (`parallelCheck`).
 - Do not use the floor for beds that flow. There the relative limits hold.
+
+## Follow-up, 2026-12-27: validation pack test 2
+
+`tests/validation/gas/fluidOnset` (run by hand) blows gas through the same kind of bed and compares the speeds with a limit of
+1e-10 of the largest speed. With 2.3.0 the bed no longer creeps, the largest speed before the onset is 2.1e-4 m/s, and the
+speeds on 2 and 4 processors differ by 5e-14 and 8e-14 m/s, 3 and 4e-10 of it. Pressure (1e-13) and gas speed (3e-11) agree.
+This check was not part of Sia's choice, so its limit stays and `results.md` shows the miss.

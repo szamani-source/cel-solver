@@ -170,7 +170,7 @@ whose upward gas force is at least their weight and prints the carried share of 
 <tbody>
 <tr><td>Pore pressure in a packed or consolidating bed</td><td class="pass">yes</td><td>Ergun bed 0.008 %; Terzaghi column 0.66 % <a class="cite" href="references.html#ref-terzaghi1943">Terzaghi 1943</a></td></tr>
 <tr><td>Gas along STL walls</td><td class="pass">yes, since 2.3.0</td><td>Ergun within 1 % on straight and leaning cells (<code>tests/test_gas_stl_walls.sh</code>)</td></tr>
-<tr><td>Gas through a packed bed up to \(U_{mf}\)</td><td class="pass">yes</td><td>\(U_{mf}\) &minus;3.05 % of Wen and Yu</td></tr>
+<tr><td>Gas through a packed bed up to \(U_{mf}\)</td><td class="pass">yes</td><td>\(U_{mf}\) &minus;2.2 % of Wen and Yu</td></tr>
 <tr><td>Air-impeded discharge of fine powder</td><td class="pass">yes</td><td>trend of the experiments; lift check quiet</td></tr>
 <tr><td>Gas flow in the void</td><td class="pass">yes</td><td>Poiseuille 0.25 %</td></tr>
 <tr><td>Partial gas support, grains in contact</td><td>yes, while the lift check is quiet</td><td><code>Gas lift</code> line</td></tr>
@@ -182,8 +182,8 @@ whose upward gas force is at least their weight and prints the carried share of 
 
 <h2 id="verification">Verification</h2>
 <p>The gas validation pack (<code>tests/validation/gas</code>) runs four cases on 1, 2 and 4 processors: the Ergun
-bed, the onset of fluidisation, the Terzaghi column and the air-impeded hopper. Processor counts agree to 1e-11
-and the gas mass is conserved to 1e-15. The <a href="tut-airImpededHopper.html">airImpededHopper</a> tutorial is
+bed, the onset of fluidisation, the Terzaghi column and the air-impeded hopper. Gas pressure and gas speed agree between
+processor counts to 3e-11, the speed of the bed to 4e-10 of its largest value, and the gas mass is conserved to 1e-15. The <a href="tut-airImpededHopper.html">airImpededHopper</a> tutorial is
 pack test 4.</p>
 
 </main>

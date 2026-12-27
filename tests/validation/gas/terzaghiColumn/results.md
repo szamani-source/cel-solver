@@ -14,8 +14,8 @@ Serial run against the series:
 
 | processors | steps | wall [s] | worst U error | vs serial | gas mass | solves per step |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | 41741 | 20.9 | 0.66 % | 0e+00 | 1e-15 | 2.00 |
-| 2 | 41741 | 27.1 | 0.66 % | 1e-12 | 9e-16 | 2.04 |
-| 4 | 41741 | 34.0 | 0.66 % | 9e-13 | 5e-16 | 2.03 |
+| 1 | 41741 | 25.9 | 0.66 % | 0e+00 | 1e-15 | 2.00 |
+| 2 | 41741 | 31.5 | 0.66 % | 8e-13 | 7e-16 | 2.04 |
+| 4 | 41741 | 33.8 | 0.66 % | 5e-13 | 5e-16 | 2.03 |
 
 All checks pass: U within 3 % of Terzaghi, profiles within 0.03 p_i from T = 0.1, processor counts agree to 1e-10 of p_i, gas mass to 1e-12. Before T = 0.05 the elastic waves of the sudden load (not in the quasi-static theory) are still being damped.
