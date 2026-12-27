@@ -22,10 +22,9 @@ and the limits of the code as it stands. Each known issue names the design note 
 
 <h3 id="which-model">Mohr-Coulomb or Drucker-Prager?</h3>
 <p>For bulk solids, start with Mohr-Coulomb: its friction angle is the one quoted in the literature and
-on data sheets, and it gave the best discharge rate in the Couto silo (123.8 kg/s against the Beverloo
-range of 110 to 131). Drucker-Prager is smoother and slightly cheaper. If you use it, take the
-<code>fit plane_strain</code>; the compression fit made the same silo discharge at 45 kg/s instead of
-110. See <a href="theory-materials.html#drucker-prager">Material models</a>.</p>
+on data sheets. Drucker-Prager is smoother and slightly cheaper, and it is closer to silo theory right at the corner
+between cylinder and hopper. In the Couto silo both give nearly the same rate (113 and 115 kg/s; Beverloo 110 to 131). If
+you use Drucker-Prager, take the <code>fit plane_strain</code>; the compression fit made the same silo discharge at 45 kg/s. See <a href="theory-materials.html#drucker-prager">Material models</a>.</p>
 
 <h3 id="which-rules">Which flow rules should I switch on?</h3>
 <p>For silo and hopper discharge use the set in
