@@ -56,7 +56,7 @@ tests/run_tests.sh
 
 ## Author
 
-Sia Zamani, version 2.3.0 of 2026-12-26. To cite celFoam use [CITATION.cff](CITATION.cff).
+Sia Zamani, version 2.3.0 of 2026-12-28. To cite celFoam use [CITATION.cff](CITATION.cff).
 
 ## Licence
 

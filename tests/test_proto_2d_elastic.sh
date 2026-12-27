@@ -1,5 +1,5 @@
 #!/bin/bash
-# Author: Sia Zamani, first version 2026-11-14, celFoam 2.3.0 of 2026-12-26
+# Author: Sia Zamani, first version 2026-11-14, celFoam 2.3.0 of 2026-12-28
 #
 # WP 1.3a: 2D plane-strain elastic Lagrange-plus-remap prototype (pure Python, no OpenFOAM).
 # Checks (prototype/lr2d.py --verify), material streaming at 0.25 c_p along the diagonal:

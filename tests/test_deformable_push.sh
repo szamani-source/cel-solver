@@ -1,5 +1,5 @@
 #!/bin/bash
-# Author: Sia Zamani, first version 2026-11-18, celFoam 2.3.0 of 2026-12-26
+# Author: Sia Zamani, first version 2026-11-18, celFoam 2.3.0 of 2026-12-28
 #
 # WP 5.3a: two-way coupling of deformable hex8 bodies (decision 0072). The
 # footing push of WP 4.3b as a rigid and a steel body: the steel footing

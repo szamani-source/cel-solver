@@ -1,5 +1,5 @@
 #!/bin/bash
-# Author: Sia Zamani, first version 2026-12-26, celFoam 2.3.0 of 2026-12-26
+# Author: Sia Zamani, first version 2026-12-26, celFoam 2.3.0 of 2026-12-28
 #
 # Decision 0191: a flat layer slides on a floor. On a floor smoother than the
 # material it slows at g tan(delta), whatever its thickness, stiffness and

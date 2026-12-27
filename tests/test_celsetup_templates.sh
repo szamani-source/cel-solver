@@ -1,5 +1,5 @@
 #!/bin/bash
-# Author: Sia Zamani, first version 2026-11-23, celFoam 2.3.0 of 2026-12-26
+# Author: Sia Zamani, first version 2026-11-23, celFoam 2.3.0 of 2026-12-28
 #
 # WP G.5: flatBottom (plane tank, axisymmetric silo) and the plane hopper
 # write, mesh, fill and run 50 steps; with Gmsh, the same meshes (about 1 min).

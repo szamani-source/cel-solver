@@ -1,5 +1,5 @@
 #!/bin/bash
-# Author: Sia Zamani, first version 2026-12-25, celFoam 2.3.0 of 2026-12-26
+# Author: Sia Zamani, first version 2026-12-25, celFoam 2.3.0 of 2026-12-28
 #
 # WP SC.15 (decision 0168): the exchange of the stress along the faces between
 # neighbour cells removes an alternation from cell column to cell column at the

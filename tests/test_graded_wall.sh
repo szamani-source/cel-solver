@@ -1,5 +1,5 @@
 #!/bin/bash
-# Author: Sia Zamani, first version 2026-12-21, celFoam 2.3.0 of 2026-12-26
+# Author: Sia Zamani, first version 2026-12-21, celFoam 2.3.0 of 2026-12-28
 #
 # WP SC.1 (decision 0155): face states on graded meshes sit where the face
 # lies between the two cell centres. A column at rest in a wedge annulus

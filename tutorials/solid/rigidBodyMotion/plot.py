@@ -1,4 +1,4 @@
-# Author: Sia Zamani, first version 2026-11-27, celFoam 2.3.0 of 2026-12-26
+# Author: Sia Zamani, first version 2026-11-27, celFoam 2.3.0 of 2026-12-28
 """Figure for the rigidBodyMotion tutorial (run after ./Allrun; numpy,
 matplotlib): bodies.png, the three bodies seen from the front (x-z) and from
 above (x-y) at t = 0 and at the end, from postProcessing/rigidBodies."""

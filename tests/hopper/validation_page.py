@@ -1,4 +1,4 @@
-# Author: Sia Zamani, first version 2026-12-26, celFoam 2.3.0 of 2026-12-26
+# Author: Sia Zamani, first version 2026-12-26, celFoam 2.3.0 of 2026-12-28
 """Numbers and pictures of the manual's page "Couto silo validation".
 
     python3 tests/hopper/validation_page.py OUTDIR STANDARD [FINE]

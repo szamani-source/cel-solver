@@ -1,5 +1,5 @@
 #!/bin/bash
-# Author: Sia Zamani, first version 2026-11-26, celFoam 2.3.0 of 2026-12-26
+# Author: Sia Zamani, first version 2026-11-26, celFoam 2.3.0 of 2026-12-28
 #
 # WP T.0: temperature reference values. Runs the self-checks of
 # tools/thermal_reference.py (air properties against Incropera Table A.4, erfc and the

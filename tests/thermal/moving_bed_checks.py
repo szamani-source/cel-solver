@@ -1,4 +1,4 @@
-# Author: Sia Zamani, first version 2026-11-26, celFoam 2.3.0 of 2026-12-26
+# Author: Sia Zamani, first version 2026-11-26, celFoam 2.3.0 of 2026-12-28
 """WP T.6 done-when: a moving bed past heated walls (decision 0136).
 
 The case of Adapa et al. (2024, arXiv 2403.19892): ceramic particles (CARBO

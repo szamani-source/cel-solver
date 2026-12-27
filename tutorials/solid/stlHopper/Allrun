@@ -1,5 +1,5 @@
 #!/bin/sh
-# Author: Sia Zamani, first version 2026-11-18, celFoam 2.3.0 of 2026-12-26
+# Author: Sia Zamani, first version 2026-11-18, celFoam 2.3.0 of 2026-12-28
 #
 # Hopper discharge with STL walls (WP 4.5): the stlSilo tank with two STL
 # hopper walls at 60 deg to the horizontal down to the 0.06 m outlet gap.

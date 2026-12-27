@@ -1,4 +1,4 @@
-# Author: Sia Zamani, first version 2026-12-02, celFoam 2.3.0 of 2026-12-26
+# Author: Sia Zamani, first version 2026-12-02, celFoam 2.3.0 of 2026-12-28
 """WP UI.2 done-when checks: the temperature section of celSetup
 (decision 0147).
 

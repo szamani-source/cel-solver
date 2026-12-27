@@ -1,5 +1,5 @@
 #!/bin/bash
-# Author: Sia Zamani, first version 2026-11-18, celFoam 2.3.0 of 2026-12-26
+# Author: Sia Zamani, first version 2026-11-18, celFoam 2.3.0 of 2026-12-28
 #
 # WP 3.5: cohesion in the T0 tank (decision 0054). With c = 500 Pa the flow
 # stops at outlets of 80 and 100 mm and runs at 120 and 140 mm (Jenike's

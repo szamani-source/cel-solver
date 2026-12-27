@@ -1,5 +1,5 @@
 #!/bin/bash
-# Author: Sia Zamani, first version 2026-11-19, celFoam 2.3.0 of 2026-12-26
+# Author: Sia Zamani, first version 2026-11-19, celFoam 2.3.0 of 2026-12-28
 #
 # WP G.1: the solver on angled (non-orthogonal) hex cells (decision 0103):
 # a P-wave on a 45 degree sheared mesh, and an elastic column under gravity

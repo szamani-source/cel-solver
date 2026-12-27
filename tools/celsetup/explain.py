@@ -1,4 +1,4 @@
-# Author: Sia Zamani, first version 2026-12-25, celFoam 2.3.0 of 2026-12-26
+# Author: Sia Zamani, first version 2026-12-25, celFoam 2.3.0 of 2026-12-28
 """One short explanation for every entry of a celFoam case (WP TU.5).
 
 The setup tool writes these comments into the dictionaries it makes, and the

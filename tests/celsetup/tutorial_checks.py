@@ -1,4 +1,4 @@
-# Author: Sia Zamani, first version 2026-12-02, celFoam 2.3.0 of 2026-12-26
+# Author: Sia Zamani, first version 2026-12-02, celFoam 2.3.0 of 2026-12-28
 """WP UI.8 done-when checks: every tutorial rebuilt from the setup GUI
 (decision 0147).
 

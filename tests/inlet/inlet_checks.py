@@ -1,4 +1,4 @@
-# Author: Sia Zamani, first version 2026-11-18, celFoam 2.3.0 of 2026-12-26
+# Author: Sia Zamani, first version 2026-11-18, celFoam 2.3.0 of 2026-12-28
 """WP 3.7a done-when: a solid inlet (materialProperties inlets, decision
 0060) feeds fresh material into an empty box.
 

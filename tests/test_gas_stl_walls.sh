@@ -1,5 +1,5 @@
 #!/bin/bash
-# Author: Sia Zamani, first version 2026-12-25, celFoam 2.3.0 of 2026-12-26
+# Author: Sia Zamani, first version 2026-12-25, celFoam 2.3.0 of 2026-12-28
 #
 # WP F.10: pore gas beside STL walls (decision 0175).
 # tests/gas/wall_gas_checks.py: a packed channel between two STL walls on

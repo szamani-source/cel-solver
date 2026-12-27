@@ -1,5 +1,5 @@
 #!/bin/bash
-# Author: Sia Zamani, first version 2026-11-20, celFoam 2.3.0 of 2026-12-26
+# Author: Sia Zamani, first version 2026-11-20, celFoam 2.3.0 of 2026-12-28
 #
 # WP G.5: STL (cut-cell) walls with a free surface on angled cells (decision
 # 0107): lakes in an STL tank and against an inclined STL wall on leaning

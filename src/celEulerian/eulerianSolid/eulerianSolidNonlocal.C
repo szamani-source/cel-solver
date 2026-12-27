@@ -1,6 +1,6 @@
 /*---------------------------------------------------------------------------*\
 Author
-    Sia Zamani, first version 2026-11-20, celFoam 2.3.0 of 2026-12-26
+    Sia Zamani, first version 2026-11-20, celFoam 2.3.0 of 2026-12-28
 
     Nonlocal granular fluidity (WP N.1, decision 0111; reference
     prototype/constitutive/ngf.py). Each Lagrange step, from the stress

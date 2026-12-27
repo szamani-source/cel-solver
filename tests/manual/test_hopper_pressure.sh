@@ -1,5 +1,5 @@
 #!/bin/bash
-# Author: Sia Zamani, first version 2026-11-19, celFoam 2.3.0 of 2026-12-26
+# Author: Sia Zamani, first version 2026-11-19, celFoam 2.3.0 of 2026-12-28
 #
 # WP H.3 (manual): Couto silo wall pressure at rest and in discharge against the
 # experiment (decisions 0100 to 0102). About 12 minutes per model at 25 mm cells.

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Author: Sia Zamani, first version 2026-12-26, celFoam 2.3.0 of 2026-12-26
+# Author: Sia Zamani, first version 2026-12-26, celFoam 2.3.0 of 2026-12-28
 #
 # Decision 0196: every code file names its author and carries its dates, and so does the log of a run.
 # 1. The line stands at the head of every code file, with the version and date of CITATION.cff.

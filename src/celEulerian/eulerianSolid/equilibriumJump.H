@@ -1,6 +1,6 @@
 /*---------------------------------------------------------------------------*\
 Author
-    Sia Zamani, first version 2026-11-18, celFoam 2.3.0 of 2026-12-26
+    Sia Zamani, first version 2026-11-18, celFoam 2.3.0 of 2026-12-28
 
     Hydrostatic stress jump used by the Lagrange step (decisions 0030, 0039)
     and by the immersed walls (WP 4.3a): one definition for both.

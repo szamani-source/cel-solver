@@ -1,5 +1,5 @@
 #!/bin/bash
-# Author: Sia Zamani, first version 2026-12-14, celFoam 2.3.0 of 2026-12-26
+# Author: Sia Zamani, first version 2026-12-14, celFoam 2.3.0 of 2026-12-28
 #
 # check_shim.sh SHIM.so LIBM.so.6: prove that the shim is active (decision 0152):
 # hypot through the shim must equal the other libm's own hypot for every input, and

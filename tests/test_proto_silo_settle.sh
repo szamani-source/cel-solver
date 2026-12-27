@@ -1,5 +1,5 @@
 #!/bin/bash
-# Author: Sia Zamani, first version 2026-11-14, celFoam 2.3.0 of 2026-12-26
+# Author: Sia Zamani, first version 2026-11-14, celFoam 2.3.0 of 2026-12-28
 #
 # WP 3.1p: 2D tank under gravity, smooth and frictional walls, settling (pure Python).
 # Checks (prototype/silo2d.py --verify), T0 material (Mohr-Coulomb c = 0, phi 35, psi 0):

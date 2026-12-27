@@ -1,5 +1,5 @@
 #!/bin/bash
-# Author: Sia Zamani, first version 2026-11-24, celFoam 2.3.0 of 2026-12-26
+# Author: Sia Zamani, first version 2026-11-24, celFoam 2.3.0 of 2026-12-28
 #
 # Gas validation pack test 1: packed-bed pressure drop against Ergun
 # (WP F.2). Runs on 1, 2 and 4 processors at four air speeds, checks them

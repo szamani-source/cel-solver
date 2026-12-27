@@ -1,5 +1,5 @@
 #!/bin/bash
-# Author: Sia Zamani, first version 2026-12-14, celFoam 2.3.0 of 2026-12-26
+# Author: Sia Zamani, first version 2026-12-14, celFoam 2.3.0 of 2026-12-28
 #
 # fetch_gl_libs.sh DEST: the two OpenGL libraries gmsh's library needs that compute
 # nodes often lack, for <prefix>/python/lib next to libgmsh (decision 0154).

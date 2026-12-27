@@ -1,5 +1,5 @@
 #!/bin/bash
-# Author: Sia Zamani, first version 2026-12-26, celFoam 2.3.0 of 2026-12-26
+# Author: Sia Zamani, first version 2026-12-26, celFoam 2.3.0 of 2026-12-28
 #
 # Run one tutorial in full, as its page says, in a copy, and print what its plot script reports,
 # and whether the density of its cells fits their pressure.

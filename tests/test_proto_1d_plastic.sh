@@ -1,5 +1,5 @@
 #!/bin/bash
-# Author: Sia Zamani, first version 2026-11-14, celFoam 2.3.0 of 2026-12-26
+# Author: Sia Zamani, first version 2026-11-14, celFoam 2.3.0 of 2026-12-28
 #
 # WP 1.2: 1D elastic-plastic Lagrange-plus-remap prototype (pure Python, no OpenFOAM).
 # von Mises without hardening, uniaxial strain, material streaming at 0.25 c_e:

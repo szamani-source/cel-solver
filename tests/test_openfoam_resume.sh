@@ -1,5 +1,5 @@
 #!/bin/bash
-# Author: Sia Zamani, first version 2026-12-27, celFoam 2.3.0 of 2026-12-26
+# Author: Sia Zamani, first version 2026-12-27, celFoam 2.3.0 of 2026-12-28
 #
 # Decision 0198: install.sh goes on with an OpenFOAM build that was killed (job time limit, restart).
 # 1. A tree whose build log still ends in .part does not count as built, although its libraries and

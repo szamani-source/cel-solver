@@ -3,7 +3,7 @@
 All notable changes to celFoam. Versions follow semantic versioning: the major number
 changes when case files stop working unchanged.
 
-## 2.3.0 (2026-12-26)
+## 2.3.0 (2026-12-28)
 
 Wall stress and discharge of silos and hoppers, faults found by running every tutorial again
 and comparing it with theory, a tutorial for every capability, and a package for clusters

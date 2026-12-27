@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Author: Sia Zamani, first version 2026-11-14, celFoam 2.3.0 of 2026-12-26
+# Author: Sia Zamani, first version 2026-11-14, celFoam 2.3.0 of 2026-12-28
 """WP 1.3a: 2D plane-strain elastic Lagrange-plus-remap prototype.
 
 The WP 1.1 scheme (``lr1d.Bar1D``) extended to 2D on a fixed uniform

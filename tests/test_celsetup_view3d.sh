@@ -1,5 +1,5 @@
 #!/bin/bash
-# Author: Sia Zamani, first version 2026-12-03, celFoam 2.3.0 of 2026-12-26
+# Author: Sia Zamani, first version 2026-12-03, celFoam 2.3.0 of 2026-12-28
 #
 # WP GT (Sia 2026-12-03): every tutorial and example opens in the setup GUI
 # and its 3D view has the shape of its geometry (browser part when Node and

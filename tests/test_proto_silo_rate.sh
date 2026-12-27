@@ -1,5 +1,5 @@
 #!/bin/bash
-# Author: Sia Zamani, first version 2026-11-15, celFoam 2.3.0 of 2026-12-26
+# Author: Sia Zamani, first version 2026-11-15, celFoam 2.3.0 of 2026-12-28
 #
 # WP 3.3q done-when: the T0 discharge follows the 2D Beverloo law (decision 0027).
 # prototype/discharge2d.py --rate-check: 5 mm cells, E = 0.1 MPa, D = 0.04 / 0.06 /

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Author: Sia Zamani, first version 2026-12-26, celFoam 2.3.0 of 2026-12-26
+# Author: Sia Zamani, first version 2026-12-26, celFoam 2.3.0 of 2026-12-28
 #
 # WP F.11: pore gas at a free surface (decision 0176).
 # tests/gas/free_surface_checks.py: a bed whose surface row is partly filled

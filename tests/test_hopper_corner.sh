@@ -1,5 +1,5 @@
 #!/bin/bash
-# Author: Sia Zamani, first version 2026-12-25, celFoam 2.3.0 of 2026-12-26
+# Author: Sia Zamani, first version 2026-12-25, celFoam 2.3.0 of 2026-12-28
 #
 # WP SC.17: an STL wall cell gets two wall faces at a corner of a wall and a floor, not
 # where a cylinder meets a hopper (decision 0170). Under a minute.

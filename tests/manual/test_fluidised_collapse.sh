@@ -1,5 +1,5 @@
 #!/bin/bash
-# Author: Sia Zamani, first version 2026-11-24, celFoam 2.3.0 of 2026-12-26
+# Author: Sia Zamani, first version 2026-11-24, celFoam 2.3.0 of 2026-12-28
 #
 # WP F.8: initially fluidised dam break in air against Roche et al. (2008),
 # dry collapse with gas off unchanged, 2 and 4 processors, cost (decision

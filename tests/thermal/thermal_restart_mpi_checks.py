@@ -1,4 +1,4 @@
-# Author: Sia Zamani, first version 2026-11-26, celFoam 2.3.0 of 2026-12-26
+# Author: Sia Zamani, first version 2026-11-26, celFoam 2.3.0 of 2026-12-28
 """WP T.8 done-when: temperature restarts and runs in parallel (decision 0136).
 
 Cases, both from earlier packages:

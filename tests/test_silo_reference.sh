@@ -1,5 +1,5 @@
 #!/bin/bash
-# Author: Sia Zamani, first version 2026-11-14, celFoam 2.3.0 of 2026-12-26
+# Author: Sia Zamani, first version 2026-11-14, celFoam 2.3.0 of 2026-12-28
 #
 # WP 3.0: silo reference values. Runs the self-checks of tools/silo_reference.py
 # (wall-yield K closed form vs Mohr circle, Janssen ODE vs closed form, force balance,

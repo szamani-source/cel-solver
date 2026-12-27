@@ -1,4 +1,4 @@
-# Author: Sia Zamani, first version 2026-11-28, celFoam 2.3.0 of 2026-12-26
+# Author: Sia Zamani, first version 2026-11-28, celFoam 2.3.0 of 2026-12-28
 """Writes 0/Ug and 0/p of heatedAirChannel: the developed laminar
 (Poiseuille) profile at a mean speed of 0.53 m/s and the linear pressure
 drop 12 mu u_m L/H^2 that drives it. Edit H, L, NX, NY if you change

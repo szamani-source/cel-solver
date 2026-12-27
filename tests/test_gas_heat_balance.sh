@@ -1,5 +1,5 @@
 #!/bin/bash
-# Author: Sia Zamani, first version 2026-12-26, celFoam 2.3.0 of 2026-12-26
+# Author: Sia Zamani, first version 2026-12-26, celFoam 2.3.0 of 2026-12-28
 #
 # WP F.11: the heat the pore gas carries (decision 0176). The hot silo tutorial on
 # 20 mm cells and soft (0.1 MPa), with pore gas: hot sand under a sinking surface,

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Author: Sia Zamani, first version 2026-11-24, celFoam 2.3.0 of 2026-12-26
+# Author: Sia Zamani, first version 2026-11-24, celFoam 2.3.0 of 2026-12-28
 #
 # WP F.6: gas momentum in the void (model gasFlow): plane channel against
 # Poiseuille, still air in a closed box, time step unchanged, bed and void
