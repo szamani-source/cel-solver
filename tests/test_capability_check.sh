@@ -3,7 +3,8 @@
 #
 # WP L.13 (decision 0174): `celfoam test --all` checks every capability of an installation.
 # 1. Every check it lists is a script of this suite. 2. It runs a check and ends with ALL PASS.
-# 3. A check that fails is named with its log, and the exit code is 1; an MPI bus error is explained. 4. No check of the
+# 3. A check that fails is named with its log, and the exit code is 1; an MPI bus error is explained, a
+# part left out is shown. 4. No check of the
 # list is left out. 5. An unknown word is refused. 6. In an installation (its programs and libraries
 # in platforms/, none in the user's OpenFOAM folder, no write permission) a check that builds and links
 # its own program works, and nothing in the installation changes. The checks themselves are part of
@@ -47,6 +48,12 @@ printf 'echo "mpirun noticed that process rank 1 exited on signal 7 (Bus error).
 "$tool" "$work/p" -j 1 -o "$work/f" drag_laws > "$work/f.out" 2>&1
 [ $? = 1 ] && grep -q "/dev/shm" "$work/f.out" && ! grep -q "/dev/shm" "$work/b.out"
 ok $? "3 a bus error is explained"
+
+# a part that a check leaves out on this machine is shown, although the check passes
+printf 'echo "SKIPPED: no Gmsh here"\n' > "$work/p/tests/test_drag_laws.sh"
+"$tool" "$work/p" -j 1 -o "$work/g" drag_laws > "$work/g.out" 2>&1
+[ $? = 0 ] && grep -q "^ *SKIPPED: no Gmsh here" "$work/g.out" && grep -q "ALL PASS (1 " "$work/g.out"
+ok $? "3 a part left out is shown"
 
 # a check that reads its input (mpirun does) must not swallow the rest of the list
 gas=0

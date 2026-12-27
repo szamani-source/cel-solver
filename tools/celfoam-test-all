@@ -97,6 +97,8 @@ run()   # name shown, log, script
     bash "$3" > "$2" 2>&1 < /dev/null || state=FAIL
     printf '%s  %-58s %4d s\n' "$state" "$1" $((SECONDS - t0))
     echo "$1" >> "$out/done"
+    # a part that cannot run on this machine, such as Gmsh without the graphics libraries it needs
+    grep "^SKIPPED" "$2" | sed 's/^/      /'
     [ "$state" = PASS ] || { echo "$1 | $2" >> "$out/failed"; tail -n 5 "$2" | sed 's/^/      /'; }
 }
 
