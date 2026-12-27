@@ -111,7 +111,7 @@ Standard mesh, sharp corner, celFoam 2.3.0 (pressures in kPa):
 | GA2 in discharge, mean (max) | 5.81 to 6.45 | 4.16 (5.26) | 4.79 (5.64) | 4.86 (5.57) |
 | GA3 in discharge, mean (max) | 4.42 to 5.59 | 3.70 (4.82) | 4.20 (5.10) | 4.16 (5.05) |
 | GA4 in discharge, mean (max) | 3.21 to 4.01 | 3.26 (4.57) | 3.74 (4.54) | 3.68 (4.80) |
-| GA5 in discharge, mean (max) | 2.88 to 3.72 | 2.66 (4.18) | 2.91 (3.81) | 2.90 (3.99) |
+| GA5 in discharge, mean (max) | 2.88 to 3.72 | 2.67 (4.18) | 2.91 (3.81) | 2.90 (3.99) |
 | Checks failed (of 11) |  | 4 | 2 | 3 |
 
 A load cell passes within 15 % of the measured range, at rest and as the mean in
@@ -121,13 +121,13 @@ filling history) and GA2 in discharge. Mohr-Coulomb also fails GA6 at rest (2.13
 discharge (6.11, the limit is 6.21). No material leaves the shell.
 
 Against theory, the Drucker-Prager runs lie on Janssen in the upper cylinder and follow
-Walters in the cone, with the peak at the corner (20.5 and 20.4 kPa vertical, theory
-19.7). The Mohr-Coulomb run stays within 11 % of its own Janssen curve down to 0.07 m
-above the corner, but its peak at the corner is higher and sharper: 25.9 kPa in the cone
-and up to 22 kPa in the first cells above the corner, where theory gives about 20 and 12.
+Walters in the cone, with the peak at the corner (20.1 and 20.7 kPa vertical, theory
+19.7). The Mohr-Coulomb run stays within 15 % of its own Janssen curve down to 0.07 m
+above the corner, but its peak at the corner is higher and sharper: 26.2 kPa in the cone
+and up to 23 kPa in the first cells above the corner, where theory gives about 22 and 12.
 Use Drucker-Prager when the stress right at the corner matters. In the last
 0.35 m above the corner the default rules read up to 30 % above Janssen in vertical
-stress (Drucker-Prager); with the slow-flow options the curve stays within 5 % of it to 0.07 m above the
+stress (Drucker-Prager); with the slow-flow options the curve stays within 7 % of it to 0.07 m above the
 corner. The flow follows the same order: 115 kg/s with the default rules, 136 with the
 options, against 110 to 131 from Beverloo and 131 in the Abaqus runs of Ngo et al.
 (2027).
