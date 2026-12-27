@@ -71,7 +71,8 @@ Installation:
 - `install.sh --addon DIR` and `tools/make_offline_bundle.sh --addon DIR` (decision 0171);
   `celfoam test --all` checks every capability without the internet (0174).
 - The container route gives MPI 2 GB of shared memory (0195). `--apptainer` takes the image from
-  a file, an offline package or `CELFOAM_IMAGE` (0197).
+  a file, an offline package or `CELFOAM_IMAGE` (0197). An OpenFOAM build that was killed, for
+  example by a job time limit, goes on correctly when `install.sh` runs again (0198).
 - Every code file names the author, Sia Zamani, and its dates; the log of a run starts with
   version, date and author (0196, `CITATION.cff`).
 

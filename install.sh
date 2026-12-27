@@ -299,13 +299,31 @@ findFoam()
     return 1
 }
 
+# Is the OpenFOAM in folder $1 completely built? While it builds its log ends in .part, and a build
+# that was killed keeps that name (decision 0198)
+foamBuilt()
+{
+    [ ! -f "$1/log.Allwmake.part" ] || return 1
+    local p="$1/platforms/linux64GccDPInt32Opt"
+    [ -f "$p/lib/libOpenFOAM.so" ] && [ -f "$p/bin/blockMesh" ] && [ -f "$p/bin/decomposePar" ]
+}
+
+# Before a killed build goes on: delete what the compiler may have left half written, which make
+# would take for finished: empty objects, and every file of the last five minutes before the end
+dropHalfWritten()
+{
+    local part="$1/log.Allwmake.part" t
+    [ -f "$part" ] || return 0
+    t=$(($(stat -c %Y "$part") - 300))
+    $SUDO find "$1/build" "$1/platforms" -type f \( -name '*.o' -size 0 -o -newermt "@$t" \) -delete 2>/dev/null || true
+}
+
 # Build OpenFOAM v2512 from the source tarball into <prefix>/OpenFOAM-v2512 (bundled
 # OpenFOAM, decision 0149). Uses the compiler and MPI on the PATH (the loaded modules).
 buildOpenFOAM()
 {
     local ofDir="$prefix/OpenFOAM-v2512" tgz miss=""
-    if [ -f "$ofDir/platforms/linux64GccDPInt32Opt/lib/libOpenFOAM.so" ] \
-       && [ -f "$ofDir/platforms/linux64GccDPInt32Opt/bin/blockMesh" ]; then
+    if foamBuilt "$ofDir"; then
         log "OpenFOAM v2512 already built in $ofDir"
         foam="$ofDir"
         return 0
@@ -357,6 +375,8 @@ buildOpenFOAM()
     echo "$foamTgzSha  $tgz" | sha256sum -c --quiet \
         || die "$tgz is not the OpenFOAM-v2512.tgz celFoam is tested with (sha256 differs)"
 
+    [ ! -f "$ofDir/log.Allwmake.part" ] || log "an earlier build was interrupted: going on with it"
+    dropHalfWritten "$ofDir"
     log "unpacking OpenFOAM v2512 into $ofDir"
     $SUDO tar -xzf "$tgz" -C "$prefix"
     # WM_MPLIB for this tree; OpenFOAM's etc/bashrc reads etc/prefs.sh
@@ -374,9 +394,7 @@ buildOpenFOAM()
         ./Allwmake -j '$jobs' -s -q -k
     " > "$ofDir/log.Allwmake.part" 2>&1 || true
     $SUDO mv "$ofDir/log.Allwmake.part" "$ofDir/log.Allwmake"
-    [ -f "$ofDir/platforms/linux64GccDPInt32Opt/lib/libOpenFOAM.so" ] \
-        && [ -f "$ofDir/platforms/linux64GccDPInt32Opt/bin/blockMesh" ] \
-        && [ -f "$ofDir/platforms/linux64GccDPInt32Opt/bin/decomposePar" ] \
+    foamBuilt "$ofDir" \
         || { grep -n -m 20 -i " error" "$ofDir/log.Allwmake" || tail -30 "$ofDir/log.Allwmake"
              die "the OpenFOAM build did not finish (log $ofDir/log.Allwmake)"; }
     [ -n "$(ls "$ofDir"/platforms/linux64GccDPInt32Opt/lib/*/libPstream.so 2>/dev/null | grep -v /dummy/)" ] \
