@@ -141,8 +141,23 @@ def sh(p, cmd, log):
 
 
 def foam_list(path, kind):
-    """points, faces, owner or neighbour from an ascii polyMesh file."""
-    s = open(path).read()
+    """points, faces, owner or neighbour from a polyMesh file, ascii or binary."""
+    raw = open(path, "rb").read()
+    s = raw.decode("latin-1")               # one character per byte
+    if re.search(r"^\s*format\s+binary\s*;", s[:s.index("}", s.index("FoamFile"))], re.M):
+        def block(start, dtype, width=1):
+            m = re.compile(r"\s*(\d+)\s*\(").search(s, start)
+            k = int(m.group(1)) * width
+            a = np.frombuffer(raw, dtype, k, m.end())
+            return a, m.end() + a.nbytes + 1
+        at = s.index("\n", s.index("// *", s.index("FoamFile")))
+        if kind == "point":
+            return block(at, "<f8", 3)[0].reshape(-1, 3).copy()
+        if kind == "label":
+            return block(at, "<i4")[0].astype(int)
+        start, at = block(at, "<i4")        # faceCompactList: where each face starts, then all points
+        ids = block(at, "<i4")[0]
+        return [ids[i:j].tolist() for i, j in zip(start[:-1], start[1:])]
     s = s[s.index("}", s.index("FoamFile")) + 1:]
     s = re.sub(r"//.*", "", s)
     n = int(re.search(r"^\s*(\d+)\s*\(", s, re.M).group(1))

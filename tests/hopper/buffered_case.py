@@ -294,7 +294,7 @@ def picture(p, c, png, heading=None):
     fig, axs = plt.subplots(1, 3, figsize=(15, 9), gridspec_kw=dict(width_ratios=[1.1, 1, 1]))
     views = [((-0.02, 0.6), (-0.05, 2.65), "Whole silo"),
              ((0.10, 0.32), (-0.03, 0.16), "Outlet edge (fillet 15 mm, 20 mm spout)"),
-             ((0.36, 0.60), (0.36, 0.62), "Transition (fillet 50 mm)")]
+             ((0.36, 0.60), (0.36, 0.62), "Corner between cylinder and cone (" + ("sharp" if R_TRANS < 0.003 else f"radius {1e3 * R_TRANS:g} mm") + ")")]
     for ax, (xl, yl, title) in zip(axs, views):
         ax.add_collection(LineCollection(segs, colors="#9aa4b1", linewidths=0.35))
         pp = np.vstack([poly, poly[:1]])

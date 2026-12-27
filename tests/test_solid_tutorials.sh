@@ -85,6 +85,18 @@ if grep -q "Mesh OK" "$work/coutoHopper/mesh.log" && grep -q "cells: *7584" "$wo
 then echo "  coutoHopper: 7,584-cell mesh, Mesh OK"
 else bad "coutoHopper mesh"; tail -n 20 "$work/coutoHopper/mesh.log"
 fi
+# the mesh a user looks at has the sharp corner of the runs: the cylinder wall (radius 0.5 m) reaches
+# down to 0.476 m; with a 50 mm rounding it ends at 0.488 m
+if python3 - "$work/coutoHopper/run/couto_mc_mesh/constant/triSurface/shell.stl" <<'PY'
+import math, re, sys
+v = [[float(x) for x in m] for m in re.findall(r"vertex\s+(\S+)\s+(\S+)\s+(\S+)", open(sys.argv[1]).read())]
+low = min(y for x, y, _ in v if abs(x / math.cos(math.radians(2.5)) - 0.5) < 2e-4)
+print(f"  coutoHopper: the cylinder wall ends at {low:.4f} m")
+sys.exit(0 if low < 0.478 else 1)
+PY
+then :
+else bad "coutoHopper: the corner of ./Allrun mc mesh is not the sharp one of the runs"
+fi
 
 cp -r "$tut/setupPlaneTank" "$work/setupPlaneTank"
 (cd "$work/setupPlaneTank" && sed -i "s#^tools=.*#tools=$root/tools#" Allrun \

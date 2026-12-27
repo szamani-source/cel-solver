@@ -52,6 +52,9 @@ case "$level" in
     *) echo "level must be mesh, mesh-fine, standard or fine" >&2; exit 1 ;;
 esac
 export CEL_DP_FIT=plane_strain
+# radius of the corner between cylinder and cone [m]: 0.002 is sharp, as in Couto's silo;
+# CEL_R_TRANS=0.05 ./Allrun ... gives the 50 mm rounding of the versions up to 2.2 (decision 0165)
+export CEL_R_TRANS="${CEL_R_TRANS:-0.002}"
 export CEL_CHECKPOINT=0.05 CEL_RESUME=1
 # T0 rules without the rate terms, fullBlend (decision 0144); wheat mu(I) of decision
 # 0102 and the nonlocal fluidity of decision 0111 on request
@@ -89,7 +92,9 @@ log = open(f"{p}/log.checkMesh").read()
 print(log.split("Checking topology")[0].split("Mesh stats")[-1].strip())
 print("Mesh OK" if "Mesh OK" in log else "checkMesh reports problems: see " + p + "/log.checkMesh")
 try:
-    bc.picture(p, c, os.path.join(os.path.dirname(work), "mesh.png"))
+    size = "outlet 3 mm, walls and hopper 4 mm" if "CEL_H_HOP" in e else "outlet 4 mm, walls 7 mm, hopper 12 mm"
+    bc.picture(p, c, os.path.join(os.path.dirname(work), "mesh.png"),
+               "Couto silo, STL shell inside a graded wedge mesh ({ncell:,} cells; " + size + ")")
     print("mesh picture: mesh.png")
 except Exception as err:   # matplotlib missing
     print("no picture (" + str(err) + ")")

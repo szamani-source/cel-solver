@@ -11,8 +11,10 @@ the text files of the runs, celFoam is not needed.
 Prints, for each mesh, what the tables of the page hold: discharge rate, load cells at rest
 and in discharge (maximum and mean), speeds at six heights 0.5 s after opening. Writes
 OUTDIR/wall-stress.png (stress normal to the wall over the height: at rest, in discharge, and
-0.5 s after opening beside Zheng and Yu's Abaqus CEL), OUTDIR/velocity-radius.png and
-OUTDIR/corner.png (vertical stress beside the wall near the corner, 0.1 s after opening).
+0.5 s after opening beside Zheng and Yu's Abaqus CEL), OUTDIR/velocity-radius.png,
+OUTDIR/corner.png (vertical stress beside the wall near the corner, 0.1 s after opening) and,
+for the tutorial's page, OUTDIR/snapshots.png (mean pressure and speed of the finest run at
+five times) and OUTDIR/discharge.png (mass in the silo and discharge rate).
 """
 import csv
 import math
@@ -24,12 +26,15 @@ import numpy as np
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
+from matplotlib.collections import PolyCollection  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.join(HERE, "..", "..", "tools")]
+import buffered_case as bc  # noqa: E402
 import final_report as fr  # noqa: E402
 import hopper_case as hc  # noqa: E402
 import hopper_pressure_checks as hp  # noqa: E402
+import plot_snapshots as ps  # noqa: E402
 from conical_silo_theory import ConicalSilo  # noqa: E402
 
 INK, SOFT, GRID = "#191919", "#666666", "#e4e4e2"
@@ -40,6 +45,7 @@ HEIGHTS = [("Upper cylinder", 1.50), ("Middle of the cylinder", 1.00), ("Above t
            ("Upper hopper", 0.40), ("Middle of the hopper", 0.20), ("Outlet", 0.03)]
 R, R_OUT, CORNER = hc.COUTO["R"], hc.COUTO["Rout"], hc.hopper_geometry(hc.COUTO)[1]
 COS = math.cos(math.radians(hc.THETA))
+bc.R_TRANS = float(os.environ.get("CEL_R_TRANS", 0.002))      # the sharp corner, as hopper_pressure_checks.py
 
 
 def curve(p):
@@ -85,6 +91,59 @@ def corner_column(path, name):
     u = np.unique(y)
     w = a[i, 10]
     return u, np.array([np.average(-a[i, 7][y == v], weights=w[y == v]) / 1e3 for v in u])
+
+
+def snapshots(path, png, after=(0, 0.1, 0.25, 0.5, 1.0)):
+    """mean pressure (top) and speed (bottom) on the mesh, mirrored about the axis"""
+    polys, centres = ps.mesh_polys(path)
+    both = polys + [q * np.array([-1.0, 1.0]) for q in polys]
+    shell = bc.shell_polygon(dict(hc.COUTO), y_top=2.5)
+    fig, axes = plt.subplots(2, len(after), figsize=(14.4, 13.2), sharex=True, sharey=True, layout="constrained")
+    for j, dt in enumerate(after):
+        a = hp.read_cells(path, f"cells_{fr.T_OPEN + dt:g}")
+        k = ps.match(centres, a)
+        full = (a[k, 2] > 0.01) & (a[k, 10] > 0)
+        p = np.where(full, -(a[k, 6] + a[k, 7] + a[k, 9]) / 3e3, np.nan)
+        v = np.where(full, np.hypot(a[k, 4], a[k, 5]), np.nan)
+        for ax, val, cmap, top, name in ((axes[0, j], p, "viridis", 20, "Mean pressure (kPa)"),
+                                         (axes[1, j], v, "inferno", 2, "Speed (m/s)")):
+            pc = PolyCollection(both, array=np.ma.masked_invalid(np.tile(val, 2)), cmap=cmap, clim=(0, top),
+                                edgecolors="none", antialiased=False)
+            ax.add_collection(pc)
+            for side in (1, -1):
+                ax.fill(side * shell[:, 0], shell[:, 1], color="#8c8c88", lw=0)
+            style(ax, f"{dt:g} s after opening" if ax is axes[0, j] else "")
+            ax.grid(False)
+            ax.set_xlim(-0.56, 0.56)
+            ax.set_ylim(-0.03, 2.5)
+            ax.set_aspect("equal")
+            if j == len(after) - 1:
+                fig.colorbar(pc, ax=axes[0 if ax is axes[0, j] else 1, :], shrink=0.7, label=name)
+    for ax in axes[:, 0]:
+        ax.set_ylabel("Height above the outlet (m)", color=SOFT)
+    for ax in axes[1]:
+        ax.set_xlabel("Radius (m)", color=SOFT)
+    fig.savefig(png, dpi=100)
+
+
+def discharge(runs, order, png, window=0.05):
+    """mass in the silo and discharge rate over windows of 50 ms"""
+    fig, ax = plt.subplots(1, 2, figsize=(11, 4.8))
+    for n in order:
+        t, m = runs[n]["t"] - fr.T_OPEN, runs[n]["m"]
+        ax[0].plot(t, m, color=COLOR[n], lw=2, label=f"celFoam, {SIZE[n]} cells")
+        e = np.arange(0, t[-1] + 1e-6, window)
+        ax[1].plot(0.5 * (e[1:] + e[:-1]), -np.diff(np.interp(e, t, m)) / window, color=COLOR[n], lw=2)
+    ax[1].axhspan(*fr.BEV, color="#ececea", lw=0, label="Beverloo (110 to 131 kg/s)")
+    for a, title in zip(ax, ("Mass in the silo (kg)", "Discharge rate (kg/s), windows of 50 ms")):
+        style(a, title)
+        a.set_xlim(0, 1)
+        a.set_xlabel("Time after opening (s)", color=SOFT)
+    ax[1].set_ylim(0, 150)
+    h, lab = [sum(v, []) for v in zip(*(a.get_legend_handles_labels() for a in ax))]
+    fig.legend(h, lab, loc="lower center", ncol=3, frameon=False, fontsize=10, labelcolor=INK)
+    fig.tight_layout(rect=(0, 0.07, 1, 1))
+    fig.savefig(png, dpi=130)
 
 
 def main():
@@ -197,6 +256,9 @@ def main():
     fig.legend(h, lab, loc="lower center", ncol=3, frameon=False, fontsize=10, labelcolor=INK)
     fig.tight_layout(rect=(0, 0.06, 1, 1))
     fig.savefig(f"{out}/corner.png", dpi=130)
+
+    snapshots(runs[order[0]]["p"], f"{out}/snapshots.png")
+    discharge(runs, order, f"{out}/discharge.png")
 
 
 if __name__ == "__main__":
