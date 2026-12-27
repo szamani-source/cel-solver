@@ -73,7 +73,7 @@ REQUIRED = {
                          "mesh dependence", "liftCheck"],
     "tutorials.html": ["Solid only", "Solid and gas", "Solid, gas and temperature",
                        "Allrun", "celfoam tutorials"],
-    "validation-couto.html": ["Couto", "Zheng", "Beverloo", "119.8", "GA0", "GA2", "Janssen",
+    "validation-couto.html": ["Couto", "Zheng", "Beverloo", "121.7", "GA0", "GA2", "Janssen",
                               "Drucker-Prager", "Open points"],
 }
 

@@ -97,26 +97,26 @@ again and it resumes from the latest checkpoint. Open the case in ParaView with
 
 Standard mesh, sharp corner, celFoam 2.3.0 (pressures in kPa):
 
-| Quantity | Couto | `./Allrun mc` (default) | `./Allrun dp` | `./Allrun dp standard slowflow` |
-| --- | --- | --- | --- | --- |
-| Discharge rate, kg/s | Beverloo 110 to 131, Abaqus CEL 131 | 113.4 | 115.0 | 135.5 |
-| GA0 at rest | 8.61 to 9.61 | 13.14 | 12.46 | 12.45 |
-| GA1 at rest | 4.00 to 4.49 | 4.13 | 4.79 | 4.78 |
-| GA2 at rest | 4.07 to 4.46 | 4.65 | 4.98 | 4.98 |
-| GA3 at rest | 3.67 to 4.16 | 4.13 | 4.45 | 4.45 |
-| GA4 at rest | 3.17 to 3.62 | 3.49 | 3.78 | 3.78 |
-| GA5 at rest | 2.78 to 3.24 | 2.84 | 3.08 | 3.08 |
-| GA0 in discharge, mean (max) | 18.65 to 24.77 | 20.53 (27.38) | 20.32 (23.79) | 20.04 (23.71) |
-| GA1 in discharge, mean (max) | 7.14 to 8.23 | 5.80 (7.61) | 6.51 (7.07) | 6.11 (7.56) |
-| GA2 in discharge, mean (max) | 5.81 to 6.45 | 4.16 (5.26) | 4.79 (5.64) | 4.86 (5.57) |
-| GA3 in discharge, mean (max) | 4.42 to 5.59 | 3.70 (4.82) | 4.20 (5.10) | 4.16 (5.05) |
-| GA4 in discharge, mean (max) | 3.21 to 4.01 | 3.26 (4.57) | 3.74 (4.54) | 3.68 (4.80) |
-| GA5 in discharge, mean (max) | 2.88 to 3.72 | 2.67 (4.18) | 2.91 (3.81) | 2.90 (3.99) |
-| Checks failed (of 11) |  | 4 | 2 | 3 |
+| Quantity | Couto | `./Allrun mc` (default) | `./Allrun dp` | `./Allrun dp fine` | `./Allrun dp standard slowflow` |
+| --- | --- | --- | --- | --- | --- |
+| Discharge rate, kg/s | Beverloo 110 to 131, Abaqus CEL 131 | 113.4 | 115.0 | 121.5 | 135.5 |
+| GA0 at rest | 8.61 to 9.61 | 13.14 | 12.46 | 13.48 | 12.45 |
+| GA1 at rest | 4.00 to 4.49 | 4.13 | 4.79 | 4.58 | 4.78 |
+| GA2 at rest | 4.07 to 4.46 | 4.65 | 4.98 | 5.00 | 4.98 |
+| GA3 at rest | 3.67 to 4.16 | 4.13 | 4.45 | 4.41 | 4.45 |
+| GA4 at rest | 3.17 to 3.62 | 3.49 | 3.78 | 3.77 | 3.78 |
+| GA5 at rest | 2.78 to 3.24 | 2.84 | 3.08 | 3.06 | 3.08 |
+| GA0 in discharge, mean (max) | 18.65 to 24.77 | 20.53 (27.38) | 20.32 (23.79) | 19.22 (22.80) | 20.04 (23.71) |
+| GA1 in discharge, mean (max) | 7.14 to 8.23 | 5.80 (7.61) | 6.51 (7.07) | 6.51 (7.48) | 6.11 (7.56) |
+| GA2 in discharge, mean (max) | 5.81 to 6.45 | 4.16 (5.26) | 4.79 (5.64) | 5.17 (6.10) | 4.86 (5.57) |
+| GA3 in discharge, mean (max) | 4.42 to 5.59 | 3.70 (4.82) | 4.20 (5.10) | 4.13 (4.66) | 4.16 (5.05) |
+| GA4 in discharge, mean (max) | 3.21 to 4.01 | 3.26 (4.57) | 3.74 (4.54) | 3.82 (4.78) | 3.68 (4.80) |
+| GA5 in discharge, mean (max) | 2.88 to 3.72 | 2.67 (4.18) | 2.91 (3.81) | 2.98 (4.03) | 2.90 (3.99) |
+| Checks failed (of 11) |  | 4 | 2 | 1 | 3 |
 
 A load cell passes within 15 % of the measured range, at rest and as the mean in
-discharge. All three runs fail GA0 at rest (gravity comes on in a full silo, without the
-filling history) and GA2 in discharge. Mohr-Coulomb also fails GA6 at rest (2.13 against
+discharge. All runs fail GA0 at rest (gravity comes on in a full silo, without the
+filling history), and the three on the standard mesh also GA2 in discharge. Mohr-Coulomb also fails GA6 at rest (2.13 against
 2.47 to 2.66) and GA1 in discharge; the run with the slow-flow options just misses GA1 in
 discharge (6.11, the limit is 6.21). No material leaves the shell.
 
@@ -134,11 +134,34 @@ options, against 110 to 131 from Beverloo and 131 in the Abaqus runs of Ngo et a
 
 ![Wall stress against height with silo theory](wall-stress-2.3.0.png)
 
+The fine mesh (4 mm at the walls and in the hopper, `./Allrun dp fine`) passes 10 of the 11 checks. It gives
+122 kg/s, and the highest pressures in discharge at GA0 to GA3 lie inside the measured ranges
+(22.8, 7.48, 6.10 and 4.66 kPa). The standard mesh is good enough for the rate and the
+load cells; use the fine one for the stress right at the corner.
+
+![Fine mesh](mesh-fine.png)
+
+![Pressure and speed in discharge](snapshots-fine.png)
+
+Mean pressure (top) and speed (bottom) at 0, 0.10, 0.25, 0.50 and 1.0 s after the outlet opens,
+Drucker-Prager on the fine mesh. The pressure moves to the corner between cylinder and cone within 0.1 s of opening,
+the switch pressure of silo theory, and the flow converges on the outlet.
+The thin dark arcs above the corner are the slip surface between the plug and the converging flow: the sideways speed
+jumps there within two cells. The stress across the arcs is continuous, only the stress along them drops, as it may on a
+slip surface.
+
+![Discharge](discharge-fine.png)
+
+Mass in the silo and discharge rate (windows of 50 ms) on both meshes. The rate settles about 0.25 s after
+opening, inside the Beverloo band. Nothing leaves through the STL shell.
+
 ### Earlier runs with a 50 mm rounded corner (celFoam 2.2 and older)
 
-A rounded wall carries a layer of high stress of its own (decision 0165), so the numbers near the
-corner do not carry over to the sharp one. The tables compare the friction options and the
-meshes with each other.
+A rounded wall carries a layer of high stress of its own (decision 0165), so numbers near the
+corner do not carry over to the sharp one. The table compares the friction options with each
+other. With the rounded corner the fine mesh gave 119.8 kg/s with `dp` (113.0 on the standard mesh), and the
+celFoam 1.0 runs with nonlocal friction gave 118 kg/s; those are on the manual's page of
+validation cases.
 
 Standard mesh (decision 0144, runs of 2026-11-29, with the STL wall corrections of
 decisions 0142 and 0143; pressures in kPa):
@@ -157,62 +180,6 @@ decisions 0142 and 0143; pressures in kPa):
 Drucker-Prager with constant friction is the closest: it fails GA0 at rest (the known
 gravity-on gap) and the GA2 discharge mean. Mohr-Coulomb reads 1 to 2 kPa low at GA1 and
 GA2 in discharge with every friction option.
-
-Fine mesh, `./Allrun dp fine` (Drucker-Prager, constant friction; run of 2026-11-30, rounded corner,
-7.8 h on 4 cores; pressures in kPa):
-
-| Quantity | Couto | `dp` constant, fine | `dp` constant, standard |
-| --- | --- | --- | --- |
-| Discharge rate, kg/s | Beverloo 110-131 | 119.8 | 113.0 |
-| Wall at 0.52 to 0.56 m, 0.05 s after opening | about 7 (Abaqus CEL, Ngo et al. 2027) | 6.3 to 6.8 | 5.95 to 6.2 |
-| GA0 at rest | 8.61-9.61 | 12.52 (+30 %) | 11.89 |
-| GA1 at rest | 4.00-4.49 | 4.55 | 5.05 |
-| GA2 at rest | 4.07-4.46 | 4.98 | 4.93 |
-| GA0 discharge maximum | 18.65-24.77 | 22.16 | 24.33 |
-| GA1 discharge maximum | 7.14-8.23 | 7.45 | 7.59 |
-| GA2 discharge maximum | 5.81-6.45 | 5.85 | 5.94 |
-| Checks failed (of 11) | | 2 | 2 |
-
-The three discharge maxima lie inside Couto's measured ranges on both meshes and there
-is no notch above the hopper at opening. The two failed checks are GA0 at rest (the
-known gravity-on gap) and the GA2 discharge mean (4.93 against 5.81 to 6.45). At rest
-the fine mesh still shows a dip just above the transition (4.4 kPa at 0.54 m against
-5.1 at 0.70 m); no load cell sits there.
-
-![Wall stress above the transition, fine and standard mesh](wall-pressure-fine-constant.png)
-
-Fine mesh, **`nonlocal` friction** (the celFoam 1.0 validation, decision 0117, runs of
-2026-11-23, PR #78; the remaining figures are from these runs):
-
-| Quantity | Reference | MC | DP |
-| --- | --- | --- | --- |
-| Discharge rate, kg/s | Beverloo 110-131 | 118.1 | 118.2 |
-| GA1 to GA5 at rest | Couto's measured range | inside or within 4 % | same |
-| GA0 at rest, kPa | Couto 8.61-9.61 | 13.05 (+36 %) | 13.04 (+36 %) |
-| Discharge maxima, GA0 to GA7 | Couto's maxima | within 17 % | within 16 % |
-| Transition peak 0.5 s after opening | Abaqus (Zheng and Yu 2015) 27.5 kPa | 27.7 kPa | 24.5 kPa |
-
-![Fine mesh](mesh-fine.png)
-
-![Wall pressure](wall-pressure-fine.png)
-
-The full table and the comparison with both papers are on the manual's Validation page
-(`docs/manual/validation.html`). Known gap: GA0 at rest is 36 % high because the
-gravity-on start has no filling history (see the release notes).
-
-![Pressure and speed in discharge](snapshots-fine.png)
-
-Mean pressure (top) and speed (bottom) at 0, 0.10, 0.25, 0.50 and 0.75 s after the
-outlet opens, Mohr-Coulomb. A stress arch forms at the cylinder-hopper transition
-within 0.1 s of opening, the switch pressure of silo theory, and the flow converges
-on the outlet.
-
-![Discharge](discharge-fine.png)
-
-Silo inventory and discharge rate (25 ms windows) for both models: the rate settles
-at 118 kg/s from about 0.3 s after opening, inside the Beverloo band 110-131 kg/s,
-and MC and DP agree within 0.1 %. Mass is conserved to 1e-11 kg and nothing leaks
-through the STL shell (mass outside it stays 0).
 
 On the standard mesh (7,584 cells) the rate was 124 kg/s (MC) and 110 kg/s (DP) when
 it was set up (decision 0107). Keep the outlet cells

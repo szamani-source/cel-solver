@@ -37,6 +37,7 @@ Cells are 10 mm unless stated.
 | 18 | MPI with bodies (1, 2, 4 processors) | serial run | first 100 steps 5e-15; outcomes within the round-off band | decision 0080 | Pass | CI `test_mpi_bodies.sh` |
 | 19 | Restart | continuous run | identical bit for bit (serial and 2 processors, with bodies) | exact | Pass | CI `test_restart.sh` |
 | 20 | Couto wheat silo, conical hopper, 4 mm wall-aligned mesh, MC and DP (decision 0117) | Couto et al. 2013 load cells GA0-GA7, Beverloo 110-131 kg/s, Zheng and Yu 2015 Abaqus peak 27.5 kPa | rate 118.1 / 118.2 kg/s; GA1-GA5 at rest inside or within 4 %; discharge maxima within 17 %; Abaqus peak 27.7 (MC) / 24.5 (DP) kPa; GA0 at rest +36 % | 15 % (Sia accepts about 20 %) | Pass except GA0 at rest (known gap) | `tutorials/coutoHopper`, `tests/hopper/run_final_4mm.sh` (8 h, not in CI) |
+| 20b | The same silo with celFoam 2.3.0: sharp corner, Drucker-Prager, constant friction, 12 and 4 mm cells (decision 0165) | as 20, with Janssen and Walters | rate 115.1 / 121.7 kg/s; on 4 mm cells GA1-GA7 at rest inside or within 12 %, discharge maxima at GA0 to GA3 inside the ranges; Abaqus peak 23.9 kPa; Janssen at rest within 5 %; Walters in the upper half of the cone within 13 %; GA0 at rest +40 % | 15 % | Pass except GA0 at rest (known gap) | `tutorials/solid/coutoHopper`, manual page `validation-couto.html` |
 
 ## Verification checks underneath
 

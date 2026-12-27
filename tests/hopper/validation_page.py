@@ -6,7 +6,8 @@
 STANDARD and FINE are the case folders of the tutorial coutoHopper, for example
 tutorials/solid/coutoHopper/run/couto_dp_aligned_buffered of `./Allrun dp` and of
 `./Allrun dp fine` (keep the two runs in separate copies of the tutorial). It reads
-the text files of the runs, celFoam is not needed.
+the text files of the runs, celFoam is not needed. Run one copy at a time: the reader leaves its
+table cells.dat in the case folder.
 
 Prints, for each mesh, what the tables of the page hold: discharge rate, load cells at rest
 and in discharge (maximum and mean), speeds at six heights 0.5 s after opening. Writes
@@ -98,7 +99,7 @@ def snapshots(path, png, after=(0, 0.1, 0.25, 0.5, 1.0)):
     polys, centres = ps.mesh_polys(path)
     both = polys + [q * np.array([-1.0, 1.0]) for q in polys]
     shell = bc.shell_polygon(dict(hc.COUTO), y_top=2.5)
-    fig, axes = plt.subplots(2, len(after), figsize=(14.4, 13.2), sharex=True, sharey=True, layout="constrained")
+    fig, axes = plt.subplots(2, len(after), figsize=(14.4, 12.0), sharex=True, sharey=True, layout="constrained")
     for j, dt in enumerate(after):
         a = hp.read_cells(path, f"cells_{fr.T_OPEN + dt:g}")
         k = ps.match(centres, a)
