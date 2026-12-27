@@ -51,9 +51,10 @@ plain Mohr-Coulomb has no compaction; use the cap if you need a filling history.
 <a href="case-setup.html#starting-state">Starting at rest</a>.</p>
 
 <h3 id="cells">How fine must the mesh be?</h3>
-<p>The cells at an outlet set the discharge rate: on the Couto silo, 25 mm cells gave 21 kg/s and
-3 to 5 mm cells 106 to 124 kg/s. Use cells of 3 to 5 mm at outlets, finer cells near walls, and
-coarser cells higher up. Without the nonlocal law a shear band is one to four cells wide on any mesh, so
+<p>Use cells of 3 to 5 mm at outlets, about one grain, finer cells near walls, and coarser cells higher up. On the
+Couto silo (grain 4 mm) with the recommended flow rules, rows of 4, 8, 12 and 25 mm at the outlet gave 121, 121, 127 and
+148 kg/s: up to two grains the rate is the same, with three it is 5 % higher and with six 22 %. Versions before 2.3.0
+gave far too little on coarse cells (21 kg/s with 25 mm). Without the nonlocal law a shear band is one to four cells wide on any mesh, so
 results that depend on the band (collapse run-out, footing loads) change with the mesh. The nonlocal law
 (<code>nonlocalA</code>) converges the band width only on cells of about one grain diameter; at practical cell
 sizes it did not reduce the mesh dependence of a discharge rate (see

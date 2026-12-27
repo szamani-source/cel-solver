@@ -215,8 +215,10 @@ and MC and DP agree within 0.1 %. Mass is conserved to 1e-11 kg and nothing leak
 through the STL shell (mass outside it stays 0).
 
 On the standard mesh (7,584 cells) the rate was 124 kg/s (MC) and 110 kg/s (DP) when
-it was set up (decision 0107). The outlet cell size sets the rate more than anything
-else: keep outlet cells at 3 to 5 mm.
+it was set up (decision 0107). Keep the outlet cells
+at 3 to 5 mm, about one grain: with the rules that the setup tool writes (mu(I) friction
+and the slow-flow options), rows of 4, 8, 12 and 25 mm at the outlet gave 121, 121, 127 and
+148 kg/s.
 
 ## References
 

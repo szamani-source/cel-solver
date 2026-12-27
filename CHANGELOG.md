@@ -7,7 +7,7 @@ changes when case files stop working unchanged.
 
 Wall stress and discharge of silos and hoppers, faults found by running every tutorial again
 and comparing it with theory, a tutorial for every capability, and a package for clusters
-with everything in it (decisions 0155 to 0197). Case files from 2.x run unchanged; results
+with everything in it (decisions 0155 to 0198). Case files from 2.x run unchanged; results
 change. `docs/release-notes/v2.3.0.md` says which runs of older versions to repeat.
 
 Faults corrected, all of them also in 2.2.3 and older:
@@ -65,6 +65,9 @@ Walls, flow and theory:
   `deformablePad`, `fallingBlock`, `adhesivePile`, `compactionColumn`, `importedMesh`,
   `clusterRun`, `heatedMetalPunch`). Silo tutorials and the setup tool use the slow-flow rules
   (decision 0185); the fluidised dam break runs on published values (0192).
+- `celfoam check` also looks at the long side of the cells at an outlet and so sees rows that are
+  too tall (0105, follow-up). With the recommended rules the Couto silo flows at the same rate
+  with rows of one and two grains; six grains give 22 % too much.
 
 Installation:
 

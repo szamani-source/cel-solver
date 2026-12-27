@@ -84,12 +84,14 @@ runs of a case that a two-minute check would have rejected.
 
 ## Mesh
 
-**The cells over the outlet set the flow rate.** In the Couto silo the rate went from 21 kg/s
-with 25 mm cells at the outlet to 85 with graded cells and 106 to 124 with 3 to 5 mm cells
-(0105). Refining only near the walls changed almost nothing. In a small cylindrical silo the
-rate rose by 40 % from 6 to 12 cells across the outlet radius, and by 5 % from 12 to 30
-(0146). So use 3 to 5 mm cells at a silo outlet, and never fewer than 12 across a slot or an
-outlet radius when the rate counts.
+**Fine cells over the outlet make the flow rate sure.** With 2.3.0 and the recommended flow
+rules the Couto silo (grain 4 mm) gives 121, 121, 127 and 148 kg/s with rows of 4, 8, 12 and
+25 mm at the outlet: the same up to two grains, then 5 and 22 % too much. The tank changes by
+3 to 4 % and the small cylindrical silo by 3 % when the cells are halved. So use 3 to 5 mm
+cells, about one grain, at a silo outlet, and 12 or more across a slot or an outlet radius when
+the rate counts; two grains are enough for a first look. Before 2.3.0 coarse cells made the rate
+far too low (21 kg/s with 25 mm, 0105; 40 % from 6 to 12 cells, 0146). Those numbers came
+from faults that are fixed (0181, 0185, 0191), so do not use them to judge a new run.
 
 **Let the mesh follow the walls.** Cells parallel to the hopper wall (blockMesh blocks with
 curved or inclined sides) are better than a straight mesh cut by the wall. Keep one family of

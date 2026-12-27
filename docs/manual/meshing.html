@@ -134,9 +134,10 @@ that their columns match. Keep neighbouring cells within a factor of about 1.2 i
 <thead><tr><th>Where</th><th>Rule</th><th>Why</th></tr></thead>
 <tbody>
 <tr><td>Outlet of a silo or hopper</td><td>Cells of 3 to 5 mm across the outlet (for the 0.35 m Couto outlet that is
-about 40 cells across its radius on the wedge)</td><td>The outlet cells set the discharge rate. For the Couto silo (outlet 0.35 m), the
-rate rose from 21 kg/s with uniform 25 mm cells to 85 with rows 3 times finer at the outlet, and to
-106 with 3 to 5 mm outlet cells; wall grading alone changed almost nothing.</td></tr>
+about 40 cells across its radius on the wedge)</td><td>The outlet cells decide how well the discharge
+is resolved. For the Couto silo (outlet 0.35 m, grain 4 mm) with the recommended flow rules, rows of 4, 8, 12 and 25 mm
+gave 121, 121, 127 and 148 kg/s: the same rate up to two grains, 5 % more with three, 22 % more with six.
+Before version 2.3.0 coarse cells made it far too low (21 kg/s with 25 mm).</td></tr>
 <tr><td>Next to walls</td><td>Finer columns along the wall (grading 0.3 to 0.5)</td><td>The shear layer along a frictional wall is thin.</td></tr>
 <tr><td>Shear bands</td><td>10 to 20 grain diameters across the band, and cells of about one grain diameter
 \(d\) to converge its width with the nonlocal law</td><td>A local friction law puts every shear band in 1 to 4

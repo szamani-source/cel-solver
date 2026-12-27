@@ -10,9 +10,12 @@
 4. The fill places the Couto mass (1503 kg) within 0.2 %.
 5. celFoam runs 0.3 ms (about 50 steps) from the written case, keeps the
    mass to 1e-9, and a second Allrun resumes from the last write.
+6. celCheck sees rows at the outlet that are too tall, however narrow the
+   cells are.
 
     python3 tests/celsetup/celsetup_checks.py WORKDIR
 """
+import json
 import math
 import os
 import re
@@ -141,7 +144,6 @@ def main(work):
     r = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "celCheck"), p, "--json",
                         os.path.join(work, "check.json")], capture_output=True, text=True)
     print(r.stdout + r.stderr)
-    import json
     res = json.load(open(os.path.join(work, "check.json")))
     check(abs(res["dt"] / sd - 1) < 1e-3,
           f"celCheck time step {res['dt']:.6g} s, celFoam {sd:.6g} s")
@@ -151,6 +153,18 @@ def main(work):
           f"celCheck verdicts on the validated mesh: {names}")
     check(abs(res["nonOrth"]["max"] - 34.74) < 0.2, f"non-orthogonality max "
           f"{res['nonOrth']['max']:.2f} deg (checkMesh 34.74)")
+    # 6. rows at the outlet that are too tall are seen, however narrow the cells are (decision 0105:
+    # 25 mm rows, 6 grains, give 22 % too much flow, 8 mm rows, 2 grains, the right one)
+    for mm, want in ((25, "FAIL"), (12, "WARN"), (8, "WARN")):
+        raw = miniyaml.load(os.path.join(ROOT, "tools/celsetup/examples/coutoHopper.yaml"))
+        raw["mesh"] = dict(outletCell=0.001 * mm, hopperTopCell=0.025, topCell=0.025, columns=20, wallRatio=1)
+        q = os.path.join(work, f"rows{mm}")
+        case.write_case(case.resolve(raw), q)
+        sh(["blockMesh"], q, "log.blockMesh")
+        subprocess.run([sys.executable, os.path.join(ROOT, "tools", "celCheck"), q, "--json", q + ".json"],
+                       capture_output=True)
+        c = [c for c in json.load(open(q + ".json"))["checks"] if c["name"] == "outlet 'outlet'"][0]
+        check(c["status"] == want, f"celCheck, rows of {mm} mm at the outlet: {c['status']} (wanted {want}); {c['text'][:90]}")
     print("FAILED: " + "; ".join(fails) if fails else "ALL PASS")
     return 1 if fails else 0
 

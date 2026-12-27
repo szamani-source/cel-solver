@@ -103,7 +103,8 @@ edge to the transition.</figcaption>
 
 <p>What was learned (decisions 0102 to 0117): the outlet cell size sets the rate (21 kg/s with uniform 25 mm
 cells, 106 with 3 to 5 mm outlet cells, 123.8 with rounded corners and the STL shell on 7,584 cells, 118 with the nonlocal law
-on the 4 mm mesh); Drucker-Prager must use the plane-strain fit; filling from the top raises the wall pressures
+on the 4 mm mesh; with version 2.3.0 and its recommended flow rules cells of up to two grains give one rate,
+see <a href="meshing.html#cell-size">how fine</a>); Drucker-Prager must use the plane-strain fit; filling from the top raises the wall pressures
 unless the locked-in sideways stress is relaxed; and refining the cylinder to 4 mm moves GA1 and GA2 little,
 so the remaining discharge deficit there is not a resolution effect (Abaqus is also low at GA2).</p>
 
@@ -207,7 +208,7 @@ mass conserved to \(10^{-15}\). Theory: <a href="theory-gas.html">gas in the por
 <tbody>
 <tr><td>Pressure drop through a packed bed, 0.02 to 0.2 m/s</td><td>Ergun <a class="cite" href="references.html#ref-ergun1952">Ergun 1952</a></td><td>within 0.008 %</td><td>pack test 1, CI <code>test_pore_pressure.sh</code></td></tr>
 <tr><td>Pore-pressure decay in a loaded column</td><td>Terzaghi <a class="cite" href="references.html#ref-terzaghi1943">Terzaghi 1943</a></td><td>within 0.66 % from T = 0.05</td><td>pack test 3, CI <code>test_consolidation.sh</code></td></tr>
-<tr><td>Onset of fluidisation \(U_{mf}\)</td><td>Wen and Yu <a class="cite" href="references.html#ref-wenyu1966">Wen and Yu 1966</a></td><td>&minus;2.2 to &minus;3.05 %</td><td>pack test 2, <code>test_fluidisation.sh</code></td></tr>
+<tr><td>Onset of fluidisation \(U_{mf}\)</td><td>Wen and Yu <a class="cite" href="references.html#ref-wenyu1966">Wen and Yu 1966</a></td><td>&minus;2.2 %</td><td>pack test 2, <code>test_fluidisation.sh</code></td></tr>
 <tr><td>Hindered settling of a dilute slab</td><td>Richardson and Zaki</td><td>+7.6 %</td><td><code>test_fluidisation.sh</code></td></tr>
 <tr><td>Laminar gas flow in the void</td><td>Poiseuille</td><td>within 0.25 %</td><td>CI <code>test_gas_flow.sh</code></td></tr>
 <tr><td>Air-impeded hopper discharge, rate with gas over dry</td><td>sands: <a class="cite" href="references.html#ref-verghese1995">Verghese &amp; Nedderman 1995</a>: 0.99, 0.97, 0.79 at 1, 0.5, 0.2 mm</td><td>0.99, 0.97, 0.84</td><td>pack test 4, <code>test_air_impeded.sh</code></td></tr>
