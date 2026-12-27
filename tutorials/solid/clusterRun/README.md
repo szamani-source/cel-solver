@@ -84,6 +84,9 @@ Run of 2026-12-26 with 2.3.0.
   averages such as the discharged mass and not single cells.
 - If the job ends with `job.sh: stopped`, it worked: submit it again. `./case/Allstatus` and
   the end of `case/log.celFoam` tell more.
+- The case check ends with `verdict: FAIL`, and it is right: 10 mm cells are ten grains wide
+  and only six span the outlet. That is fine for this short lesson about restarts. For a
+  discharge rate you trust, follow the check and refine the outlet.
 
 ## Make it your own case
 

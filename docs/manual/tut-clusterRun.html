@@ -109,6 +109,9 @@ in another order, and granular flow makes tiny differences grow: compare average
 mass and not single cells.</li>
 <li>If the job ends with <code>job.sh: stopped</code>, it worked: submit it again.
 <code>./case/Allstatus</code> and the end of <code>case/log.celFoam</code> tell more.</li>
+<li>The case check ends with <code>verdict: FAIL</code>, and it is right: 10 mm cells are ten grains wide and only
+six span the outlet. That is fine for this short lesson about restarts. For a discharge rate you trust, follow
+the check and refine the outlet.</li>
 </ul>
 
 <h2 id="summary">Summary</h2>

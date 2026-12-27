@@ -67,6 +67,9 @@ Run of 2026-12-26 with 2.3.0.
 
 - If the density is too high near the bottom, gravity came on too fast.
 - The top cells are only partly filled. `plot.py` leaves them out.
+- The case check ends with `verdict: FAIL` because the 20 mm cells are too coarse for a shear
+  band at a rough wall. The walls here are smooth and nothing shears along them, so no band
+  forms. With wall friction, follow the check.
 
 ## Make it your own case
 

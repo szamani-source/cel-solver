@@ -91,6 +91,9 @@ python3 plot.py   # compaction.png
 <ul>
 <li>If the density is too high near the bottom, gravity came on too fast.</li>
 <li>The top cells are only partly filled. <code>plot.py</code> leaves them out.</li>
+<li>The case check ends with <code>verdict: FAIL</code> because the 20 mm cells are too coarse for a shear band at a
+rough wall. The walls here are smooth and nothing shears along them, so no band forms. With wall friction,
+follow the check.</li>
 </ul>
 
 <h2 id="summary">Summary</h2>
