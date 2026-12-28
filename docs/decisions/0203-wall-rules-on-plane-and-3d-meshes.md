@@ -103,6 +103,11 @@ rules, not with the wedge, and prints the wedge for information. Work package SC
 - `tests/gas/gas_flow_checks.py`: the outlet box whose time step must equal the dry run's step by step runs
   with `stressExchange 0`; with it the gas pressure changes the effective stress the exchange evens out, and
   one step differs by 0.4 % (as the column already did).
+- `tests/test_gap.sh` check 3 (a box rocking in sand, density of every full cell against its pressure,
+  0.5 %) runs with `wallLines no; stressExchange 0;`: the lines set the stress of the cut cells at the
+  body and the exchange moves stress between columns, neither with a change of density, so the check
+  read 1.7 % (lines, cut cells at the box) and 0.8 % (exchange, full cells under its corner) with them,
+  0.13 % without. It tests decision 0188, the room the body takes.
 - `tests/test_stress_exchange.sh` check 4: `stressExchange 0` leaves an alternation unchanged; without the
   setting the result is that of 0.05 (was: unchanged without the setting on a Cartesian mesh).
 - Fine meshes were not run: the plane coarse run did not pass every check, and a 3D quarter on 4.9 mm cells

@@ -19,7 +19,11 @@
 3. Material feels the room a moving body takes (decision 0188). A box, half
    buried in sand, rocks. The density of each full cell must be the one its
    pressure explains, within 0.5 %. Before, what a corner of the body took from
-   a cell between two steps compressed the sand without pressure.
+   a cell between two steps compressed the sand without pressure. Without the
+   wall rules of decision 0203: the stress lines replace the stress of the cut
+   cells at the body, and the stress exchange moves stress between columns,
+   both without a change of density (up to 1.7 % and 0.8 % here), so with them
+   this check no longer sees decision 0188 alone.
 
 Run by tests/test_gap.sh after celVoidCheck is built:
 
@@ -149,6 +153,8 @@ def check_rock(work):
                      {"fill": [-1.0, -1.0, 1.0, 0.15], "U0": [0, 0, 0],
                       "initK0": vc.NU / (1 - vc.NU), "tEnd": 0.3, "maxCo": 0.4,
                       "writeTimes": times})
+    with open(f"{p}/constant/materialProperties", "a") as f:
+        f.write("\nwallLines no;\nstressExchange 0;\n")
     cs.write(f"{p}/constant/triSurface/box.stl",
              sw.box_stl((0.1525, 0.1025, -0.01), (0.2475, 0.1975, 0.02)))
     turn = "(0 (0 0 0)) (0.02 (0 0 5)) (0.1 (0 0 5)) (0.14 (0 0 -5)) (0.28 (0 0 -5)) (1 (0 0 -5))"
