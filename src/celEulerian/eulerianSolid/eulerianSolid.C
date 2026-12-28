@@ -369,6 +369,7 @@ Foam::eulerianSolid::eulerianSolid(const fvMesh& mesh)
     ),
     wallLines_(linearWalls_),
     stressExchange_(0),
+    patchExtrap_(false),
     jumpVelocity_
     (
         materialProperties_.getCheckOrDefault<scalar>
@@ -519,9 +520,9 @@ Foam::eulerianSolid::eulerianSolid(const fvMesh& mesh)
     {
         hoopRate_.setSize(mesh.nCells(), Zero);
     }
-    // Stress lines at immersed walls and in mixing groups (decision 0167):
-    // by default where the wall stress extrapolation of decision 0142
-    // acted, which they replace (axisymmetric wedge meshes)
+    // Stress lines at immersed walls and in mixing groups (decision 0167),
+    // on every mesh with the second-order step (decision 0203; until 2.3.0
+    // on axisymmetric wedge meshes only)
     wallLines_ =
         linearWalls_
      || (
@@ -530,16 +531,30 @@ Foam::eulerianSolid::eulerianSolid(const fvMesh& mesh)
             (
                 "wallStressExtrapolation", true
             )
-         && materialProperties_.getOrDefault<Switch>("wallLines", wedge_)
+         && materialProperties_.getOrDefault<Switch>("wallLines", true)
         );
-    // Exchange of the stress along the faces (decision 0168). Off by default
-    // in the staggered step, where it makes a silo at rest creep
+    // Exchange of the stress along the faces (decision 0168), on every mesh
+    // (decision 0203). Off by default in the staggered step, where it makes
+    // a silo at rest creep
     stressExchange_ = materialProperties_.getCheckOrDefault<scalar>
     (
         "stressExchange",
-        wedge_ && secondOrder_ && !staggered_ ? 0.05 : 0,
+        secondOrder_ && !staggered_ ? 0.05 : 0,
         scalarMinMax::zero_one()
     );
+    // Stress at the side walls of the mesh extrapolated to the wall
+    // (decision 0061), on every mesh (decision 0203)
+    patchExtrap_ =
+        secondOrder_
+     && materialProperties_.getOrDefault<Switch>
+        (
+            "wallPatchExtrapolation", true
+        );
+    if (patchExtrap_ && !wedge_)
+    {
+        Info<< "Stress at the side walls of the mesh extrapolated to the "
+            << "wall (wallPatchExtrapolation)" << nl;
+    }
     if (stressExchange_ > 0)
     {
         Info<< "Stress along the faces exchanged between cells at "

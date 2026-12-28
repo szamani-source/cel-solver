@@ -61,6 +61,7 @@ MATERIAL = {
     "slowFlowMin": "smallest factor of slowFlowJump",
     "linearWalls": "speed and stress on straight lines up to inclined walls (0158)",
     "wallLines": "stress of the cells at an STL wall on a straight line (0167)",
+    "wallPatchExtrapolation": "stress at a mesh side wall extrapolated from the cell (0061, 0203)",
     "stressExchange": "evens out stress that alternates between cell columns (0168)",
     "wallCornerFaces": "two wall faces in a cell at a sharp inward corner (0143, 0170)",
     "faceStatePosition": "face values taken where the face lies: graded meshes (0155)",

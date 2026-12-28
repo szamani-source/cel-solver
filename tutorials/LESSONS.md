@@ -187,7 +187,7 @@ fluidisedDamBreak keeps the solver's own `fullBlendVoid`: it is a collapse, not 
 | `fullBlend` | Smooth change between the rules for full and partly filled cells. Without it single cells reach 20 to 66 m/s in a 1 m/s flow (0049, 0105) |
 | `yieldShearJump no`, `slowFlowJump yes` | No elastic damping between yielding cells; the remaining normal part scales with the flow speed, a known cure for slow flow in Godunov schemes (0137, 0138) |
 | `linearWalls yes` | Velocity and stress follow straight lines up to an inclined wall instead of being constant in the wall cell (0158) |
-| `wallLines`, `stressExchange` | On by default on wedge meshes. See [the false stress at silo walls](#the-false-stress-at-silo-walls) |
+| `wallLines`, `stressExchange`, `wallPatchExtrapolation` | On by default with the second-order step on every mesh (in 2.3.0 on wedge meshes only; 0203). See [the false stress at silo walls](#the-false-stress-at-silo-walls) |
 
 ## Walls, corners and outlets
 
@@ -576,10 +576,19 @@ stress plots and the next column did not. A real stress profile does not jump in
 | A wrong wall distance in tall, leaning cut cells | the 1 mm mesh blew up | width from the cell volume (0166) |
 | Our own 50 mm rounding | the same silo with radii from 0 to 100 mm | sharp corner (0157, 0165) |
 
-The rules for the corner cell and the wall distance are always on. `wallLines` and
-`stressExchange` are on by default on axisymmetric meshes only. On plane and 3D meshes
-`wallLines yes;` and `stressExchange 0.05;` in `constant/materialProperties` switch them on. In
-a plane hopper the first two columns then agree within 3 % along the straight wall.
+The rules for the corner cell and the wall distance are always on. `wallLines`,
+`stressExchange` and the stress extrapolation at mesh side walls (`wallPatchExtrapolation`) are on
+by default with the second-order step on every mesh since decision 0203 (in 2.3.0 on axisymmetric
+meshes only). In a plane hopper the first two columns then agree within 3 % along most of the
+straight wall (without them up to 23 % off); in a 3D silo on cubic cells the wall cells carry the
+stress of the cells inside within 3 % at every open fraction (without them 10 to 13 % more). A
+mesh side wall without the extrapolation reads 7 % high in the first columns of a plane hopper.
+In plane flow the stress just above the corner swings by +-40 % from one moment to the next:
+judge it in the mean over 20 ms, never at one moment.
+
+A 3D silo on cubic cells cut by an STL cone discharges about a quarter less than the axisymmetric
+wedge on the same cells (0203, work package SC.19); use the wedge for round silos until that is
+solved.
 
 **What did not help:** a higher order at the wall alone, velocities at the mesh points
 (`nodalStrain`), a staggered scheme (`lagrangeScheme staggered`), removing the stress jump from

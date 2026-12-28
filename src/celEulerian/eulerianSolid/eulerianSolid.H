@@ -486,15 +486,21 @@ class eulerianSolid
         //- Stress on straight lines in the cells at immersed walls and
         //  inside the mixing groups of small cut cells; velocities are not
         //  changed (decision 0167; materialProperties
-        //  wallLines, default yes on an axisymmetric wedge mesh and no
-        //  otherwise; always on with linearWalls)
+        //  wallLines, default yes with the second-order step, decision
+        //  0203; always on with linearWalls)
         bool wallLines_;
 
         //- Exchange of the stress along a face between its two cells, as a
         //  fraction of the wave speed (materialProperties stressExchange,
-        //  default 0.05 on wedge meshes with the second-order cell-centred step,
-        //  else 0: none; decision 0168)
+        //  default 0.05 with the second-order cell-centred step, else 0:
+        //  none; decisions 0168, 0203)
         scalar stressExchange_;
+
+        //- Stress at the side walls of the mesh (wall patches across
+        //  gravity) extrapolated from the cell to the wall (decision 0061;
+        //  materialProperties wallPatchExtrapolation, default yes with the
+        //  second-order step, decision 0203)
+        bool patchExtrap_;
 
         //- Part of the acoustic velocity correction (stress jump over
         //  impedance) that enters the strain and the volume change of the
