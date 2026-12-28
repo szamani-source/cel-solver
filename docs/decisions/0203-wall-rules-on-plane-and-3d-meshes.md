@@ -1,7 +1,7 @@
 # 0203: The wall rules of 2.3.0 on plane and 3D meshes
 
-Date: 2026-12-28. Status: accepted; the plane part waits for Sia's choice (card in the thread "Test new
-wall rules in 3D hoppers"). Work package SC.18 (follow-up of 0167, 0168 and 0170).
+Date: 2026-12-28. Status: accepted; Sia chose on for plane meshes too (2026-12-28,
+card in the thread "Test new wall rules in 3D hoppers"), knowing four plane checks stay failed. Work package SC.18 (follow-up of 0167, 0168 and 0170).
 
 ## Context
 

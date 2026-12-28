@@ -223,7 +223,7 @@ anything that cannot be undone outside this repository.
 
 ## Next
 
-WP SC.19: the 3D silo on cubic cells cut by an STL cone discharges 26 % less than the axisymmetric wedge on the same cells (decision 0203); find why the flow in the 3D cone is slower. WP SC.18 (decision 0203) is in PR; the plane default waits for Sia's choice on the card in the thread "Test new wall rules in 3D hoppers".
+WP SC.19: the 3D silo on cubic cells cut by an STL cone discharges 26 % less than the axisymmetric wedge on the same cells (decision 0203); find why the flow in the 3D cone is slower. WP SC.18 (decision 0203) is in PR 122; Sia chose the rules on for plane meshes too (2026-12-28).
 
 Cluster (decisions 0151 to 0154): Sia's acceptance run of 2.2.3 on the cluster (brief section 6): fresh native and Apptainer installs, full suites, 2-node jobs for both routes, gmsh in a compute job.
 
