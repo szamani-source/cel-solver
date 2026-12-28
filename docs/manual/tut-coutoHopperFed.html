@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>coutoHopperFed · celFoam manual</title>
+<link rel="stylesheet" href="assets/katex/katex.min.css">
+<link rel="stylesheet" href="assets/manual.css">
+<script defer src="assets/katex/katex.min.js"></script>
+<script defer src="assets/katex/contrib/auto-render.min.js"></script>
+<script defer src="assets/manual.js"></script>
+</head>
+<body>
+<main>
+
+<h1>coutoHopperFed: a silo filled and fed through an inlet</h1>
+<p class="lead">Material comes in through a round opening in the lid, falls, lands on the heap and spreads, first into the
+closed silo, then while it discharges. Use it as the template for filling a silo, for a silo that runs
+through, and for any stream that falls onto something.</p>
+
+<dl class="facts">
+<dt>Category</dt><dd><span class="tag">Solid only</span></dd>
+<dt>Folder</dt><dd><code>tutorials/solid/coutoHopperFed</code></dd>
+<dt>Shows</dt><dd>Solid inlet by diameter and kg/s, choke feed, a falling stream that thins out, landing and heaping, discharge with the feed on</dd>
+<dt>Run time</dt><dd>about 20 min on 4 processors</dd>
+<dt>Checked by</dt><dd><code>tests/test_silo_inlet.sh</code>, <code>tests/test_inlet.sh</code>, free fall, Beverloo</dd>
+</dl>
+
+<!-- setup-sketch:begin -->
+<figure class="setup-sketch" id="setup-sketch">
+<div class="sk-scroll"><svg class="sk" viewBox="-57 2 604 394" width="604" height="394" style="--skw: 604px" role="img" aria-label="Couto silo fed through a round inlet, wedge model"><defs><pattern id="sk-hatchp" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" class="sk-hatchline"/></pattern><marker id="sk-ah-load" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-load"/></marker><marker id="sk-ah-flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-flow"/></marker><marker id="sk-ah-feed" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-feed"/></marker><marker id="sk-ah-heat" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-heat"/></marker><marker id="sk-ah-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-g"/></marker><marker id="sk-ah-dim" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-dim"/></marker></defs><polygon class="sk-mat" points="193.3,356.0 150.0,292.6 150.0,142.8 283.3,142.8 283.3,292.6 240.0,356.0"/><polygon class="sk-void" points="150.0,142.8 283.3,142.8 283.3,26.0 150.0,26.0"/><polyline class="sk-axis" points="216.6,362.7 216.6,19.3"/><polygon class="sk-hatch" points="191.3,26.0 150.0,26.0 150.0,19.0 191.3,19.0"/><polygon class="sk-hatch" points="150.0,26.0 150.0,292.6 143.0,292.6 143.0,26.0"/><polygon class="sk-hatch" points="150.0,292.6 193.3,356.0 187.5,359.9 144.2,296.5"/><polyline class="sk-wall" points="191.3,26.0 150.0,26.0 150.0,292.6 193.3,356.0"/><polygon class="sk-hatch" points="240.0,356.0 283.3,292.6 289.1,296.5 245.7,359.9"/><polygon class="sk-hatch" points="283.3,292.6 283.3,26.0 290.3,26.0 290.3,292.6"/><polygon class="sk-hatch" points="283.3,26.0 242.0,26.0 242.0,19.0 283.3,19.0"/><polyline class="sk-wall" points="240.0,356.0 283.3,292.6 283.3,26.0 242.0,26.0"/><polyline class="sk-shut" points="193.3,356.0 240.0,356.0"/><line class="sk-feed" x1="201.6" y1="32.7" x2="201.6" y2="92.7" marker-end="url(#sk-ah-feed)"/><line class="sk-feed" x1="211.6" y1="32.7" x2="211.6" y2="92.7" marker-end="url(#sk-ah-feed)"/><line class="sk-feed" x1="221.6" y1="32.7" x2="221.6" y2="92.7" marker-end="url(#sk-ah-feed)"/><line class="sk-feed" x1="231.6" y1="32.7" x2="231.6" y2="92.7" marker-end="url(#sk-ah-feed)"/><polyline class="sk-lead" points="191.3,26.0 138.0,34.0 138.0,34.0"/><circle class="sk-dot" cx="191.3" cy="26.0" r="2.2"/><text class="sk-label" x="134.0" y="23.5" text-anchor="end"><tspan x="134.0" dy="0">inlet 0.4 m in the lid:</tspan><tspan x="134.0" dy="15">120 kg/s from the start,</tspan><tspan x="134.0" dy="15">at most 1000 Pa</tspan></text><polyline class="sk-lead" points="216.6,356.0 138.0,372.0 138.0,372.0"/><circle class="sk-dot" cx="216.6" cy="356.0" r="2.2"/><text class="sk-label" x="134.0" y="369.0" text-anchor="end"><tspan x="134.0" dy="0">outlet 0.35 m:</tspan><tspan x="134.0" dy="15">opens at 0.6 s</tspan></text><polyline class="sk-lead" points="256.6,329.3 295.3,339.3 295.3,339.3"/><circle class="sk-dot" cx="256.6" cy="329.3" r="2.2"/><text class="sk-label" x="299.3" y="336.3" text-anchor="start"><tspan x="299.3" dy="0">hopper wall 34.3° to the vertical</tspan><tspan x="299.3" dy="15">friction arctan 0.20</tspan></text><polyline class="sk-lead" points="283.3,102.8 295.3,102.8 295.3,102.8"/><circle class="sk-dot" cx="283.3" cy="102.8" r="2.2"/><text class="sk-label" x="299.3" y="99.8" text-anchor="start"><tspan x="299.3" dy="0">empty: the feed</tspan><tspan x="299.3" dy="15">falls 0.9 m</tspan></text><polyline class="sk-lead" points="283.3,196.1 295.3,196.1 295.3,196.1"/><circle class="sk-dot" cx="283.3" cy="196.1" r="2.2"/><text class="sk-label" x="299.3" y="193.1" text-anchor="start"><tspan x="299.3" dy="0">filled to 1.6 m</tspan><tspan x="299.3" dy="15">at the start</tspan></text><polyline class="sk-lead" points="150.0,222.7 138.0,222.7 138.0,222.7"/><circle class="sk-dot" cx="150.0" cy="222.7" r="2.2"/><text class="sk-label" x="134.0" y="219.7" text-anchor="end"><tspan x="134.0" dy="0">wheat, ρ = 856 kg/m³</tspan><tspan x="134.0" dy="15">φ = 30.17°, ψ = 1°, c = 0</tspan></text><line class="sk-g" x1="317.3" y1="32.0" x2="317.3" y2="62.0" marker-end="url(#sk-ah-g)"/><text class="sk-label sk-it" x="326.3" y="52.0" text-anchor="start"><tspan x="326.3" dy="0">g</tspan></text></svg></div>
+<figcaption><strong>Case setup.</strong> Section through the axis; a thin wedge is meshed. The silo starts filled to 1.6 m, and fresh material falls in from above. <span class="sk-legend"><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><rect class="sk-mat" x="1" y="2" width="20" height="11"/></svg>granular material</span><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><rect class="sk-void" x="1" y="2" width="20" height="11"/></svg>void (empty cells)</span><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><line class="sk-axis" x1="1" y1="8" x2="21" y2="8"/></svg>symmetry plane or axis</span><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><rect class="sk-hatch" x="1" y="7" width="20" height="6"/><line class="sk-wall" x1="1" y1="7" x2="21" y2="7"/></svg>wall (friction as listed)</span><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><line class="sk-shut" x1="1" y1="8" x2="21" y2="8"/></svg>outlet: wall until it opens</span><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><line class="sk-feed" x1="1" y1="8" x2="15" y2="8"/><path class="sk-head-feed" d="M14,4 L21,8 L14,12 z"/></svg>material inflow or motion</span></span></figcaption>
+</figure>
+<!-- setup-sketch:end -->
+
+<h2 id="problem">Problem</h2>
+<p>The wheat silo of <a href="tut-coutoHopper.html">coutoHopper</a>: a cylinder of 1.0 m on a hopper of
+34.3&deg; with an outlet of 0.35 m. It starts filled to 1.6 m. From the start 120 kg/s fall in through a
+round inlet of 0.4 m, from 0.9 m above the fill. The outlet opens at 0.6 s; the silo then loses about as
+much as it gets.</p>
+
+<h2 id="setup">Case setup</h2>
+<table>
+<thead><tr><th>Item</th><th>Value</th></tr></thead>
+<tbody>
+<tr><td>Silo</td><td>diameter 1.0 m, cylinder 2.0 m, hopper 34.3&deg; from the vertical, outlet 0.35 m</td></tr>
+<tr><td>Inlet</td><td>0.4 m asked, 0.388 m on the nearest mesh line; 120 kg/s, which is 1.18 m/s; at most 1000 Pa</td></tr>
+<tr><td>Material</td><td>wheat, Drucker-Prager with the plane-strain fit: rho 856 kg/m<sup>3</sup>, E 1 MPa (ten times softer than the grain, for a shorter run), nu 0.3, phi 30.17&deg;, psi 1&deg;, c 0</td></tr>
+<tr><td>Walls</td><td>STL shell, friction coefficient 0.2</td></tr>
+<tr><td>Mesh</td><td>wedge of 5&deg;, 2,848 cells: 12 mm rows at the outlet, 35 mm under the lid</td></tr>
+<tr><td>Times</td><td>outlet opens at 0.6 s, end at 2.5 s</td></tr>
+</tbody>
+</table>
+
+<h2 id="modelling">Modelling approach</h2>
+<ul>
+<li><code>inletDiameter</code> and <code>inletRate</code> cut the inlet out of the lid. It must end inside
+the silo wall: with the whole lid as the inlet a part of the feed falls behind the wall. The log warns of
+it.</li>
+<li>A stream gets faster as it falls, so it gets thinner: at depth h the speed is sqrt(v<sup>2</sup> + 2 g
+h), and the filled share of a cell is v over that. Partly filled cells in the stream are right.</li>
+<li><code>inletMaxPressure</code> lets the feed stop by itself when the heap reaches the lid. Without it the
+inlet goes on pushing, and the pressure rises without end.</li>
+<li>The settling damping acts on the material placed at the start, never on the feed. To calm the silo after
+a fill, set <code>dampingStart</code> to the time the feed ends.</li>
+<li>The rule <code>looseFall</code> makes the fall of a thin stream right. It is on by itself in a case with
+an inlet (decision 0173).</li>
+</ul>
+
+<h2 id="numerics">Numerics</h2>
+<ul>
+<li>The inlet face moves in at its speed, and the space it sweeps is filled with material at the density of
+the feed.</li>
+<li>A falling cell that is partly filled passes on its share times its speed. Where the stream lands, only
+the material enters the heap, not the air of the stream (<code>looseFall</code>).</li>
+<li>Falling material and the heap are in contact as soon as the gap between them closes, so the heap keeps
+the density of the feed. Up to version 2.2.3 a landing stream packed up to 24 % too dense (decision 0180).</li>
+<li>The field <code>fed</code> tells which share of a cell came in through the inlet. It shows in ParaView
+how the feed spreads.</li>
+</ul>
+
+<h2 id="run">Running the case</h2>
+<pre><code>source /usr/lib/openfoam/openfoam2512/etc/bashrc   # not needed with an installed celFoam
+cd tutorials/solid/coutoHopperFed
+./Allrun          # 2.5 s simulated, 4 processors, about 20 minutes
+python3 plot.py   # snapshots.png, stream.png, balance.png
+./Allclean</code></pre>
+
+<h2 id="results">Results</h2>
+<figure>
+<img src="figures/tutorials/solid/coutoHopperFed/snapshots.png" alt="The stream falls and heaps up, then the silo discharges">
+<figcaption>How full the cells are. The stream gets thinner as it falls, heaps up in the middle, and goes on while the silo discharges (from 0.6 s).</figcaption>
+</figure>
+<figure>
+<img src="figures/tutorials/solid/coutoHopperFed/stream.png" alt="Speed and filled share of the stream against free fall">
+<figcaption>The stream at 0.5 s against free fall.</figcaption>
+</figure>
+<figure>
+<img src="figures/tutorials/solid/coutoHopperFed/balance.png" alt="Mass fed, discharged and in the silo">
+<figcaption>Mass fed and discharged, and the mass in the silo.</figcaption>
+</figure>
+<table>
+<thead><tr><th>Quantity</th><th>celFoam</th><th>Compare with</th></tr></thead>
+<tbody>
+<tr><td>Speed of the stream from 0.1 m below the inlet on</td><td>within 2.2 %</td><td>free fall, sqrt(v<sup>2</sup> + 2 g h)</td></tr>
+<tr><td>Discharge with the feed on</td><td>137 kg/s</td><td>110 to 131 kg/s from Beverloo; at most 150 from the hour-glass theory</td></tr>
+<tr><td>Density of the heap above the hopper</td><td>776 to 863 kg/m<sup>3</sup></td><td>856, the feed</td></tr>
+<tr><td>Mass fed, discharged and left</td><td>balance to 2e-13</td><td></td></tr>
+</tbody>
+</table>
+<p>Run of 2026-12-26 with 2.3.0.</p>
+<ul>
+<li>The first cell under the inlet is off by up to 8 %: the speed changes much within its 35 mm.</li>
+<li>No cell is denser than the feed by more than 0.9 %. The looser part (776) is the flank of the heap, 0.25
+to 0.3 m from the axis: the material sheared as it spread, and shear loosens it with a dilation angle above
+zero.</li>
+<li>The heap keeps moving a little for as long as it is fed. Judge stresses at rest only after the feed has
+ended and <code>dampingStart</code> has calmed it, some 0.2 s later.</li>
+<li>This mesh is coarse and the grain is soft. For wall stresses take the mesh and the stiffness of <a
+href="tut-coutoHopper.html">coutoHopper</a>.</li>
+</ul>
+
+<h2 id="summary">Summary</h2>
+<p>To make it your own case:</p>
+<ul>
+<li>Fill an empty silo: a small <code>fillHeight</code>, <code>inletEnd</code> when enough has come in,
+<code>dampingStart</code> at the same time (in <code>run</code>), and <code>openTime</code> 0.2 s
+later.</li>
+<li>A feed in kg/s (<code>inletRate</code>) or as a speed (<code>inletSpeed</code>). The speed is the rate
+over density and area; keep it below about 1.5 m/s or make the inlet wider.</li>
+<li>With gas or temperature: add the sections <code>gas</code> and <code>thermal</code> of <a
+href="tut-cylindricalSilo-solidFluidThermal.html">cylindricalSilo</a>. The feed enters at the start
+temperature <code>T0</code>; <code>fixedT: inlet=360</code> sets another. With gas the falling stream comes
+out too narrow, see the inlets section of the manual.</li>
+<li>Another shape: in a case with your own mesh give a side the role <code>inlet</code> (<a
+href="tut-importedMesh.html">importedMesh</a>), or write <code>inlets</code> in
+<code>constant/materialProperties</code>.</li>
+<li>Rows of 10 to 20 cells along the fall are enough for the stream; finer ones matter only where it
+lands.</li>
+</ul>
+
+</main>
+</body>
+</html>

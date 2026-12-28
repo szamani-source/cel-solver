@@ -1,0 +1,85 @@
+name: tutorials
+
+# Every tutorial in full, as its page says, and what its plot script reports: the numbers to compare
+# with the pages before a release. The suite itself (ci.yml) only runs a short stretch of each.
+# Start it by hand (Actions, tutorials, Run workflow); it also runs when this file or the script
+# changes. The long cases have a machine each; the pictures and logs are in the artifacts.
+on:
+  workflow_dispatch:
+  push:
+    paths: [.github/workflows/tutorials.yml, tests/manual/run_tutorial.sh]
+
+concurrency:
+  group: tutorials-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  run:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      matrix:
+        # atOnce: how many of the runs side by side (1 where a run uses four processors)
+        include:
+          - {name: tanks, atOnce: 4, runs: "solid/siloDischarge; solid/stlSilo; solid/siloFed; solid/stlHopper; solid/siloDischarge 0.1; solid/siloDischarge 1"}
+          - {name: tanks 2, atOnce: 4, runs: "solid/siloCohesion; solid/setupPlaneTank; solid/importedMesh; solid/adhesivePile"}
+          - {name: bodies, atOnce: 4, runs: "solid/deformablePad; solid/fallingBlock; solid/stripFooting; solid/stripFooting --fine; solid/compactionColumn; solid/rigidBodyMotion; solid/smokeBox"}
+          - {name: gas, atOnce: 4, runs: "solidFluid/airImpededHopper; solidFluid/fluidisedDamBreak; solidFluid/fluidisationOnset; solidFluid/consolidatingColumn; solidFluid/ergunPackedBed; solidFluid/ergunPackedBed sweep"}
+          - {name: heat, atOnce: 4, runs: "solidFluidThermal/hotSiloDischarge; solidFluidThermal/heatedMetalPunch; solidFluidThermal/movingBedHeatedWall; solidFluidThermal/heatedAirChannel; solidFluidThermal/hotAirPackedBed"}
+          - {name: parallel and 3D, atOnce: 1, runs: "solid/clusterRun 1.0 + 1.0 1 whole; solid/wedgeHopper; solid/squareSilo3D; solid/coutoHopperFed"}
+          - {name: conicalSilo, atOnce: 1, runs: "solid/conicalSilo"}
+          - {name: flatBottomedBin, atOnce: 1, runs: "solid/flatBottomedBin"}
+          - {name: flatBottomedBin 10.674, atOnce: 1, runs: "solid/flatBottomedBin 10.674"}
+          - {name: coutoHopper dp, atOnce: 1, runs: "solid/coutoHopper dp"}
+          - {name: coutoHopper dp slowflow, atOnce: 1, runs: "solid/coutoHopper dp standard slowflow"}
+          - {name: coutoHopper mc, atOnce: 1, runs: "solid/coutoHopper mc"}
+          - {name: cylindricalSilo, atOnce: 1, runs: "solid/cylindricalSilo; solidFluid/cylindricalSilo; solidFluidThermal/cylindricalSilo"}
+          - {name: cylindricalSilo fine, atOnce: 1, runs: "solid/cylindricalSilo fine"}
+    container:
+      image: opencfd/openfoam-dev:2512
+      options: --user root
+    env:
+      OMPI_ALLOW_RUN_AS_ROOT: 1
+      OMPI_ALLOW_RUN_AS_ROOT_CONFIRM: 1
+      CEL_WORK: ${{ github.workspace }}/tutorial-runs
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Python with numpy, matplotlib and gmsh
+        run: |
+          grep -rl openfoam /etc/apt/sources.list.d/ 2>/dev/null | xargs -r rm -f
+          apt-get update -qq && apt-get install -y -qq python3 python3-numpy python3-matplotlib \
+              python3-gmsh || apt-get install -y -qq python3 python3-numpy python3-matplotlib
+
+      - name: Build
+        shell: bash
+        run: |
+          source /usr/lib/openfoam/openfoam2512/etc/bashrc || true
+          { ./Allwmake && wmake tests/void/voidCheck; } > build.log 2>&1 || { tail -n 40 build.log; exit 1; }
+
+      - name: Run
+        shell: bash
+        env:
+          RUNS: ${{ matrix.runs }}
+          AT_ONCE: ${{ matrix.atOnce }}
+        run: |
+          source /usr/lib/openfoam/openfoam2512/etc/bashrc || true
+          mkdir -p out
+          echo "$RUNS" | tr ';' '\n' | sed 's/^ *//; s/ *$//' | nl -w2 -nrz -s' ' \
+              | xargs -P "$AT_ONCE" -L1 bash -c \
+                  'n=$0; tests/manual/run_tutorial.sh "$@" > "out/$n.txt" 2>&1 || touch "out/$n.failed"'
+          cat out/*.txt
+          ! ls out/*.failed 2> /dev/null
+
+      - name: Keep the pictures, tables and logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tutorials-${{ strategy.job-index }}
+          retention-days: 30
+          path: |
+            tutorial-runs/*/*.log
+            tutorial-runs/*/tutorials/**/*.png
+            tutorial-runs/*/tutorials/**/*.txt

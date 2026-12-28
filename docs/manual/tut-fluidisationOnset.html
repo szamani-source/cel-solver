@@ -92,7 +92,8 @@ python3 plot.py   # pressure.png, bed.png, results.txt
 <figure>
 <img src="figures/tutorials/solidFluid/fluidisationOnset/pressure.png" alt="Floor pressure against air speed with Ergun's line and the bed weight">
 <figcaption>Floor pressure against air speed: Ergun's line for the packed bed (dotted) up to the bed's weight per
-area, 805.9 Pa, then flat as the bed is carried.</figcaption>
+area, 805.9 Pa, then flat as the bed is carried. The run stays 6 to 9 Pa below Ergun because the air speeds up all the
+time: the pressure trails a ramp by \(H^2/(3c)\) = 1.5 ms, 6 Pa here.</figcaption>
 </figure>
 <figure>
 <img src="figures/tutorials/solidFluid/fluidisationOnset/bed.png" alt="The bed at the start, at Wen and Yu's minimum fluidisation speed and at the end">
@@ -102,19 +103,18 @@ area, 805.9 Pa, then flat as the bed is carried.</figcaption>
 <table>
 <thead><tr><th>Quantity</th><th>Value</th></tr></thead>
 <tbody>
-<tr><td>\(U_{mf}\) from the run</td><td class="num">33.2 mm/s</td></tr>
-<tr><td>Wen and Yu</td><td class="num">34.5 mm/s (run &minus;3.6 %)</td></tr>
-<tr><td>Drag law's own \(U_{mf}\) at \(e\) = 0.38</td><td class="num">33.6 mm/s</td></tr>
+<tr><td>\(U_{mf}\) from the run</td><td class="num">33.7 mm/s</td></tr>
+<tr><td>Wen and Yu</td><td class="num">34.5 mm/s (run &minus;2.2 %)</td></tr>
+<tr><td>Drag law's own \(U_{mf}\) at \(e\) = 0.38</td><td class="num">33.6 mm/s (run +0.5 %)</td></tr>
 </tbody>
 </table>
 <p>Wen and Yu's constants stand for packings near 0.38, and \(U_{mf}\) moves about 9 % per 0.01 of gas fraction.
-Known limit: a trace of grains thrown into the first void row gets the packed bed's gas resistance over that cell,
-adding up to about 5 % to the floor pressure here; whether it appears depends on round-off (the pack test reads
-&minus;3.05 % for the same reason).</p>
+Traces of grains thrown into the first void row no longer disturb the pressure: a cell resists the gas only over the
+part that its material fills (decision 0176; up to version 2.2.3 such a trace added up to 5 % here).</p>
 
 <h2 id="summary">Summary</h2>
 <ul>
-<li>The onset of fluidisation is within 4 % of Wen and Yu.</li>
+<li>The onset of fluidisation is within 0.5 % of the drag law and 2.2 % of Wen and Yu.</li>
 <li>Past the onset a real bed bubbles or expands: outside the model's range, which the lift check reports.</li>
 </ul>
 

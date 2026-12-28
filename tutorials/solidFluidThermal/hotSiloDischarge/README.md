@@ -7,16 +7,28 @@ outlet opens. The temperature moves with the sand, so it shows which material le
 first: in this flat-bottomed tank the flow is a funnel above the outlet, which draws the
 cold top layer down through the hot charge while the hot sand in the corners stays put.
 
-This case has no pore gas, so it is the simplest template of the solid-fluid-temperature
-category: add `constant/gasProperties` (see the `solidFluid` tutorials) and set
+This case has no pore gas, so it is the simplest template with a temperature: add `constant/gasProperties` (see the `solidFluid` tutorials) and set
 `model twoTemperature` to give the gas its own temperature.
+
+## What this case teaches
+
+- Mode: material and temperature, no gas. The files that make the difference to
+  `solid/siloDischarge` are `constant/thermalProperties` and `0/T`.
+- Temperature as a tracer: layers of hot and cold sand show which material leaves first in
+  funnel flow.
+- Conduction is slow in sand, under 1 mm in 2 s. On this time scale heat moves only with the
+  material.
+- The heat balance in the log stays at round-off. Check it in every thermal run.
+- Temperature does not change the flow, so the rate is that of the cold tank.
+
+More: [temperature](../../LESSONS.md#temperature).
 
 ## Setup
 
 | | |
 | --- | --- |
 | Tank | 0.40 m wide, filled to 0.60 m, lid at 0.70 m; outlet 0.06 m wide in the middle of the floor, opens at 0.3 s |
-| Material | rho 1800 kg/m3, E 10 MPa (T0), nu 0.3, Mohr-Coulomb phi 35 deg, c 0, psi 0, T0 rule set (decision 0050); wall friction 20 deg |
+| Material | rho 1800 kg/m3, E 10 MPa (T0), nu 0.3, Mohr-Coulomb phi 35 deg, c 0, psi 0, flow rules for tanks and silos (decision 0185); wall friction 20 deg |
 | Temperature | lower layer (y < 0.3 m) 150 C, upper layer 20 C; dry quartz sand, c 800 J/(kg K) (Incropera et al., Table A.3, sand) |
 | Conduction | Zehner-Schluender from the packing in each cell, quartz grains 3 W/(m K) in air: about 0.25 W/(m K) |
 | Walls | left and right convective, h 10 W/(m2 K) to 20 C outside; floor and lid adiabatic |
@@ -91,14 +103,14 @@ balance (1e-12), that the sand leaving is at 150 C and that no cell leaves 20 to
 
 ## Expected results
 
-At 10 MPa and 10 mm cells:
+At 10 MPa and 10 mm cells (run of 2026-12-26 with 2.3.0):
 
 ![Snapshots](snapshots.png)
 
 ![Outlet](outlet.png)
 
-The sand leaves at 150 C for 1.5 s, until the cold layer, drawn down the funnel above
-the outlet, reaches it (about 1.9 s); the outlet temperature then falls (133 C by 2.3 s)
-while hot sand stays in the corners. About 32 % of the heat has left with the sand. The
+The sand leaves at 150 C for 1.2 s, until the cold layer, drawn down the funnel above
+the outlet, reaches it (about 1.55 s); the outlet temperature then falls (43 C by 2.3 s)
+while hot sand stays in the corners. About 42 % of the heat has left with the sand. The
 side walls lose little in 2 s (conduction moves heat less than 1 mm in that time), so the
 heat left in the tank falls only because hot sand leaves.

@@ -14,6 +14,7 @@ T       293.15;         // gas temperature of the gas solve [K]
 p0      101325.0;       // ambient pressure [Pa]; p is the gauge pressure
 drag    ergunWenYu;     // drag law
 coupled no;             // the gas does not push the grains (rigid bed)
+// Sides that blow gas in; field p has fixedGradient there
 inflow
 {
     left 1.0;           // superficial air speed in through the left face [m/s]

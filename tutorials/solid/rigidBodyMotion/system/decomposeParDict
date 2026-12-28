@@ -9,8 +9,10 @@ FoamFile
 // Two subdomains split in x (tests/test_rigid_body.sh)
 numberOfSubdomains 2;
 
+// Straight cuts; coeffs n: parts along x, y and z
 method          simple;
 
+// Parts along x, y and z: cut a tall case into slabs across its height
 coeffs
 {
     n           (2 1 1);

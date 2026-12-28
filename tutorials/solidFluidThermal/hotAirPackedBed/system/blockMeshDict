@@ -6,9 +6,14 @@ FoamFile
     object      blockMeshDict;
 }
 
+// The vertices below are in metres
 scale 1;
+// Corner points: first those of the front plane, then the same ones of the back plane
 vertices ((0 0 0) (0.6 0 0) (0.6 0.002 0) (0.0 0.002 0) (0 0 0.002) (0.6 0 0.002) (0.6 0.002 0.002) (0.0 0.002 0.002));
+// 300 cells of 2 mm along the bed; one-dimensional
 blocks (hex (0 1 2 3 4 5 6 7) (300 1 1) simpleGrading (1 1 1));
+// Names of the mesh sides. What a wall, an outlet or an inlet does is set under these names in
+// constant/materialProperties. empty: plane case, one cell deep
 boundary
 (
     left { type patch; faces ((0 4 7 3)); }

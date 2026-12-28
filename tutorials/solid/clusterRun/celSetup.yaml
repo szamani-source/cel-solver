@@ -1,0 +1,34 @@
+# clusterRun: a small tank for trying out a cluster: job script, MPI, stop and restart.
+# Open it in the setup GUI (celSetup --gui, Open...) or write the case with:
+#   celSetup celSetup.yaml case
+case: case
+template: box             # a rectangular tank; `celfoam setup --describe box` lists its keys
+
+geometry:
+  width: 0.4              # m
+  height: 0.62            # m, the lid
+  fillYMax: 0.5           # m of sand, void above
+  outletWidth: 0.06       # m, in the middle of the floor
+
+walls:
+  friction: 20            # deg, sides and floor
+
+mesh:
+  cellSize: 0.01          # m: 2,480 cells. On a cluster give each processor 5,000 cells or more
+
+material:
+  model: mohrCoulomb      # phi is the friction angle of the data sheet
+  rho: 1800               # kg/m^3
+  E: 1e5                  # Pa: a hundred times softer than sand, so that the run takes a minute
+  nu: 0.3                 # Poisson's ratio
+  phi: 35                 # deg
+  psi: 0                  # deg, dilation angle
+  c: 0                    # Pa, no cohesion
+  d: 0.001                # m, grain diameter (mu(I) law)
+  rhoS: 2650              # kg/m^3, density of the grains themselves
+
+run:
+  openTime: 0.2           # s: settles before that
+  endTime: 1.0            # s
+  writeInterval: 0.05     # s: a stopped run goes on from the last write, so this is what a stop costs
+  nProcs: 4               # processors, one MPI rank each; ./Allrun takes another number

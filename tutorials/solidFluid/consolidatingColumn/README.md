@@ -8,6 +8,16 @@ compressibility in the storage term. This is gas validation pack test 3 (WP F.3,
 decision 0128) and the template for two-way coupling of the gas and the grains
 (effective stress): powder compaction, the air in a bin as it is filled or loaded.
 
+## What this case teaches
+
+- The two-way coupling: a load first raises the gas pressure, then the gas leaves and the grains
+  take over.
+- `sigma` is the effective stress between the grains. The total stress is `sigma` minus `p`.
+- Terzaghi's theory has no elastic waves. `damping` removes them, and the first moments after
+  the load are not comparable.
+
+More: [gas in the pores](../../LESSONS.md#gas-in-the-pores).
+
 ## Setup
 
 | | |

@@ -1,4 +1,6 @@
 #!/bin/bash
+# Author: Sia Zamani, first version 2026-11-23, celFoam 2.3.0 of 2026-12-28
+#
 # celFoam installer: an optional shortcut for the steps in INSTALL.md.
 #
 #   ./install.sh                      # find OpenFOAM, build, install to the prefix
@@ -12,9 +14,9 @@
 #   ./install.sh --container          # Docker or Podman: build the celfoam image and
 #                                     #   install a `celfoam` command that runs it
 #   ./install.sh --apptainer [--sif FILE]
-#                                     # Apptainer/Singularity (HPC clusters): pull the
-#                                     #   released image (or use FILE) and install a
-#                                     #   `celfoam` command that runs it
+#                                     # Apptainer/Singularity (HPC clusters): use the
+#                                     #   image FILE, or the one in an offline package,
+#                                     #   and install a `celfoam` command that runs it
 #
 # Clusters (INSTALL.md, "HPC clusters"): load the modules first (`module load ...`), then
 # run ./install.sh. The modules loaded at install time are recorded in etc/celfoam.sh and
@@ -25,8 +27,10 @@
 # default SYSTEMOPENMPI, SYSTEMMPI for MPICH or Intel MPI), --openfoam-source FILE (the
 # OpenFOAM-v2512.tgz to build, for machines without internet), --any-version (try an
 # untested openfoam.com release), --wheels DIR (Python packages from local wheel files,
-# for machines without internet; thirdparty/wheels is used by itself), --no-link (do
-# not put `celfoam` on the PATH), --no-test (skip the smoke test), --help.
+# for machines without internet; thirdparty/wheels is used by itself), --addon DIR (also
+# build the add-on library in DIR against this celFoam; repeatable; add-ons in addons/ of
+# this source tree are built by themselves, decision 0171), --no-link (do not put
+# `celfoam` on the PATH), --no-test (skip the smoke test), --help.
 #
 # No internet (INSTALL.md, "Clusters without internet"): on a connected machine,
 # tools/make_offline_bundle.sh packs the source, OpenFOAM's source, Python wheels and
@@ -39,11 +43,12 @@
 #      the prefix (--build-openfoam); stops with a pointer to INSTALL.md otherwise
 #   2. copies this source tree to the prefix (default /opt/celfoam-<version> as root,
 #      ~/celfoam-<version> otherwise)
-#   3. builds the libraries, celFoam, celBodyCells and celVoidCheck into <prefix>/platforms
+#   3. builds the libraries, celFoam, celBodyCells and celVoidCheck into <prefix>/platforms,
+#      then the add-ons in <prefix>/addons
 #   4. writes <prefix>/etc/celfoam.sh (the environment, with the modules to load) and
 #      <prefix>/bin/celfoam (the command), links `celfoam` into /usr/local/bin (root) or
 #      ~/.local/bin
-#   5. runs the smoke test (tests/test_smokeBox.sh, under a second)
+#   5. runs the smoke test (tests/test_smokeBox.sh, under a second) and the add-ons' checks
 set -euo pipefail
 
 src="$(cd "$(dirname "$0")" && pwd)"
@@ -60,6 +65,7 @@ container=no
 apptainer=no
 sif=""
 modules="auto"
+addons=()
 link=yes
 smoke=yes
 jobs="$(nproc 2>/dev/null || echo 2)"
@@ -67,7 +73,7 @@ jobs="$(nproc 2>/dev/null || echo 2)"
 # openfoam.com releases celFoam builds with and is tested on (decision 0149). v2312 and
 # older lack an API celFoam uses; --build-openfoam gives v2512 where only those exist.
 supported="2512 2412 2406"
-image="ghcr.io/szamani-source/celfoam:$version"
+image="${CELFOAM_IMAGE:-}"                          # an image in a registry, for --apptainer without a file
 foamTgzSha=ae9a0a133a2e996b88bd1d0f3cc229e3c49968c368feae61bd3ec63deaf337aa
 foamTgzUrl=https://sourceforge.net/projects/openfoam/files/v2512/OpenFOAM-v2512.tgz/download
 
@@ -90,12 +96,21 @@ while [ $# -gt 0 ]; do
         --apptainer|--singularity) apptainer=yes; shift ;;
         --sif) sif="$2"; apptainer=yes; shift 2 ;;
         --jobs) jobs="$2"; shift 2 ;;
+        --addon)
+            [ -f "$2/Allwmake" ] || die "--addon $2: no Allwmake in that folder"
+            addons+=("$(cd "$2" && pwd)"); shift 2 ;;
         --no-link) link=no; shift ;;
         --no-test) smoke=no; shift ;;
         -h|--help) usage; exit 0 ;;
         *) die "unknown option $1 (see --help)" ;;
     esac
 done
+
+# the container routes run an image, which holds the add-ons it was built with
+if [ ${#addons[@]} -gt 0 ] && [ "$container$apptainer" != nono ]; then
+    die "--addon goes with the native route. An image gets its add-ons when it is built:
+    tools/make_offline_bundle.sh --addon DIR --image (decision 0171)"
+fi
 
 SUDO=""
 isRoot=no
@@ -111,16 +126,23 @@ if [ "$container" = yes ]; then
         if command -v "$e" > /dev/null; then engine=$e; break; fi
     done
     [ -n "$engine" ] || die "--container needs docker or podman (see INSTALL.md, route C)"
+    [ "$link" = yes ] || bindir="${prefix:-$HOME/celfoam-$version}/bin"
     image="celfoam:$version"
     log "building image $image with $engine (downloads the OpenFOAM v2512 image, about 1 GB)"
     "$engine" build -t "$image" -t celfoam:latest "$src"
     mkdir -p "$bindir"
+    # a link to another installation is replaced, not written through (decision 0202)
+    rm -f "$bindir/celfoam"
     cat > "$bindir/celfoam" <<EOF
 #!/bin/sh
 # celfoam $version, container route (install.sh --container). Runs the celfoam command
-# inside the image $image with the current folder mounted as /work.
+# inside the image $image with the current folder mounted as /work. MPI passes its messages
+# through /dev/shm, of which a container has 64 MB unless told otherwise (decision 0195).
+# The page of "celfoam setup --gui" is served on 127.0.0.1, so setup, and only setup,
+# shares the machine's network (decision 0200).
 tty=""; [ -t 0 ] && [ -t 1 ] && tty="-t"
-exec $engine run --rm -i \$tty -u "\$(id -u):\$(id -g)" -e HOME=/tmp \\
+net=""; [ "\${1:-}" = setup ] && net="--network=host"
+exec $engine run --rm -i --shm-size=2g \$net \$tty -u "\$(id -u):\$(id -g)" -e HOME=/tmp \\
     -v "\$PWD":/work -w /work $image "\$@"
 EOF
     chmod +x "$bindir/celfoam"
@@ -133,7 +155,7 @@ EOF
 fi
 
 # ---------------------------------------------------------------- apptainer route
-# The released image (ghcr.io, published by release.yml with each version) holds
+# The image (built from Dockerfile, as a file or in an offline package) holds
 # OpenFOAM v2512 and celFoam; Apptainer runs it without root. The wrapper runs the
 # image's own celfoam command with the host's current folder, home and /tmp visible.
 if [ "$apptainer" = yes ]; then
@@ -171,6 +193,9 @@ if [ "$apptainer" = yes ]; then
         mkdir -p "$prefix"
         sif="$prefix/celfoam-$version.sif"
         if [ ! -f "$sif" ]; then
+            [ -n "$image" ] || die "--apptainer needs the image: --sif FILE (celfoam-$version.sif, or the .tar of
+    docker save), an offline package made with tools/make_offline_bundle.sh --image, or
+    CELFOAM_IMAGE=registry/name:tag to pull it"
             log "pulling docker://$image with $engine (about 1 GB, a few minutes)"
             "$engine" pull "$sif" "docker://$image" \
                 || die "pull failed. Without internet on this machine: pull on another one
@@ -182,6 +207,8 @@ if [ "$apptainer" = yes ]; then
     # --no-link: the command stays in <prefix>/bin, off the PATH
     [ "$link" = yes ] || bindir="$prefix/bin"
     mkdir -p "$bindir"
+    # a link to another installation is replaced, not written through (decision 0202)
+    rm -f "$bindir/celfoam"
     cat > "$bindir/celfoam" <<EOF
 #!/bin/sh
 # celfoam $version, Apptainer route (install.sh --apptainer). Runs the celfoam command
@@ -202,10 +229,21 @@ EOF
     chmod +x "$bindir/celfoam"
     log "installed $bindir/celfoam (runs $sif with $engine)"
     # launcher for several nodes without srun's PMIx plugin (decision 0154)
+    rm -f "$bindir/celfoam-mpirun-ssh"
     sed -e "s|@SIF@|$sif|" -e "s|@ENGINE@|$engine|" -e "s|@WRAPPER@|$bindir/celfoam|" \
         "$src/tools/celfoam-mpirun-ssh" > "$bindir/celfoam-mpirun-ssh"
     chmod +x "$bindir/celfoam-mpirun-ssh"
     onPath "$bindir"
+    # the add-ons of this bundle must be inside the image (decisions 0171, 0199); its own
+    # celfoam names them (`celfoam test -d DIR` would run the checks, not the shell's test)
+    inside=" $("$bindir/celfoam" version | sed -n 's/^add-ons: //p') "
+    for a in "$src"/addons/*/; do
+        [ -f "${a}Allwmake" ] || continue
+        case "$inside" in
+            *" $(basename "$a") "*) ;;
+            *) log "WARNING: the image has no add-on $(basename "$a"): it was not built from this bundle" ;;
+        esac
+    done
     if [ "$smoke" = yes ]; then
         "$bindir/celfoam" test
     fi
@@ -273,13 +311,31 @@ findFoam()
     return 1
 }
 
+# Is the OpenFOAM in folder $1 completely built? While it builds its log ends in .part, and a build
+# that was killed keeps that name (decision 0198)
+foamBuilt()
+{
+    [ ! -f "$1/log.Allwmake.part" ] || return 1
+    local p="$1/platforms/linux64GccDPInt32Opt"
+    [ -f "$p/lib/libOpenFOAM.so" ] && [ -f "$p/bin/blockMesh" ] && [ -f "$p/bin/decomposePar" ]
+}
+
+# Before a killed build goes on: delete what the compiler may have left half written, which make
+# would take for finished: empty objects, and every file of the last five minutes before the end
+dropHalfWritten()
+{
+    local part="$1/log.Allwmake.part" t
+    [ -f "$part" ] || return 0
+    t=$(($(stat -c %Y "$part") - 300))
+    $SUDO find "$1/build" "$1/platforms" -type f \( -name '*.o' -size 0 -o -newermt "@$t" \) -delete 2>/dev/null || true
+}
+
 # Build OpenFOAM v2512 from the source tarball into <prefix>/OpenFOAM-v2512 (bundled
 # OpenFOAM, decision 0149). Uses the compiler and MPI on the PATH (the loaded modules).
 buildOpenFOAM()
 {
     local ofDir="$prefix/OpenFOAM-v2512" tgz miss=""
-    if [ -f "$ofDir/platforms/linux64GccDPInt32Opt/lib/libOpenFOAM.so" ] \
-       && [ -f "$ofDir/platforms/linux64GccDPInt32Opt/bin/blockMesh" ]; then
+    if foamBuilt "$ofDir"; then
         log "OpenFOAM v2512 already built in $ofDir"
         foam="$ofDir"
         return 0
@@ -331,6 +387,8 @@ buildOpenFOAM()
     echo "$foamTgzSha  $tgz" | sha256sum -c --quiet \
         || die "$tgz is not the OpenFOAM-v2512.tgz celFoam is tested with (sha256 differs)"
 
+    [ ! -f "$ofDir/log.Allwmake.part" ] || log "an earlier build was interrupted: going on with it"
+    dropHalfWritten "$ofDir"
     log "unpacking OpenFOAM v2512 into $ofDir"
     $SUDO tar -xzf "$tgz" -C "$prefix"
     # WM_MPLIB for this tree; OpenFOAM's etc/bashrc reads etc/prefs.sh
@@ -348,9 +406,7 @@ buildOpenFOAM()
         ./Allwmake -j '$jobs' -s -q -k
     " > "$ofDir/log.Allwmake.part" 2>&1 || true
     $SUDO mv "$ofDir/log.Allwmake.part" "$ofDir/log.Allwmake"
-    [ -f "$ofDir/platforms/linux64GccDPInt32Opt/lib/libOpenFOAM.so" ] \
-        && [ -f "$ofDir/platforms/linux64GccDPInt32Opt/bin/blockMesh" ] \
-        && [ -f "$ofDir/platforms/linux64GccDPInt32Opt/bin/decomposePar" ] \
+    foamBuilt "$ofDir" \
         || { grep -n -m 20 -i " error" "$ofDir/log.Allwmake" || tail -30 "$ofDir/log.Allwmake"
              die "the OpenFOAM build did not finish (log $ofDir/log.Allwmake)"; }
     [ -n "$(ls "$ofDir"/platforms/linux64GccDPInt32Opt/lib/*/libPstream.so 2>/dev/null | grep -v /dummy/)" ] \
@@ -523,6 +579,15 @@ if [ "$src" != "$prefix" ]; then
         .) | $SUDO tar -xf - -C "$prefix"
 fi
 
+# add-ons given with --addon go to <prefix>/addons/<folder name>, where those of a bundle
+# (addons/ of the source tree) are already (decision 0171)
+for a in ${addons[@]+"${addons[@]}"}; do
+    $SUDO mkdir -p "$prefix/addons/$(basename "$a")"
+    (cd "$a" && tar -cf - --exclude=.git --exclude='*/Make/linux64*' --exclude=lnInclude \
+        --exclude='*.o' --exclude='*.dep' --exclude=__pycache__ .) \
+        | $SUDO tar -xf - -C "$prefix/addons/$(basename "$a")"
+done
+
 # 4. build into <prefix>/platforms. An OpenFOAM that is already loaded (a module) is
 # used as it is; otherwise its etc/bashrc is sourced.
 if loaded "$foam"; then loadFoam=":"; else loadFoam="source '$foam/etc/bashrc'"; fi
@@ -539,11 +604,20 @@ $SUDO bash -c "
     cd '$prefix'
     ./Allwmake
     wmake tests/void/voidCheck
+    export CEL_SOLVER='$prefix'
+    for a in addons/*/Allwmake; do
+        [ -f \"\$a\" ] || continue
+        echo \"building the add-on \${a%/Allwmake}\"
+        bash \"\$a\"
+    done
 " > "$buildLog" 2>&1 || { tail -40 "$buildLog"; die "build failed (full log $buildLog)"; }
 $SUDO cp "$buildLog" "$prefix/log.build"
 rm -f "$buildLog"
 for b in celFoam celBodyCells celVoidCheck; do
     [ -x "$prefix/platforms/bin/$b" ] || die "build did not produce $b (see $prefix/log.build)"
+done
+for a in "$prefix"/addons/*/Allwmake; do
+    [ ! -f "$a" ] || log "add-on $(basename "$(dirname "$a")"): built"
 done
 
 # 5. environment file and command
@@ -581,7 +655,7 @@ if [ "\$(cd "\${WM_PROJECT_DIR:-/none}" 2>/dev/null && pwd -P)" != "\$(cd "\$CEL
    || [ -z "\${FOAM_LIBBIN:-}" ]; then
     . "\$CELFOAM_OPENFOAM/etc/bashrc" || true
 fi
-export PATH="\$CELFOAM_DIR/platforms/bin:\$PATH"
+export PATH="\$CELFOAM_DIR/bin:\$CELFOAM_DIR/platforms/bin:\$PATH"
 if [ -d "\$CELFOAM_DIR/python" ]; then
     export PYTHONPATH="\$CELFOAM_DIR/python\${PYTHONPATH:+:\$PYTHONPATH}"
 fi

@@ -3,10 +3,11 @@
 # The hopper walls are a thin STL shell inside a wall-aligned mesh (the
 # setup tool's hopper), not mesh patches.
 case: case
+# cylinder or bin on a hopper; `celfoam setup --describe conicalHopper` lists its keys
 template: conicalHopper
 
 geometry:
-  shape: plane
+  shape: plane            # plane strain, one cell deep; rates are per metre of depth
   diameter: 0.2           # m, bin width
   cylinderHeight: 0.2     # m
   hopperAngle: 30         # deg from the vertical
@@ -17,25 +18,28 @@ walls:
   friction: 20            # deg
 
 mesh:
-  preset: standard
+  preset: standard        # coarse, standard or fine: cell sizes at the outlet, the walls and above
 
 material:
-  model: mohrCoulomb
+  model: mohrCoulomb      # Mohr-Coulomb: phi is the friction angle of the data sheet
   rho: 1590               # kg/m^3, gas fraction 0.40
   E: 1e6                  # Pa
-  nu: 0.3
+  nu: 0.3                 # Poisson's ratio; 0.3 gives the at-rest stress ratio K = 0.43
   phi: 30                 # deg
   psi: 1                  # deg
-  c: 0
+  c: 0                    # cohesion [Pa]; with 0 the material separates instead of pulling
   d: 0.0002               # m, quartz grains
   rhoS: 2650              # kg/m^3
+  # mu(I) law: friction coefficient in fast flow; at rest it is tan(phi) (0037)
   mu2: 0.8412
+  # nearly full cells change smoothly to partly filled ones: no speed spikes (0049)
   fullBlend: yes
 
 gas:
-  model: poreGas
+  model: poreGas          # air in the pores; the void stays at p0 (0127, 0129)
+  # Ergun in packed beds, Wen and Yu in dilute ones; used in all our tests (0132)
   drag: ergunWenYu
-  coupled: yes
+  coupled: yes            # the gas pushes the grains and they squeeze the gas (0128)
   rhoP: 2650              # kg/m^3
   d: 0.0002               # m
   T: 293.15               # K

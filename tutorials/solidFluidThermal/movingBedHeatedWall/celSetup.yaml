@@ -1,41 +1,41 @@
 # movingBedHeatedWall from celSetup (WP UI.8): open this file in the setup GUI (celSetup --gui,
 # Open...) or write the case with: celSetup celSetup.yaml case
 case: case
-template: box
+template: box             # a rectangular tank; `celfoam setup --describe box` lists its keys
 
 geometry:
   width: 0.5              # m
   height: 0.0025          # m, half the channel (the top is the mid-plane)
 
 mesh:
-  nx: 200
-  ny: 10
+  nx: 200                 # cells across
+  ny: 10                  # cells up
 
 boundaries:
-  left:   {type: inlet, speed: 1.0, endTime: 100}
-  right:  {type: outlet, friction: 0, openTime: 0}
-  bottom: {type: wall, friction: 0}
-  top:    {type: wall, friction: 0}
+  left:   {type: inlet, speed: 1.0, endTime: 100}   # the feed, m/s and s
+  right:  {type: outlet, friction: 0, openTime: 0}  # open side: material leaves here
+  bottom: {type: wall, friction: 0}  # smooth floor
+  top:    {type: wall, friction: 0}  # a lid without friction; the material does not touch it
 
 material:
-  model: linearElastic
+  model: linearElastic    # no yielding: the bed stays as it is
   rho: 2090               # kg/m^3
   E: 1e4                  # Pa
-  nu: 0.3
-  rules: none
+  nu: 0.3                 # Poisson's ratio; 0.3 gives the at-rest stress ratio K = 0.43
+  rules: none             # no rules for flowing grains, the case has no granular flow
 
 thermal:
-  model: equilibrium
+  model: equilibrium      # one temperature per cell for grains and gas (0136)
   c: 11                   # J/(kg K), scaled as in the tutorial
   k: 0.28                 # W/(m K)
   T0: 753.15              # K
   fixedT: left=753.15     # K, fed material temperature
-  wallHeat: "bottom: q=5000"
+  wallHeat: "bottom: q=5000"  # heat at the sides: h [W/(m2 K)] with Tinf [K], or q [W/m2]
 
 run:
-  openTime: 0
+  openTime: 0             # [s]; 0: open from the start
   endTime: 0.7            # s
   writeInterval: 0.1      # s
-  gravity: 0
-  gravityRamp: 0
-  damping: 0
+  gravity: 0              # no gravity in this case
+  gravityRamp: 0          # no ramp: the case starts in balance or has no gravity
+  damping: 0              # no damping: nothing has to settle

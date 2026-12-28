@@ -149,8 +149,24 @@ With <code>spreadLayers</code>, a top layer whose material sits on its lower sid
 unless the material has no tensile strength and the solution pulls. Every other face is traction-free,
 with the velocity of the side holding material. This is how cohesionless material separates and how the
 free surface forms.</li>
+<li><strong>A gap that closes in the step.</strong> Two sides with a gap between them, or material and a wall, are in contact
+as well if they close it before the step ends:
+\(\Delta t\,\big(\mathbf v_L\cdot\mathbf n + p_L/z_L - \mathbf v_R\cdot\mathbf n + p_R/z_R\big) > h\,(g_L+g_R)\), with
+\(\mathbf n\) from L to R, \(h\) the distance of the cell centres, \(p=-\mathbf n\cdot\boldsymbol\sigma\mathbf n\),
+\(z=\rho c_p\), and \(g\) zero for a side that touches the face, else its void \(1-\alpha\). The term \(p/z\) is the speed at
+which pressed material springs back into a gap. Without this rule a nearly full cell took in material from a neighbour that
+never felt its pressure, until it burst, and round-off voids made cells at rest lose their load for a step (decision 0180,
+new in 2.3.0).</li>
 <li><strong>Void closure.</strong> Compression closes void first; expansion unloads the material to zero
-normal stress, then opens void. Shear goes to the material.</li>
+normal stress, then opens void. Shear goes to the material. The axes of a cell share its one void: with \(\alpha\) the
+fill, \(r_d\) the strain of the cell along axis \(d\) and \(m_d\) that of the material, \(\alpha+\sum_d m_d \le 1+\sum_d r_d\),
+so the material never needs more room than the cell has. Before 2.3.0 each axis closed the whole void, and cells squeezed
+from two sides became too dense without pressure (decision 0187).</li>
+<li><strong>No shear across a gap.</strong> While the two sides of a face are apart, or material and a wall, each side
+strains with its own speed along the face, \(\mathbf v_t - \boldsymbol\tau/(\rho c_s)\), as at a free surface (decision
+0187, new in 2.3.0).</li>
+<li><strong>Room taken by a moving body.</strong> If the body leaves the material \(1/a\) of the volume it needs,
+\(a>1\), the pressure rises by \(K\ln a\) (decision 0188, new in 2.3.0).</li>
 <li><strong>Remap of \(\alpha\).</strong> The material volume crossing a face is the donor's material within the
 swept slice, from its slab position; mass follows at the donor's material density.</li>
 <li><strong>Small cells.</strong> Nearly empty cells and slivers next to walls are mixed with a neighbour so that
@@ -163,8 +179,9 @@ their tiny mass does not limit stability (decisions 0092, 0094).</li>
 <p>A frictional material with \(E\) of order 10 MPa flowing at 1 m/s has elastic wave speeds of
 about 100 m/s. The jump terms of the Riemann solver then act as a viscosity far larger than the
 granular stresses, and early runs showed a discharge rate that depended on \(E\), which a real
-granular flow does not (decisions 0034, 0036). The following options, all off by default and
-together called the T0 rule set (decision 0050), remove that dependence:</p>
+granular flow does not (decisions 0034, 0036). The following options, all off by default, remove that
+dependence. Tanks and silos use them together (decision 0185); older notes call the first four the T0 rule set
+(decision 0050):</p>
 <table>
 <thead><tr><th>Option</th><th>Rule</th></tr></thead>
 <tbody>
@@ -177,17 +194,26 @@ characteristic velocity at capped faces, keeping its volume.</td></tr>
 uses the tangent viscosity of the \(\mu(I)\) law,
 \(\eta = \partial\tau/\partial\dot\gamma\), in place of \(z_s\): each side contributes \(\min(z_s, 2\eta/\delta)\), \(\delta\)
 the distance between cell centres. The predictor drops the elastic stress rate along the plastic flow
-direction (decision 0040). With the nonlocal law the face viscosity comes from the nonlocal law's tangent
+direction (decision 0040), and the stress it predicts is brought back to the strength of the material (decision 0191). With the nonlocal law the face viscosity comes from the nonlocal law's tangent
 (decision 0111).</td></tr>
+<tr><td><code>looseFall</code></td><td>A partly filled cell that falls (faster than \(\tfrac12\sqrt{gh}\), \(h\) its height) between two partly
+filled ones is spread along gravity: the flux through its lower face is \(\alpha U\). Where it lands the face is free and moves at
+\(\alpha U + (1-\alpha)U_\text{below}\). Default with inlets (decision 0173).</td></tr>
 <tr><td><code>spreadLayers</code></td><td>Partly filled top cells spread sideways along the surface instead of leaning down
 (decisions 0024, 0032).</td></tr>
 <tr><td><code>fullBlend</code></td><td>Cells with a void fraction between \(10^{-4}\) and \(10^{-2}\) blend the full-cell and
-partly filled rules with a weight falling from 1 to 0 in \(\log(\text{void})\), instead of switching (decision 0049).</td></tr>
+partly filled rules with a weight falling from 1 to 0 in \(\log(\text{void})\), instead of switching (decision 0049).
+Silos use the wider range 0.02 to 0.2 (<code>fullBlendVoid</code>), so that loosened cells above the outlet stay at second
+order (decision 0160).</td></tr>
+<tr><td><code>yieldShearJump no</code></td><td>Beside a yielding cell the shear jump term is dropped; with
+<code>flowImpedance</code> the \(\mu(I)\) viscosity remains (decision 0137).</td></tr>
+<tr><td><code>slowFlowJump</code></td><td>Between two yielding cells the normal jump term is multiplied by
+\(\max(|\mathbf v|/c_p,\ 0.01)\): slow flow is damped with its own speed and not with the wave speed (decision 0138).</td></tr>
 </tbody>
 </table>
-<p>With the T0 rule set the inclined-layer flow matches the Bagnold profile of the \(\mu(I)\) law within
-5 %, the column collapse lies in the experimental band, and the discharge rate varies by about 20 %
-between \(E\) of 0.1 and 10 MPa (accepted for now). See <a href="validation.html">Validation</a>.</p>
+<p>With the first four options the inclined-layer flow matches the Bagnold profile of the \(\mu(I)\) law within
+5 %, but the Beverloo factor of a round silo is 0.74, 0.57 and 0.17 at \(E\) = 0.1, 1 and 10 MPa on 10 mm cells. With all of
+them it is 0.80, 0.82 and 0.93, and 0.85, 0.86 and 0.90 on 5 mm cells (measured values 0.55 to 0.65, decision 0185). See <a href="validation.html">Validation</a>.</p>
 
 <h2 id="boundaries">Boundary conditions</h2>
 <p>A boundary face uses a one-sided Riemann solution: the interior characteristic
@@ -198,13 +224,18 @@ sticking shear \(\mathbf t_t^\text{stick} = \mathbf t_{tI} - z_s\mathbf v_{tI}\)
 with the wall friction angle \(\delta_w\) and, on STL bodies, the adhesion \(a\),</p>
 $$|\mathbf t_t^*| \le a + \tan\delta_w\,|t_n^*| ;$$
 <p>beyond it the shear is clipped and the wall slips, with \(\mathbf v_t^*\) from the interior characteristic.
+Under a flowing cell (<code>flowImpedance</code>) a wall that slides carries its own friction or, if less, what the
+material can carry there, \(\sin\varphi_m\,|t_n^*|\): then the material shears and the wall holds (decision 0191).
 On wedge meshes the wall stress is extrapolated to second order to keep the hoop balance at the wall.</p>
 <p><strong>Outlets</strong> (decision 0033). Before <code>openTime</code> a frictional wall. Afterwards a traction-free
 outflow face, \(\mathbf t^* = \mathbf 0\), \(\mathbf v^* = \mathbf v_I - \mathbf t_I/z_I\); the swept material leaves and is
 counted as discharged. If the outlet cell's material does not touch the face, the face still takes the
 free velocity so that void underneath passes out first.</p>
 <p><strong>Inlets</strong> (decision 0060). While open, the face moves into the domain at the given speed and the
-swept volume is filled with fresh material at the inlet density, stress \(-p_\text{in}\mathbf I\) and no plastic history.</p>
+swept volume is filled with fresh material at the inlet density, stress \(-p_\text{in}\mathbf I\) and no plastic history. With
+<code>maxPressure</code> (decision 0172) the normal traction is held at \(-p_\text{max}\) where the material
+pushes back harder: the face then moves at \(v_n^* = \min\bigl(v_{n,I} - (p_\text{max} + t_{n,I})/z_I,\;
+0\bigr)\), \(n\) pointing out of the domain, so it takes in what makes room and never lets material out.</p>
 <p><strong>Other patches.</strong> Symmetry planes (no normal velocity, no shear), prescribed velocity, traction-free,
 <code>empty</code> (2D), <code>wedge</code>, and <code>cyclic</code>/<code>processor</code> faces, which are solved once on the owner side and
 copied, so momentum crosses processor boundaries exactly.</p>
@@ -235,7 +266,10 @@ way to test a setup.</p>
 <h2 id="damping">Damping and settling</h2>
 <p>For settling only, the velocity is damped after each momentum update,
 \(\mathbf v\leftarrow\mathbf v/(1+\gamma\Delta t)\) with \(\gamma\) = <code>damping</code> (1/s), from
-<code>dampingStart</code> until the first outlet opens. With a gravity ramp of about 0.1 s and
+<code>dampingStart</code> until the first outlet opens. Material that came in through an inlet is left out
+(decision 0172): \(\gamma\) is multiplied by \(1-f\), \(f\) the fed share of the cell's mass (field
+<code>fed</code>), unless a <code>dampingStart</code> is given. Free material under damping would only sink at
+\(g/\gamma\), 0.1 m/s. With a gravity ramp of about 0.1 s and
 \(\gamma\) of 100 to 250 1/s, a silo comes to rest in a few tenths of a second. Apart from this, the only
 dissipation is numerical (the Riemann jump terms and the remap limiters) and the plastic work of the
 material.</p>

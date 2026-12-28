@@ -8,9 +8,9 @@ FoamFile
 
 // Elastic powder skeleton, constrained modulus M = E (1 - nu)/((1 + nu)(1 - 2 nu))
 rho  1590.0;            // bulk density (1 - 0.4) x 2650 [kg/m^3]
-type linearElastic;
+type linearElastic;             // no yielding: for beds at rest and for checks
 E    1.0e6;             // [Pa]: M = 1.346 MPa
-nu   0.3;
+nu   0.3;                       // Poisson's ratio; 0.3 gives the at-rest stress ratio K = 0.43
 walls                   // smooth sealed sides and base
 {
     left   { friction 0; }

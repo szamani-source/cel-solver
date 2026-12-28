@@ -59,3 +59,20 @@ and rule 9), with the decision 0037 placeholders.
 - `tests/collapse/collapse_checks.py` reads `CEL_COLLAPSE_CHECK_ALL=1` to check every E.
 - Next: switch `tutorials/siloDischarge` to the T0 rule set (small package), then WP 3.5
   (cohesion).
+
+## Follow-up, 2026-12-27: the recommended rules of decision 0185
+
+Run again with celFoam 2.3.0, same cases, same limits:
+
+| Rule set, 10 mm | a = 0.5, 1 MPa | a = 2, 1 MPa | a = 0.5, 10 MPa | a = 2, 10 MPa |
+| --- | --- | --- | --- | --- |
+| mu(I) + flowImpedance + normalCap (this decision) | 0.35 | 1.50 | 0.25, out of the band | 1.00, out of the band |
+| Recommended rules (0185) | 0.45 | 2.30 | 0.35 | 2.30 |
+| Lube's 1.2 a, and its band | 0.6 (0.3 to 0.9) | 2.4 (1.2 to 3.6) | 0.6 | 2.4 |
+
+- The older set is shorter than in November, because the floor now takes its full friction (decision 0191). Its run-out had
+  been in the band at 10 MPa with the help of that fault. Stiff sand still creeps at 2 s with it.
+- With the recommended rules the taller column runs 2.30, 4 % less than the experiments, the same at both stiffnesses, and
+  every column stops within 0.6 s. All four cases pass.
+- `tests/manual/test_collapse_mui.sh` now checks the recommended rules, with the limits unchanged. `--old-rules` runs the
+  older set, which fails at 10 MPa.

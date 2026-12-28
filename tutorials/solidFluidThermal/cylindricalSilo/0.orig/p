@@ -13,10 +13,12 @@ FoamFile
     object      p;
 }
 // Gauge pressure of the pore gas [Pa]; walls carry no gas (zeroGradient)
+// 0 is the ambient pressure p0 of constant/gasProperties
 dimensions      [1 -1 -2 0 0 0 0];
 
-internalField   uniform 0;
+internalField   uniform 0;      // at ambient pressure
 
+// fixedValue 0: open to the atmosphere; zeroGradient: no gas passes
 boundaryField
 {
     ".*"

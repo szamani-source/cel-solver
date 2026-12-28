@@ -36,6 +36,7 @@ Implemented in `prototype/void2d.py` (class `VoidBox`, sweep `void_sweep`).
    that holds material; zero between empty cells). For material without tensile
    strength (c = 0 or sigma_t = 0) a contact face whose solution would pull is made free
    too: this is what lets a block crack and open void inside the domain.
+   (Since 0180 the two sides are also in contact if the gap between them closes within the step.)
 5. **Strain partition: closure (a).** Compression of a partly filled cell closes its
    void first; expansion first unloads the material elastically to zero normal stress,
    then opens void (for a material with tensile strength, a full cell stretches

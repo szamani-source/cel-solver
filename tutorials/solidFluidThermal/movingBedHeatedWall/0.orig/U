@@ -6,8 +6,10 @@ FoamFile
     object      U;
 }
 
+// Velocity of the material [m/s]
 dimensions [0 1 -1 0 0 0 0];
-internalField uniform (1.0 0 0);
+internalField uniform (1.0 0 0);  // the bed moves at 1 m/s
+// Not used at walls, outlets and inlets: constant/materialProperties sets what they do
 boundaryField
 {
     inlet { type zeroGradient;  }

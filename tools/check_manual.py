@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Author: Sia Zamani, first version 2026-11-22, celFoam 2.3.0 of 2026-12-28
 """Check the HTML user manual in docs/manual (series M, decision 0116).
 
 Offline checks, run by tests/test_manual.sh in CI:
@@ -72,7 +73,7 @@ REQUIRED = {
                          "mesh dependence", "liftCheck"],
     "tutorials.html": ["Solid only", "Solid and gas", "Solid, gas and temperature",
                        "Allrun", "celfoam tutorials"],
-    "validation-couto.html": ["Couto", "Zheng", "Beverloo", "119.8", "GA0", "GA2", "Janssen",
+    "validation-couto.html": ["Couto", "Zheng", "Beverloo", "121.7", "GA0", "GA2", "Janssen",
                               "Drucker-Prager", "Open points"],
 }
 

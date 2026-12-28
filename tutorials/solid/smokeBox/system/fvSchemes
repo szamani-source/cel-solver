@@ -5,6 +5,7 @@ FoamFile
     class       dictionary;
     object      fvSchemes;
 }
+// OpenFOAM needs this file to start; the solid step has its own scheme and does not use it
 
 ddtSchemes      { default Euler; }
 gradSchemes     { default Gauss linear; }

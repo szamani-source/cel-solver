@@ -1,6 +1,7 @@
 # coutoHopper from celSetup (WP UI.8): open this file in the setup GUI (celSetup --gui,
 # Open...) or write the case with: celSetup celSetup.yaml case
 case: case
+# cylinder or bin on a hopper; `celfoam setup --describe conicalHopper` lists its keys
 template: conicalHopper
 
 geometry:
@@ -12,9 +13,10 @@ geometry:
 
 walls:
   thickness: 0.02         # m, STL shell
-  filletTransition: 0.05  # m, rounded cylinder-hopper corner
+  filletTransition: 0.002 # m: a sharp cylinder-hopper corner, as in the test silo (decisions 0157, 0165)
   filletOutlet: 0.015     # m, rounded outlet edge
   spout: 0.02             # m, short vertical lip below the outlet
+  # wall friction as a coefficient; the tool writes the angle, 11.31 deg for 0.2
   frictionCoefficient: 0.2
 
 mesh:
@@ -22,19 +24,20 @@ mesh:
   columns: 44             # as the validated mesh (auto gives 46)
 
 material:
-  model: mohrCoulomb
+  model: mohrCoulomb      # Mohr-Coulomb: phi is the friction angle of the data sheet
   rho: 856                # kg/m^3
   E: 10.674e6             # Pa
-  nu: 0.3
+  nu: 0.3                 # Poisson's ratio; 0.3 gives the at-rest stress ratio K = 0.43
   phi: 30.17              # deg
   psi: 1.0                # deg
-  c: 0
+  c: 0                    # cohesion [Pa]; with 0 the material separates instead of pulling
   d: 0.004                # m, wheat grain
   rhoS: 1380              # kg/m^3
+  # mu(I) law: friction coefficient in fast flow; at rest it is tan(phi) (0037)
   mu2: 0.8412
 
 run:
   openTime: 1.0           # s
   endTime: 2.0            # s
   writeInterval: 0.05     # s
-  nProcs: 4
+  nProcs: 4               # processors

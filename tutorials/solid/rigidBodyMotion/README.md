@@ -5,6 +5,16 @@ cube pushed down, and a cube that translates and spins. It shows the
 `constant/rigidBodies` dictionary (WP 4.1, decision 0041), the kinematics every
 moving body uses, and the body output in `postProcessing/rigidBodies`.
 
+## What this case teaches
+
+- A closed STL surface becomes a body through one entry in `constant/rigidBodies`. Without
+  `velocity` it is a fixed wall, with it the body follows a path.
+- Bodies do not need a mesh that fits them. They cut the cells of the fixed mesh.
+- Bodies move and read forces the same way in a case with material: continue with
+  [stripFooting](../stripFooting/README.md).
+
+More: [walls, corners and outlets](../../LESSONS.md#walls-corners-and-outlets).
+
 ## Setup
 
 | | |
@@ -39,7 +49,7 @@ celfoam python3 plot.py   # bodies.png (needs numpy, matplotlib)
 ![Bodies](bodies.png)
 
 Front and top views at the first body output (2.9 ms, pale) and the last (8.7 ms,
-dark), run of 2026-11-27. Over those 5.8 ms the spinner has moved 2.9 mm along x and
+dark), run of 2026-12-26 with 2.3.0. Over those 5.8 ms the spinner has moved 2.9 mm along x and
 turned by 0.58 rad (33 deg) about its vertical edge (top view); the pusher has moved
 down 5.8 mm (too little to see at this scale); the wall has not moved.
 `postProcessing/rigidBodies/<name>.dat` lists the centre, rotation and velocities at

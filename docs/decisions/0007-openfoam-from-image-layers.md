@@ -9,7 +9,7 @@ OpenFOAM. Building v2512 from the SourceForge tarball takes about an hour. Known
 `dl.openfoam.com` (the .deb repository) is blocked, `docker pull` from Docker Hub hit 429
 rate limits, and there is no Docker daemon anyway.
 
-The brief listed three candidates: a prebuilt tarball as a GitHub Release asset, a
+The brief listed three candidates: a prebuilt tarball as a release asset, a
 minimal from-source build, and the full from-source build.
 
 What was found on 2026-11-14:
@@ -47,7 +47,7 @@ Timings from a container with no OpenFOAM and an empty apt cache:
 | `tests/run_tests.sh` | 10 s |
 | total (`tests/manual/test_setup_time.sh`) | 66 s |
 
-The GitHub Release option was not built: it would need a tarball that someone keeps up to
+The release asset was not built: it would need a tarball that someone keeps up to
 date, while the image layers are maintained by OpenCFD and are bit-identical to what CI
 uses. The minimal from-source build was not built either: it would still take tens of
 minutes and is not needed while a registry is reachable.

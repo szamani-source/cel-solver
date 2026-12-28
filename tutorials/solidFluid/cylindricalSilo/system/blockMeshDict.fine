@@ -20,8 +20,9 @@ FoamFile
 // growing to 5 mm at the top. The mesh is body fitted: the wall,
 // the floor and the outlet are mesh boundaries.
 
-scale 1;
+scale 1;                        // the vertices are in metres
 
+// Corner points: the axis, then the points of the two sides of the wedge
 vertices
 (
     (0 0 0)
@@ -36,12 +37,15 @@ vertices
     (0.09990482216 0.6 0.004361938737)
 );
 
+// The flow through the outlet depends on the columns over it: 12 here (README)
 blocks
 (
     hex (0 1 2 3 0 4 5 3) (12 179 1) simpleGrading (1 ((0.166667 40 1) (0.833333 139 2)) 1)
     hex (1 6 7 2 4 8 9 5) (32 179 1) simpleGrading (0.5 ((0.166667 40 1) (0.833333 139 2)) 1)
 );
 
+// Names of the mesh sides; walls and outlet are set under these names in
+// constant/materialProperties. wedge: axisymmetric, one cell around
 boundary
 (
     outlet  { type patch; faces ((0 1 4 0)); }           // r < 0.03

@@ -1,6 +1,6 @@
 # 0062: Wedge silo against a quarter model needs three cells across the outlet
 
-Date: 2026-11-18 (WP 3.8c)
+Date: 2026-11-18 (WP 3.8c). The number of cells for a quarter model is corrected by decision 0186.
 
 ## Context
 

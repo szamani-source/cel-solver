@@ -12,6 +12,6 @@ FoamFile
     class       dictionary;
     object      fvSolution;
 }
-
+// OpenFOAM needs this file to start; the solid step has its own scheme and does not use it
 
 // ************************************************************************* //

@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>flatBottomedBin · celFoam manual</title>
+<link rel="stylesheet" href="assets/katex/katex.min.css">
+<link rel="stylesheet" href="assets/manual.css">
+<script defer src="assets/katex/katex.min.js"></script>
+<script defer src="assets/katex/contrib/auto-render.min.js"></script>
+<script defer src="assets/manual.js"></script>
+</head>
+<body>
+<main>
+
+<h1>flatBottomedBin: funnel flow in the flat-bottomed bin of Ngo et al. (2027)</h1>
+<p class="lead">A flat-bottomed bin discharging in funnel flow: a fast core over the outlet between standing material. The speed across the bin is compared with the Abaqus CEL curves of <a class="cite" href="references.html#ref-ngo2027">Ngo et al. (2027)</a>.</p>
+
+<dl class="facts">
+<dt>Category</dt><dd><span class="tag">Solid only</span></dd>
+<dt>Folder</dt><dd><code>tutorials/solid/flatBottomedBin</code></dd>
+<dt>Shows</dt><dd>Plane strain, half model with a symmetry plane, Drucker-Prager with a strength that hardens and softens (<code>cohesionCurve</code>), slow-flow options, comparison with Abaqus</dd>
+<dt>Run time</dt><dd>20 min on 4 cores</dd>
+<dt>Checked by</dt><dd>Ngo et al. 2027 (Abaqus CEL)</dd>
+</dl>
+
+<!-- setup-sketch:begin -->
+<figure class="setup-sketch" id="setup-sketch">
+<div class="sk-scroll"><svg class="sk" viewBox="-10 11 581 397" width="581" height="397" style="--skw: 581px" role="img" aria-label="Flat-bottomed bin of Ngo et al. (2027)"><defs><pattern id="sk-hatchp" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" class="sk-hatchline"/></pattern><marker id="sk-ah-load" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-load"/></marker><marker id="sk-ah-flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-flow"/></marker><marker id="sk-ah-feed" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-feed"/></marker><marker id="sk-ah-heat" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-heat"/></marker><marker id="sk-ah-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-g"/></marker><marker id="sk-ah-dim" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-dim"/></marker></defs><polygon class="sk-mat" points="160.0,356.0 317.1,356.0 317.1,41.7 160.0,41.7"/><polygon class="sk-void" points="160.0,41.7 317.1,41.7 317.1,26.0 160.0,26.0"/><polyline class="sk-axis" points="238.6,362.3 238.6,19.7"/><polygon class="sk-hatch" points="160.0,26.0 160.0,356.0 153.0,356.0 153.0,26.0"/><polygon class="sk-hatch" points="160.0,356.0 222.9,356.0 222.9,363.0 160.0,363.0"/><polyline class="sk-wall" points="160.0,26.0 160.0,356.0 222.9,356.0"/><polygon class="sk-hatch" points="254.3,356.0 317.1,356.0 317.1,363.0 254.3,363.0"/><polygon class="sk-hatch" points="317.1,356.0 317.1,26.0 324.1,26.0 324.1,356.0"/><polyline class="sk-wall" points="254.3,356.0 317.1,356.0 317.1,26.0"/><polyline class="sk-shut" points="222.9,356.0 254.3,356.0"/><polyline class="sk-lead" points="317.1,136.0 377.1,136.0 377.1,136.0"/><circle class="sk-dot" cx="317.1" cy="136.0" r="2.2"/><text class="sk-label" x="381.1" y="133.0" text-anchor="start"><tspan x="381.1" dy="0">walls and floor: friction</tspan><tspan x="381.1" dy="15">coefficient 0.2</tspan></text><polyline class="sk-lead" points="238.6,356.0 377.1,372.0 377.1,372.0"/><circle class="sk-dot" cx="238.6" cy="356.0" r="2.2"/><text class="sk-label" x="381.1" y="369.0" text-anchor="start"><tspan x="381.1" dy="0">outlet 0.1 m:</tspan><tspan x="381.1" dy="15">opens at 1.0 s</tspan></text><polyline class="sk-lead" points="238.6,73.1 148.0,73.1 148.0,73.1"/><circle class="sk-dot" cx="238.6" cy="73.1" r="2.2"/><text class="sk-label" x="144.0" y="62.6" text-anchor="end"><tspan x="144.0" dy="0">symmetry plane:</tspan><tspan x="144.0" dy="15">only the right half</tspan><tspan x="144.0" dy="15">is meshed</tspan></text><polyline class="sk-lead" points="160.0,214.6 148.0,214.6 148.0,214.6"/><circle class="sk-dot" cx="160.0" cy="214.6" r="2.2"/><text class="sk-label" x="144.0" y="204.1" text-anchor="end"><tspan x="144.0" dy="0">wheat, ρ = 856 kg/m³</tspan><tspan x="144.0" dy="15">Drucker-Prager</tspan><tspan x="144.0" dy="15">β = 41°, ψ = 5°</tspan></text><line class="sk-dim" x1="160.0" y1="400.0" x2="317.1" y2="400.0" marker-start="url(#sk-ah-dim)" marker-end="url(#sk-ah-dim)"/><text class="sk-dimtext" x="238.6" y="391.0" text-anchor="middle">0.5 m</text><line class="sk-dim" x1="351.1" y1="356.0" x2="351.1" y2="41.7" marker-start="url(#sk-ah-dim)" marker-end="url(#sk-ah-dim)"/><text class="sk-dimtext" x="342.1" y="198.9" text-anchor="middle" transform="rotate(-90 342.1 198.9)">fill 1.0 m</text><line class="sk-g" x1="377.1" y1="32.0" x2="377.1" y2="62.0" marker-end="url(#sk-ah-g)"/><text class="sk-label sk-it" x="386.1" y="52.0" text-anchor="start"><tspan x="386.1" dy="0">g</tspan></text></svg></div>
+<figcaption><strong>Case setup.</strong> Plane strain, one cell deep; the bin is 0.142 m deep. <span class="sk-legend"><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><rect class="sk-mat" x="1" y="2" width="20" height="11"/></svg>granular material</span><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><rect class="sk-void" x="1" y="2" width="20" height="11"/></svg>void (empty cells)</span><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><line class="sk-axis" x1="1" y1="8" x2="21" y2="8"/></svg>symmetry plane or axis</span><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><rect class="sk-hatch" x="1" y="7" width="20" height="6"/><line class="sk-wall" x1="1" y1="7" x2="21" y2="7"/></svg>wall (friction as listed)</span><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><line class="sk-shut" x1="1" y1="8" x2="21" y2="8"/></svg>outlet: wall until it opens</span></span></figcaption>
+</figure>
+<!-- setup-sketch:end -->
+
+<h2 id="problem">Problem</h2>
+<p>The bin is 0.5 m wide, 0.142 m deep and filled to 1.0 m, with a 0.1 m slot in the middle of the floor. The wheat settles for 1 s, then the slot opens. The wall friction is too low to hold the material, but the flat floor is not steep enough to slide on, so zones beside the outlet stay in place. Compared with the paper: the speed 80 and 120 mm above the outlet, 2.85 s after opening (Fig. 39).</p>
+
+<h2 id="setup">Case setup</h2>
+<table>
+<thead><tr><th>Item</th><th>Value</th></tr></thead>
+<tbody>
+<tr><td>Geometry</td><td>half of the bin, 0.25 m wide, in plane strain; outlet half width 0.05 m; filled to 1.0 m</td></tr>
+<tr><td>Material</td><td>wheat, linear Drucker-Prager: beta 41 deg, dilation 5&deg;; inputs phi 31.63 deg, psi 2.9&deg;; strength about 150 Pa rising to 160 Pa and falling to 115 Pa with plastic strain (<code>cohesionCurve</code>); rho 856 kg/m&sup3;</td></tr>
+<tr><td>Stiffness</td><td>E 1 MPa, about ten times softer than in the paper, which makes the run about three times faster (see Expected results)</td></tr>
+<tr><td>Walls</td><td>friction coefficient 0.2 on the side wall and the floor; <code>left</code> is the symmetry plane</td></tr>
+<tr><td>Mesh</td><td>7,332 cells: 7 mm; above the outlet 5 mm wide and 2.5 mm high</td></tr>
+<tr><td>Run</td><td>outlet opens at 1.0 s, end 3.85 s, writes every 0.05 s</td></tr>
+</tbody>
+</table>
+
+<h2 id="modelling">Modelling approach</h2>
+<ul>
+<li><strong>Plane strain.</strong> The front and back faces are frictionless, so one layer of cells stands for the full depth.</li>
+<li><strong>Local model.</strong> The paper compares a local and a nonlocal softening law. This tutorial uses the local one; on 7, 6 and 5 mm meshes the flow in celFoam stayed the same within 1 %.</li>
+<li><strong>Outlet cells.</strong> The flow depends on the height of the cells above the outlet: use about 20 cells across the half outlet or cells of 2.5 mm height, as here.</li>
+</ul>
+
+<h2 id="numerics">Numerics</h2>
+<ul>
+<li>Explicit Lagrange step plus remap, <code>maxCo 0.4</code>.</li>
+<li>Rules for partly filled cells: <code>shearCap</code>, <code>spreadLayers</code>, <code>normalCap</code>, <code>fullBlend</code>; constant friction.</li>
+<li>The four slow-flow options <code>yieldShearJump no</code>, <code>slowFlowJump yes</code>, <code>linearWalls yes</code> and <code>fullBlendVoid (0.02 0.2)</code> (decisions 0158 to 0160). They need <code>fullBlend yes</code> and are off by default. Without them the damping meant for fast waves holds slow Drucker-Prager flow back.</li>
+<li>Gravity ramps in over 1 s, and the velocity is damped until the outlet opens.</li>
+</ul>
+
+<h2 id="run">Running the case</h2>
+<pre><code>./Allrun           # E 1 MPa on 4 processors
+./Allrun 10.674    # the paper's stiffness
+./Allrun 1 1       # on one processor
+python3 plot.py    # speed.png, snapshots.png and rate.txt
+./Allclean</code></pre>
+<p>A stopped run continues from its last write: run <code>./Allrun</code> again.</p>
+
+<h2 id="results">Results</h2>
+<p>Run of 2026-12-26 with 2.3.0 on the shipped settings:</p>
+<table>
+<thead><tr><th></th><th>celFoam, 7 mm</th><th>Abaqus, 7 mm</th></tr></thead>
+<tbody>
+<tr><td>Peak speed 80 mm above the outlet, m/s</td><td class="num">0.610</td><td class="num">0.613</td></tr>
+<tr><td>Peak speed 120 mm above the outlet, m/s</td><td class="num">0.415</td><td class="num">0.406</td></tr>
+<tr><td>Mass flow of the full bin, 1.4 to 2.8 s after opening, kg/s</td><td class="num">8.84</td><td class="num">8.1 to 9.4</td></tr>
+</tbody>
+</table>
+<figure>
+<img src="figures/tutorials/solid/flatBottomedBin/speed.png" alt="Speed across the bin at two heights">
+<figcaption>Speed 80 and 120 mm above the outlet, 2.85 s after opening, against Fig. 39 of the paper.</figcaption>
+</figure>
+<p>From the slip line outwards (140 mm from the centre 80 mm above the outlet, 160 mm at 120 mm) celFoam is slower: 0.06 to 0.08 m/s, where the paper has about 0.09 to 0.13 m/s up to 190 mm. The paper's own 7, 6 and 5 mm curves spread most in this zone too.</p>
+<figure>
+<img src="figures/tutorials/solid/flatBottomedBin/snapshots.png" alt="Speed and plastic strain in the bin">
+<figcaption>Speed and plastic strain 2.85 s after opening. The material beside the outlet hardly moves.</figcaption>
+</figure>
+<p>The mass flow of the paper is worked out from the speeds in Fig. 39 and the bin's depth of 0.142 m; the flow plotted in Fig. 36 is about twice as high and does not fit that depth.</p>
+<p>Beverloo's law for a slot gives &rho;&radic;g D<sup>1.5</sup> = 12.0 kg/s times a constant C for this outlet (D 0.1 m, depth
+0.142 m, no grain size). celFoam gives C = 0.74, the paper 0.67 to 0.78. Published continuum runs
+with less friction give 1.4 to 1.55 (<code>docs/spec/silo-reference.md</code>), and C falls with the friction.</p>
+<p><strong>Stiffness.</strong> With the paper's 10.674 MPa the flow is 6 % lower: 8.3 kg/s, with peak speeds of 0.58 and 0.43 m/s at the two heights, 5 % below and 5 % above the paper. Up to version 2.2.3 it was about 15 % lower, because the solver overestimated the friction inside stiff material (decision 0191).</p>
+
+<h2 id="summary">Summary</h2>
+<ul>
+<li>celFoam reproduces the funnel flow and its standing zones, with soft grains and at the paper's stiffness.</li>
+<li>The flow depends on the stiffness by 6 % only.</li>
+<li>Resolve the outlet: cells of about 2.5 mm height.</li>
+</ul>
+
+</main>
+</body>
+</html>

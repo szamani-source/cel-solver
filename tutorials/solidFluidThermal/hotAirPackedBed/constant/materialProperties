@@ -8,6 +8,7 @@ FoamFile
 
 // The bed: elastic and at rest (no gravity, the gas is not coupled)
 rho 1590.0;             // bulk density (1 - 0.4) x 2650 [kg/m^3]
-type linearElastic;
+type linearElastic;             // no yielding: for beds at rest and for checks
+// Young's modulus [Pa]; sets the time step: 10 times softer runs 3 times faster
 E 10000.0;
-nu 0.3;
+nu 0.3;                         // Poisson's ratio; 0.3 gives the at-rest stress ratio K = 0.43

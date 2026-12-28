@@ -13,7 +13,7 @@ geometry:
 
 walls:
   thickness: 0.02         # m, STL shell
-  filletTransition: 0.05  # m, rounded cylinder-hopper corner
+  filletTransition: 0.002 # m: a sharp cylinder-hopper corner, as in the test silo (decisions 0157, 0165)
   filletOutlet: 0.015     # m, rounded outlet edge
   spout: 0.02             # m, short vertical lip below the outlet
   frictionCoefficient: 0.2

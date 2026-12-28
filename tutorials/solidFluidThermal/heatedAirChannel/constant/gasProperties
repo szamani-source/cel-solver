@@ -9,10 +9,10 @@ FoamFile
 // The whole channel is void: the air is solved with its own momentum
 // equation there (model gasFlow, decision 0131)
 model   gasFlow;
-rhoP    2650.0;
-d       0.001;
+rhoP    2650.0;                 // not used: no material
+d       0.001;                  // not used: no material
 T       293.15;         // gas temperature of the gas solve [K]
-p0      101325.0;
+p0      101325.0;               // ambient pressure [Pa]; the field p is the gauge pressure
 drag    ergunWenYu;     // not used: no material
-coupled yes;
+coupled yes;                    // no effect here: no material
 pTolerance 1e-9;        // gauge pressure tolerance [Pa]

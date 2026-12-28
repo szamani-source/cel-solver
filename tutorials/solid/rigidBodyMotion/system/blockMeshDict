@@ -7,19 +7,23 @@ FoamFile
 }
 
 // 1 m cube, 10 x 10 x 10 cells of 0.1 m
-scale 1;
+scale 1;                        // the vertices are in metres
 
+// Corner points: first those of the front plane, then the same ones of the back plane
 vertices
 (
     (0 0 0) (1 0 0) (1 1 0) (0 1 0)
     (0 0 1) (1 0 1) (1 1 1) (0 1 1)
 );
 
+// One block, 10 x 10 x 10 cells of 0.1 m: coarse, the case only shows how bodies move
 blocks
 (
     hex (0 1 2 3 4 5 6 7) (10 10 10) simpleGrading (1 1 1)
 );
 
+// Names of the mesh sides. What a wall, an outlet or an inlet does is set under these names in
+// constant/materialProperties.
 boundary
 (
     walls

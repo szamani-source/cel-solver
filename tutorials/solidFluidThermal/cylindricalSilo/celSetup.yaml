@@ -1,10 +1,11 @@
 # cylindricalSilo (solidFluidThermal) from celSetup (WP UI.8): open this file in the setup GUI
 # (celSetup --gui, Open...) or write the case with: celSetup celSetup.yaml case
 case: case
+# silo or bin with a flat floor; `celfoam setup --describe flatBottom` lists its keys
 template: flatBottom
 
 geometry:
-  shape: axisymmetric
+  shape: axisymmetric     # round silo on a 5 deg wedge
   diameter: 0.2           # m
   height: 0.6             # m, open top
   outletDiameter: 0.06    # m
@@ -20,19 +21,21 @@ mesh:
   growthLength: 0.1       # m
 
 material:
-  model: mohrCoulomb
+  model: mohrCoulomb      # Mohr-Coulomb: phi is the friction angle of the data sheet
   rho: 856                # kg/m^3, wheat (Couto et al. 2013)
   E: 10.674e6             # Pa
-  nu: 0.3
+  nu: 0.3                 # Poisson's ratio; 0.3 gives the at-rest stress ratio K = 0.43
   phi: 30.17              # deg
   psi: 1.0                # deg
-  c: 0
+  c: 0                    # cohesion [Pa]; with 0 the material separates instead of pulling
   d: 0.004                # m, kernel
   rhoS: 1380              # kg/m^3
+  # mu(I) law: friction coefficient in fast flow; at rest it is tan(phi) (0037)
   mu2: 0.8412
 
 gas:
   model: poreGas          # air in the pores; top and outlet open
+  # Ergun in packed beds, Wen and Yu in dilute ones; used in all our tests (0132)
   drag: ergunWenYu
   rhoP: 1380              # kg/m^3
   d: 0.004                # m
@@ -40,12 +43,12 @@ gas:
 thermal:
   model: equilibrium      # kernels and pore air share T
   c: 1620                 # J/(kg K), wheat at 11.7 % moisture
-  conductivity: constant
+  conductivity: constant  # the bed conducts with k
   k: 0.16                 # W/(m K), bulk
   T0: 343.15              # K, 70 C
   voidT: 293.15           # K, room air
-  variableGas: yes
-  wallHeat: "wall: h=10 Tinf=293.15"
+  variableGas: yes        # gas density, viscosity and conductivity follow its temperature
+  wallHeat: "wall: h=10 Tinf=293.15"  # heat at the sides: h [W/(m2 K)] with Tinf [K], or q [W/m2]
 
 run:
   openTime: 0.4           # s

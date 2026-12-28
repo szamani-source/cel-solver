@@ -1,0 +1,38 @@
+# compactionColumn: a column of powder settles under its own weight and packs denser with depth
+# (the compaction cap). Open it in the setup GUI (celSetup --gui, Open...) or write the case with:
+#   celSetup celSetup.yaml case
+case: case
+template: box             # a rectangular tank; `celfoam setup --describe box` lists its keys
+
+geometry:
+  width: 0.04             # m: two cells; without wall friction the width does not matter
+  height: 1.1             # m, the lid
+  fillYMax: 1.0           # m of powder as poured, void above
+
+walls:
+  friction: 0             # deg: no wall friction, so the stress is the full weight above
+
+mesh:
+  cellSize: 0.02          # m
+
+material:
+  model: mohrCoulomb      # phi is the friction angle of the data sheet
+  rho: 600                # kg/m^3 as poured (loose), before it carries any weight
+  E: 2e6                  # Pa
+  nu: 0.3                 # Poisson's ratio
+  phi: 30                 # deg
+  psi: 0                  # deg, dilation angle
+  c: 0                    # Pa
+  # the cap: with yield in shear alone a powder would only pack elastically. Along the cap
+  # ln(rho/rho0) grows by capLambda for each factor e in pressure; unloading is elastic
+  capLambda: 0.03         # modified compression index, from an oedometer test
+  capP0: 100              # Pa, pressure at which the cap starts
+  d: 0.0005               # m, grain diameter (mu(I) law)
+  rhoS: 1500              # kg/m^3, density of the grains themselves
+
+run:
+  openTime: 100           # s: no outlet, so the damping stays on to the end
+  endTime: 3.0            # s
+  writeInterval: 0.25     # s
+  gravityRamp: 2.0        # s: slowly, because the cap remembers every pressure peak
+  damping: 100            # 1/s

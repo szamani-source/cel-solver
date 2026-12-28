@@ -1,7 +1,7 @@
 # hotAirPackedBed from celSetup (WP UI.8): open this file in the setup GUI (celSetup --gui,
 # Open...) or write the case with: celSetup celSetup.yaml case
 case: case
-template: box
+template: box             # a rectangular tank; `celfoam setup --describe box` lists its keys
 
 geometry:
   width: 0.6              # m, the column (along x)
@@ -9,24 +9,25 @@ geometry:
 
 mesh:
   nx: 300                 # 2 mm cells
-  ny: 1
+  ny: 1                   # cells up
 
 boundaries:
   left:   {type: free}    # the air comes in here (gas inflow)
   right:  {type: free}    # and leaves here
-  top:    {type: wall, friction: 0}
-  bottom: {type: wall, friction: 0}
+  top:    {type: wall, friction: 0}  # a lid without friction; the material does not touch it
+  bottom: {type: wall, friction: 0}  # smooth floor
 
 material:
-  model: linearElastic
+  model: linearElastic    # no yielding: the bed stays as it is
   rho: 1590               # kg/m^3, gas fraction 0.4
   E: 1e4                  # Pa
-  nu: 0.3
-  rules: none
+  nu: 0.3                 # Poisson's ratio; 0.3 gives the at-rest stress ratio K = 0.43
+  rules: none             # no rules for flowing grains, the case has no granular flow
   freeSurface: no         # the column stays full
 
 gas:
-  model: poreGas
+  model: poreGas          # air in the pores; the void stays at p0 (0127, 0129)
+  # Ergun in packed beds, Wen and Yu in dilute ones; used in all our tests (0132)
   drag: ergunWenYu
   coupled: no             # rigid bed
   rhoP: 2650              # kg/m^3
@@ -34,12 +35,12 @@ gas:
   T: 293.15               # K
   p0: 101325              # Pa
   inflow: left=1.0        # m/s superficial
-  openPatches: right
+  openPatches: right      # side open to the atmosphere, gauge pressure 0
 
 thermal:
-  model: twoTemperature
+  model: twoTemperature   # grains (T) and gas (Tg) exchange heat; needs the gas (0136)
   c: 5                    # J/(kg K), small so the front crosses in 2 s
-  conductivity: constant
+  conductivity: constant  # the bed conducts with k
   k: 0                    # no conduction
   kGas: 0.02569           # W/(m K)
   cGas: 1006              # J/(kg K)
@@ -47,9 +48,9 @@ thermal:
   gasFixedT: left=393.15  # K, air in at 120 C
 
 run:
-  openTime: 0
+  openTime: 0             # [s]; 0: open from the start
   endTime: 2.0            # s
   writeInterval: 0.5      # s
-  gravity: 0
-  gravityRamp: 0
-  damping: 0
+  gravity: 0              # no gravity in this case
+  gravityRamp: 0          # no ramp: the case starts in balance or has no gravity
+  damping: 0              # no damping: nothing has to settle

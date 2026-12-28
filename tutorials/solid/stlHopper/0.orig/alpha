@@ -1,5 +1,5 @@
 /*--------------------------------*- C++ -*----------------------------------*\
-  celFoam tutorial siloDischarge (WP 3.6d)
+  celFoam tutorial stlHopper
 \*---------------------------------------------------------------------------*/
 FoamFile
 {
@@ -8,12 +8,14 @@ FoamFile
     class       volScalarField;
     object      alpha;
 }
-// Material volume fraction (0 void, 1 full). setFields fills the tank to 0.6 m above its floor; alpha is the fraction of the open (not STL-covered) volume.
-
+// Material volume fraction (0 void, 1 full) of the open volume of a cell, the part that no STL
+// body covers. setFields fills the silo.
 dimensions      [0 0 0 0 0 0 0];
 
-internalField   uniform 0;
+internalField   uniform 0;      // void everywhere; Allrun fills it (setFields)
 
+// zeroGradient everywhere: what walls, outlets and inlets do is set in constant/materialProperties,
+// not here
 boundaryField
 {
     ".*"

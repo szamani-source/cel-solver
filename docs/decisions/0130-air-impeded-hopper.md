@@ -2,6 +2,9 @@
 
 Date: 2026-11-24. Status: accepted (follows decisions 0125 items 7-9, 0128, 0129).
 
+**The rates with gas below were too low** (false suction under a sinking surface, up to 2.2.3): see decision 0176 for
+the corrected ones, 0.83 of the dry rate at 0.2 mm instead of 0.73.
+
 ## Context
 
 F.5 closes Stage A: with the pore gas on, coarse grains should discharge as in v1 and

@@ -29,11 +29,11 @@ FoamFile
 //   upwind, minmod, MC or superbee. Defaults (decision 0013 item 5):
 //   remapLimiters { rho MC; U MC; sigma MC; epsP superbee; epsPEq superbee; }
 
-type    linearElastic;
+type    linearElastic;          // no yielding: for beds at rest and for checks
 
 rho     1800;      // kg/m^3
 E       1e7;       // Pa
-nu      0.3;
+nu      0.3;                    // Poisson's ratio; 0.3 gives the at-rest stress ratio K = 0.43
 
 // Optional mu(I) friction for druckerPrager and mohrCoulomb (WP 3.6a, decision
 // 0037; with mu2 absent or equal to tan(phi) the models are rate-independent):

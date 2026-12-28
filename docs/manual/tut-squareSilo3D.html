@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>squareSilo3D · celFoam manual</title>
+<link rel="stylesheet" href="assets/katex/katex.min.css">
+<link rel="stylesheet" href="assets/manual.css">
+<script defer src="assets/katex/katex.min.js"></script>
+<script defer src="assets/katex/contrib/auto-render.min.js"></script>
+<script defer src="assets/manual.js"></script>
+</head>
+<body>
+<main>
+
+<h1>squareSilo3D: a square silo in three dimensions</h1>
+<p class="lead">A silo that no plane or axisymmetric model can stand for: square, with a square opening. Two symmetry planes
+cut the work to a quarter. The case files are written by hand, so this is also the template for a case
+without the setup tool.</p>
+
+<dl class="facts">
+<dt>Category</dt><dd><span class="tag">Solid only</span></dd>
+<dt>Folder</dt><dd><code>tutorials/solid/squareSilo3D</code></dd>
+<dt>Shows</dt><dd>Three dimensions, symmetry planes, MPI, case files written by hand</dd>
+<dt>Run time</dt><dd>about 15 min on 4 processors</dd>
+<dt>Checked by</dt><dd>Beverloo, Janssen</dd>
+</dl>
+
+<!-- setup-sketch:begin -->
+<figure class="setup-sketch" id="setup-sketch">
+<div class="sk-scroll"><svg class="sk" viewBox="-49 -7 662 349" width="662" height="349" style="--skw: 662px" role="img" aria-label="A quarter of a square silo in three dimensions"><defs><pattern id="sk-hatchp" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" class="sk-hatchline"/></pattern><marker id="sk-ah-load" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-load"/></marker><marker id="sk-ah-flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-flow"/></marker><marker id="sk-ah-feed" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-feed"/></marker><marker id="sk-ah-heat" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-heat"/></marker><marker id="sk-ah-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-g"/></marker><marker id="sk-ah-dim" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-dim"/></marker></defs><polygon class="sk-mat" points="150.0,302.6 239.2,302.6 239.2,34.9 150.0,34.9"/><polygon class="sk-hatch" points="176.8,302.6 239.2,302.6 239.2,309.6 176.8,309.6"/><polygon class="sk-hatch" points="239.2,302.6 239.2,26.0 246.2,26.0 246.2,302.6"/><polyline class="sk-wall" points="176.8,302.6 239.2,302.6 239.2,26.0"/><polyline class="sk-axis" points="150.0,311.5 150.0,17.1"/><polyline class="sk-shut" points="150.0,302.6 176.8,302.6"/><polyline class="sk-lead" points="163.4,302.6 138.0,310.6 138.0,310.6"/><circle class="sk-dot" cx="163.4" cy="302.6" r="2.2"/><text class="sk-label" x="134.0" y="300.1" text-anchor="end"><tspan x="134.0" dy="0">outlet 60 × 60 mm</tspan><tspan x="134.0" dy="15">(120 × 120 in the whole)</tspan><tspan x="134.0" dy="15">opens at 0.3 s</tspan></text><polyline class="sk-lead" points="150.0,124.2 138.0,124.2 138.0,124.2"/><circle class="sk-dot" cx="150.0" cy="124.2" r="2.2"/><text class="sk-label" x="134.0" y="128.7" text-anchor="end"><tspan x="134.0" dy="0">symmetry plane</tspan></text><text class="sk-small" x="194.6" y="153.8" text-anchor="middle"><tspan x="194.6" dy="0">sand</tspan><tspan x="194.6" dy="15">φ = 35°</tspan><tspan x="194.6" dy="15">fill 0.6 m</tspan></text><text class="sk-small" x="194.6" y="12.6" text-anchor="middle"><tspan x="194.6" dy="0">upright section</tspan></text><polygon class="sk-mat" points="319.5,231.2 408.8,231.2 408.8,142.0 319.5,142.0"/><polyline class="sk-axis" points="319.5,128.6 319.5,231.2 422.2,231.2"/><polygon class="sk-hatch" points="408.8,231.2 408.8,142.0 415.8,142.0 415.8,231.2"/><polygon class="sk-hatch" points="408.8,142.0 319.5,142.0 319.5,135.0 408.8,135.0"/><polyline class="sk-wall" points="408.8,231.2 408.8,142.0 319.5,142.0"/><polyline class="sk-shut" points="319.5,204.5 346.3,204.5 346.3,231.2"/><text class="sk-small" x="364.2" y="106.3" text-anchor="middle"><tspan x="364.2" dy="0">seen from above</tspan></text><line class="sk-dim" x1="319.5" y1="253.2" x2="408.8" y2="253.2" marker-start="url(#sk-ah-dim)" marker-end="url(#sk-ah-dim)"/><text class="sk-dimtext" x="364.2" y="244.2" text-anchor="middle">0.2 m</text><polyline class="sk-lead" points="408.8,186.6 462.6,186.6 462.6,186.6"/><circle class="sk-dot" cx="408.8" cy="186.6" r="2.2"/><text class="sk-label" x="466.6" y="191.1" text-anchor="start"><tspan x="466.6" dy="0">walls: friction 20°</tspan></text></svg></div>
+<figcaption><strong>Case setup.</strong> Two symmetry planes: a quarter of the silo is meshed, 20 × 62 × 20 cells of 10 mm. <span class="sk-legend"><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><rect class="sk-mat" x="1" y="2" width="20" height="11"/></svg>granular material</span><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><rect class="sk-hatch" x="1" y="7" width="20" height="6"/><line class="sk-wall" x1="1" y1="7" x2="21" y2="7"/></svg>wall (friction as listed)</span><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><line class="sk-axis" x1="1" y1="8" x2="21" y2="8"/></svg>symmetry plane or axis</span><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><line class="sk-shut" x1="1" y1="8" x2="21" y2="8"/></svg>outlet: wall until it opens</span></span></figcaption>
+</figure>
+<!-- setup-sketch:end -->
+
+<h2 id="problem">Problem</h2>
+<p>A silo of 0.40 &times; 0.40 m holds sand to 0.60 m. A square of 0.12 &times; 0.12 m opens in the middle of
+its floor at 0.3 s, after the sand has settled.</p>
+
+<h2 id="setup">Case setup</h2>
+<table>
+<thead><tr><th>Item</th><th>Value</th></tr></thead>
+<tbody>
+<tr><td>Silo</td><td>0.40 &times; 0.40 m inside, 0.62 m tall; a quarter is meshed, 0.20 &times; 0.20 m</td></tr>
+<tr><td>Opening</td><td>0.12 &times; 0.12 m in the middle of the floor, a wall until 0.3 s</td></tr>
+<tr><td>Material</td><td>Mohr-Coulomb: rho 1800 kg/m<sup>3</sup>, E 1 MPa, nu 0.3, phi 35&deg;, c 0</td></tr>
+<tr><td>Walls and floor</td><td>friction 20&deg;</td></tr>
+<tr><td>Mesh</td><td>20 &times; 62 &times; 20 = 24,800 cells of 10 mm</td></tr>
+</tbody>
+</table>
+
+<h2 id="modelling">Modelling approach</h2>
+<ul>
+<li>A 3D case has no <code>empty</code> side. Every side is a wall, an outlet, an open side or a symmetry
+plane.</li>
+<li>Use the symmetry: a quarter of the silo costs a quarter of the time. <code>symmetryPlane</code> sides
+need no entry in <code>materialProperties</code>.</li>
+<li>Half the cell size costs 16 times the run: eight times the cells and twice the steps. Start coarse and
+use soft material (E 1 MPa here).</li>
+<li>Cut the mesh into columns for the processors (<code>n (2 1 2)</code>), not into layers: each part then
+has its share of the moving material.</li>
+</ul>
+
+<h2 id="numerics">Numerics</h2>
+<ul>
+<li>The solver has no special 3D mode: the same steps run over all three directions.</li>
+<li>The two symmetry planes reflect speed and stress. Nothing crosses them, and they carry no shear.</li>
+<li>The flow rules are the recommended set of the setup tool (mu(I) friction with <code>flowImpedance</code>,
+<code>shearCap</code>, <code>normalCap</code>, <code>spreadLayers</code>, <code>fullBlend</code> and the slow-flow options, decision 0185).</li>
+</ul>
+
+<h2 id="run">Running the case</h2>
+<pre><code>source /usr/lib/openfoam/openfoam2512/etc/bashrc   # not needed with an installed celFoam
+cd tutorials/solid/squareSilo3D
+./Allrun          # 1.3 s simulated, 4 processors, about 15 minutes
+python3 plot.py   # snapshots.png, checks.png
+./Allclean</code></pre>
+
+<h2 id="results">Results</h2>
+<figure>
+<img src="figures/tutorials/solid/squareSilo3D/snapshots.png" alt="The quarter of the silo seen from its axis, coloured by speed">
+<figcaption>The quarter of the silo seen from its axis, coloured by speed: at rest, and 0.3 s and 1 s after opening.</figcaption>
+</figure>
+<figure>
+<img src="figures/tutorials/solid/squareSilo3D/checks.png" alt="Wall pressure at rest and discharged mass">
+<figcaption>Pressure on the wall before opening against Janssen, and the discharge against Beverloo.</figcaption>
+</figure>
+<table>
+<thead><tr><th>Quantity</th><th>celFoam</th><th>Compare with</th></tr></thead>
+<tbody>
+<tr><td>Pressure on the wall at rest, 0.1 to 0.5 m</td><td>within 6 %</td><td>Janssen for a square (area over perimeter 0.1 m), K = 0.41</td></tr>
+<tr><td>Discharge of the whole silo</td><td>27.9 kg/s</td><td>20.2 kg/s from Beverloo for a square opening</td></tr>
+</tbody>
+</table>
+<p>Run of 2026-12-26 with 2.3.0.</p>
+<ul>
+<li>The masses in the log are those of the quarter: times four for the silo.</li>
+<li>The rate is 38 % above Beverloo. Twelve cells across the opening are few, and models of this kind flow faster than
+sand as the mesh gets finer; compare two meshes before you use a rate.</li>
+</ul>
+
+<h2 id="summary">Summary</h2>
+<p>To make it your own case:</p>
+<ul>
+<li>Other sizes: change the corner points and the numbers of cells in <code>system/blockMeshDict</code>, and
+the filled height in <code>system/setFieldsDict</code>.</li>
+<li>Another shape: draw it in a mesh program and let the setup tool assign the sides (<a
+href="tut-importedMesh.html">importedMesh</a>), or cut the walls out of a box with an STL surface.</li>
+<li>A round silo does not need 3D: <a href="tut-coutoHopper.html">coutoHopper</a> does it with a thin
+wedge.</li>
+</ul>
+
+</main>
+</body>
+</html>

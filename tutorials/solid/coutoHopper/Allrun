@@ -1,8 +1,10 @@
 #!/bin/bash
+# Author: Sia Zamani, first version 2026-11-23, celFoam 2.3.0 of 2026-12-28
+#
 # Couto et al. (2013) wheat silo with a conical hopper, on the axisymmetric wedge:
 # the validation case of celFoam 1.0 (decisions 0100, 0107, 0115, 0117).
 #
-#   ./Allrun [mc|dp] [mesh|mesh-fine|standard|fine] [constant|rate|nonlocal]
+#   ./Allrun [mc|dp] [mesh|mesh-fine|standard|fine] [constant|slowflow|rate|nonlocal]
 #
 #   mesh       build the standard mesh and STL shell only, checkMesh, mesh.png (seconds)
 #   mesh-fine  the same for the fine mesh
@@ -13,6 +15,9 @@
 # Internal friction (decision 0144):
 #   constant   friction angle phi, rate independent (default; dp constant is the
 #              closest to Couto's wall pressures)
+#   slowflow   constant, with the slow-flow options yieldShearJump no, slowFlowJump yes,
+#              linearWalls yes, fullBlendVoid (0.02 0.2) (decision 0160): no face
+#              damping that holds slow flow back
 #   rate       mu(I) with flowImpedance, no nonlocal term
 #   nonlocal   mu(I), flowImpedance and the nonlocal fluidity A 0.48: the celFoam 1.0
 #              validation setup (decision 0117). It leaves a notch in the wall stress
@@ -26,7 +31,7 @@ cd "${0%/*}" || exit 1
 root="${CELFOAM_DIR:-$(cd ../../.. && pwd)}"
 hop="$root/tests/hopper"
 [ -f "$hop/hopper_pressure_checks.py" ] || { echo "cannot find $hop; load the celFoam environment" >&2; exit 1; }
-command -v celVoidCheck > /dev/null || { echo "celVoidCheck not found; load the celFoam environment (celfoam)" >&2; exit 1; }
+command -v celVoidCheck > /dev/null || { echo "celVoidCheck not found: load the celFoam environment (celfoam), or in the source tree build it with: wmake tests/void/voidCheck" >&2; exit 1; }
 
 model="${1:-mc}"
 level="${2:-standard}"
@@ -47,6 +52,9 @@ case "$level" in
     *) echo "level must be mesh, mesh-fine, standard or fine" >&2; exit 1 ;;
 esac
 export CEL_DP_FIT=plane_strain
+# radius of the corner between cylinder and cone [m]: 0.002 is sharp, as in Couto's silo;
+# CEL_R_TRANS=0.05 ./Allrun ... gives the 50 mm rounding of the versions up to 2.2 (decision 0165)
+export CEL_R_TRANS="${CEL_R_TRANS:-0.002}"
 export CEL_CHECKPOINT=0.05 CEL_RESUME=1
 # T0 rules without the rate terms, fullBlend (decision 0144); wheat mu(I) of decision
 # 0102 and the nonlocal fluidity of decision 0111 on request
@@ -54,9 +62,10 @@ t0='shearCap yes;\nspreadLayers yes;\nnormalCap yes;\nfullBlend yes;\n'
 muI='mu2 0.8412;\nI0 0.279;\nd 0.004;\nrhoS 1380;\nflowImpedance yes;\n'
 case "$friction" in
     constant) rules="$t0" ;;
+    slowflow) rules="${t0}yieldShearJump no;\\nslowFlowJump yes;\\nlinearWalls yes;\\nfullBlendVoid (0.02 0.2);\\n" ;;
     rate)     rules="$muI$t0" ;;
     nonlocal) rules="$muI${t0}nonlocalA 0.48;\n" ;;
-    *) echo "friction must be constant, rate or nonlocal" >&2; exit 1 ;;
+    *) echo "friction must be constant, slowflow, rate or nonlocal" >&2; exit 1 ;;
 esac
 export CEL_HOPPER_RULES="$(printf "$rules")"
 
@@ -83,7 +92,9 @@ log = open(f"{p}/log.checkMesh").read()
 print(log.split("Checking topology")[0].split("Mesh stats")[-1].strip())
 print("Mesh OK" if "Mesh OK" in log else "checkMesh reports problems: see " + p + "/log.checkMesh")
 try:
-    bc.picture(p, c, os.path.join(os.path.dirname(work), "mesh.png"))
+    size = "outlet 3 mm, walls and hopper 4 mm" if "CEL_H_HOP" in e else "outlet 4 mm, walls 7 mm, hopper 12 mm"
+    bc.picture(p, c, os.path.join(os.path.dirname(work), "mesh.png"),
+               "Couto silo, STL shell inside a graded wedge mesh ({ncell:,} cells; " + size + ")")
     print("mesh picture: mesh.png")
 except Exception as err:   # matplotlib missing
     print("no picture (" + str(err) + ")")

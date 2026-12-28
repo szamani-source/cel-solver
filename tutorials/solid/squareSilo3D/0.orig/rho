@@ -1,0 +1,29 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+  celFoam tutorial squareSilo3D
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       volScalarField;
+    object      rho;
+}
+// Cell density [kg/m^3] = alpha * rho of the material. setFields sets it in the fill.
+dimensions      [1 -3 0 0 0 0 0];
+
+internalField   uniform 0;      // as alpha; Allrun fills it (setFields)
+
+// zeroGradient everywhere: what walls, outlets and inlets do is set in constant/materialProperties,
+// not here
+boundaryField
+{
+    ".*"
+    {
+        type    zeroGradient;
+    }
+    // a symmetry plane needs its own type in every field; the list of names is a pattern
+    "symmetry.*"
+    {
+        type    symmetryPlane;
+    }
+}

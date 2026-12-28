@@ -5,6 +5,8 @@ FoamFile
     class       volSymmTensorField;
     object      sigma;
 }
+// Stress [Pa], tension positive
 dimensions [1 -1 -2 0 0 0 0];
-internalField uniform (0 0 0 0 0 0);
+internalField uniform (0 0 0 0 0 0);  // start value
+// zeroGradient: the solver works out the stress at walls itself
 boundaryField { ".*" { type zeroGradient; } frontAndBack { type empty; } }

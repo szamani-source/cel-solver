@@ -4,7 +4,7 @@
 
 G.1 and G.2 tested angled cells where one family of mesh lines stays
 horizontal (leaning columns, the wall-aligned hopper). G.3 asks for walls
-and free surfaces on faces at any angle. Its test (`tests/manual/test_angled_walls.sh` (moves to `tests/` when it passes))
+and free surfaces on faces at any angle. Its test (`tests/test_angled_walls.sh`; in `tests/manual` until 2.3.0, see the end)
 slides an elastic layer 60 mm thick down a 30 degree frictional slope
 (periodic strip, void above) on three meshes: Cartesian with gravity
 turned (reference), the strip turned 30 degrees (square cells, no face on an
@@ -114,3 +114,12 @@ Sliding lift-off traced (turned against Cartesian, cell by cell):
   turned does not, and within 10 ms its stress grows to 1e5 Pa at the
   wall. Cartesian with the slope angle changed by 1e-7 deg stays clean,
   so the turned path after that point is unstable, not just different.
+
+## Follow-up, 2026-12-27 (release 2.3.0)
+
+The slope test now passes in every part, with no change made for it. The sliding layer reaches
+0.7229 m/s at 0.3 s on the Cartesian, the turned and the sheared mesh (closed form 0.7229), its speed
+normal to the slope stays below 1.3e-4 m/s (was 0.033) and mass holds to 2e-13. The rules for thin
+layers and for cells at yield (decisions 0181 to 0191) removed the switch that the last point above
+describes. The test moved from `tests/manual` to `tests/`, and the manual's list of known issues no
+longer names it.

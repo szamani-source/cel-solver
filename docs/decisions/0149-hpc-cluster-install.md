@@ -36,7 +36,7 @@ stl_walls, angled_cells, wedge, restart and angled_mpi_restart. v2312 does not b
    `celfoam-<v>-with-openfoam.tar.gz` holds the tarball in `thirdparty/` for clusters
    without internet. Chosen over shipping prebuilt OpenFOAM binaries, which would not
    match the cluster's MPI and would lose multi-node performance.
-5. Apptainer: each release pushes the Docker image to `ghcr.io/szamani-source/celfoam`;
+5. Apptainer: each release pushes the Docker image to a registry (no longer the default source, decision 0197);
    `install.sh --apptainer` pulls it (or `--sif FILE`) and installs a `celfoam` wrapper
    (`exec --cleanenv`, CEL_* variables passed in). MPI stays inside the image, so it is
    for one node per run; the job-script generator refuses `-N` > 1 there.
@@ -54,7 +54,6 @@ stl_walls, angled_cells, wedge, restart and angled_mpi_restart. v2312 does not b
   Apptainer image and runs the `--sif` route.
 - `tests/test_cluster_install.sh` checks the module recording, a clean-shell start, the
   job script on two ranks and the version refusals with a stand-in module command.
-- The GHCR package must be public for anonymous `apptainer pull`; if GitHub creates it
-  private, its visibility is changed once in the package settings.
+- The image goes to the cluster as a file (decision 0197).
 - v2412 and v2406 are not run through the full test suite in CI; v2512 stays the
   reference.

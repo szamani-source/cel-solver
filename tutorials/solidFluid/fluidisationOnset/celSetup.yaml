@@ -3,7 +3,7 @@
 # The setup tool starts the bed with gravity on (the tutorial's initFields.py
 # writes the at-rest stress instead).
 case: case
-template: box
+template: box             # a rectangular tank; `celfoam setup --describe box` lists its keys
 
 geometry:
   width: 0.02             # m
@@ -17,29 +17,31 @@ mesh:
   cellSize: 0.0025        # m: 8 x 40 cells
 
 material:
-  model: mohrCoulomb
+  model: mohrCoulomb      # Mohr-Coulomb: phi is the friction angle of the data sheet
   rho: 1643               # kg/m^3, gas fraction 0.38
   E: 1e7                  # Pa
-  nu: 0.3
+  nu: 0.3                 # Poisson's ratio; 0.3 gives the at-rest stress ratio K = 0.43
   phi: 30                 # deg
+  # dilation angle [deg]; keep it at 0 to 1, a large one slows a discharge (0109)
   psi: 0
-  c: 0
+  c: 0                    # cohesion [Pa]; with 0 the material separates instead of pulling
   sigmaT: none            # no tension cut-off, as the tutorial
-  rules: none
+  rules: none             # no rules for flowing grains, the case has no granular flow
 
 gas:
   model: gasFlow          # Darcy in the bed, Navier-Stokes in the void
+  # Ergun in packed beds, Wen and Yu in dilute ones; used in all our tests (0132)
   drag: ergunWenYu
-  coupled: yes
+  coupled: yes            # the gas pushes the grains and they squeeze the gas (0128)
   rhoP: 2650              # kg/m^3
   d: 0.0002               # m
   T: 293.15               # K
   p0: 101325              # Pa
   inflow: bottom=0.048249359136650245   # m/s, 1.4 U_mf
   inflowRamp: 0.28        # s, ramped from 0
-  openPatches: top
+  openPatches: top        # side open to the atmosphere, gauge pressure 0
 
 run:
-  openTime: 0
+  openTime: 0             # [s]; 0: open from the start
   endTime: 0.28           # s
   writeInterval: 0.005    # s

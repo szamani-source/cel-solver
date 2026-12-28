@@ -1,5 +1,5 @@
 /*--------------------------------*- C++ -*----------------------------------*\
-  celFoam tutorial stlHopper (WP 4.5)
+  celFoam tutorial stlHopper
 \*---------------------------------------------------------------------------*/
 FoamFile
 {
@@ -8,18 +8,19 @@ FoamFile
     class       dictionary;
     object      setFieldsDict;
 }
-// Stress-free fill of the tank to H = 0.6 m (whole cells at 10 and 5 mm);
-// the 2 cells above it are void.
+// Stress-free fill to y = 0.61 m (whole cells); the cells above it are void. Cells
+// outside the hopper walls are closed by the STL bodies and hold nothing.
 defaultFieldValues
 (
     volScalarFieldValue alpha 0
     volScalarFieldValue rho 0
 );
+// Cells whose centre lies in the box are filled: alpha 1 and the bulk density
 regions
 (
     boxToCell
     {
-        box (-1 -1 -1) (1 0.6125 1);   // cell centres below: filled to 0.61 m, about 0.6 m above the STL floor
+        box (-1 -1 -1) (1 0.6125 1);   // cell centres below: filled to 0.61 m
         fieldValues
         (
             volScalarFieldValue alpha 1

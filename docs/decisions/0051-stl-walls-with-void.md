@@ -51,3 +51,7 @@ top, material leaving through an outlet) and with the slab rules of decision 003
   left for later.
 - A cohesive block (c 5 kPa) landing in void is unstable with or without bodies
   (pre-existing; cohesion is WP 3.5).
+
+Follow-up, 2026-12-27: corner cells have had one wall face per surface direction since decision 0143.
+A lake in a tank with an STL floor and STL walls now reaches 0.017 m/s after the start (0.3 before)
+and 0.001 m/s after 1000 undamped steps; `tests/test_stl_void.sh` checks it.

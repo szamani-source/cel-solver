@@ -1,3 +1,4 @@
+// Author: Sia Zamani, first version 2026-11-21, celFoam 2.3.0 of 2026-12-28
 #include "celCap.H"
 
 #include <algorithm>

@@ -45,12 +45,12 @@ not part of it.
    works everywhere OpenFOAM does.
 5. **Versioning and release.** `VERSION` holds the version (semantic versioning: the
    major number changes when case files stop working unchanged). On main, when `VERSION`
-   names a version with no tag, `.github/workflows/release.yml` tags the commit
-   `v<version>` and publishes a GitHub release with `git archive` tarball, its SHA-256
+   names a version with no tag, the workflow `release.yml` tags the commit
+   `v<version>` and publishes a release with `git archive` tarball, its SHA-256
    and `docs/release-notes/v<version>.md`. `CHANGELOG.md` lists changes per version.
    `LICENSE` holds the GPL-3.0 text (decision 0003).
 6. **Tests.** `tests/test_install.sh` (in the regression suite): install to a temporary
-   prefix and run from it. `.github/workflows/install.yml`: a clean Ubuntu 24.04
+   prefix and run from it. The workflow `install.yml`: a clean Ubuntu 24.04
    container with only curl, python3, tar and sudo, `install.sh --get-openfoam` as root,
    then a second install as a normal user into the home folder; and
    `install.sh --container` with Docker. Native installs on other distributions are not

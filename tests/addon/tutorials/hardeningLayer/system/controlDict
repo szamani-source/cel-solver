@@ -1,0 +1,26 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+  celFoam test add-on, case hardeningLayer
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      controlDict;
+}
+// the add-on's library; without it celFoam stops and says that the type is unknown
+libs            (doubledStrain);
+
+application     celFoam;
+startFrom       startTime;
+startTime       0;
+stopAt          endTime;
+endTime         1;              // [s] the lid has then moved 20 mm
+deltaT          1e-6;           // first step; celFoam then follows maxCo
+maxCo           0.4;            // part of the stable step (elastic wave over one cell)
+writeControl    adjustableRunTime;
+writeInterval   0.5;            // [s]
+writeFormat     ascii;          // hardening_check.py reads the fields as text
+writePrecision  10;
+timeFormat      general;
+timePrecision   6;

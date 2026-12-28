@@ -15,7 +15,7 @@ geometry:
   splitX: 0.2             # m, the floor under the reservoir is its own patch
 
 walls:
-  friction: 22            # deg, the floor
+  friction: 19            # deg, the floor (Gueugneau et al. 2017)
 
 mesh:
   cellSize: 0.01          # m
@@ -48,7 +48,7 @@ material:
 
 gas:
   model: poreGas
-  diffusivity: 0.11       # m^2/s, route B
+  diffusivity: 0.015      # m^2/s, route B (Aravena et al. 2021)
   frictionOnly: yes
   inflow: bottomLeft=0.006478660196634505   # m/s, the fluidising air
 

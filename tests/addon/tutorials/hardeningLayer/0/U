@@ -1,0 +1,21 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+  celFoam test add-on, case hardeningLayer
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       volVectorField;
+    object      U;
+}
+// at rest; the lid starts at once (the elastic shear wave crosses the layer in 5 ms)
+dimensions      [0 1 -1 0 0 0 0];
+internalField   uniform (0 0 0);
+boundaryField
+{
+    base         { type fixedValue; value uniform (0 0 0); }
+    lid          { type fixedValue; value uniform (0.02 0 0); }  // 20 mm/s along x
+    left         { type cyclic; }
+    right        { type cyclic; }
+    frontAndBack { type empty; }
+}

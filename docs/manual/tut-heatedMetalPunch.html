@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>heatedMetalPunch · celFoam manual</title>
+<link rel="stylesheet" href="assets/katex/katex.min.css">
+<link rel="stylesheet" href="assets/manual.css">
+<script defer src="assets/katex/katex.min.js"></script>
+<script defer src="assets/katex/contrib/auto-render.min.js"></script>
+<script defer src="assets/manual.js"></script>
+</head>
+<body>
+<main>
+
+<h1>heatedMetalPunch: metal that heats up while it is formed</h1>
+<p class="lead">Heat from plastic work: a punch is pressed 3 mm into aluminium, and the metal heats up where it flows. It
+also shows that the solver is not only for grains: here the material is a metal with a von Mises yield
+stress that hardens. Use it as the template for forming, forging, cutting and impact.</p>
+
+<dl class="facts">
+<dt>Category</dt><dd><span class="tag">Material and temperature</span></dd>
+<dt>Folder</dt><dd><code>tutorials/solidFluidThermal/heatedMetalPunch</code></dd>
+<dt>Shows</dt><dd>Plastic work turned into heat, von Mises metal with hardening, temperature without gas</dd>
+<dt>Run time</dt><dd>about 90 s on one core</dd>
+<dt>Checked by</dt><dd><code>tests/test_taylor_bar.sh</code> (metal), <code>tests/test_plastic_heat.sh</code> (heating), Prandtl and the energy balance by hand</dd>
+</dl>
+
+<!-- setup-sketch:begin -->
+<figure class="setup-sketch" id="setup-sketch">
+<div class="sk-scroll"><svg class="sk" viewBox="-45 15 795 299" width="795" height="299" style="--skw: 795px" role="img" aria-label="Punch pressed into a block of aluminium"><defs><pattern id="sk-hatchp" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" class="sk-hatchline"/></pattern><marker id="sk-ah-load" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-load"/></marker><marker id="sk-ah-flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-flow"/></marker><marker id="sk-ah-feed" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-feed"/></marker><marker id="sk-ah-heat" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-heat"/></marker><marker id="sk-ah-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-g"/></marker><marker id="sk-ah-dim" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-dim"/></marker></defs><polygon class="sk-cold" points="150.0,276.0 483.3,276.0 483.3,109.3 150.0,109.3"/><polygon class="sk-void" points="150.0,109.3 483.3,109.3 483.3,87.1 150.0,87.1"/><polygon class="sk-hatch" points="150.0,87.1 150.0,276.0 143.0,276.0 143.0,87.1"/><polygon class="sk-hatch" points="150.0,276.0 483.3,276.0 483.3,283.0 150.0,283.0"/><polygon class="sk-hatch" points="483.3,276.0 483.3,87.1 490.3,87.1 490.3,276.0"/><polyline class="sk-wall" points="150.0,87.1 150.0,276.0 483.3,276.0 483.3,87.1"/><polygon class="sk-body" points="290.3,109.3 345.8,109.3 345.8,53.8 290.3,53.8"/><line class="sk-load" x1="304.2" y1="23.2" x2="304.2" y2="43.2" marker-end="url(#sk-ah-load)"/><line class="sk-load" x1="331.9" y1="23.2" x2="331.9" y2="43.2" marker-end="url(#sk-ah-load)"/><text class="sk-label" x="316.7" y="196.3" text-anchor="middle"><tspan x="316.7" dy="0">aluminium at 20 °C</tspan><tspan x="316.7" dy="15">yield stress 100 MPa, hardening 100 MPa</tspan></text><polyline class="sk-lead" points="344.4,76.0 519.3,68.0 519.3,68.0"/><circle class="sk-dot" cx="344.4" cy="76.0" r="2.2"/><text class="sk-label" x="523.3" y="65.0" text-anchor="start"><tspan x="523.3" dy="0">smooth rigid punch, B = 10 mm:</tspan><tspan x="523.3" dy="15">4 m/s, 3 mm deep</tspan></text><polyline class="sk-lead" points="483.3,209.3 519.3,209.3 519.3,209.3"/><circle class="sk-dot" cx="483.3" cy="209.3" r="2.2"/><text class="sk-label" x="523.3" y="213.8" text-anchor="start"><tspan x="523.3" dy="0">smooth die</tspan></text><polyline class="sk-lead" points="150.0,164.9 106.0,164.9 106.0,164.9"/><circle class="sk-dot" cx="150.0" cy="164.9" r="2.2"/><text class="sk-label" x="102.0" y="161.9" text-anchor="end"><tspan x="102.0" dy="0">90 % of the plastic</tspan><tspan x="102.0" dy="15">work becomes heat</tspan></text><line class="sk-dim" x1="150.0" y1="306.0" x2="483.3" y2="306.0" marker-start="url(#sk-ah-dim)" marker-end="url(#sk-ah-dim)"/><text class="sk-dimtext" x="316.7" y="297.0" text-anchor="middle">60 mm</text><line class="sk-dim" x1="128.0" y1="109.3" x2="128.0" y2="276.0" marker-start="url(#sk-ah-dim)" marker-end="url(#sk-ah-dim)"/><text class="sk-dimtext" x="141.0" y="192.7" text-anchor="middle" transform="rotate(-90 141.0 192.7)">30 mm</text></svg></div>
+<figcaption><strong>Case setup.</strong> Plane strain, 1 mm cells (60 × 34); no gravity. The blue block is the metal. <span class="sk-legend"><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><rect class="sk-void" x="1" y="2" width="20" height="11"/></svg>void (empty cells)</span><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><rect class="sk-hatch" x="1" y="7" width="20" height="6"/><line class="sk-wall" x1="1" y1="7" x2="21" y2="7"/></svg>wall (friction as listed)</span><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><rect class="sk-body" x="1" y="2" width="20" height="11"/></svg>rigid body</span><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><line class="sk-load" x1="1" y1="8" x2="15" y2="8"/><path class="sk-head-load" d="M14,4 L21,8 L14,12 z"/></svg>load or prescribed motion</span></span></figcaption>
+</figure>
+<!-- setup-sketch:end -->
+
+<h2 id="problem">Problem</h2>
+<p>A smooth rigid punch, 10 mm wide, is pressed 3 mm into a 60 &times; 30 mm block of aluminium in a smooth
+die, in 0.75 ms. The metal flows sideways and up beside the punch. Its plastic work heats it, and there is
+no time for the heat to spread.</p>
+
+<h2 id="setup">Case setup</h2>
+<table>
+<thead><tr><th>Item</th><th>Value</th></tr></thead>
+<tbody>
+<tr><td>Metal</td><td>rho 2700 kg/m<sup>3</sup>, E 70 GPa, nu 0.33, yield stress 100 MPa, hardening 100 MPa</td></tr>
+<tr><td>Punch</td><td>rigid, smooth, 10 mm wide, 4 m/s, 3 mm deep</td></tr>
+<tr><td>Heat</td><td>c 900 J/(kg K), k 200 W/(m K), 90 % of the plastic work, start at 20&deg; C</td></tr>
+<tr><td>Die</td><td>smooth sides and floor</td></tr>
+<tr><td>Mesh</td><td>60 &times; 34 cells of 1 mm, one cell deep: 10 cells across the punch</td></tr>
+</tbody>
+</table>
+
+<h2 id="modelling">Modelling approach</h2>
+<ul>
+<li><code>plasticHeating: 0.9</code> turns 90 % of the plastic work into heat, the usual value for metals.
+The rest stays in the metal as stored energy.</li>
+<li><code>model: vonMises</code> with <code>sigmaY</code> and <code>H</code> is a metal with linear
+hardening. The flow rules for grains are off (<code>rules: none</code>).</li>
+<li><code>thermal</code> without <code>gas</code> is the mode <em>material and temperature</em>: one
+temperature per cell.</li>
+<li>The punch moves at 4 m/s to save time steps. This is allowed while rho v<sup>2</sup> (43 kPa) is far
+below the yield stress (100 MPa). Check this number when you speed up a slow process.</li>
+</ul>
+
+<h2 id="numerics">Numerics</h2>
+<ul>
+<li>The energy equation is solved on the same cells; its heat source is the plastic work of the stress
+update.</li>
+<li>The log prints <code>Plastic heat</code> (sum since the start) and the balance of the energy in every
+step.</li>
+</ul>
+
+<h2 id="run">Running the case</h2>
+<pre><code>source /usr/lib/openfoam/openfoam2512/etc/bashrc   # not needed with an installed celFoam
+cd tutorials/solidFluidThermal/heatedMetalPunch
+./Allrun          # 0.75 ms simulated, about 90 s
+python3 plot.py   # snapshots.png, punch.png
+./Allclean</code></pre>
+
+<h2 id="results">Results</h2>
+<figure>
+<img src="figures/tutorials/solidFluidThermal/heatedMetalPunch/snapshots.png" alt="Temperature rise under the punch">
+<figcaption>The metal is hottest under the edges of the punch, where it deforms most.</figcaption>
+</figure>
+<figure>
+<img src="figures/tutorials/solidFluidThermal/heatedMetalPunch/punch.png" alt="Pressure on the punch and energy">
+<figcaption>Pressure on the punch against Prandtl's formula, and where the work of the punch goes.</figcaption>
+</figure>
+<table>
+<thead><tr><th>Quantity</th><th>celFoam</th><th>Compare with</th></tr></thead>
+<tbody>
+<tr><td>Pressure at 0.2 to 0.6 mm</td><td>3.07 yield stresses</td><td>2.97 (Prandtl, (2 + pi)/sqrt(3)); more later, as the metal hardens</td></tr>
+<tr><td>Work of the punch</td><td>10.14 J</td><td></td></tr>
+<tr><td>Heat in the metal</td><td>7.66 J, 76 % of the work</td><td>at most 90 %; the rest is elastic energy and numerical damping</td></tr>
+<tr><td>Hottest cell</td><td>+32.2 K at a plastic strain of 0.69</td><td>+34.4 K by hand from its strain, before heat flows away</td></tr>
+<tr><td>Energy balance</td><td>closed to 1e-9 J</td><td></td></tr>
+</tbody>
+</table>
+<p>Run of 2026-12-26 with 2.3.0.</p>
+<ul>
+<li>The heat must stay below <code>plasticHeating</code> times the work. If it is above, the time step or
+the cells are too large.</li>
+<li>By hand the heat of a cell is <code>plasticHeating</code> (sigmaY e + H e<sup>2</sup>/2)/(rho c), with e the
+field <code>epsPEq</code>. Compare a hot cell like this in your own case. Versions before 2.3.0 failed this check: the
+hottest cell stayed almost cold (decision 0189).</li>
+<li>The temperature does not change the strength here. celFoam has no thermal softening.</li>
+</ul>
+
+<h2 id="summary">Summary</h2>
+<p>To make it your own case:</p>
+<ul>
+<li>Another metal: <code>rho</code>, <code>E</code>, <code>nu</code>, <code>sigmaY</code>, <code>H</code> in
+<code>material</code>, <code>c</code> and <code>k</code> in <code>thermal</code>.</li>
+<li>A free projectile instead of a punch: <code>tests/test_taylor_bar.sh</code> runs a copper rod against a
+wall.</li>
+<li>The same <code>plasticHeating</code> works for grains; there the heat comes from friction and is far
+below 1 K in a silo.</li>
+</ul>
+
+</main>
+</body>
+</html>

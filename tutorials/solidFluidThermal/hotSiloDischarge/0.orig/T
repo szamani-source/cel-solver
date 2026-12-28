@@ -1,5 +1,5 @@
 /*--------------------------------*- C++ -*----------------------------------*\
-  celFoam tutorial hotSiloDischarge (WP T.8)
+  celFoam tutorial hotSiloDischarge
 \*---------------------------------------------------------------------------*/
 FoamFile
 {
@@ -11,11 +11,12 @@ FoamFile
 // Temperature of the grains [K]. setFields: 423.15 (150 C) in the lower layer,
 // 293.15 (20 C) above it. The patch types are the thermal boundary conditions;
 // the left and right walls are convective (constant/thermalProperties walls).
-
 dimensions      [0 0 0 1 0 0 0];
 
-internalField   uniform 293.15;
+internalField   uniform 293.15; // start temperature
 
+// fixedValue: held at this temperature. zeroGradient: insulated, or heated as walls { } in
+// constant/thermalProperties says
 boundaryField
 {
     ".*"

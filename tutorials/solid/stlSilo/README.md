@@ -6,6 +6,19 @@ cut the 10 mm mesh at a quarter and three quarters of a cell, there is void abov
 material, and the outlet is the mesh patch under the gap in the STL floor: closed while
 the material settles for 0.3 s, then open for 2 s.
 
+## What this case teaches
+
+- Walls and floor come from STL files and cut the cells of a plain box mesh. No meshing of the
+  shape is needed.
+- The outlet is a side of the mesh, with the hole of the STL floor above it. Material must not
+  leave while it is closed: the mass is the leak check.
+- The STL reaches past the front and back of the mesh, so that no gap opens at the edges.
+- It has the flow rules of siloDischarge, so the two rates can be compared: the difference is
+  the effect of the cut cells.
+
+More: [mesh](../../LESSONS.md#mesh), [walls, corners and
+outlets](../../LESSONS.md#walls-corners-and-outlets).
+
 ## Setup
 
 | | |
@@ -24,9 +37,10 @@ the material settles for 0.3 s, then open for 2 s.
   time step from the CFL limit with `maxCo 0.4` (`system/controlDict`).
 - Remap: unsplit, face based; default limiters (MC for the main fields, superbee for the
   plastic history, decision 0017).
-- Material plus void with the free-surface rules (decisions 0021-0028); the T0 rule set:
-  mu(I) friction with `shearCap`, `spreadLayers`, `flowImpedance` and `normalCap`
-  (decision 0050).
+- Material plus void with the free-surface rules (decisions 0021-0028); the flow rules for
+  tanks and silos: mu(I) friction with `flowImpedance`, `shearCap`, `normalCap`, `spreadLayers`,
+  `fullBlend` and the slow-flow options `yieldShearJump no`, `slowFlowJump yes`,
+  `fullBlendVoid (0.02 0.2)` (decision 0185).
 - Settling: gravity ramps in over 0.1 s (`gravityRamp`) and the velocity is damped at
   250 1/s (`damping`) until the outlet opens (decision 0020). The outlet is a wall with
   friction until `openTime`, then an outflow face (decisions 0026, 0027).
@@ -57,10 +71,10 @@ body). Field `alphaBody` (written with the others) shows the walls in ParaView.
 
 - No material leaves while the outlet is closed: the mass stays at 431.5 kg/m to 1e-15
   through the settling, so nothing leaks through the STL walls or floor.
-- The flow looks like the mesh-wall tank: a fast stream over the gap, a slower
-  converging zone, the top coming down nearly level.
-- Steady rate 74.6 kg/s per metre of depth (Beverloo C = 0.90, run of 2026-11-27);
-  the mesh-wall tank (`siloDischarge`) gave 60.2 in the same session. Single 10 mm
-  rates scatter by about 15 % from round-off (decision 0046); in bands of three runs
-  the STL tank reads 4.4 % above the mesh-wall tank (68.8 against 65.8 at 0.1 MPa,
-  `tests/test_stl_silo.sh`, decision 0052).
+- The flow looks like the mesh-wall tank: a fast stream over the gap, a funnel that
+  narrows with time, sand at rest in the corners and a crater in the surface.
+- Steady rate 80.6 kg/s per metre of depth (Beverloo C = 0.97, run of
+  2026-12-26 with 2.3.0); the mesh-wall tank (`siloDischarge`) gives 85.5. At 0.1 MPa
+  (`./Allrun 0.1`) the two give 94.9 and 94.0. No full cell is more than 0.3 % too dense at any time
+  (`tools/density_check.py`). `tests/test_stl_silo.sh` compares means of three runs of both tanks
+  (decision 0052).

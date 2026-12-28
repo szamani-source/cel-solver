@@ -4,8 +4,11 @@ Quartz sand d 0.2 mm, packed at gas fraction 0.38, bed 0.05 m deep (8 x 20 cells
 
 | processors | steps | wall [s] | U_mf [m/s] | Wen-Yu [m/s] | error | lift from [m/s] | vs serial to the onset | after (report) | gas mass |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | 25370 | 70.7 | 0.03341 | 0.03446 | -3.05 % | 0.03637 | 0e+00 | 0e+00 | 8e-16 |
-| 2 | 25370 | 71.2 | 0.03341 | 0.03446 | -3.05 % | 0.03637 | 1e-11 | 2e+00 | 6e-16 |
-| 4 | 25370 | 73.8 | 0.03341 | 0.03446 | -3.05 % | 0.03637 | 1e-11 | 1e+00 | 8e-16 |
+| 1 | 25424 | 54.1 | 0.03372 | 0.03446 | -2.15 % | 0.03417 | 0e+00 | 0e+00 | 1e-15 |
+| 2 | 25424 | 57.2 | 0.03372 | 0.03446 | -2.15 % | 0.03417 | 3e-10 | 3e-10 | 6e-16 |
+| 4 | 25424 | 53.3 | 0.03372 | 0.03446 | -2.15 % | 0.03417 | 4e-10 | 2e-10 | 1e-15 |
 
-All checks pass: within 10 % of Wen and Yu, processor counts agree to 1e-10 of each field's largest value (p, Ug, U) up to the onset, gas mass to 1e-12. After the onset the lifting bed parts serial from parallel (round-off amplified; reported, F.9, decision 0132).
+All checks FAIL: within 10 % of Wen and Yu, processor counts agree to 1e-10 of each field's largest value (p, Ug, U) up to the onset, gas mass to 1e-12. After the onset the lifting bed parts serial from parallel (round-off amplified; reported, F.9, decision 0132).
+
+The only miss is the bed speed on 2 and 4 processors: it differs from serial by 8e-14 m/s at most, 4e-10 of the largest speed of
+a bed that hardly moves. That is rounding (decision 0177). The limit is unchanged.

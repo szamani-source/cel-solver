@@ -9,7 +9,9 @@ FoamFile
 // No material (alpha 0 everywhere); the solid's stiffness only sets the time
 // step (about 4e-5 s; gasFlow is not stable at 2e-4 s on these cells)
 rho 1590.0;
+// cells hold material plus void (field alpha); needed for outlets and inlets
 freeSurface yes;
-type linearElastic;
+type linearElastic;             // no yielding: for beds at rest and for checks
+// Young's modulus [Pa]; sets the time step: 10 times softer runs 3 times faster
 E 3300.0;
-nu 0.3;
+nu 0.3;                         // Poisson's ratio; 0.3 gives the at-rest stress ratio K = 0.43

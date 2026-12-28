@@ -1,6 +1,6 @@
 # 0053 Moving bodies: remap onto the volume the body leaves, then re-cut (WP 4.3b)
 
-Date: 2026-11-18. Status: accepted.
+Date: 2026-11-18. Status: accepted. Bodies whose sides lie in mesh faces: see 0179.
 
 ## Context
 

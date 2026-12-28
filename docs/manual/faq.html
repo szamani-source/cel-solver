@@ -22,16 +22,15 @@ and the limits of the code as it stands. Each known issue names the design note 
 
 <h3 id="which-model">Mohr-Coulomb or Drucker-Prager?</h3>
 <p>For bulk solids, start with Mohr-Coulomb: its friction angle is the one quoted in the literature and
-on data sheets, and it gave the best discharge rate in the Couto silo (123.8 kg/s against the Beverloo
-range of 110 to 131). Drucker-Prager is smoother and slightly cheaper. If you use it, take the
-<code>fit plane_strain</code>; the compression fit made the same silo discharge at 45 kg/s instead of
-110. See <a href="theory-materials.html#drucker-prager">Material models</a>.</p>
+on data sheets. Drucker-Prager is smoother and slightly cheaper, and it is closer to silo theory right at the corner
+between cylinder and hopper. In the Couto silo both give nearly the same rate (113 and 115 kg/s; Beverloo 110 to 131). If
+you use Drucker-Prager, take the <code>fit plane_strain</code>; the compression fit made the same silo discharge at 45 kg/s. See <a href="theory-materials.html#drucker-prager">Material models</a>.</p>
 
 <h3 id="which-rules">Which flow rules should I switch on?</h3>
 <p>For silo and hopper discharge use the set in
 <a href="case-setup.html#rule-sets">Recommended rule sets</a>: <code>shearCap</code>,
-<code>normalCap</code>, <code>spreadLayers</code>, <code>flowImpedance</code> (with \(\mu(I)\)) and
-<code>fullBlend</code>. For clay under footings and piles leave them off; those cases use the set of
+<code>normalCap</code>, <code>spreadLayers</code>, <code>flowImpedance</code> (with \(\mu(I)\)),
+<code>fullBlend</code> and the slow-flow options. Without the last ones stiff grains flow too slowly. For clay under footings and piles leave them off; those cases use the set of
 decisions 0055 and 0056. The rules change how partly filled cells and faces at yield behave; they do
 not change the material law.</p>
 
@@ -51,9 +50,10 @@ plain Mohr-Coulomb has no compaction; use the cap if you need a filling history.
 <a href="case-setup.html#starting-state">Starting at rest</a>.</p>
 
 <h3 id="cells">How fine must the mesh be?</h3>
-<p>The cells at an outlet set the discharge rate: on the Couto silo, 25 mm cells gave 21 kg/s and
-3 to 5 mm cells 106 to 124 kg/s. Use cells of 3 to 5 mm at outlets, finer cells near walls, and
-coarser cells higher up. Without the nonlocal law a shear band is one to four cells wide on any mesh, so
+<p>Use cells of 3 to 5 mm at outlets, about one grain, finer cells near walls, and coarser cells higher up. On the
+Couto silo (grain 4 mm) with the recommended flow rules, rows of 4, 8, 12 and 25 mm at the outlet gave 121, 121, 127 and
+148 kg/s: up to two grains the rate is the same, with three it is 5 % higher and with six 22 %. Versions before 2.3.0
+gave far too little on coarse cells (21 kg/s with 25 mm). Without the nonlocal law a shear band is one to four cells wide on any mesh, so
 results that depend on the band (collapse run-out, footing loads) change with the mesh. The nonlocal law
 (<code>nonlocalA</code>) converges the band width only on cells of about one grain diameter; at practical cell
 sizes it did not reduce the mesh dependence of a discharge rate (see
@@ -90,10 +90,16 @@ the axis). Remesh with blockMesh (<a href="meshing.html">Meshing guide</a>).</td
 <tr><td><code>flowImpedance needs mu2 &gt; tan(phi)</code></td><td>The rule needs a \(\mu(I)\) law: set
 <code>mu2</code> above \(\tan\varphi\), with <code>I0</code> and <code>d</code>.</td></tr>
 <tr><td><code>restRelax needs gravity</code></td><td>Set a gravity vector in <code>constant/g</code>.</td></tr>
-<tr><td><code>capLambda ... is not yet remapped with immersed bodies</code></td><td>The cap cannot be used with
-STL or deformable bodies yet; use mesh walls, or switch the cap off.</td></tr>
 <tr><td><code>Body ... cannot start at t = ... without its state</code></td><td>Restart a free or
 deformable body only from a time that celFoam wrote.</td></tr>
+<tr><td><code>inlets: ... is also listed under walls or outlets</code></td><td>Take the patch out of
+<code>walls</code>: a patch is a wall, an outlet or an inlet, and a closed inlet is a wall by itself.</td></tr>
+<tr><td><code>Inlet ... presses on a full silo</code></td><td>The heap has reached the inlet, which goes on
+pushing at its speed. Set <code>maxPressure</code> in <code>inlets</code> (a few hundred Pa) or a lower
+speed; see <a href="case-setup.html#inlets">Inlets</a>.</td></tr>
+<tr><td><code>Inlet ... reaches past a wall</code></td><td>Part of the inlet lies outside the STL wall and
+fills the space behind it. Make the inlet patch end inside the wall (setup tool:
+<code>inletDiameter</code>).</td></tr>
 <tr><td><code>Inlet ...: negative speed</code></td><td>An inlet only feeds material in; use an outlet to let
 it out.</td></tr>
 <tr><td><code>rho must be positive in every cell</code></td><td>Set a positive density in every cell of
@@ -109,19 +115,25 @@ they bound how far a result can be trusted.</p>
 
 <h3 id="ki-silo">Silos and hoppers</h3>
 <ul>
-<li><strong>Couto silo at rest and in discharge</strong> (decision 0144). With Drucker-Prager and constant
-friction on the fine mesh the hopper wall at rest (GA0) reads 30 % above the measurements with the gravity-on
-start, and the mean at GA2 in discharge is 15 % below Couto's range of maxima; the discharge maxima at GA0, GA1
-and GA2 are inside the measured ranges. The earlier nonlocal setup (decision 0117) read GA1 and GA2 11 to 17 %
-low in discharge, as the Abaqus model of <a class="cite" href="references.html#ref-zheng2015">Zheng and Yu 2015</a>
-does at GA2. Details: <a href="validation-couto.html">Couto silo validation</a>.</li>
-<li><strong>Silo with \(\mu(I)\)</strong> (decisions 0045, 0046). The discharge rate depends on how cells
-that have just loosened are counted, about 20 % between stiffnesses; dilatancy and blended rules did not
-cure it.</li>
+<li><strong>Couto silo at rest and in discharge</strong> (decisions 0144, 0165). With Drucker-Prager on the fine mesh the
+hopper wall at rest (GA0) reads 40 % above the measurements, because gravity comes on in a full silo; the maxima in
+discharge at GA0 to GA3 are inside the measured ranges, and the vertical stress in the last 0.3 m above the corner is about
+20 % above Janssen. With Mohr-Coulomb the peak at the corner is sharper than theory (26 against 22 kPa). Details: <a href="validation-couto.html">Couto silo validation</a>.</li>
+<li><strong>Round silos with a flat floor</strong> flow 25 to 50 % faster than Beverloo's formula, more so on finer
+meshes, as in published calculations of this kind: real grains leave the edge of an outlet empty, a continuum does
+not. Sand tanks with a slot lie within 12 % of silo theory, and plane hoppers do not exceed it. Compare designs with the
+rate of a round flat silo, or calibrate on one measured outlet.</li>
+<li><strong>Stiffness and discharge rate</strong> (decisions 0185, 0191). With the recommended rules a tank with a slot gives
+94, 94 and 86 kg/s per metre at a grain stiffness of 0.1, 1 and 10 MPa. With the older rules, which leave out the slow-flow
+options, stiff grains flow too slowly.</li>
+<li><strong>Just above a sharp hopper corner</strong> (decision 0168) the wall cells of the last five rows can read up to 25 % too
+high, unless the STL wall lies where the tutorials and the setup tool put it (wall cells just over half open). The excess
+halves with the cell size.</li>
 <li><strong>Cohesive tank creep</strong> (decisions 0054, 0097). A tank held up by a cohesive arch keeps
 creeping out at under 1 % of the Beverloo rate (4.5 % near the critical width).</li>
 <li><strong>Free-surface tanks without \(\mu(I)\)</strong> (decision 0051). A plain Mohr-Coulomb tank with
-<code>freeSurface yes</code> settles slowly and its bottom stress reads 17 % high, because noise-level void
+<code>freeSurface yes</code> and none of the silo options keeps creeping at about 1 mm/s, and its bottom stress reads
+4 % high after 1 s (17 % in older versions), because noise-level void
 switches full cells to the partly filled rules. Silo runs avoid it with <code>flowImpedance</code>.</li>
 </ul>
 
@@ -131,12 +143,6 @@ switches full cells to the partly filled rules. Silo runs avoid it with <code>fl
 four cells wide and collapse run-out grows with refinement. The nonlocal law gives them a width set by
 the grain size only on cells of about one grain diameter; at practical cell sizes it did not reduce the
 spread of a discharge rate (12 % against 4 % on 10, 5 and 2.5 mm cells), so it is off by default.</li>
-<li><strong>Turned and sheared cells</strong> (decision 0106). On meshes whose lines are turned away from
-the walls, a layer sliding along a wall lifts off slightly (normal speed 0.033 m/s against a limit of
-0.0145). Keep mesh lines along the walls, as in the <a href="meshing.html">Meshing guide</a>.</li>
-<li><strong>STL walls</strong> (decision 0051). Where an STL floor meets an STL wall, the corner cell has
-one oblique wall face and is not exactly in equilibrium; a lake in an all-STL tank moves up to 0.3 m/s at
-the corners without damping. Body-fitted meshes avoid this.</li>
 </ul>
 
 <h3 id="ki-bodies">Bodies and geotechnics</h3>
@@ -151,8 +157,9 @@ beneath them (1.039 \(\rho_0\) for a 20 &times; 20 footing on 1 cm cells). Keep 
 cell size; soft bodies need <code>hourglass 0.3</code>.</li>
 <li><strong>Free body rotating in contact</strong> (decision 0058). A symmetric block dropped with inertia
 picks up a small spin at impact from a few per cent of asymmetry in the reaction.</li>
-<li><strong>Taylor bar</strong> (decision 0098). The shortening matches Abaqus to 0.3 %; the lip at the
-impact face is first-order and slightly rounded.</li>
+<li><strong>Taylor bar</strong> (decisions 0098, 0194). The shortening matches Abaqus to 0.6 %; the lip at the
+impact face is first-order and slightly rounded. The foot is held in its plane, as in the Abaqus benchmark; on a wall,
+which only pushes, its edge lifts off.</li>
 </ul>
 
 <h3 id="ki-running">Running</h3>
@@ -166,9 +173,8 @@ takes about 3 hours.</li>
 </ul>
 
 <h2 id="help">Getting help</h2>
-<p>Open an issue in the repository <a href="https://github.com/szamani-source/cel-solver">szamani-source/cel-solver</a>
-with the case directory (without time folders), the end of <code>log.celFoam</code> and the version
-(<code>git rev-parse --short HEAD</code>). The status of every work package and the full list of open
+<p>Write to the author with the case directory (without time folders), the start and the end of
+<code>log.celFoam</code> and the version (<code>celfoam version</code>; the log names it too). The status of every work package and the full list of open
 issues is kept in <code>docs/STATUS.md</code>.</p>
 
 </main>

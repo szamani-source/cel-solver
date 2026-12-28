@@ -1,3 +1,4 @@
+# Author: Sia Zamani, first version 2026-11-23, celFoam 2.3.0 of 2026-12-28
 """celCheck: a mesh check before a run (WP S.3).
 
 Reads a case (constant/polyMesh, materialProperties, controlDict and, when
@@ -216,13 +217,13 @@ def run_check(case):
     cells, polys, wedge = m.front_polygons()
     if len(cells):
         small, large = inplane_sizes(polys)
-        size = np.zeros(m.nCells)
-        size[cells] = small
+        size, longSide = np.zeros(m.nCells), np.zeros(m.nCells)
+        size[cells], longSide[cells] = small, large
         rr = np.array([q[:, 0].mean() for q in polys])
         yy = np.array([q[:, 1].mean() for q in polys])
         res["polys"] = dict(cells=cells.tolist(), small=small.tolist())
     else:
-        size = np.cbrt(m.V)
+        size = longSide = np.cbrt(m.V)
         cells = np.arange(m.nCells)
         rr, yy = m.C[:, 0], m.C[:, 1]
     # cells whose centre lies inside an STL wall (celSetup cases) hold no
@@ -245,7 +246,7 @@ def run_check(case):
             continue
         f = m.patch_faces(o)
         oc = m.owner[f]
-        osz = size[oc]
+        osz, oLong = size[oc], float(longSide[oc].max())
         if wedge:
             r = np.hypot(m.Cf[f, 0], m.Cf[f, 2])
             half = float(r.max() + 0.5 * osz[np.argmax(r)])
@@ -255,17 +256,22 @@ def run_check(case):
         n_across = half / float(osz.mean())
         what = "radius" if wedge else "half-width"
         # Rule (Sia 2026-11-23): outlet cells in grain diameters. Couto: 3 to 5 mm
-        # cells with d = 4 mm (about 1 d) gave 106-124 kg/s; 3x coarser rows 85,
-        # 25 mm (6 d) 21 kg/s. "About 40 across" is the Couto count, a note only.
+        # cells with d = 4 mm (about 1 d). Measured again with 2.3.0 and the recommended flow
+        # rules: 121, 121, 127 and 148 kg/s with rows of 4, 8, 12 and 25 mm (1, 2, 3 and 6 d);
+        # older versions gave 21 kg/s with 25 mm (decision 0105). "About 40 across" is the
+        # Couto count, a note only.
         note = (f"; {n_across:.0f} across the outlet {what} ({half * 1000:.0f} mm), about 40 "
                 f"on the Couto outlet")
         if d:
-            nd = osz.max() / d
-            st = "PASS" if nd <= 1.3 else ("WARN" if nd <= 2.5 else "FAIL")
+            # the short side of a cell alone hides rows that are too tall (6 d: 22 % too much flow)
+            nd, ndLong = osz.max() / d, oLong / d
+            st = ("PASS" if nd <= 1.3 and ndLong <= 2.5 else
+                  "WARN" if nd <= 2.5 and ndLong <= 5 else "FAIL")
+            tall = f", long side {oLong * 1000:.1f} mm = {ndLong:.1f} d" if ndLong > 1.5 * nd else ""
             check(f"outlet '{o}'", st,
-                  f"cells {osz.min() * 1000:.1f} to {osz.max() * 1000:.1f} mm = up to {nd:.2f} d. "
-                  f"Rule: about 1 d or less (3 to 5 mm with d 4 mm in the Couto silo; 2 to 6 d "
-                  f"gave rates 20 to 80 % low); the outlet cells set the discharge rate{note}")
+                  f"cells {osz.min() * 1000:.1f} to {osz.max() * 1000:.1f} mm = up to {nd:.2f} d{tall}. "
+                  f"Rule: about 1 d or less (3 to 5 mm with d 4 mm in the Couto silo). There 2 d "
+                  f"gave the same rate as 1 d, 3 d 5 % more and 6 d 22 % more{note}")
         else:
             st = "PASS" if osz.max() <= 0.005 + 1e-9 else "WARN"
             check(f"outlet '{o}'", st,

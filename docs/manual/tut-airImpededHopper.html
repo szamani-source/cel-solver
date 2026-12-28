@@ -23,7 +23,7 @@ the grains back. The finer the grains, the slower the discharge.</p>
 <dt>Folder</dt><dd><code>tutorials/solidFluid/airImpededHopper</code></dd>
 <dt>Shows</dt><dd><code>constant/gasProperties</code>, the pore pressure field <code>p</code>, two-way coupling (effective stress), the lift check, gas on against dry</dd>
 <dt>Run time</dt><dd>about 2 min on one core (both runs)</dd>
-<dt>Checked by</dt><dd><code>tests/test_air_impeded.sh</code>, gas validation pack test 4; trend of Crewdson et al. 1977 and Hsiau et al. 2010</dd>
+<dt>Checked by</dt><dd><code>tests/test_air_impeded.sh</code>, gas validation pack test 4; Verghese and Nedderman (1995) for sands</dd>
 </dl>
 
 <!-- setup-sketch:begin -->
@@ -48,7 +48,7 @@ finer, because the permeability falls with \(d^2\).</p>
 <tr><td>Hopper</td><td>plane flow; bin 0.20 m wide and 0.20 m high over a hopper with walls 30&deg; from vertical down to a 60 mm slot</td></tr>
 <tr><td>Fill</td><td>0.15 m above the transition, gas fraction 0.40 (bulk density 1590 kg/m&sup3;)</td></tr>
 <tr><td>Grains</td><td>quartz, 2650 kg/m&sup3;, \(d\) = 0.2 mm (<code>./Allrun &lt;d in mm&gt;</code> changes it)</td></tr>
-<tr><td>Material</td><td>Mohr-Coulomb \(\varphi = 30^\circ\), \(c\) = 0, \(\psi = 1^\circ\), \(E\) = 1 MPa, \(\nu\) = 0.3; T0 rule set with \(\mu(I)\) at the grain diameter</td></tr>
+<tr><td>Material</td><td>Mohr-Coulomb \(\varphi = 30^\circ\), \(c\) = 0, \(\psi = 1^\circ\), \(E\) = 1 MPa, \(\nu\) = 0.3; flow rules for tanks and silos (decision 0185) with \(\mu(I)\) at the grain diameter</td></tr>
 <tr><td>Walls</td><td>friction 20&deg;; the outlet is a wall until 0.15 s</td></tr>
 <tr><td>Gas</td><td>air at 20 &deg;C; gauge pressure 0 at the top and the outlet, walls sealed; drag <code>ergunWenYu</code></td></tr>
 <tr><td>Mesh</td><td>body-fitted blockMesh, 544 cells: 16 columns fanning out from the slot, rows graded 4:1 towards the outlet; one cell (12.5 mm) deep</td></tr>
@@ -93,7 +93,7 @@ is conserved to round-off whatever the tolerance.</li>
 <pre><code>source /usr/lib/openfoam/openfoam2512/etc/bashrc
 cd tutorials/solidFluid/airImpededHopper
 ./Allrun          # 0.2 mm grains: the case with gas, then dry/; about 2 minutes
-./Allrun 1        # 1 mm grains: the gas hardly acts (-2 %)
+./Allrun 1        # 1 mm grains: the gas hardly acts
 ./Allrun 0.2 2    # on 2 processors
 python3 plot.py   # discharge.png, snapshots.png, discharge.txt
 ./Allclean</code></pre>
@@ -103,30 +103,63 @@ python3 plot.py   # discharge.png, snapshots.png, discharge.txt
 <h2 id="results">Results</h2>
 <figure>
 <img src="figures/tutorials/solidFluid/airImpededHopper/discharge.png" alt="Discharged mass against time with gas and dry">
-<figcaption>Discharge with gas and dry. Dry: 74.4 kg/(m s), Beverloo's slot rate 75.1. With gas: 54.3 kg/(m s),
-27 % slower (run of 2026-11-28).</figcaption>
+<figcaption>Discharge with gas and dry. Dry: 85.9 kg/(m s); Beverloo's rate for a slot in a flat floor is 75.1, the hour-glass
+theory for a mass-flow hopper gives 105, an upper limit. With gas: 71.8 kg/(m s), 16 % slower; the published formula for sands
+says 21 % (run of 2026-12-26 with 2.3.0; four slightly disturbed copies repeat both rates within 0.2 %).</figcaption>
 </figure>
 <figure>
 <img src="figures/tutorials/solidFluid/airImpededHopper/snapshots.png" alt="Grain speed and gas pressure in the hopper before and after opening">
 <figcaption>Grain speed and gauge gas pressure. Before opening (0.15 s) the gas is a little above
-atmospheric: settling compacted the bed. Once the sand flows it dilates above the outlet and the pore
-pressure falls below atmospheric through the whole bed (down to about &minus;450 Pa); air is drawn in from
-the outlet and the top surface.</figcaption>
+atmospheric: settling compacted the bed. Once the sand flows it loosens on its way down the hopper and the
+pressure there falls below atmospheric (down to about &minus;240 Pa in the lower half of the bed); air is drawn
+in from the outlet and the top.</figcaption>
 </figure>
+<h3>Against the published rates of fine sand</h3>
+<p>Verghese and Nedderman fitted their experiments with sands of narrow size distribution with
+\(W/W_\text{dry} = \sqrt{1 - L/d^2}\), \(L\) = 1.48&times;10<sup>&minus;8</sup> m&sup2;
+<a class="cite" href="references.html#ref-verghese1995">Verghese &amp; Nedderman 1995</a>.</p>
 <table>
-<thead><tr><th>Grain diameter</th><th>4 mm</th><th>1 mm</th><th>0.5 mm</th><th>0.2 mm</th><th>0.1 mm</th></tr></thead>
-<tbody><tr><td>Rate, gas on against dry</td><td class="num">+0.1 %</td><td class="num">&minus;2 %</td><td class="num">&minus;5 %</td><td class="num">&minus;27 %</td><td class="num">&minus;64 %</td></tr></tbody>
+<thead><tr><th>Grain diameter</th><th>4 mm*</th><th>1 mm</th><th>0.5 mm</th><th>0.2 mm</th><th>0.15 mm</th><th>0.1 mm</th></tr></thead>
+<tbody>
+<tr><td>Dry, kg/(m s)</td><td class="num">80.7</td><td class="num">84.9</td><td class="num">85.7</td><td class="num">85.9</td><td class="num">85.6</td><td class="num">85.5</td></tr>
+<tr><td>With gas, kg/(m s)</td><td class="num">80.6</td><td class="num">84.3</td><td class="num">83.4</td><td class="num">71.8</td><td class="num">62.7</td><td class="num">45.1</td></tr>
+<tr><td>Ratio</td><td class="num">1.00</td><td class="num">0.99</td><td class="num">0.97</td><td class="num">0.84</td><td class="num">0.73</td><td class="num">0.53</td></tr>
+<tr><td>Published formula</td><td class="num">1.00</td><td class="num">0.99</td><td class="num">0.97</td><td class="num">0.79</td><td class="num">0.59</td><td class="num">0</td></tr>
+</tbody>
 </table>
-<p>The trend matches the published experiments: gas matters below about 0.5 mm. At 0.1 mm the lift check
-warns from about 0.23 s: just above the outlet the gas carries the weight of about 2 % of the grains, which
-would loosen there in reality, so read the 0.1 mm rate as an estimate. Gas on costs about 1.3 times a dry step
-here.</p>
+<p>* Means of five runs. Air does not slow 4 mm grains at all: five pairs of runs, four of them with gravity changed by 0.02
+or 0.04 %, give ratios of 0.990 to 1.005. One run alone is good to 1 %. Repeat a run with a slightly different gravity before
+you read anything into a per cent or two. Coarse grains flow 5 % slower, with and without air, because the friction of the
+flow rule grows with the grain size.</p>
+<p>Above about 0.2 mm the two agree within 5 %. Below, the formula falls to zero at 0.12 mm and the run does not:
+the formula takes a fixed suction, while in the run (and in Darcy's law) the suction shrinks together with the
+flow that causes it. With that feedback the same constant gives \(w^2 + w\,L/d^2 = 1\) for the ratio \(w\), that
+is 0.83, 0.72 and 0.50 for the last three sizes. This is our reading, not a published result. At 0.1 mm the lift
+check also warns, from about 0.3 s: just above the outlet the gas carries the weight of about 2 % of the grains,
+which would loosen there in reality. Treat rates below 0.2 mm as estimates.</p>
+<h3>What the result depends on</h3>
+<table>
+<thead><tr><th>0.2 mm sand, one change at a time</th><th>Dry, kg/(m s)</th><th>With gas, kg/(m s)</th><th>Ratio</th></tr></thead>
+<tbody>
+<tr><td>this case</td><td class="num">85.9</td><td class="num">71.8</td><td class="num">0.84</td></tr>
+<tr><td>cells half the size</td><td class="num">91.8</td><td class="num">76.7</td><td class="num">0.84</td></tr>
+<tr><td>written by the setup tool (STL walls, finer outlet)</td><td class="num">95.4</td><td class="num">81.5</td><td class="num">0.85</td></tr>
+<tr><td>\(E\) 5 MPa instead of 1</td><td class="num">81.9</td><td class="num">68.5</td><td class="num">0.84</td></tr>
+<tr><td>\(\psi\) 0&deg;</td><td class="num">90.2</td><td class="num">88.1</td><td class="num">0.98</td></tr>
+<tr><td>\(\psi\) 5&deg;</td><td class="num">69.5</td><td class="num">44.2</td><td class="num">0.64</td></tr>
+</tbody>
+</table>
+<p>The ratio hardly depends on the mesh, the kind of wall or the stiffness (0.84 to 0.85); the rates do, by 11 %. The ratio depends on
+the dilation angle, which says how much the sand loosens as it shears, and that is the pore volume the air has to
+fill. With 1&deg; the case agrees with the formula; other powders need their own value. Gas on costs about 1.3
+times a dry step here.</p>
 
 <h2 id="summary">Summary</h2>
 <ul>
-<li>Pore air slows fine powders by tens of per cent and coarse grains not at all, as observed.</li>
-<li>The check is a trend against experiments; the original papers were not fully readable, so no pass band
-is set on the absolute rate.</li>
+<li>Pore air slows 0.2 mm sand by 16 % and coarse grains not at all, as observed.</li>
+<li>Run the case with gas and dry on the same mesh and use the ratio: it is far more certain than either rate.</li>
+<li>Versions up to 2.2.3 gave 27 % at 0.2 mm and 64 % at 0.1 mm: a sinking surface drew its air through the
+grains (<a href="theory-gas.html#void">void and outlets</a>). Repeat such runs.</li>
 <li>Watch the <code>Gas lift</code> line in <code>log.celFoam</code>: a warning means the bed is leaving the packed
 range of the model.</li>
 </ul>

@@ -11,7 +11,7 @@ v2512 must be compiled from source.
 
 ## Read first
 
-- `docs/decisions/0002-openfoam-version.md`, `.github/workflows/ci.yml`
+- `docs/decisions/0002-openfoam-version.md`, the workflow `ci.yml`
 - What is known about the cloud container (found on 2026-11-11 and 2026-11-14):
   - Ubuntu 24.04, root, 4 cores. `dl.openfoam.com` is blocked by the network proxy.
   - Docker Hub image pulls returned 429 (rate limit) from inside the container.
@@ -19,7 +19,7 @@ v2512 must be compiled from source.
     (`https://sourceforge.net/projects/openfoam/files/v2512/OpenFOAM-v2512.tgz/download`);
     a full build with `./Allwmake -j 4 -s -q -k` takes about an hour.
   - Ubuntu's own `openfoam` package is version 1912, too old.
-  - GitHub Actions artifacts could not be downloaded from the container (blob host blocked).
+  - CI artifacts could not be downloaded from the container (blob host blocked).
   - A session container is reclaimed after inactivity; `/opt` does not persist.
 
 ## Build
@@ -28,7 +28,7 @@ v2512 must be compiled from source.
   Candidates to test and time, fastest first:
   1. A prebuilt binary tarball of only what we link against (wmake, OpenFOAM, finiteVolume,
      meshTools, geometricVoF and their dependencies, blockMesh, decomposePar), published as
-     a GitHub Release asset on this repository and fetched with `gh release download`.
+     a release asset and fetched with `gh release download`.
      Check that release downloads are reachable through the proxy before building on this.
   2. A minimal from-source build of the same subset.
   3. The full from-source build (the current fallback).
@@ -69,7 +69,7 @@ Done:
 - CI workflow unchanged.
 
 Not done, on purpose:
-- GitHub Release tarball and minimal source build (reasons in decision 0007).
+- Release tarball and minimal source build (reasons in decision 0007).
 - The SourceForge fallback path was not timed in this package; the tarball URL still
   answers 200.
 
@@ -77,6 +77,6 @@ Cloud environment setup script: the environment has a "Setup script" that runs w
 session starts (Project settings, Cloud environment, gear beside the environment). Not
 changed here; Sia can paste this line there so every session starts with OpenFOAM:
 
-    curl -fsSL https://raw.githubusercontent.com/szamani-source/cel-solver/main/tools/setup_openfoam.sh | bash
+    tools/setup_openfoam.sh
 
 Next: nothing for this package. If the mirror ever stops answering, see decision 0007.

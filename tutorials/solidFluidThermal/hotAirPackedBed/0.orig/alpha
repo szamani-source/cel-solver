@@ -6,6 +6,9 @@ FoamFile
     object      alpha;
 }
 
+// Material volume fraction: 0 void, 1 full
 dimensions [0 0 0 0 0 0 0];
-internalField uniform 1.0;
+internalField uniform 1.0;      // full of material
+// zeroGradient everywhere: what walls, outlets and inlets do is set in constant/materialProperties,
+// not here
 boundaryField { ".*" { type zeroGradient; } frontAndBack { type empty; } }

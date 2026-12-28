@@ -6,6 +6,7 @@ FoamFile
     object      topoSetDict;
 }
 
+// The floor under the column (x < 0.2 m): the porous plate of the reservoir
 actions
 (
     { name floorRes; type faceSet; action new; source patchToFace; patch bottom; }

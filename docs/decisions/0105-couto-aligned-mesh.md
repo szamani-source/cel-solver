@@ -45,3 +45,17 @@ removes them. Beverloo as P1 uses it (C 0.59, k 0) gives 115 kg/s.
 
 GA0 at rest (same on every mesh: the elastic fill's stress ratio), GA2 in discharge,
 and the rate gap to Beverloo / Sia's Abaqus runs.
+
+## Follow-up, 2026-12-27: coarse outlet cells with 2.3.0
+
+Couto silo, Drucker-Prager with mu(I), recommended flow rules (0185), sharp corner, wedge mesh of the setup tool with 26
+columns (20 with 12 and 25 mm), mean from 0.1 to 0.6 s after opening:
+
+| Rows at the outlet | 25 mm (6 d) | 12 mm (3 d) | 8 mm (2 d) | 4 mm (1 d) |
+| --- | --- | --- | --- | --- |
+| kg/s | 147.6 | 126.8 | 121.0 | 121.0 |
+
+Beverloo's formula gives 110 to 131 kg/s for this silo.
+
+The low rates of this decision on coarse cells (21 kg/s with 25 mm) came from faults that 2.3.0 fixes (0181, 0185, 0191). The
+rule of about one grain per cell at an outlet stays; `celCheck`, the manual and LESSONS.md now quote these numbers.

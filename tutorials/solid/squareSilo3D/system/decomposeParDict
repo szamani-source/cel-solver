@@ -1,0 +1,18 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+  celFoam tutorial squareSilo3D
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      decomposeParDict;
+}
+// Parts of the mesh, one per processor. Serial and parallel runs agree to round-off (decision 0080)
+// or differ only where the case itself is sensitive to it
+numberOfSubdomains 4;
+// Straight cuts along x, then y, then z; coeffs n: parts along each
+method          hierarchical;
+// Upright columns: every part then holds material until the end of the discharge. For many
+// processors use method scotch, which needs no n and keeps the parts compact
+coeffs { n (2 1 2); }

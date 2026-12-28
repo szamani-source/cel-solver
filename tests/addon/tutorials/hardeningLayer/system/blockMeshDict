@@ -1,0 +1,34 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+  celFoam test add-on, case hardeningLayer
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      blockMeshDict;
+}
+// One column of 10 cells, 0.1 m high, sheared uniformly
+n       10;             // cells over the height
+scale   0.001;          // the points below are in mm
+
+vertices
+(
+    (0 0 0) (5 0 0) (5 100 0) (0 100 0)
+    (0 0 5) (5 0 5) (5 100 5) (0 100 5)
+);
+
+blocks
+(
+    hex (0 1 2 3 4 5 6 7) (1 $n 1) simpleGrading (1 1 1)
+);
+
+boundary
+(
+    // the layer is endless along x: what leaves on the right enters on the left
+    left   { type cyclic; neighbourPatch right; faces ((0 4 7 3)); }
+    right  { type cyclic; neighbourPatch left; faces ((1 2 6 5)); }
+    base   { type patch; faces ((0 1 5 4)); }        // held fast (0/U)
+    lid    { type patch; faces ((3 7 6 2)); }        // moves along x (0/U)
+    frontAndBack { type empty; faces ((0 3 2 1) (4 5 6 7)); }  // plane strain
+);

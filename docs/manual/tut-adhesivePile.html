@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>adhesivePile · celFoam manual</title>
+<link rel="stylesheet" href="assets/katex/katex.min.css">
+<link rel="stylesheet" href="assets/manual.css">
+<script defer src="assets/katex/katex.min.js"></script>
+<script defer src="assets/katex/contrib/auto-render.min.js"></script>
+<script defer src="assets/manual.js"></script>
+</head>
+<body>
+<main>
+
+<h1>adhesivePile: clay that sticks to a pile</h1>
+<p class="lead">Wall adhesion: a pile is pushed two widths deep into undrained clay, once with a surface the clay sticks to
+and once with a smooth one. Use it as the template for sticky material on walls, blades and chutes.</p>
+
+<dl class="facts">
+<dt>Category</dt><dd><span class="tag">Solid only</span></dd>
+<dt>Folder</dt><dd><code>tutorials/solid/adhesivePile</code></dd>
+<dt>Shows</dt><dd>Wall adhesion (a shear strength on the wall in Pa, without pressure) against a smooth wall; undrained clay</dd>
+<dt>Run time</dt><dd>about 10 min on one core (two runs of 5 min)</dd>
+<dt>Checked by</dt><dd><code>tests/test_rough_pile.sh</code>, <code>tests/test_pile.sh</code>, shaft force by hand</dd>
+</dl>
+
+<!-- setup-sketch:begin -->
+<figure class="setup-sketch" id="setup-sketch">
+<div class="sk-scroll"><svg class="sk" viewBox="2 -1 683 355" width="683" height="355" style="--skw: 683px" role="img" aria-label="Pile pushed into sticky clay"><defs><pattern id="sk-hatchp" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" class="sk-hatchline"/></pattern><marker id="sk-ah-load" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-load"/></marker><marker id="sk-ah-flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-flow"/></marker><marker id="sk-ah-feed" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-feed"/></marker><marker id="sk-ah-heat" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-heat"/></marker><marker id="sk-ah-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-g"/></marker><marker id="sk-ah-dim" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-dim"/></marker></defs><polygon class="sk-mat" points="150.0,316.0 430.6,316.0 430.6,128.9 150.0,128.9"/><polygon class="sk-void" points="150.0,128.9 430.6,128.9 430.6,100.8 150.0,100.8"/><polygon class="sk-hatch" points="150.0,100.8 150.0,316.0 143.0,316.0 143.0,100.8"/><polygon class="sk-hatch" points="150.0,316.0 430.6,316.0 430.6,323.0 150.0,323.0"/><polygon class="sk-hatch" points="430.6,316.0 430.6,100.8 437.6,100.8 437.6,316.0"/><polyline class="sk-wall" points="150.0,100.8 150.0,316.0 430.6,316.0 430.6,100.8"/><polygon class="sk-body" points="279.8,128.9 303.2,128.9 303.2,35.4 279.8,35.4"/><line class="sk-load" x1="291.5" y1="7.3" x2="291.5" y2="29.3" marker-end="url(#sk-ah-load)"/><polyline class="sk-lead" points="303.2,82.1 490.6,82.1 490.6,82.1"/><circle class="sk-dot" cx="303.2" cy="82.1" r="2.2"/><text class="sk-label" x="494.6" y="71.6" text-anchor="start"><tspan x="494.6" dy="0">rigid pile, B = 50 mm</tspan><tspan x="494.6" dy="15">0.1 m/s down, 100 mm</tspan><tspan x="494.6" dy="15">sticky (10 kPa) or smooth</tspan></text><polyline class="sk-lead" points="150.0,222.5 138.0,222.5 138.0,222.5"/><circle class="sk-dot" cx="150.0" cy="222.5" r="2.2"/><text class="sk-label" x="134.0" y="212.0" text-anchor="end"><tspan x="134.0" dy="0">undrained clay:</tspan><tspan x="134.0" dy="15">φ = 0, c = 10 kPa</tspan><tspan x="134.0" dy="15">E = 3 MPa</tspan></text><polyline class="sk-lead" points="430.6,269.2 490.6,269.2 490.6,269.2"/><circle class="sk-dot" cx="430.6" cy="269.2" r="2.2"/><text class="sk-label" x="494.6" y="273.7" text-anchor="start"><tspan x="494.6" dy="0">sides and floor smooth</tspan></text><line class="sk-dim" x1="150.0" y1="346.0" x2="430.6" y2="346.0" marker-start="url(#sk-ah-dim)" marker-end="url(#sk-ah-dim)"/><text class="sk-dimtext" x="290.3" y="337.0" text-anchor="middle">0.6 m</text><line class="sk-dim" x1="456.6" y1="316.0" x2="456.6" y2="128.9" marker-start="url(#sk-ah-dim)" marker-end="url(#sk-ah-dim)"/><text class="sk-dimtext" x="447.6" y="222.5" text-anchor="middle" transform="rotate(-90 447.6 222.5)">0.4 m</text><line class="sk-g" x1="464.6" y1="32.0" x2="464.6" y2="62.0" marker-end="url(#sk-ah-g)"/><text class="sk-label sk-it" x="473.6" y="52.0" text-anchor="start"><tspan x="473.6" dy="0">g</tspan></text></svg></div>
+<figcaption><strong>Case setup.</strong> Plane strain, 10 mm cells (60 × 46). Two runs that differ only in the adhesion of the pile. <span class="sk-legend"><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><rect class="sk-mat" x="1" y="2" width="20" height="11"/></svg>granular material</span><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><rect class="sk-void" x="1" y="2" width="20" height="11"/></svg>void (empty cells)</span><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><rect class="sk-hatch" x="1" y="7" width="20" height="6"/><line class="sk-wall" x1="1" y1="7" x2="21" y2="7"/></svg>wall (friction as listed)</span><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><rect class="sk-body" x="1" y="2" width="20" height="11"/></svg>rigid body</span><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><line class="sk-load" x1="1" y1="8" x2="15" y2="8"/><path class="sk-head-load" d="M14,4 L21,8 L14,12 z"/></svg>load or prescribed motion</span></span></figcaption>
+</figure>
+<!-- setup-sketch:end -->
+
+<h2 id="problem">Problem</h2>
+<p>A flat pile of width B = 50 mm is pushed at 0.1 m/s into 0.4 m of clay with a strength of 10 kPa. The rough
+pile holds the clay with its full strength, the smooth pile lets it slide. The difference in force is the
+adhesion on the two sides, and a little more at the foot.</p>
+
+<h2 id="setup">Case setup</h2>
+<table>
+<thead><tr><th>Item</th><th>Value</th></tr></thead>
+<tbody>
+<tr><td>Pile</td><td>rigid, 50 mm wide, 0.1 m/s down, 100 mm in all</td></tr>
+<tr><td>Surface</td><td>rough: adhesion 10 kPa; smooth: 0 (<code>./Allrun</code> makes both, in <code>case/</code> and <code>smooth/</code>)</td></tr>
+<tr><td>Clay</td><td>0.4 m deep, c 10 kPa, phi 0, E 3 MPa, nu 0.45, rho 1800 kg/m<sup>3</sup></td></tr>
+<tr><td>Walls</td><td>smooth sides and floor</td></tr>
+<tr><td>Mesh</td><td>60 &times; 46 cells of 10 mm, one cell deep: 5 cells across the pile</td></tr>
+</tbody>
+</table>
+
+<h2 id="modelling">Modelling approach</h2>
+<ul>
+<li>Friction grows with the pressure on the wall, adhesion does not. <code>footingFriction</code> is an
+angle, <code>footingAdhesion</code> a stress. A wall can have both.</li>
+<li>Adhesion never exceeds the strength of the material: a fully rough wall has the clay's own strength,
+here 10 kPa.</li>
+<li>Undrained clay is Mohr-Coulomb with <code>phi: 0</code>, <code>c</code> equal to the undrained strength,
+and nu close to 0.5 (0.45 here).</li>
+<li>The flow rules for grains are off (<code>rules: none</code>). They are made for frictional
+material.</li>
+<li>Compare two runs that differ in one line. The difference belongs to that line.</li>
+</ul>
+
+<h2 id="numerics">Numerics</h2>
+<ul>
+<li>The pile is an STL surface that cuts the cells. The shear on each cut face is limited to adhesion plus
+pressure times the tangent of the friction angle.</li>
+<li>The weight of the clay closes the gap above the foot of the pile, so gravity is on.</li>
+</ul>
+
+<h2 id="run">Running the case</h2>
+<pre><code>source /usr/lib/openfoam/openfoam2512/etc/bashrc   # not needed with an installed celFoam
+cd tutorials/solid/adhesivePile
+./Allrun          # both runs, about 10 minutes
+python3 plot.py   # snapshots.png, force.png
+./Allclean</code></pre>
+
+<h2 id="results">Results</h2>
+<figure>
+<img src="figures/tutorials/solid/adhesivePile/snapshots.png" alt="Clay around the rough and the smooth pile">
+<figcaption>Clay round the pile. The rough pile drags it down, beside it the surface rises by 17 mm.</figcaption>
+</figure>
+<p>Do not read the speed of the one column of cells beside the smooth pile (dark red on the right). The shear stress
+falls to zero there within a cell, and the scheme lets such a cell run ahead of its neighbour by about the difference of the
+shear stress over \(\rho c_s\), here 0.05 m/s, half the speed of the pile. This hardly touches the stress and the force, and by
+its formula it halves with the cells.</p>
+<figure>
+<img src="figures/tutorials/solid/adhesivePile/force.png" alt="Force on the rough and on the smooth pile against depth">
+<figcaption>Force on both piles, and their difference against the adhesion on the two sides.</figcaption>
+</figure>
+<table>
+<thead><tr><th>Quantity</th><th>celFoam</th><th>Compare with</th></tr></thead>
+<tbody>
+<tr><td>Rough minus smooth</td><td>1.34 of the hand value, from 1.27 to 1.47</td><td>adhesion &times; 2 sides &times; depth</td></tr>
+<tr><td>Force at 98 mm, rough</td><td>11.6 c B</td><td></td></tr>
+<tr><td>Force at 98 mm, smooth</td><td>6.6 c B</td><td>5.14 c B for a strip on the surface (Prandtl), more with depth</td></tr>
+</tbody>
+</table>
+<p>Run of 2026-12-26 with 2.3.0.</p>
+<ul>
+<li>The difference is above the hand value because a rough foot also carries more than a smooth one, and the
+hand value counts only the sides.</li>
+<li>Five cells across the pile read the force high. <code>tests/test_rough_pile.sh</code> compares a deep
+section with the exact solution (11.94 c B, within 15 % at this cell size).</li>
+</ul>
+
+<h2 id="summary">Summary</h2>
+<p>To make it your own case:</p>
+<ul>
+<li>Sticky walls of a silo or chute: give the walls as STL bodies and set <code>adhesion</code> beside
+<code>friction</code> in <code>constant/rigidBodies</code>. Mesh sides (the <code>walls</code> list) have
+friction only.</li>
+<li>A sticky powder: give the material cohesion as well, see <a
+href="tut-siloCohesion.html">siloCohesion</a>.</li>
+<li>For a force you want to use, halve the cell size and compare.</li>
+</ul>
+
+</main>
+</body>
+</html>
