@@ -64,6 +64,9 @@ cf="$work/cf/bin/celfoam"
 clean "$cf" bash -c 'test "$SITE_OPENFOAM_MODULE" = loaded && command -v blockMesh && command -v celFoam' \
     > "$work/env.log"
 grep -q "$work/cf/platforms/bin/celFoam" "$work/env.log"
+# the command itself is found too, and it is the one of this installation: a job script made by
+# `celfoam slurm -- celfoam test --all` calls it, on a node whose PATH may lack ~/.local/bin
+[ "$(clean "$cf" bash -c 'command -v celfoam')" = "$work/cf/bin/celfoam" ]
 clean "$cf" test > /dev/null
 
 # 4. celfoam slurm: the job script runs smokeBox on 2 ranks (SLURM variables faked)

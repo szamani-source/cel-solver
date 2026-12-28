@@ -198,6 +198,14 @@ module load apptainer           # or singularity (skip if `command -v apptainer`
 Without the offline bundle but with an image file copied by hand:
 `./install.sh --sif /path/to/celfoam.sif`.
 
+**Routes 2 and 3 side by side** (to compare them, or to have a fallback): give the second one its own
+folder and leave the `celfoam` on the PATH alone.
+
+```bash
+./install.sh --apptainer --prefix ~/celfoam-<version>-apptainer --no-link
+~/celfoam-<version>-apptainer/bin/celfoam version     # call this one by its full path
+```
+
 **What every route does:** installs into `~/celfoam-<version>`, puts the `celfoam`
 command in `~/.local/bin`, records the loaded modules in
 `~/celfoam-<version>/etc/celfoam.sh` (so later shells and jobs need no `module load`), and

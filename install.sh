@@ -131,6 +131,8 @@ if [ "$container" = yes ]; then
     log "building image $image with $engine (downloads the OpenFOAM v2512 image, about 1 GB)"
     "$engine" build -t "$image" -t celfoam:latest "$src"
     mkdir -p "$bindir"
+    # a link to another installation is replaced, not written through (decision 0202)
+    rm -f "$bindir/celfoam"
     cat > "$bindir/celfoam" <<EOF
 #!/bin/sh
 # celfoam $version, container route (install.sh --container). Runs the celfoam command
@@ -205,6 +207,8 @@ if [ "$apptainer" = yes ]; then
     # --no-link: the command stays in <prefix>/bin, off the PATH
     [ "$link" = yes ] || bindir="$prefix/bin"
     mkdir -p "$bindir"
+    # a link to another installation is replaced, not written through (decision 0202)
+    rm -f "$bindir/celfoam"
     cat > "$bindir/celfoam" <<EOF
 #!/bin/sh
 # celfoam $version, Apptainer route (install.sh --apptainer). Runs the celfoam command
@@ -225,6 +229,7 @@ EOF
     chmod +x "$bindir/celfoam"
     log "installed $bindir/celfoam (runs $sif with $engine)"
     # launcher for several nodes without srun's PMIx plugin (decision 0154)
+    rm -f "$bindir/celfoam-mpirun-ssh"
     sed -e "s|@SIF@|$sif|" -e "s|@ENGINE@|$engine|" -e "s|@WRAPPER@|$bindir/celfoam|" \
         "$src/tools/celfoam-mpirun-ssh" > "$bindir/celfoam-mpirun-ssh"
     chmod +x "$bindir/celfoam-mpirun-ssh"
@@ -650,7 +655,7 @@ if [ "\$(cd "\${WM_PROJECT_DIR:-/none}" 2>/dev/null && pwd -P)" != "\$(cd "\$CEL
    || [ -z "\${FOAM_LIBBIN:-}" ]; then
     . "\$CELFOAM_OPENFOAM/etc/bashrc" || true
 fi
-export PATH="\$CELFOAM_DIR/platforms/bin:\$PATH"
+export PATH="\$CELFOAM_DIR/bin:\$CELFOAM_DIR/platforms/bin:\$PATH"
 if [ -d "\$CELFOAM_DIR/python" ]; then
     export PYTHONPATH="\$CELFOAM_DIR/python\${PYTHONPATH:+:\$PYTHONPATH}"
 fi

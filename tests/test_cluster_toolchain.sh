@@ -233,6 +233,19 @@ test -x "$wrap" || fail "no wrapper"
 clean env PATH="$work/fakeapp:/usr/bin:/bin" CEL_X=1 SLURM_JOB_ID=7 "$wrap" version > w1.log
 grep -q "^APPTAINERENV_CEL_X=1" w1.log || fail "CEL_ variable not passed"
 if grep -q "SLURM_JOB_ID" w1.log; then fail "SLURM variables passed outside an srun task"; fi
+# a `celfoam` that is a link to another installation (the native route makes such a link)
+# is replaced; the other installation keeps its own command and launcher
+mkdir -p "$work/other/bin" "$work/both/bin"
+for f in celfoam celfoam-mpirun-ssh; do
+    echo "the other $f" > "$work/other/bin/$f"
+    ln -s "$work/other/bin/$f" "$work/both/bin/$f"
+done
+clean bash -c "export PATH='$work/fakeapp':\$PATH; '$root/install.sh' --apptainer --sif '$work/x.sif' \
+    --prefix '$work/both' --no-link --no-test" > "$work/both.log" 2>&1 || { cat "$work/both.log"; fail "second route"; }
+for f in celfoam celfoam-mpirun-ssh; do
+    grep -qx "the other $f" "$work/other/bin/$f" || fail "the Apptainer route wrote through a link into another installation ($f)"
+    if [ -L "$work/both/bin/$f" ] || [ ! -x "$work/both/bin/$f" ]; then fail "$f of the Apptainer route is not a file of its own"; fi
+done
 clean env PATH="$work/fakeapp:/usr/bin:/bin" PMIX_RANK=3 PMIX_NAMESPACE=ns SLURM_JOB_ID=7 \
     "$wrap" celFoam -parallel > w2.log
 grep -q "^APPTAINERENV_PMIX_RANK=3" w2.log || fail "PMIX_RANK not passed in an srun task"
