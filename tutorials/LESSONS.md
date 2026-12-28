@@ -176,7 +176,7 @@ With `slowFlowJump` alone a tank became unstable.
 still run, and faster than in 2.2.3 over rough floors (decision 0191). Add the four lines (`fullBlend yes` and the three options) before you
 trust a discharge rate at E above about 1 MPa.
 
-fluidisedDamBreak keeps the solver's own `fullBlendVoid`, because it was calibrated with it.
+fluidisedDamBreak keeps the solver's own `fullBlendVoid`: it is a collapse, not a silo.
 
 | Rule | Why it exists |
 | --- | --- |
@@ -341,7 +341,7 @@ them.
   dry rate with `psi` 0, 1 and 5 deg, because the air has to fill what the loosening opens. It does not
   hang on the mesh or on `E`: 0.84 also on cells half the size and with five times the stiffness, 0.85 with STL walls and a finer outlet.
 - For a coarse material the effect is smaller than the scatter of a coarse mesh. The cylindrical
-  silo with 4 mm wheat gave 0.98 of the dry rate, Crewdson says 0.993. Do not call that a result.
+  silo with 4 mm wheat gives 0.996 of the dry rate, Crewdson says 0.993. Do not call that a result.
 - `log.celFoam` prints `Pore gas:` with the gas mass and `net in`. Mass minus `net in` must stay
   constant to round-off.
 
@@ -367,7 +367,7 @@ them.
   times. Use 1e-9 or less only to compare processor counts (0141).
 - **Gas at a free surface** was wrong up to 2.2.3 (decision 0176). The void that a sinking surface
   leaves in its cell filled through the grains, so every sinking bed hung on a false suction: fine
-  sand in a hopper came out 27 % slower than dry instead of 17 %. And a trace of grains in a cell
+  sand in a hopper came out 27 % slower than dry instead of 16 %. And a trace of grains in a cell
   resisted the gas like a full cell, up to 5 % on the floor pressure of 20 rows. Repeat older runs
   with gas and a moving surface; the finer the grains, the larger the change.
 - **To find such an error, take a case whose answer is zero.** A bed of fine sand that falls freely
@@ -397,8 +397,8 @@ them.
 | --- | --- | --- | --- |
 | Pressure drop of a fixed bed | Ergun | [ergunPackedBed](solidFluid/ergunPackedBed/README.md) | 0.01 % |
 | Pressure decay under a load | Terzaghi | [consolidatingColumn](solidFluid/consolidatingColumn/README.md) | 0.7 % |
-| Onset of fluidisation | Wen and Yu | [fluidisationOnset](solidFluid/fluidisationOnset/README.md) | 4 % |
-| Hopper with fine sand | Verghese and Nedderman | [airImpededHopper](solidFluid/airImpededHopper/README.md) | rate with gas / dry 0.83, formula 0.79 |
+| Onset of fluidisation | Wen and Yu | [fluidisationOnset](solidFluid/fluidisationOnset/README.md) | 2 % |
+| Hopper with fine sand | Verghese and Nedderman | [airImpededHopper](solidFluid/airImpededHopper/README.md) | rate with gas / dry 0.84, formula 0.79 |
 | Collapse of an aerated column | Roche et al. | [fluidisedDamBreak](solidFluid/fluidisedDamBreak/README.md) | run-out 5.4 column heights on 5 mm cells, measured 5.5 to 6; front 6 % slow |
 
 ## Temperature
@@ -429,7 +429,7 @@ them.
    one `h`.
 5. Add `variableGas yes` when the gas is hot: density, viscosity and conductivity then follow the
    temperature. At 70 C air is 13 % more viscous. In 4 mm wheat that changes nothing you can
-   see; in a small silo with 0.2 mm sand the rate fell from 0.30 to 0.23 of the dry one (0146).
+   see. Fine sand feels the air as if its grains were 6 % smaller (drag goes with viscosity / d^2).
 
 ### Checking a run
 
@@ -470,7 +470,7 @@ them.
 | Hot gas into a cold bed | Schumann | [hotAirPackedBed](solidFluidThermal/hotAirPackedBed/README.md) | 0.5 % |
 | Moving bed along a heated plate | Adapa et al. | [movingBedHeatedWall](solidFluidThermal/movingBedHeatedWall/README.md) | 0.5 % |
 | Air between plates | Graetz, Nu 7.54 | [heatedAirChannel](solidFluidThermal/heatedAirChannel/README.md) | 1 % |
-| Silo wall that loses heat | h dT A | [cylindricalSilo](solidFluidThermal/cylindricalSilo/README.md) | 0.2 % |
+| Silo wall that loses heat | h dT A | [cylindricalSilo](solidFluidThermal/cylindricalSilo/README.md) | 0.7 % |
 
 `tools/thermal_reference.py` has the formulas.
 
