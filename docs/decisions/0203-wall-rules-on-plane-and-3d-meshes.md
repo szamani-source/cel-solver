@@ -95,6 +95,14 @@ rules, not with the wedge, and prints the wedge for information. Work package SC
 
 - Results of plane and 3D cases with the second-order step change: tutorials with STL walls or mesh side
   walls on plane meshes, and 3D cases. Case files run unchanged.
+- T0 tank of `tests/test_stl_silo.sh` (10 mm, E = 0.1 MPa): with the recommended rules (decision 0185) the
+  mesh-wall tank discharges 96.1 kg/s/m (94.2 with the 2.3.0 wall rules) and the STL tank 94.5 (94.4). With
+  the mu(I) law alone and none of the flow rules, the stress exchange slows the mesh-wall tank by 7 % (69.6 to
+  64.9 kg/s/m; STL tank 72.3 to 71.3), so case b, which tests the older rules, keeps the 2.3.0 wall rules.
+  The tutorials use the recommended rules.
+- `tests/gas/gas_flow_checks.py`: the outlet box whose time step must equal the dry run's step by step runs
+  with `stressExchange 0`; with it the gas pressure changes the effective stress the exchange evens out, and
+  one step differs by 0.4 % (as the column already did).
 - `tests/test_stress_exchange.sh` check 4: `stressExchange 0` leaves an alternation unchanged; without the
   setting the result is that of 0.05 (was: unchanged without the setting on a Cartesian mesh).
 - Fine meshes were not run: the plane coarse run did not pass every check, and a 3D quarter on 4.9 mm cells

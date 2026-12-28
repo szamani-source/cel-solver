@@ -13,7 +13,8 @@ C  Bed and void together (Stage A reproduced, decision 0125 item 6):
    venting column of WP F.4 with the void now solved: within 1 % of
    Terzaghi and of the poreGas run (void at p0); Mohr-Coulomb outlet box
    (material and gas leaving): discharged mass within 1 % of poreGas;
-   gas mass balance 1e-12; time step unchanged.
+   gas mass balance 1e-12; time step unchanged (stress exchange off there,
+   decision 0203).
 P  2 and 4 processors against serial: channel (cuts along and across it,
    through the inlet and outlet), venting column (cuts in the bed and at
    the free surface), Mohr-Coulomb outlet box 2 x 1 and 2 x 2 (cuts
@@ -203,6 +204,14 @@ def main(work):
         vc.make_outlet(w, end=0.15, write_interval=0.05, gas=model != "off")
         if model != "off":
             set_model(w, model)
+        # The exact check of the time step needs a solid whose stable step
+        # does not feel the gas: the stress exchange (default since decision
+        # 0203) evens out the effective stress, which the gas pressure
+        # changes, so the density of a surface cell and with it the step
+        # differ by up to 0.4 % at one step from the dry run, as in the
+        # column. Without it the step is the dry run's, step by step
+        with open(f"{w}/constant/materialProperties", "a") as f:
+            f.write("\nstressExchange 0;\n")
         secs["Cb" + model] = pc.run(w, set_fields=True)
         nst["Cb" + model] = steps(w)
         box[model] = w
