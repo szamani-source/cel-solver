@@ -168,8 +168,8 @@ silo it discharges about 13 % faster than with mu(I).
 **Why the slow-flow options.** The face solver damps every jump in speed with the elastic
 impedance, which has nothing to do with material that is yielding. Without the options the rate
 of a round silo falls from 0.74 to 0.57 to 0.17 (Beverloo C at E = 0.1, 1 and 10 MPa on 10 mm
-cells; measured 0.55 to 0.65); with them it is 0.80, 0.82 and 0.93, and 0.85, 0.86 and 0.90 on 5 mm. A plane hopper fell from 1.06 to 0.45 kg/s
-between 0.1 and 10.7 MPa and now stays at 1.0 to 1.1, as in Abaqus. **They need `fullBlend yes`.**
+cells; measured 0.55 to 0.65); with them it is 0.80, 0.82 and 0.93, and 0.85, 0.86 and 0.90 on 5 mm. The plane hopper of
+wedgeHopper gives 0.60 kg/s without them and 1.1 with them, Abaqus 1.18. **They need `fullBlend yes`.**
 With `slowFlowJump` alone a tank became unstable.
 
 **Older case files** (2.2.3 and before) have the first set without the slow-flow options. They
@@ -616,7 +616,8 @@ Check such a claim with another code that uses the same model.
 
 - The last 20 mm above a sharp corner (see above).
 - The wall rules of 2.3.0 are tested in flow on axisymmetric and plane hoppers, not in 3D.
-- With a dilation angle of 5 degrees the flow is about 10 % below Abaqus.
+- With a dilation angle of 5 degrees the conical silo flows 3 to 5 % slower than in Abaqus, with 1 degree
+  3 to 5 % faster.
 - Two of the eleven load-cell checks of the Couto silo are outside the measured band with
   Drucker-Prager, four with Mohr-Coulomb.
 - With Mohr-Coulomb the stress peak at a sharp hopper corner is higher and sharper than theory

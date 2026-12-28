@@ -155,3 +155,7 @@ Fig. 36 (17 to 19 kg/s) is about twice what Fig. 39 carries and would empty the 
 cells) gives 8.84 kg/s at 1 MPa and 8.34 at 10.674 MPa (-6 %, it was -17 %). Peak speeds 80 and 120 mm above the outlet:
 0.610 / 0.415 m/s at 1 MPa and 0.582 / 0.427 at 10.674 MPa, against 0.613 / 0.406 in the paper. The cause was the predicted
 stress of yielding cells, which ignored their strength and grew with E.
+
+Update 2026-12-28, with the solver of 2.3.0 (decisions 0180 to 0191): the conical silo at 5 degrees
+flows 3 to 5 % slower than in Abaqus up to 0.4 s after opening (122 against 128 kg/s), the wedge
+hopper gives 0.60 kg/s without the slow-flow options and 1.10 with them (Abaqus 1.18 at the end).

@@ -41,8 +41,8 @@ wall 0.05 s after opening (Fig. 42), and the mass flow, speed and density at the
   (decision 0165), and it grows with the radius.
 - **Outlet.** celFoam has a 20 mm vertical lip and a rounded outlet edge; the paper's cone
   ends at the outlet. Without the lip the flow changes by about 2 %.
-- **Dilation.** The paper also shows 5 degrees. There celFoam flows about 7 to 10 % slower
-  than Abaqus, and the reason is not known yet.
+- **Dilation.** The paper also shows 5 degrees (`psi: 2.90` in `celSetup.yaml`). There celFoam
+  settles at 122 kg/s, 3 to 5 % below Abaqus.
 
 ## Numerics
 

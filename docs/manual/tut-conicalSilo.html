@@ -51,7 +51,7 @@
 <li><strong>Same silo, other method.</strong> Abaqus uses node velocities and an octant or quarter model; celFoam uses cell velocities and a wedge with one cell around the circumference.</li>
 <li><strong>Corner.</strong> Keep the corner sharp, as in the paper. A rounded corner carries a layer of high stress a few mm wide: material that turns along a wall smoother than itself needs it (decision 0165), and it grows with the radius.</li>
 <li><strong>Outlet.</strong> celFoam has a 20 mm vertical lip and a rounded outlet edge; the paper's cone ends at the outlet. Without the lip the flow changes by about 2 %.</li>
-<li><strong>Dilation.</strong> The paper also shows 5 degrees. There celFoam flows about 7 to 10 % slower than Abaqus, and the reason is not known yet.</li>
+<li><strong>Dilation.</strong> The paper also shows 5 degrees (<code>psi: 2.90</code> in <code>celSetup.yaml</code>). There celFoam settles at 122 kg/s, 3 to 5 % below Abaqus.</li>
 </ul>
 
 <h2 id="numerics">Numerics</h2>
@@ -71,7 +71,7 @@ python3 plot.py   # outlet.png, wall-stress.png, snapshots.png and rate.txt
 <p>A stopped run continues from its last write: run <code>./Allrun</code> again.</p>
 
 <h2 id="results">Results</h2>
-<p>Run of 2026-12-25 on the shipped settings:</p>
+<p>Run of 2026-12-26 on the shipped settings:</p>
 <table>
 <thead><tr><th></th><th>celFoam, 12 mm</th><th>Abaqus, paper</th></tr></thead>
 <tbody>
