@@ -2808,9 +2808,9 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
         smoothPtr, nullptr, angled_ ? &lineRot_ : nullptr, facePosition_
     );
     // Wall stress extrapolated at the side walls of the mesh (decision
-    // 0061; default on axisymmetric wedge meshes)
+    // 0061; on every mesh with gravity, decision 0203)
     tmp<volSymmTensorField> tsWalls;
-    if (patchExtrap_)
+    if (patchExtrap_ && (wedge_ || magSqr(g) > 0 || patchExtrapGiven_))
     {
         tsWalls = extrapolatedWalls(sref, g, nullptr, !wedge_);
     }
@@ -2834,7 +2834,9 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
     // a switch that depends on the sign of the differences pumps stress out
     // of the wall cells as the pressure waves pass
     symmTensorField dSexchange;
-    const bool rows = stressExchange_ > 0 && magSqr(g) > 0;
+    const bool rows =
+        stressExchange_ > 0 && magSqr(g) > 0
+     && (wedge_ || !poreP_ || exchangeGiven_);
     if (rows)
     {
         dSexchange.setSize(mesh.nCells(), Zero);

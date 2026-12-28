@@ -8,7 +8,8 @@ changes when case files stop working unchanged.
 - The wall rules `wallLines` and `stressExchange` (decisions 0167, 0168) and the stress
   extrapolation at mesh side walls (decision 0061; new switch `wallPatchExtrapolation`) are on by
   default with the second-order step on plane and 3D meshes too, not only on axisymmetric
-  wedges (decision 0203). Results of plane and 3D cases change; `wallLines no;
+  wedges (decision 0203); off those wedges the extrapolation stays off without gravity and the
+  exchange stays off with pore gas. Results of plane and 3D cases change; `wallLines no;
   stressExchange 0; wallPatchExtrapolation no;` gives the scheme of 2.3.0.
 
 ## 2.3.0 (2026-12-28)

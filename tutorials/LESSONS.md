@@ -579,7 +579,9 @@ stress plots and the next column did not. A real stress profile does not jump in
 The rules for the corner cell and the wall distance are always on. `wallLines`,
 `stressExchange` and the stress extrapolation at mesh side walls (`wallPatchExtrapolation`) are on
 by default with the second-order step on every mesh since decision 0203 (in 2.3.0 on axisymmetric
-meshes only). In a plane hopper the first two columns then agree within 3 % along most of the
+meshes only); off the wedge the extrapolation stays off without gravity and the exchange off with
+pore gas, unless given, because in a fluidising bed the exchange tips a stress drop in the near-empty
+top row that then depends on the number of processors. In a plane hopper the first two columns then agree within 3 % along most of the
 straight wall (without them up to 23 % off); in a 3D silo on cubic cells the wall cells carry the
 stress of the cells inside within 3 % at every open fraction (without them 10 to 13 % more). A
 mesh side wall without the extrapolation reads 7 % high in the first columns of a plane hopper.

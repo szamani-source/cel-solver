@@ -32,6 +32,22 @@ On every mesh with the second-order cell-centred step:
   wedge (was: wedge meshes only, not switchable). Symmetry planes are left alone off the wedge: they mirror
   the cell. On the wedge nothing changes, bit for bit.
 
+Two cases the silo runs did not cover keep the 2.3.0 setting on plane and 3D meshes unless the switch is
+given in `materialProperties` (found by the two-processor checks of the gas tests):
+
+- without gravity, no stress extrapolation at mesh walls: no face is then a side wall, so every wall and
+  load patch would be extrapolated. In the 1-cell consolidation column of `tests/test_consolidation.sh` that
+  made the column move about five times slower (largest speed 8e-6 against 4e-5 m/s), a change of the
+  physics nobody had checked; the gap from 1 to 2 processors stayed round-off (1.5e-15 m/s) but read
+  1.6e-10 of the smaller speed against the 1e-10 limit.
+- with pore gas, no stress exchange. At the top of the bed of `tests/test_fluidisation.sh` the cells of the
+  first void row (open fraction 3e-4) carry about 9 Pa; at 0.093 s, below the onset, some of them drop to
+  zero within one write. With the exchange the drop occurs, without it not by 0.15 s. Which cells drop
+  depends on differences of 1e-9 (in serial the case loses its mirror symmetry), so 2 processors ended
+  0.46 m/s apart from serial in those cells against 8e-9 without the exchange. Skipping the exchange at the
+  edge of the bed did not prevent the drop. That threshold in near-empty cells is the fault; it is not
+  fixed here.
+
 Each can be switched off in `constant/materialProperties` (`wallLines no;`, `stressExchange 0;`,
 `wallPatchExtrapolation no;`), which gives the plane and 3D scheme of 2.3.0.
 
@@ -110,6 +126,9 @@ rules, not with the wedge, and prints the wedge for information. Work package SC
   0.13 % without. It tests decision 0188, the room the body takes.
 - `tests/test_stress_exchange.sh` check 4: `stressExchange 0` leaves an alternation unchanged; without the
   setting the result is that of 0.05 (was: unchanged without the setting on a Cartesian mesh).
+- Plane and 3D cases without gravity, and plane and 3D cases with pore gas, keep the 2.3.0 setting of the
+  extrapolation and the exchange respectively (see Decision); `tests/test_consolidation.sh` and
+  `tests/test_fluidisation.sh` pass unchanged.
 - Fine meshes were not run: the plane coarse run did not pass every check, and a 3D quarter on 4.9 mm cells
   would take about 10 hours on four processors.
 - `tests/manual/test_wall_rules_plane_3d.sh` (about 45 minutes for the plane, 1.5 hours for the 3D quarter on

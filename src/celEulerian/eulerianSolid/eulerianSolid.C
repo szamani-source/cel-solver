@@ -369,7 +369,9 @@ Foam::eulerianSolid::eulerianSolid(const fvMesh& mesh)
     ),
     wallLines_(linearWalls_),
     stressExchange_(0),
+    exchangeGiven_(false),
     patchExtrap_(false),
+    patchExtrapGiven_(false),
     jumpVelocity_
     (
         materialProperties_.getCheckOrDefault<scalar>
@@ -535,7 +537,10 @@ Foam::eulerianSolid::eulerianSolid(const fvMesh& mesh)
         );
     // Exchange of the stress along the faces (decision 0168), on every mesh
     // (decision 0203). Off by default in the staggered step, where it makes
-    // a silo at rest creep
+    // a silo at rest creep, and with pore gas on plane and 3D meshes, where
+    // it was not tested and tips the top of a bed at the onset of
+    // fluidisation (decision 0203)
+    exchangeGiven_ = materialProperties_.found("stressExchange");
     stressExchange_ = materialProperties_.getCheckOrDefault<scalar>
     (
         "stressExchange",
@@ -543,7 +548,9 @@ Foam::eulerianSolid::eulerianSolid(const fvMesh& mesh)
         scalarMinMax::zero_one()
     );
     // Stress at the side walls of the mesh extrapolated to the wall
-    // (decision 0061), on every mesh (decision 0203)
+    // (decision 0061), on every mesh (decision 0203). Without gravity no
+    // face is a side wall: on plane and 3D meshes then off by default
+    patchExtrapGiven_ = materialProperties_.found("wallPatchExtrapolation");
     patchExtrap_ =
         secondOrder_
      && materialProperties_.getOrDefault<Switch>

@@ -106,7 +106,8 @@ MATERIAL = [
       "(decisions 0167, 0203; auto: yes with the second-order scheme)", [AUTO, "yes", "no"], "advanced"),
     E("wallPatchExtrapolation", AUTO, "", "mesh walls across gravity: the wall face takes the "
       "stress extrapolated from the cell to the wall instead of the cell value (decisions 0061, "
-      "0203; auto: yes with the second-order scheme)", [AUTO, "yes", "no"], "advanced"),
+      "0203; auto: yes with the second-order scheme, on plane and 3D meshes only with gravity)",
+      [AUTO, "yes", "no"], "advanced"),
     E("linearWalls", "no", "", "cells at walls: velocity and stress lie on straight lines "
       "through the cells beside them, so material sliding along an inclined or curved wall "
       "gets no false strain (decision 0158)", ["yes", "no"], "advanced"),
@@ -120,7 +121,7 @@ MATERIAL = [
     E("stressExchange", AUTO, "", "exchange of the stress along the faces between neighbour "
       "cells, as a fraction of the wave speed, 0 to 1: removes stress that alternates from "
       "cell column to cell column (decisions 0168, 0203; auto: 0.05 with the second-order "
-      "cell-centred scheme, else 0)",
+      "cell-centred scheme, on plane and 3D meshes not with pore gas, else 0)",
       level="advanced"),
     E("nodalStrain", "no", "", "cell-centred scheme: strain and volume change of a cell from "
       "velocities fitted at the mesh points (decision 0156, experimental)", ["yes", "no"],

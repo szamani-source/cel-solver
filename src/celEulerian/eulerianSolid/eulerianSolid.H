@@ -493,14 +493,23 @@ class eulerianSolid
         //- Exchange of the stress along a face between its two cells, as a
         //  fraction of the wave speed (materialProperties stressExchange,
         //  default 0.05 with the second-order cell-centred step, else 0:
-        //  none; decisions 0168, 0203)
+        //  none; decisions 0168, 0203). By default not with pore gas on
+        //  plane and 3D meshes (decision 0203)
         scalar stressExchange_;
+
+        //- stressExchange given in materialProperties: applies everywhere
+        bool exchangeGiven_;
 
         //- Stress at the side walls of the mesh (wall patches across
         //  gravity) extrapolated from the cell to the wall (decision 0061;
         //  materialProperties wallPatchExtrapolation, default yes with the
-        //  second-order step, decision 0203)
+        //  second-order step, decision 0203). By default not without
+        //  gravity on plane and 3D meshes (decision 0203)
         bool patchExtrap_;
+
+        //- wallPatchExtrapolation given in materialProperties: applies
+        //  everywhere
+        bool patchExtrapGiven_;
 
         //- Part of the acoustic velocity correction (stress jump over
         //  impedance) that enters the strain and the volume change of the
