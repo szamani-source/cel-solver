@@ -29,7 +29,6 @@ code line and never work). What each download contains:
 | `celfoam-<version>-with-openfoam.tar.gz` | **Yes, v2512 source** (`thirdparty/OpenFOAM-v2512.tgz`, the official 55 MB tarball, sha256 checked). `install.sh --build-openfoam` compiles it on the cluster (1 to 2 hours). Not a prebuilt binary. |
 | `celfoam-<version>-offline.tar.gz` (made on a laptop with `tools/make_offline_bundle.sh`) | **Yes, v2512 source**, same as above, plus numpy wheels; with `--image` also the container image below. |
 | Apptainer image `celfoam-<version>.sif` (or the `.tar` of `docker save`) | **Yes, v2512 already built** (OpenCFD's own `opencfd/openfoam-dev:2512` image, pinned by digest) with celFoam built inside. Nothing to compile. |
-
 | `celfoam-<version>-offline-with-addons.tar.gz` | **Yes**, as the offline bundle. It also holds one or more add-on libraries in `addons/` (section 9). |
 
 So: the bundles carry the correct OpenFOAM (v2512), either as source the installer
@@ -219,11 +218,11 @@ PATH=$HOME/.local/bin:$PATH' >> ~/.bashrc`, then a new shell).
 
 Then check that **everything celFoam can do works here**: one check for each capability (materials,
 silos, inlets, bodies, gas, temperature, MPI, restart, setup tool, tutorials, add-ons), without
-the internet, about half an hour on 4 processors. Run it in a job, not on the login node:
+the internet, 30 to 60 minutes on 4 processors. Run it in a job, not on the login node:
 
 ```bash
 mkdir -p ~/celfoam-check && cd ~/celfoam-check
-celfoam slurm -n 4 -t 01:00:00 -J celfoam-test -- celfoam test --all     # add -p and -A
+celfoam slurm -n 4 -t 02:00:00 -J celfoam-test -- celfoam test --all     # add -p and -A
 sbatch job.slurm
 ```
 
@@ -369,7 +368,7 @@ An add-on is a library outside the celFoam repository that adds a model (decisio
 and install by any route of section 4. Then check:
 
 ```bash
-celfoam version      # second line: add-ons: <name>
+celfoam version      # last line: add-ons: <name>
 celfoam test         # ends with "add-on <name>: PASS" and "celfoam test: PASS" (some minutes)
 celfoam tutorials ~/cases && ls ~/cases/addons/<name>
 ```

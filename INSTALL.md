@@ -182,7 +182,7 @@ celfoam                            # a shell with OpenFOAM v2512 and celFoam loa
 celfoam <command>                  # one command, e.g. celfoam ./Allrun
 source /opt/celfoam-2.3.0/etc/celfoam.sh    # the same in the current shell (your prefix)
 celfoam test                       # smoke test, under a second
-celfoam test --all                 # one check for each capability, half an hour on 4 processors
+celfoam test --all                 # one check for each capability, 30 to 60 minutes on 4 processors
 celfoam version
 celfoam manual                     # path of the HTML manual (opens it on a desktop)
 celfoam setup --gui                # the case setup page in your browser (manual: Setup tool)
@@ -389,7 +389,7 @@ celfoam slurm -n 2 -t 00:10:00 -p <partition> -- ./Allrun && sbatch job.slurm
 MPI, restart, setup tool, tutorials, add-ons; no internet, decision 0174):
 
 ```bash
-celfoam slurm -n 4 -t 01:00:00 -J celfoam-test -p <partition> -- celfoam test --all
+celfoam slurm -n 4 -t 02:00:00 -J celfoam-test -p <partition> -- celfoam test --all
 sbatch job.slurm                                # ends with ALL PASS, or names each failure and its log
 ```
 
