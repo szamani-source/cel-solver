@@ -38,4 +38,8 @@ PATH="$work/fake:$PATH" "$root/install.sh" --container --prefix "$work/image" --
 PATH="$work/fake:$PATH" "$work/image/bin/celfoam" version
 grep -q "^build -t celfoam:" "$work/calls"
 grep -q "^run .*--shm-size=[1-9][0-9]*g .*:/work .*version$" "$work/calls"
+# the setup tool's page is a local web page: only that command shares the machine's network
+PATH="$work/fake:$PATH" "$work/image/bin/celfoam" setup --gui
+grep -q "^run .*--network=host .*:/work .*setup --gui$" "$work/calls"
+if grep "network.*version$" "$work/calls"; then exit 1; fi
 echo "install test: PASS"

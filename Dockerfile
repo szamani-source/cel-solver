@@ -17,10 +17,11 @@ LABEL org.opencontainers.image.authors="Sia Zamani" \
 # them `srun --mpi=pmix apptainer exec ...` runs celFoam across nodes (decision 0151).
 # The image's apt source for dl.openfoam.com is not needed (OpenFOAM is already in the
 # image) and has failed during mirror syncs, so it is dropped before the update (as CI).
+# Gmsh is one of the two meshers of the setup tool (decision 0200).
 RUN grep -rl openfoam /etc/apt/sources.list.d/ 2>/dev/null | xargs -r rm -f \
  && apt-get update -qq \
  && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
-        python3 python3-numpy python3-matplotlib \
+        python3 python3-numpy python3-matplotlib python3-gmsh \
         libucx0 ibverbs-providers libibverbs1 librdmacm1t64 libpmix2t64 \
  && rm -rf /var/lib/apt/lists/*
 

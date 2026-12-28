@@ -136,8 +136,11 @@ if [ "$container" = yes ]; then
 # celfoam $version, container route (install.sh --container). Runs the celfoam command
 # inside the image $image with the current folder mounted as /work. MPI passes its messages
 # through /dev/shm, of which a container has 64 MB unless told otherwise (decision 0195).
+# The page of "celfoam setup --gui" is served on 127.0.0.1, so setup, and only setup,
+# shares the machine's network (decision 0200).
 tty=""; [ -t 0 ] && [ -t 1 ] && tty="-t"
-exec $engine run --rm -i --shm-size=2g \$tty -u "\$(id -u):\$(id -g)" -e HOME=/tmp \\
+net=""; [ "\${1:-}" = setup ] && net="--network=host"
+exec $engine run --rm -i --shm-size=2g \$net \$tty -u "\$(id -u):\$(id -g)" -e HOME=/tmp \\
     -v "\$PWD":/work -w /work $image "\$@"
 EOF
     chmod +x "$bindir/celfoam"

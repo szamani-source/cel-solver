@@ -409,7 +409,8 @@ that the add-on is inside. Do not publish such a file if the add-on is private. 
 set cases up on the laptop and copy the case folder over. On the cluster it works through
 an SSH tunnel: `ssh -L 8765:127.0.0.1:8765 cluster`, then `celfoam setup --gui
 --no-browser` there, and open http://127.0.0.1:8765 on the laptop. Gmsh meshes need the
-gmsh wheel and, on some clusters, OpenGL libraries; blockMesh meshes need nothing extra.
+gmsh wheel and, on some clusters, OpenGL libraries (the container has both); blockMesh meshes need
+nothing extra.
 
 ### Running with SLURM
 

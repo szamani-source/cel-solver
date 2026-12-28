@@ -63,7 +63,13 @@ jobs:
           celfoam version
           mkdir -p /tmp/c && cd /tmp/c
           celfoam tutorials t
-          cd t/solid/coutoHopper && celfoam ./Allrun mc mesh | tee mesh.log && grep -q "Mesh OK" mesh.log
+          (cd t/solid/coutoHopper && celfoam ./Allrun mc mesh | tee mesh.log && grep -q "Mesh OK" mesh.log)
+          # both meshers of the setup tool, and its page seen from outside (decision 0200)
+          celfoam bash /opt/celfoam/tests/test_celsetup_gmsh.sh | tee gmsh.log
+          if grep SKIPPED gmsh.log; then exit 1; fi
+          celfoam setup --gui --no-browser > gui.log 2>&1 &
+          timeout 60 bash -c 'until curl -sf http://127.0.0.1:8765/ > /dev/null; do sleep 1; done'
+          docker stop $(docker ps -q) > /dev/null
       - name: Apptainer image from the Docker image, and the --apptainer route
         run: |
           set -e
