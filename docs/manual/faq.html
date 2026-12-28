@@ -132,7 +132,8 @@ halves with the cell size.</li>
 <li><strong>Cohesive tank creep</strong> (decisions 0054, 0097). A tank held up by a cohesive arch keeps
 creeping out at under 1 % of the Beverloo rate (4.5 % near the critical width).</li>
 <li><strong>Free-surface tanks without \(\mu(I)\)</strong> (decision 0051). A plain Mohr-Coulomb tank with
-<code>freeSurface yes</code> settles slowly and its bottom stress reads 17 % high, because noise-level void
+<code>freeSurface yes</code> and none of the silo options keeps creeping at about 1 mm/s, and its bottom stress reads
+4 % high after 1 s (17 % in older versions), because noise-level void
 switches full cells to the partly filled rules. Silo runs avoid it with <code>flowImpedance</code>.</li>
 </ul>
 

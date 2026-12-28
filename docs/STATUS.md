@@ -450,7 +450,8 @@ mesh, as Abaqus CEL). Order:
   against 14.0 kPa). About 100 cells inside the column end with alpha just below 1 (from
   1e-10 noise to 0.1) and take the partly-filled rules; the nearly-full snap (decision
   0044) that cures noise void runs only with `flowImpedance`. Silo runs use it; plain
-  free-surface tanks do not. Not fixed here.
+  free-surface tanks do not. Not fixed here. With 2.3.0 the same tank reads 14.6 against 14.0 kPa
+  (4 %) at 1 s and still creeps at 1 mm/s.
 - STL corners (decision 0051), **cured** (two wall faces, decision 0143; 0.017 m/s at most in 2.3.0,
   checked in `test_stl_void`): a cell closed on two sides (STL floor meeting an STL wall)
   has one oblique wall face, not in discrete equilibrium; a lake in an all-STL tank

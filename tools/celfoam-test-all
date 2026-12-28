@@ -103,7 +103,7 @@ run()   # name shown, log, script
 }
 
 rm -f "$out/failed" "$out/done"
-echo "celFoam $(cat "$prefix/VERSION"): every capability, $jobs checks at a time, logs in $out"
+echo "celFoam $(cat "$prefix/VERSION"): every capability, checks at a time: $jobs, logs in $out"
 # The checks build small programs of their own. In an installation (it has platforms/) they work in
 # a copy, linked with the libraries of that copy: the installation may be read-only (a container
 # image, a shared folder of the cluster), and the user's own OpenFOAM folder has no celFoam.
