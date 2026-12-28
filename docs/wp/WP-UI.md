@@ -91,5 +91,8 @@ YAML file on the command line, without editing a dictionary by hand. Decision 01
   Tests `test_celsetup_gas.sh`, `test_celsetup_thermal.sh`; older celSetup tests pass
   unchanged. Next: UI.3 case types.
 
+- 2026-12-28: UI.4 follow-up (decision 0201). A stop asked for while `Allrun` still prepares the case is kept,
+  and the "End" of an earlier run in the log no longer counts for this one. `run_checks.py` part 6.
+
 - 2026-12-02: UI.0. Plan posted to Sia (table with ETAs), Sia: "proceed with all".
   Next: UI.1 gas section.

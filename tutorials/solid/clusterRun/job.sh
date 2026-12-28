@@ -8,10 +8,11 @@
 #   sbatch --dependency=singleton job.slurm      # repeat this line, one for each half hour
 # Without SLURM, to try it: ./job.sh 0.5         # stops after half a minute
 cd "${0%/*}" || exit
+case=case                   # the folder with the Allrun and Allstop of the setup tool
 margin=120                  # s kept for stopping and for joining the parts of the last write
-status() { cat case/run.status 2> /dev/null; }
+status() { cat "$case/run.status" 2> /dev/null; }
 # finished, and the end time was not raised since
-finished() { status | grep -q '^finished' && [ ! case/system/controlDict -nt case/run.status ]; }
+finished() { status | grep -q '^finished' && [ ! "$case/system/controlDict" -nt "$case/run.status" ]; }
 
 if finished; then
     echo "job.sh: nothing left to do: $(status)"
@@ -27,13 +28,15 @@ else
     stop=""                 # no limit known: run to the end
 fi
 
-./Allrun &
+asked=""
+./Allrun &                  # your own case: "./$case/Allrun" &
 run=$!
 while kill -0 "$run" 2> /dev/null; do
     if [ -n "$stop" ] && [ "$(date +%s)" -ge "$stop" ]; then
-        echo "job.sh: time is nearly up"
-        ./case/Allstop
-        stop=""
+        [ -n "$asked" ] || echo "job.sh: time is nearly up"
+        asked=yes
+        # run.stop is the request; ask again if a run that was only starting removed it
+        [ -x "$case/Allstop" ] && [ ! -f "$case/run.stop" ] && "./$case/Allstop"
     fi
     sleep 1
 done

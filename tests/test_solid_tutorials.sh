@@ -129,16 +129,19 @@ setup coutoHopperFed 0.005
 setup clusterRun 0.01
 (
     cd "$work/clusterRun" || exit 1
-    foamDictionary -entry endTime -set 0.4 case/system/controlDict > /dev/null 2>&1
+    foamDictionary -entry endTime -set 1.0 case/system/controlDict > /dev/null 2>&1
     export CEL_NPROCS=1
-    ./job.sh 0.03 > job1.log 2>&1
-    grep -q "^job.sh: stopped" job1.log && grep -q "submit the job again" job1.log \
-        || { echo "the first job did not stop"; tail -n 5 job1.log; exit 1; }
+    # the time is up while the run still starts (0), and while it runs (3 s of about 17)
+    for m in 0 0.05; do
+        ./job.sh $m > job1.log 2>&1
+        grep -q "^job.sh: stopped" job1.log && grep -q "submit the job again" job1.log \
+            || { echo "the job of $m min did not stop"; tail -n 5 job1.log; exit 1; }
+    done
     ./job.sh > job2.log 2>&1
     grep -q "^job.sh: finished" job2.log || { echo "the second did not finish"; tail -n 5 job2.log; exit 1; }
     ./job.sh | grep -q "nothing left to do"
 ) || bad "clusterRun: stop and go on"
-ok_log "$work/clusterRun/case" "clusterRun, stopped and continued" 0.4
+ok_log "$work/clusterRun/case" "clusterRun, stopped and continued" 1.0
 
 if [ "$fail" -eq 0 ]; then echo "solid tutorials: PASS"; else echo "solid tutorials: FAILED"; fi
 exit $fail

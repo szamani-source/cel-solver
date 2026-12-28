@@ -7,7 +7,7 @@ changes when case files stop working unchanged.
 
 Wall stress and discharge of silos and hoppers, faults found by running every tutorial again
 and comparing it with theory, a tutorial for every capability, and a package for clusters
-with everything in it (decisions 0155 to 0200). Case files from 2.x run unchanged; results
+with everything in it (decisions 0155 to 0201). Case files from 2.x run unchanged; results
 change. `docs/release-notes/v2.3.0.md` says which runs of older versions to repeat.
 
 Faults corrected, all of them also in 2.2.3 and older:
@@ -77,6 +77,7 @@ Installation:
   a file, an offline package or `CELFOAM_IMAGE` (0197). An OpenFOAM build that was killed, for
   example by a job time limit, goes on correctly when `install.sh` runs again (0198). The container route names an
   add-on that the image lacks (0199), meshes with Gmsh and opens the setup page (0200).
+- `./Allstop` and `job.sh` also stop a run that is still meshing or filling its case (0201).
 - Every code file names the author, Sia Zamani, and its dates; the log of a run starts with
   version, date and author (0196, `CITATION.cff`).
 

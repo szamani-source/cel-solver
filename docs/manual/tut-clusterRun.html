@@ -67,7 +67,7 @@ other. This small case is too small to gain from more than one.</li>
 <li><code>system/decomposeParDict</code> cuts the mesh into one part per processor; each writes to its own
 folder <code>processorN</code>. The case's <code>Allrun</code> joins them again at the end.</li>
 <li><code>./case/Allstop</code> stops the run and keeps the last write; the steps since then are computed
-again. <code>./case/Allstatus</code> tells where the run stands.</li>
+again. The file <code>case/run.status</code> says where the run stands.</li>
 <li>A restart reads every field of the last complete write, also the stored state of the walls and the
 outlet's mass.</li>
 </ul>
@@ -108,7 +108,7 @@ sbatch --dependency=singleton job.slurm                # and one more, starts wh
 in another order, and granular flow makes tiny differences grow: compare averages such as the discharged
 mass and not single cells.</li>
 <li>If the job ends with <code>job.sh: stopped</code>, it worked: submit it again.
-<code>./case/Allstatus</code> and the end of <code>case/log.celFoam</code> tell more.</li>
+<code>case/run.status</code> and the end of <code>case/log.celFoam</code> tell more.</li>
 <li>The case check ends with <code>verdict: FAIL</code>, and it is right: 10 mm cells are ten grains wide and only
 six span the outlet. That is fine for this short lesson about restarts. For a discharge rate you trust, follow
 the check and refine the outlet.</li>
@@ -117,9 +117,10 @@ the check and refine the outlet.</li>
 <h2 id="summary">Summary</h2>
 <p>To make it your own case:</p>
 <ul>
-<li>Copy <code>job.sh</code> into the folder of your case and change its line <code>./Allrun &amp;</code> to
-the command that starts your run. Any <code>Allrun</code> made by the setup tool goes on from the last
-write.</li>
+<li>Copy <code>job.sh</code> next to the folder of your case. In it, set <code>case=</code> to the name of that
+folder and change the line <code>./Allrun &amp;</code> to <code>"./$case/Allrun" &amp;</code>. Any
+<code>Allrun</code> made by the setup tool goes on from the last write, and a stop also holds while it still
+meshes or fills the case.</li>
 <li>Set <code>writeInterval</code> so that a write comes every 10 to 30 minutes of computing time:
 <code>celfoam check case</code> estimates the time of the run.</li>
 <li>More nodes: <code>celfoam slurm -N 2 -n 64 ...</code>. The section on clusters in

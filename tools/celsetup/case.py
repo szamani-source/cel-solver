@@ -600,6 +600,7 @@ if [ -z "$SLURM_JOB_ID$PBS_JOBID$LSB_JOBID" ]; then
 fi
 
 solve() {
+    logged=$(cat log.celFoam 2>/dev/null | wc -l)      # lines of the runs before this one
     if [ "$NP" -gt 1 ]; then
         mpirun -np "$NP" celFoam -parallel >> log.celFoam 2>&1 &
     else
@@ -607,6 +608,8 @@ solve() {
     fi
     spid=$!
     echo "$spid" > run.solverpid
+    # asked to stop just before Allstop could read that number
+    [ -f run.stop ] && kill "$spid" 2>/dev/null
     if [ -n "$MIRROR" ]; then
         ( while kill -0 "$spid" 2>/dev/null; do sleep "$MIRROR_EVERY"; mirror; done ) &
     fi
@@ -637,11 +640,11 @@ set_aside() {
     echo "Allrun: time $1 set aside as $1.incomplete" >> log.Allrun
 }
 
-finished() { tail -n 3 log.celFoam 2>/dev/null | grep -q '^End'; }
+# this run, not an earlier one in the same log
+finished() { tail -n "+$((logged + 1))" log.celFoam 2>/dev/null | tail -n 3 | grep -q '^End'; }
 
 watch() {
     echo $$ > run.pid
-    rm -f run.stop
     n=0
     failedAt=none
     first=$(latest)
@@ -653,6 +656,12 @@ watch() {
         first=$(latest)
     fi
     while :; do
+        if [ -f run.stop ]; then       # also one asked for during the preparation (decision 0201)
+            rm -f run.stop
+            status "stopped at time $(latest); ./Allrun continues"
+            rm -f run.pid
+            return 0
+        fi
         status "running from time $(latest) (attempt $((n + 1)))"
         solve
         rc=$?
@@ -661,12 +670,7 @@ watch() {
             status "finished at time $(latest)"
             break
         fi
-        if [ -f run.stop ]; then
-            rm -f run.stop
-            status "stopped at time $(latest); ./Allrun continues"
-            rm -f run.pid
-            return 0
-        fi
+        [ -f run.stop ] && continue
         n=$((n + 1))
         t=$(latest)
         if [ "$t" != "$first" ] && cut_short "$t"; then
@@ -694,6 +698,7 @@ watch() {
 
 case "$1" in
     --background)
+        rm -f run.stop       # of an earlier run; from here on a stop holds
         prepare
         nohup "$0" --watch >> log.Allrun 2>&1 &
         echo "Allrun: running in the background (process $!): log.celFoam, run.status; ./Allstop stops"
@@ -702,6 +707,7 @@ case "$1" in
         watch
         ;;
     *)
+        rm -f run.stop
         prepare
         watch
         ;;

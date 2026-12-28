@@ -40,7 +40,7 @@ the OpenFOAM case from it into `case/`.
 - `system/decomposeParDict` cuts the mesh into one part per processor; each writes to its
   own folder `processorN`. The case's `Allrun` joins them again at the end.
 - `./case/Allstop` stops the run and keeps the last write; the steps since then are computed
-  again. `./case/Allstatus` tells where the run stands.
+  again. The file `case/run.status` says where the run stands.
 - A restart reads every field of the last complete write, also the stored state of the walls
   and the outlet's mass.
 
@@ -82,7 +82,7 @@ Run of 2026-12-26 with 2.3.0.
 - A restart on the same number of processors gives the same digits. On another number the
   sums are rounded in another order, and granular flow makes tiny differences grow: compare
   averages such as the discharged mass and not single cells.
-- If the job ends with `job.sh: stopped`, it worked: submit it again. `./case/Allstatus` and
+- If the job ends with `job.sh: stopped`, it worked: submit it again. `case/run.status` and
   the end of `case/log.celFoam` tell more.
 - The case check ends with `verdict: FAIL`, and it is right: 10 mm cells are ten grains wide
   and only six span the outlet. That is fine for this short lesson about restarts. For a
@@ -90,8 +90,9 @@ Run of 2026-12-26 with 2.3.0.
 
 ## Make it your own case
 
-- Copy `job.sh` into the folder of your case and change its line `./Allrun &` to the command
-  that starts your run. Any `Allrun` made by the setup tool goes on from the last write.
+- Copy `job.sh` next to the folder of your case. In it, set `case=` to the name of that folder and
+  change the line `./Allrun &` to `"./$case/Allrun" &`. Any `Allrun` made by the setup tool goes on
+  from the last write, and a stop also holds while it still meshes or fills the case.
 - Set `writeInterval` so that a write comes every 10 to 30 minutes of computing time:
   `celfoam check case` estimates the time of the run.
 - More nodes: `celfoam slurm -N 2 -n 64 ...`. The section on clusters in `INSTALL.md` has

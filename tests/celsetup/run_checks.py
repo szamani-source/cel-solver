@@ -16,6 +16,9 @@ too), about 6000 stable steps with a write every 1000:
 4. On 2 processors: decomposed, run, reconstructed (reconstructPar) at the end.
 5. More processes than cores (a laptop with 2 cores and 4 threads) are allowed by Allrun, as Open
    MPI refuses them; not inside a cluster job. Seen by a stand-in for mpirun.
+6. A stop asked for while Allrun still prepares the case (the fill of a large mesh takes minutes)
+   is kept: the run stops before its first step, in the foreground and in the background (decision
+   0201). A solver that dies without a word after an earlier run has ended is not "finished".
 
     python3 tests/celsetup/run_checks.py WORKDIR
 """
@@ -207,6 +210,34 @@ def main():
         seen.append(re.findall(r"seen (.*)", open(f"{c}/log.celFoam").read())[-1])
     check(seen == ["<1><:oversubscribe>", "<><>"],
           f"more processes than cores: allowed on a workstation, not in a job {seen}")
+
+    # 6. a stop during the preparation; the "End" of an earlier run
+    c, dt = make("early")
+    fill = os.path.join(WORK, "celSetupThatStops")
+    with open(fill, "w") as f:       # the fill, during which somebody calls Allstop
+        f.write("import subprocess, sys\nsubprocess.run(['./Allstop'])\n"
+                f"sys.exit(subprocess.call([sys.executable, '{ROOT}/tools/celSetup'] + sys.argv[1:]))\n")
+    os.chmod(fill, 0o755)
+    env = dict(os.environ, PWD=c, CELSETUP=fill)
+    for how in ([], ["--background"]):
+        os.remove(f"{c}/0/alpha")
+        if os.path.exists(f"{c}/run.status"):
+            os.remove(f"{c}/run.status")
+        subprocess.run(["./Allrun"] + how, cwd=c, env=env, capture_output=True)
+        wait(lambda: status(c).startswith(("stopped", "finished")))
+        check(status(c).startswith("stopped") and last(c) == 0 and os.path.exists(f"{c}/0/alpha"),
+              f"Allstop while the case is filled{' ' + how[0] if how else ''}: {status(c)!r}")
+    r = sh(c, "./Allrun")
+    check(r.returncode == 0 and status(c).startswith("finished") and abs(last(c) / (N * dt) - 1) < 1e-4,
+          f"./Allrun then runs to {last(c):.4g} s: {status(c)!r}")
+    with open(f"{fake}/celFoam", "w") as f:
+        f.write("#!/bin/sh\nexit 1\n")
+    os.chmod(f"{fake}/celFoam", 0o755)
+    subprocess.run(["sed", "-i", "s/^ATTEMPTS=[0-9]*/ATTEMPTS=0/", "Allrun"], cwd=c)
+    r = subprocess.run(["./Allrun"], cwd=c, env=dict(os.environ, PWD=c, PATH=f"{fake}:{os.environ['PATH']}"),
+                       capture_output=True)
+    check(r.returncode != 0 and status(c).startswith("failed"),
+          f"a solver that dies at once, after an earlier run has ended: {status(c)!r}")
     print("FAILED: " + "; ".join(fails) if fails else "ALL PASS")
     return 1 if fails else 0
 
