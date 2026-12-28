@@ -14,6 +14,8 @@
 #   4. a clean shell (as in a batch job): celfoam test passes and numpy imports
 #   5. an add-on packed with --addon (decision 0171; here the stand-in tests/addon) is in
 #      the file, is built and checked by the same commands, and its tutorials come along
+#   6. the container route of the same bundle, with a stand-in for apptainer: the installer
+#      says so when the image lacks an add-on of the bundle, and only then (decision 0199)
 # About 4 minutes.
 set -eu
 root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -138,6 +140,43 @@ clean "$work/cf/bin/celfoam" version | grep -q "add-ons: demo-addon"
 clean "$work/cf/bin/celfoam" tutorials "$work/cases" > /dev/null
 test -f "$work/cases/addons/demo-addon/hardeningLayer/system/controlDict"
 test -f "$work/cases/solid/smokeBox/Allrun"
+
+# 6. ./install.sh --apptainer: the stand-in's "image" is the installation of step 3
+mkdir -p "$work/engine"
+cat > "$work/engine/apptainer" <<EOF
+#!/bin/bash
+# apptainer exec --cleanenv IMAGE /opt/celfoam/bin/celfoam ARGUMENTS
+echo "\$*" >> "$work/engine/calls"
+[ "\$1 \$2 \$4" = "exec --cleanenv /opt/celfoam/bin/celfoam" ] || exit 64
+shift 4
+exec "$work/cf/bin/celfoam" "\$@"
+EOF
+chmod +x "$work/engine/apptainer"
+: > "$work/image.sif"
+apptainerRoute()
+{
+    : > "$work/engine/calls"
+    clean env PATH="$work/engine:${CEL_CLEAN_PATH:-/usr/local/bin:/usr/bin:/bin}" \
+        bash "$b/install.sh" --sif "$work/image.sif" --prefix "$work/route3" --no-test > "$work/route3.log" 2>&1 \
+        || { tail -20 "$work/route3.log"; exit 1; }
+}
+apptainerRoute
+if grep "WARNING: the image has no add-on" "$work/route3.log"; then
+    echo "the installer misses an add-on that the image has"; exit 1
+fi
+if grep "celfoam test" "$work/engine/calls"; then
+    echo "--no-test, but the installer runs the test"; exit 1
+fi
+mv "$work/cf/addons/demo-addon" "$work/away"
+apptainerRoute
+mv "$work/away" "$work/cf/addons/demo-addon"
+grep -q "WARNING: the image has no add-on demo-addon" "$work/route3.log" \
+    || { cat "$work/route3.log"; echo "no warning although the image lacks the add-on"; exit 1; }
+
+# `celfoam test` with a word it does not know explains itself instead of starting the checks
+if clean "$work/cf/bin/celfoam" test --help > "$work/test3.log" 2>&1; then exit 1; fi
+grep -q "celfoam test --all" "$work/test3.log" || { cat "$work/test3.log"; exit 1; }
+
 # an add-on whose check fails makes `celfoam test` fail
 printf '#!/bin/bash\nexit 3\n' > "$work/cf/addons/demo-addon/run_tests.sh"
 if clean "$work/cf/bin/celfoam" test > "$work/test2.log" 2>&1; then

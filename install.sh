@@ -226,11 +226,15 @@ EOF
         "$src/tools/celfoam-mpirun-ssh" > "$bindir/celfoam-mpirun-ssh"
     chmod +x "$bindir/celfoam-mpirun-ssh"
     onPath "$bindir"
-    # the add-ons of this bundle must be inside the image (decision 0171)
+    # the add-ons of this bundle must be inside the image (decisions 0171, 0199); its own
+    # celfoam names them (`celfoam test -d DIR` would run the checks, not the shell's test)
+    inside=" $("$bindir/celfoam" version | sed -n 's/^add-ons: //p') "
     for a in "$src"/addons/*/; do
         [ -f "${a}Allwmake" ] || continue
-        "$bindir/celfoam" test -d "/opt/celfoam/addons/$(basename "$a")" \
-            || log "WARNING: the image has no add-on $(basename "$a"): it was not built from this bundle"
+        case "$inside" in
+            *" $(basename "$a") "*) ;;
+            *) log "WARNING: the image has no add-on $(basename "$a"): it was not built from this bundle" ;;
+        esac
     done
     if [ "$smoke" = yes ]; then
         "$bindir/celfoam" test

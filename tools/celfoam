@@ -91,6 +91,15 @@ case "${1:-}" in
         exec bash "$prefix/tools/celfoam-slurm" "$prefix" "$@"
         ;;
     test)
+        case "${2:-}" in
+            ""|--all) ;;
+            *)
+                echo "use: celfoam test         a short check" >&2
+                echo "     celfoam test --all   every capability (celfoam test --all -h)" >&2
+                echo "for the shell's own test: celfoam bash -c 'test ...'" >&2
+                exit 2
+                ;;
+        esac
         loadEnv
         if [ "${2:-}" = --all ]; then
             shift 2
