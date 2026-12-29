@@ -5,6 +5,12 @@ changes when case files stop working unchanged.
 
 ## Unreleased
 
+- The wall rules `wallLines` and `stressExchange` (decisions 0167, 0168) and the stress
+  extrapolation at mesh side walls (decision 0061; new switch `wallPatchExtrapolation`) are on by
+  default with the second-order step on plane and 3D meshes too, not only on axisymmetric
+  wedges (decision 0203); off those wedges the extrapolation stays off without gravity and the
+  exchange stays off with pore gas. Results of plane and 3D cases change; `wallLines no;
+  stressExchange 0; wallPatchExtrapolation no;` gives the scheme of 2.3.0.
 - `tests/test_author_stamp.sh` failed in an installed celFoam: without git, and over the Python
   packages and add-ons beside the source. It now leaves these alone and says SKIPPED for the one part
   that needs git. No solver change.

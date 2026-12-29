@@ -237,7 +237,8 @@ tmp<GeometricField<Type, fvPatchField, volMesh>> extrapolatedWalls
 (
     const GeometricField<Type, fvPatchField, volMesh>& q,
     const vector& gravity,
-    const boolList* onlyPatches = nullptr
+    const boolList* onlyPatches = nullptr,
+    const bool skipSymmetry = false
 )
 {
     typedef GeometricField<Type, fvPatchField, volMesh> fieldType;
@@ -251,6 +252,16 @@ tmp<GeometricField<Type, fvPatchField, volMesh>> extrapolatedWalls
     {
         const fvPatch& p = mesh.boundary()[patchi];
         if (p.coupled() || isA<emptyFvPatch>(p) || isA<wedgeFvPatch>(p))
+        {
+            continue;
+        }
+        // A symmetry plane mirrors the cell: nothing to extrapolate there
+        // (plane and 3D meshes, decision 0203)
+        if
+        (
+            skipSymmetry
+         && (isA<symmetryFvPatch>(p) || isA<symmetryPlaneFvPatch>(p))
+        )
         {
             continue;
         }
@@ -2796,11 +2807,12 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
         tUw.valid() ? tUw() : U_, secondOrder_, UO.ref(), UN.ref(), nullptr, Zero,
         smoothPtr, nullptr, angled_ ? &lineRot_ : nullptr, facePosition_
     );
-    // Axisymmetric wedge (WP 3.8a, decision 0061): wall stress extrapolated
+    // Wall stress extrapolated at the side walls of the mesh (decision
+    // 0061; on every mesh with gravity, decision 0203)
     tmp<volSymmTensorField> tsWalls;
-    if (wedge_ && secondOrder_)
+    if (patchExtrap_ && (wedge_ || magSqr(g) > 0 || patchExtrapGiven_))
     {
-        tsWalls = extrapolatedWalls(sref, g);
+        tsWalls = extrapolatedWalls(sref, g, nullptr, !wedge_);
     }
     faceStates
     (
@@ -2822,7 +2834,9 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
     // a switch that depends on the sign of the differences pumps stress out
     // of the wall cells as the pressure waves pass
     symmTensorField dSexchange;
-    const bool rows = stressExchange_ > 0 && magSqr(g) > 0;
+    const bool rows =
+        stressExchange_ > 0 && magSqr(g) > 0
+     && (wedge_ || !poreP_ || exchangeGiven_);
     if (rows)
     {
         dSexchange.setSize(mesh.nCells(), Zero);

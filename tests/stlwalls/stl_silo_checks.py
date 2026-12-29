@@ -32,7 +32,9 @@ round-off history each) and the mean rates are compared.
       moved by 2.5 mm so that its edges are mesh lines. With these older
       rules an outlet edge that cuts through a 10 mm cell costs up to 8 % of
       the rate by itself (floor alone +3 %, side walls alone 0 %, cut edges
-      -6 to -8 %; decision 0193).
+      -6 to -8 %; decision 0193). Older wall rules too: with the stress
+      exchange of decision 0203 these rules slow the mesh-wall tank by 7 %
+      (69.6 to 64.9 kg/s/m) and leave the STL tank as it is.
 2. Hopper (no pass band until Sia agrees one): the same tank with STL hopper
    walls at 60 deg to the horizontal (half angle 30 deg) from the gap edges
    up to the side walls, filled to the same top, runs until it is empty.
@@ -61,6 +63,8 @@ RULES = ("shearCap yes;\nnormalCap yes;\nspreadLayers yes;\nfullBlend yes;\n"
          "fullBlendVoid (0.02 0.2);\nyieldShearJump no;\nslowFlowJump yes;\n")
 MUI = "mu2 0.961813;\nI0 0.279;\nd 0.001;\nrhoS 2650.0;\nflowImpedance yes;\n"
 CO = [0.40, 0.38, 0.36]
+# the wall rules of 2.3.0 on plane meshes, for case b (decision 0203)
+OLD_WALLS = "wallLines no;\nstressExchange 0;\nwallPatchExtrapolation no;\n"
 TOL = 0.05                         # rates, older rules, gap on mesh lines
 TOL_R = 0.03                       # rates, recommended rules, gap edges in cells
 SHIFT = 0.0025                     # moves the gap onto mesh lines
@@ -206,7 +210,7 @@ def check_tank(work):
     print("[1] Flat tank: STL side walls and floor against mesh walls, E = 0.1 MPa, "
           f"maxCo {', '.join(f'{c:g}' for c in CO)}")
     a, _ = compare(work, "a. recommended rules, gap edges inside cells", RULES, 0.0, TOL_R)
-    b, mean = compare(work, "b. older rules, gap edges on mesh lines", "", SHIFT, TOL)
+    b, mean = compare(work, "b. older rules, gap edges on mesh lines", OLD_WALLS, SHIFT, TOL)
     return a and b, mean
 
 

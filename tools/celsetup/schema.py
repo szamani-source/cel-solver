@@ -103,7 +103,11 @@ MATERIAL = [
       "advanced"),
     E("wallLines", AUTO, "", "STL walls: the stress of the cells at the wall lies on a "
       "straight line, so the wall stress does not depend on where the wall cuts the mesh "
-      "(decision 0167; auto: yes on axisymmetric meshes)", [AUTO, "yes", "no"], "advanced"),
+      "(decisions 0167, 0203; auto: yes with the second-order scheme)", [AUTO, "yes", "no"], "advanced"),
+    E("wallPatchExtrapolation", AUTO, "", "mesh walls across gravity: the wall face takes the "
+      "stress extrapolated from the cell to the wall instead of the cell value (decisions 0061, "
+      "0203; auto: yes with the second-order scheme, on plane and 3D meshes only with gravity)",
+      [AUTO, "yes", "no"], "advanced"),
     E("linearWalls", "no", "", "cells at walls: velocity and stress lie on straight lines "
       "through the cells beside them, so material sliding along an inclined or curved wall "
       "gets no false strain (decision 0158)", ["yes", "no"], "advanced"),
@@ -116,7 +120,8 @@ MATERIAL = [
       "(decision 0163)", level="advanced"),
     E("stressExchange", AUTO, "", "exchange of the stress along the faces between neighbour "
       "cells, as a fraction of the wave speed, 0 to 1: removes stress that alternates from "
-      "cell column to cell column (decision 0168; auto: 0.05 on axisymmetric meshes, else 0)",
+      "cell column to cell column (decisions 0168, 0203; auto: 0.05 with the second-order "
+      "cell-centred scheme, on plane and 3D meshes not with pore gas, else 0)",
       level="advanced"),
     E("nodalStrain", "no", "", "cell-centred scheme: strain and volume change of a cell from "
       "velocities fitted at the mesh points (decision 0156, experimental)", ["yes", "no"],
@@ -166,7 +171,7 @@ MATERIAL = [
 # solver's default (key -> materialProperties keyword or sub-dictionary)
 MATERIAL_NUMERICS = ["yieldShearJump", "slowFlowJump", "slowFlowMin", "fullBlendVoid",
                      "overfillStress", "looseFall",
-                     "wallCornerFaces", "faceStatePosition", "wallLines", "linearWalls",
+                     "wallCornerFaces", "faceStatePosition", "wallLines", "wallPatchExtrapolation", "linearWalls",
                      "stressJumpVelocity", "stressJumpTime", "stressExchange", "nodalStrain",
                      "lagrangeScheme",
                      "hourglass", "bulkViscosityLinear", "bulkViscosityQuadratic", "princetonFr", "princetonR", "princetonS",

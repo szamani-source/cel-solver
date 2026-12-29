@@ -17,8 +17,9 @@ along each column, so without the exchange nothing changes.
    A step up and the same step down in the middle: mirror images. The exchange is
    linear; one that works more in one direction pumps stress from cell to cell as
    the pressure waves pass.
-4. The same alternation without the setting on this Cartesian mesh: unchanged
-   (the default is on only for axisymmetric wedge meshes).
+4. The same alternation with stressExchange 0: unchanged; without the setting:
+   as with 0.05 (the default on every mesh with the second-order step since
+   decision 0203; in 2.3.0 only on axisymmetric wedge meshes).
 5. Run 1 on two processors, cut between two columns: the serial result.
 
     python3 exchange_checks.py WORKDIR
@@ -91,9 +92,12 @@ def main():
     ok &= vc.report("both ways", d < TINY and moved > 0.01,
                     f"3 step up and step down are mirror images to {d:.0e} (limit 1e-9), "
                     f"with a change of {100 * moved:.0f} % of the step")
-    _, s0 = case(work, "default", "", AMP, 0.0)
+    _, s0 = case(work, "off", "stressExchange 0;\n", AMP, 0.0)
     d = np.abs(s0 - MEAN - sign * AMP).max() / AMP
-    ok &= vc.report("default", d < TINY, f"4 without the setting unchanged to {d:.0e} (limit 1e-9)")
+    ok &= vc.report("off", d < TINY, f"4 with stressExchange 0 unchanged to {d:.0e} (limit 1e-9)")
+    _, sd = case(work, "default", "", AMP, 0.0)
+    d = np.abs(sd - s).max() / AMP
+    ok &= vc.report("default", d < TINY, f"4 without the setting as with {A} to {d:.0e} (limit 1e-9)")
     _, s2 = case(work, "parallel", on, AMP, 0.0, 2)
     d = np.abs(s2 - s).max() / AMP
     ok &= vc.report("parallel", d < TINY, f"5 two processors as one to {d:.0e} (limit 1e-9)")
