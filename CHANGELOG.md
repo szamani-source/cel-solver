@@ -11,6 +11,12 @@ changes when case files stop working unchanged.
   wedges (decision 0203); off those wedges the extrapolation stays off without gravity and the
   exchange stays off with pore gas. Results of plane and 3D cases change; `wallLines no;
   stressExchange 0; wallPatchExtrapolation no;` gives the scheme of 2.3.0.
+- `tests/test_author_stamp.sh` failed in an installed celFoam: without git, and over the Python
+  packages and add-ons beside the source. It now leaves these alone and says SKIPPED for the one part
+  that needs git. No solver change.
+- The texts on Couto's silo at rest said that the load cell in the cone reads 30 to 40 % high because
+  gravity comes on in a full silo. An independent finite element model gives the same pressure, and filling
+  in layers explains only about a quarter of the difference; the rest is open (decision 0204).
 
 ## 2.3.0 (2026-12-28)
 

@@ -23,3 +23,8 @@ The line says who the author is. It is not a copyright notice; the licence stays
 
 `tests/test_author_stamp.sh` fails if a code file has no line, or an old version or date. After adding a file, and when
 `VERSION` changes, run `tools/author_stamp.py`.
+
+Added 2026-12-29, after Sia's cluster reported the test as failed: an installed celFoam has other people's Python packages,
+add-ons, perhaps OpenFOAM, and generated files beside the source, and the machine may have no git. The tool leaves those
+folders alone, and the test says SKIPPED for the part that dates files by their history. In the automatic tests a missing git
+stays a failure.

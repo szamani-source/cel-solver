@@ -25,6 +25,9 @@ import subprocess
 import sys
 
 THIRD_PARTY = ("docs/manual/assets/katex/",)
+# what install.sh puts beside the source in an installed celFoam: other people's packages, add-ons (they have
+# a line and a version of their own) and generated files
+INSTALLED = ("python", "addons", "bin", "etc", "platforms", "thirdparty")
 C, HASH, SLASH, CSS = "c", "#", "//", "css"
 KIND = {".C": C, ".H": C, ".py": HASH, ".sh": HASH, ".js": SLASH, ".css": CSS}
 # pages that name the author with "NAME, version 2.3.0 of 2026-12-29"
@@ -51,9 +54,11 @@ def citation(root):
 def all_files(root):
     if os.path.exists(f"{root}/.git"):
         return git(root, "ls-files", "--cached", "--others", "--exclude-standard").splitlines()
-    out = []                                       # an unpacked release, perhaps already built
+    out = []                                       # an unpacked release, perhaps built or installed
     for d, folders, names in os.walk(root):
-        folders[:] = [x for x in folders if x not in ("lnInclude", "__pycache__", "platforms", "thirdparty")
+        if d == root:
+            folders[:] = [x for x in folders if x not in INSTALLED and not x.startswith("OpenFOAM-")]
+        folders[:] = [x for x in folders if x not in ("lnInclude", "__pycache__")
                       and not x.startswith("linux64")]
         out += [os.path.relpath(f"{d}/{n}", root) for n in names]
     return sorted(out)

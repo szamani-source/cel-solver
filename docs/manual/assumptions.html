@@ -82,7 +82,7 @@ decision 0185): Beverloo's constant is 0.80 with 3 cells across the outlet radiu
 <ul>
 <li>Silo runs start with <strong>gravity on</strong> in a full silo, damped until the outlet opens. There is no filling
 history, so the stress at rest reflects the gravity-on state, not a filled silo: the Couto hopper load cell GA0
-reads 30 to 40 % high at rest. Filling from the top was tried; without a working compaction model it locks in too much
+reads 30 to 40 % high at rest, about a quarter of it because the filling is missing (decision 0204). Filling from the top was tried; without a working compaction model it locks in too much
 lateral stress.</li>
 <li>The velocity damping used for settling (<code>damping</code>) is switched off when the outlet opens; results before
 that time are a settled state, not a dynamic history.</li>
