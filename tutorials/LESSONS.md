@@ -548,6 +548,7 @@ and the difference. Never loosen a limit so that a check passes.
 | One column of cells at the wall in another colour | see [the next section](#the-false-stress-at-silo-walls) | version 2.3.0 or later; sharp corner; wall cells more than half open |
 | High stress on a rounded corner | real for that shape | model the real corner |
 | Wall pressure at rest twice too high | filled from the top, or gravity without ramp and damping | start with a full silo and `gravityRamp` |
+| Round silo with a flat floor empties 25 to 50 % faster than measured | a continuum fills the outlet to its edge, real grains leave a ring empty; shear bands are only as wide as the cells; air is left out (0205) | outlet up to 50 grains wide: draw it 1.5 grain diameters smaller; finer grains: calibrate on one measured rate, same cells across the outlet; below 0.5 mm add the gas |
 | Pressure in a steep cone at rest 30 to 40 % above a measurement | the model, not the solver: independent finite elements give the same; filling in layers takes off about a quarter of it, the rest is open (0204) | use the pressures in discharge, which are higher and agree |
 | Wall pressure wrong by a constant factor | the friction coefficient was entered where an angle belongs | convert it: atan(coefficient) in degrees |
 | Two runs differ after a while | round-off at yielding switches | compare averages; see (0080) |

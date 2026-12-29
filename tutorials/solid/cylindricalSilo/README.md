@@ -106,8 +106,12 @@ reaches 1.25 times its value at rest. It is highest where the stagnant corner me
 faster than the formula says, sand tanks with a slot lie within 12 % of silo theory. The material law has no grain size
 in it other than in mu(I): real grains leave the edge of the outlet empty (the k d in Beverloo's formula, here 6 of 60
 mm), and a continuum does not. Without that term the formula gives 1.37 kg/s; the coarse run is 4 % above it, the fine one 7 %. The wedge mesh is not the cause: a 90 degree sector in 3D made of the same cells
-gives the same rate within 0.2 % (`tests/test_wedge_silo.sh`). Use the rate of a round silo for comparisons between
-designs, and calibrate it on one measured outlet if you need the absolute value.
+gives the same rate within 0.2 % (`tests/test_wedge_silo.sh`).
+
+**What to do.** Draw the outlet 1.5 grain diameters smaller. With 54 instead of 60 mm (the same number of cells) the coarse mesh gives
+1.12 kg/s, 6 % above the formula and inside its band. This helps where the outlet is up to about 50 grains wide. With finer
+grains the thin shear bands matter more: calibrate on one measured outlet, with the same number of cells across it in all
+runs (decision 0205).
 
 celFoam 2.2 and older gave 0.87 kg/s on the coarse mesh, 18 % too little, which looked closer. That was a
 fault: the cells above the outlet were too dense and the material too slow (decisions 0181, 0185, 0191).
