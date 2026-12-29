@@ -115,8 +115,8 @@ Standard mesh, sharp corner, celFoam 2.3.0 (pressures in kPa):
 | Checks failed (of 11) |  | 4 | 2 | 1 | 3 |
 
 A load cell passes within 15 % of the measured range, at rest and as the mean in
-discharge. All runs fail GA0 at rest (gravity comes on in a full silo, without the
-filling history), and the three on the standard mesh also GA2 in discharge. Mohr-Coulomb also fails GA6 at rest (2.13 against
+discharge. All runs fail GA0 at rest (an independent finite element model reads as
+high; the missing filling explains about a quarter of the difference, decision 0204), and the three on the standard mesh also GA2 in discharge. Mohr-Coulomb also fails GA6 at rest (2.13 against
 2.47 to 2.66) and GA1 in discharge; the run with the slow-flow options just misses GA1 in
 discharge (6.11, the limit is 6.21). No material leaves the shell.
 
@@ -177,8 +177,8 @@ decisions 0142 and 0143; pressures in kPa):
 | GA2 discharge maximum | 5.81-6.45 | 5.94 | 4.97 | 5.06 | 5.18 |
 | Checks failed (of 11) | | 2 | 4 | 4 | 4 |
 
-Drucker-Prager with constant friction is the closest: it fails GA0 at rest (the known
-gravity-on gap) and the GA2 discharge mean. Mohr-Coulomb reads 1 to 2 kPa low at GA1 and
+Drucker-Prager with constant friction is the closest: it fails GA0 at rest (see
+above) and the GA2 discharge mean. Mohr-Coulomb reads 1 to 2 kPa low at GA1 and
 GA2 in discharge with every friction option.
 
 On the standard mesh (7,584 cells) the rate was 124 kg/s (MC) and 110 kg/s (DP) when

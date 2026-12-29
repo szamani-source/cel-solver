@@ -23,8 +23,9 @@ standard and a fine mesh. Runs of 26 and 27 December 2026 with celFoam 2.3.0.</p
 115.1 kg/s on the standard mesh. On the fine mesh the highest pressures in discharge lie inside Couto's
 measured ranges at the four lowest load cells, GA0 to GA3. At rest the cylinder follows Janssen within 5 % from 0.65 to 2.0 m, and 0.1 s after opening the upper half
 of the cone follows Walters within 13 %. No material passes the wall.</p></div>
-<div class="warn"><p><strong>Open points.</strong> At rest the hopper cell GA0 reads 40 % above the measured range, because gravity comes on in a full
-silo and the filling is not simulated. In discharge the vertical stress in the last 0.3 m above the corner is about 20 %
+<div class="warn"><p><strong>Open points.</strong> At rest the hopper cell GA0 reads 40 % above the measured range (30 % on the standard mesh). An independent
+finite element model with the same material reads the same; filling the silo in layers explains about a quarter of the difference,
+the rest is open. In discharge the vertical stress in the last 0.3 m above the corner is about 20 %
 higher than Janssen on both meshes, and 0.5 s after opening the peak at the corner is 23.9 kPa where Abaqus CEL has 27.5. The maxima in discharge
 are 19 % too high at GA4 and 9 % too low at GA6.</p></div>
 
@@ -115,8 +116,11 @@ after opening, with Couto's ranges of maxima. Right: 0.5 s after opening, with t
 <p><strong>At rest</strong> the cylinder follows <a class="cite" href="references.html#ref-janssen1895">Janssen 1895</a>,</p>
 $$\sigma_w(z) = \frac{\rho g R}{2\mu_w}\Big(1 - e^{-2\mu_w K z/R}\Big),$$
 <p class="eq-where">with \(z\) the depth below the surface, \(R\) the radius and \(\mu_w\) the wall friction. The normal stress is within 5 % of it from 0.65 to 2.0 m on the fine mesh. GA1 to GA7 lie inside the measured
-ranges or within 12 % of them on both meshes. GA0 in the cone is too high: a silo that is filled from the top loads its cone
-layer by layer, and here the gravity comes on in the full silo.</p>
+ranges or within 12 % of them on both meshes. GA0 in the cone is too high, and not through the solver: a small finite
+element model that shares no code with celFoam (<code>tests/validation/silo/rest_fe.py</code>) gives 13.5 kPa for the same silo. When the silo is
+filled in 20 layers instead of getting its weight at once, that model reads 12.3 kPa, so the missing filling explains about a quarter of the difference.
+The wall friction (0.14 to 0.20) and the pressure ratio (0.31 to 0.37) that Couto measured at rest do not close the rest, which is open
+(decision 0204). Do not size a cone from its pressure at rest; the pressure in discharge is higher, and right.</p>
 <p><strong>In discharge</strong> the pressure peaks at the corner between cylinder and cone, the switch pressure of silo theory
 (<a class="cite" href="references.html#ref-nedderman1992">Nedderman 1992</a>). At GA0 the highest pressure is 22.8 kPa on the fine mesh and 23.8 on the standard one; Couto
 measured 18.65 to 24.77. The highest pressures at GA1, GA2 and GA3 are inside the measured ranges on the fine mesh as well; on the
