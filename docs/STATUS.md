@@ -6,8 +6,9 @@ Plan doc: https://claude.ai/artifact/DTT6kSikz9ZUTBkUxY6Grr
 
 ## Current phase
 
-Release 2.3.0 (pull request 121): solid, gas, temperature and both work; every tutorial was checked again with the final
+Release 2.3.0 is published (2026-12-28, pull request 121): solid, gas, temperature and both work; every tutorial was checked again with the final
 solver. What changed and which runs of older versions to repeat: `docs/release-notes/v2.3.0.md`.
+After it: `test_author_stamp.sh` no longer fails in an installed celFoam or without git (decision 0196).
 
 ## Work packages
 

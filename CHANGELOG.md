@@ -3,6 +3,12 @@
 All notable changes to celFoam. Versions follow semantic versioning: the major number
 changes when case files stop working unchanged.
 
+## Unreleased
+
+- `tests/test_author_stamp.sh` failed in an installed celFoam: without git, and over the Python
+  packages and add-ons beside the source. It now leaves these alone and says SKIPPED for the one part
+  that needs git. No solver change.
+
 ## 2.3.0 (2026-12-28)
 
 Wall stress and discharge of silos and hoppers, faults found by running every tutorial again

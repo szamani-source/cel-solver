@@ -6,9 +6,13 @@
 # 2. CITATION.cff and VERSION agree. 3. In a small repository: the line goes behind the #! of a script
 # and into the header of a C++ file, a renamed file keeps its first date, a second pass changes
 # nothing, a new version changes the version only, and a file without the line is found.
-# 4. celFoam prints version, date and author. A few seconds.
+# 4. celFoam prints version, date and author. A few seconds. Only part 3 needs git.
+# 5. In an installed celFoam the packages, the add-ons and the OpenFOAM beside the source are left alone.
 set -u
-command -v git > /dev/null || { echo "author stamp: FAILED, this test needs git (part 3 dates files by their history)"; exit 1; }
+haveGit=yes; command -v git > /dev/null || haveGit=no
+# an installed celFoam may stand on a machine without git: part 3, which dates files by their history, is
+# then left out. The automatic tests must have git, so there its absence is a failure.
+[ "$haveGit" = yes ] || [ -z "${CI:-}" ] || { echo "author stamp: FAILED, the automatic tests need git (part 3)"; exit 1; }
 root="$(cd "$(dirname "$0")/.." && pwd)"
 stamp="$root/tools/author_stamp.py"
 work="$(mktemp -d)"
@@ -19,6 +23,17 @@ ok() { if [ "$1" = 0 ]; then echo "  $2: PASS"; else echo "  $2: FAIL"; fail=1; 
 python3 "$stamp" --check | tail -n 20; ok "${PIPESTATUS[0]}" "1 every code file"
 grep -qx "version: $(cat "$root/VERSION")" "$root/CITATION.cff"; ok $? "2 CITATION.cff has the version of VERSION"
 
+i="$work/i"; mkdir -p "$i"/{src/python,python/PIL,addons/x/src,OpenFOAM-v2512/src,bin,etc,platforms}
+cp "$root/CITATION.cff" "$i"
+head -2 "$root/tests/run_tests.sh" > "$i/src/python/ours.sh"
+for f in python/PIL/a.py addons/x/src/b.C OpenFOAM-v2512/src/c.H bin/celfoam etc/celfoam.sh platforms/d.sh; do
+    printf '#!/bin/bash\n' > "$i/$f"
+done
+python3 "$stamp" --root "$i" --check | grep -q "in 1 of 1 code files"; ok $? "5 an installed celFoam"
+printf 'echo no line\n' > "$i/src/python/ours.sh"
+! python3 "$stamp" --root "$i" --check > /dev/null; ok $? "5 its own files are still checked"
+
+if [ "$haveGit" = yes ]; then
 r="$work/r"; mkdir -p "$r/sub"; cd "$r" || exit 1
 git init -q . && git config user.name t && git config user.email t@example.org && git config commit.gpgsign false
 sed "s/^version:.*/version: 9.1.0/; s/^date-released:.*/date-released: 2030-01-02/" "$root/CITATION.cff" > CITATION.cff
@@ -43,6 +58,9 @@ ok $? "3 a new date"
 printf 'echo no line\n' > sub/b.sh
 python3 "$stamp" --root "$r" --check > out; [ $? = 1 ] && grep -q "sub/b.sh: no author line" out
 ok $? "3 a file without the line is found"
+else
+    echo "  SKIPPED: no git on this machine, part 3 (dates from the history of a repository) is not checked here"
+fi
 
 if command -v celFoam > /dev/null; then
     cp -r "$root/tutorials/solid/smokeBox" "$work/smokeBox"; cd "$work/smokeBox" || exit 1
