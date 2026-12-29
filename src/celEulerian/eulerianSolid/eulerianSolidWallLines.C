@@ -21,7 +21,7 @@ Author
     - a face cut by the wall moves with the velocity at the centre of its open
       part (openFaceVelocities).
 
-    wallLines (the default on axisymmetric wedge meshes) does this for the
+    wallLines (the default with the second-order step, decision 0203) does this for the
     stress only; every velocity stays as without lines. linearWalls adds the
     velocity lines and the last point.
 \*---------------------------------------------------------------------------*/
