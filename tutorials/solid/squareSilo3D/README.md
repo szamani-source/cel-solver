@@ -72,8 +72,9 @@ Pressure on the wall before opening against Janssen, and the discharge against B
 Run of 2026-12-26 with 2.3.0.
 
 - The masses in the log are those of the quarter: times four for the silo.
-- The rate is 38 % above Beverloo. Twelve cells across the opening are few, and models of this
-  kind flow faster than sand as the mesh gets finer; compare two meshes before you use a rate.
+- The rate is 38 % above Beverloo. The empty ring that real grains leave at the edge explains 3 % of
+  it here (1 mm grains, 120 mm opening); the rest most likely comes from the shear bands, which are as thin as the cells and hold the core back too
+  little, less so on a finer mesh. Calibrate on one measured rate (decision 0205).
 
 ## Make it your own case
 

@@ -17,6 +17,8 @@ changes when case files stop working unchanged.
 - The texts on Couto's silo at rest said that the load cell in the cone reads 30 to 40 % high because
   gravity comes on in a full silo. An independent finite element model gives the same pressure, and filling
   in layers explains only about a quarter of the difference; the rest is open (decision 0204).
+- Why a flat floor empties too fast, and what to do: draw the outlet 1.5 grain diameters smaller for coarse
+  grains, calibrate for fine ones (decision 0205).
 
 ## 2.3.0 (2026-12-28)
 
