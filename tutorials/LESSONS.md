@@ -546,6 +546,7 @@ and the difference. Never loosen a limit so that a check passes.
 | A run changes when an STL part moves by 1e-9 m | its face lies on a mesh line, or it touches the material in that step; STL coordinates have seven digits | place faces off the mesh lines; for exact comparisons use an OBJ file, which keeps all digits (0190) |
 | Pressure under the inlet rises without end | the silo is full and the inlet goes on pushing | `maxPressure` in `inlets`, a few hundred Pa |
 | One column of cells at the wall in another colour | see [the next section](#the-false-stress-at-silo-walls) | version 2.3.0 or later; sharp corner; wall cells more than half open |
+| The wall stress turns back towards a sharp corner like a fish hook: its peak lies many cells below the corner, and it rises just above the corner; more so the longer the run | the wave damping also moved a steady stress along the wall (up to 2.3.0) | a later version (0206); finer cells at the corner. A dip just above the corner is real at rest |
 | High stress on a rounded corner | real for that shape | model the real corner |
 | Wall pressure at rest twice too high | filled from the top, or gravity without ramp and damping | start with a full silo and `gravityRamp` |
 | Round silo with a flat floor empties 25 to 50 % faster than measured | a continuum fills the outlet to its edge, real grains leave a ring empty; shear bands are only as wide as the cells; air is left out (0205) | outlet up to 50 grains wide: draw it 1.5 grain diameters smaller; finer grains: calibrate on one measured rate, same cells across the outlet; below 0.5 mm add the gas |
@@ -595,10 +596,29 @@ wedge on the same cells (0203, work package SC.19); use the wedge for round silo
 solved.
 
 **What did not help:** a higher order at the wall alone, velocities at the mesh points
-(`nodalStrain`), a staggered scheme (`lagrangeScheme staggered`), removing the stress jump from
-the velocity (`stressJumpVelocity`, `stressJumpTime`; it cures the cone but makes a false dip
-above the corner), merging fewer cells, and blaming the material law because it has no length
-scale. These settings still exist for study. Leave them at their defaults.
+(`nodalStrain`), a staggered scheme (`lagrangeScheme staggered`), merging fewer cells, and blaming
+the material law because it has no length scale. These settings still exist for study. Leave them at
+their defaults.
+
+**What we judged wrongly:** we first rejected `stressJumpVelocity` and `stressJumpTime` because
+with them the stress dips just above a sharp corner. The dip is real while the silo rests: a finite
+element model has it too (0206). Our reference then was celFoam itself on finer cells, with the
+same fault in it. Compare with a code or a formula that shares nothing with yours.
+
+**Fish hooks: the peak at the corner spreads with time (0206).** The face solver adds a velocity
+from the stress difference of two cells. It damps waves, but at a steady stress step it never
+ends and moves the stress along the wall in every time step: the peak below the corner sinks and
+wanders down, and the stress just above the corner rises. The reach grows with run time and with
+the number of wave crossings of a cell, so small silos and short runs hardly show it; a large silo
+does before the outlet opens. The lasting part now stays out of the strain where it is larger than
+the real speed differences, at rest and in creep (`stressJumpVelocity 0; stressJumpTime 100;
+stressJumpAcross yes; stressJumpShare 0.1`, the defaults). What remains is a spread over two to
+three cells: refine at the corner if its peak matters.
+- How to find such a fault: hold the case still and plot the stress at two times. At rest nothing
+  may change.
+- Our first cure cut that part everywhere. It was right at rest, but silos on coarse cells then
+  discharged 6 to 10 % more slowly. A fix is done only when the cases it was not made for still agree
+  with their references.
 
 **What remains:** the last 20 mm above a sharp corner, in the first column only, when the wall
 sits in an unusual place. The error spans about five cells, so it halves with the cell size.

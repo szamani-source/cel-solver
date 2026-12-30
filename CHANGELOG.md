@@ -5,6 +5,14 @@ changes when case files stop working unchanged.
 
 ## Unreleased
 
+- The stress peak at the corner between cylinder and cone of a silo no longer spreads along the wall
+  with time ("fish hooks" in the wall stress, longest in large silos and long runs; 2.2.3 and 2.3.0
+  have the fault). The lasting part of the face solver's velocity correction stays out of the strain
+  where the material rests or creeps: `stressJumpVelocity 0; stressJumpTime 100;` and the new
+  `stressJumpAcross yes; stressJumpShare 0.1;` are the defaults with the second-order step (decision
+  0206). `stressJumpVelocity 1;` gives the step of 2.3.0. Repeat runs of large silos whose stress near
+  the corner matters.
+- `celSetup` writes the STL shell of a large silo in seconds instead of minutes.
 - The wall rules `wallLines` and `stressExchange` (decisions 0167, 0168) and the stress
   extrapolation at mesh side walls (decision 0061; new switch `wallPatchExtrapolation`) are on by
   default with the second-order step on plane and 3D meshes too, not only on axisymmetric

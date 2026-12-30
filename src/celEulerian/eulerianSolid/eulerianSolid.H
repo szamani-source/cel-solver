@@ -524,6 +524,17 @@ class eulerianSolid
         //  a wave keeps its full damping
         scalar jumpTime_;
 
+        //- With stressJumpTime: cut the lasting part across the face too
+        //  (materialProperties stressJumpAcross). Default of the second-order
+        //  cell-centred step: velocity 0, time 100, across yes, share 0.1
+        //  (decision 0206)
+        bool jumpAcross_;
+
+        //- With stressJumpTime: a lasting part D stays by the share
+        //  a^2/(a^2 + D^2), a this times the speed difference of the two
+        //  cells (materialProperties stressJumpShare, decision 0206)
+        scalar jumpShare_;
+
         //- stressJumpTime: running mean of the correction along the faces
         //  and along the immersed walls (one or two per cell)
         autoPtr<surfaceVectorField> jumpMean_;

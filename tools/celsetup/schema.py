@@ -111,13 +111,21 @@ MATERIAL = [
     E("linearWalls", "no", "", "cells at walls: velocity and stress lie on straight lines "
       "through the cells beside them, so material sliding along an inclined or curved wall "
       "gets no false strain (decision 0158)", ["yes", "no"], "advanced"),
-    E("stressJumpVelocity", 1, "", "part of the acoustic face velocity correction (stress "
-      "difference over impedance) that enters the strain, 0 to 1; 0.02 "
-      "removes false layers at silo cones but is unstable in waves unless stressJumpTime is set (decision 0158)", level="advanced"),
-    E("stressJumpTime", 0, "", "with stressJumpVelocity below 1: memory of the velocity "
+    E("stressJumpVelocity", AUTO, "", "part of the acoustic face velocity correction (stress "
+      "difference over impedance) that enters the strain, 0 to 1; with 1 a steady stress peak, as "
+      "at a hopper corner, spreads a little further in every step (decisions 0158, 0206; auto: 0 "
+      "with the second-order cell-centred scheme, else 1)", level="advanced"),
+    E("stressJumpTime", AUTO, "", "with stressJumpVelocity below 1: memory of the velocity "
       "correction, in the time a pressure wave needs to cross one cell. Only the part that lasts "
-      "longer is cut, so waves keep their damping; 100 is a good value, 0 cuts everything "
-      "(decision 0163)", level="advanced"),
+      "longer is cut, so waves keep their damping; 0 cuts everything and is unstable in waves "
+      "(decision 0163; auto: 100 where stressJumpVelocity is auto and cut, else 0)", level="advanced"),
+    E("stressJumpAcross", AUTO, "", "with stressJumpTime: cut the lasting part across the face too, "
+      "not only along it (decision 0206; auto: yes where stressJumpVelocity is auto and cut, else no)",
+      [AUTO, "yes", "no"], "advanced"),
+    E("stressJumpShare", AUTO, "", "with stressJumpTime: where material flows, the lasting part "
+      "stays if it is smaller than this times the speed difference of the two cells; at rest "
+      "nothing stays (decision 0206; auto: 0.1 where stressJumpVelocity is auto and cut, else 0)",
+      level="advanced"),
     E("stressExchange", AUTO, "", "exchange of the stress along the faces between neighbour "
       "cells, as a fraction of the wave speed, 0 to 1: removes stress that alternates from "
       "cell column to cell column (decisions 0168, 0203; auto: 0.05 with the second-order "
@@ -172,7 +180,9 @@ MATERIAL = [
 MATERIAL_NUMERICS = ["yieldShearJump", "slowFlowJump", "slowFlowMin", "fullBlendVoid",
                      "overfillStress", "looseFall",
                      "wallCornerFaces", "faceStatePosition", "wallLines", "wallPatchExtrapolation", "linearWalls",
-                     "stressJumpVelocity", "stressJumpTime", "stressExchange", "nodalStrain",
+                     "stressJumpVelocity", "stressJumpTime", "stressJumpAcross", "stressJumpShare",
+                     "stressExchange",
+                     "nodalStrain",
                      "lagrangeScheme",
                      "hourglass", "bulkViscosityLinear", "bulkViscosityQuadratic", "princetonFr", "princetonR", "princetonS",
                      "princetonMin", "princetonMax"]

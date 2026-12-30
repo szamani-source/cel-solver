@@ -386,6 +386,17 @@ Foam::eulerianSolid::eulerianSolid(const fvMesh& mesh)
             "stressJumpTime", 0, scalarMinMax::ge(0)
         )
     ),
+    jumpAcross_
+    (
+        materialProperties_.getOrDefault<Switch>("stressJumpAcross", false)
+    ),
+    jumpShare_
+    (
+        materialProperties_.getCheckOrDefault<scalar>
+        (
+            "stressJumpShare", 0, scalarMinMax::ge(0)
+        )
+    ),
     staggered_
     (
         materialProperties_.getOrDefault<word>("lagrangeScheme", "cellCentred")
@@ -535,6 +546,24 @@ Foam::eulerianSolid::eulerianSolid(const fvMesh& mesh)
             )
          && materialProperties_.getOrDefault<Switch>("wallLines", true)
         );
+    // Without stressJumpVelocity, the lasting part of the stress-jump velocity
+    // stays out of the strain, along and across the face, but for a tenth of
+    // the speed difference of the two cells: it smears a steady stress peak,
+    // as at a hopper corner, a little further in every step (decision 0206)
+    if
+    (
+        secondOrder_ && !staggered_
+     && !materialProperties_.found("stressJumpVelocity")
+    )
+    {
+        jumpVelocity_ = 0;
+        jumpTime_ =
+            materialProperties_.getOrDefault<scalar>("stressJumpTime", 100);
+        jumpAcross_ =
+            materialProperties_.getOrDefault<Switch>("stressJumpAcross", true);
+        jumpShare_ =
+            materialProperties_.getOrDefault<scalar>("stressJumpShare", 0.1);
+    }
     // Exchange of the stress along the faces (decision 0168), on every mesh
     // (decision 0203). Off by default in the staggered step, where it makes
     // a silo at rest creep, and with pore gas on plane and 3D meshes, where
@@ -878,7 +907,11 @@ Foam::eulerianSolid::eulerianSolid(const fvMesh& mesh)
         wallJump2_.reset(new volVectorField(io("wallJump2"), mesh, zero));
         Info<< "Lasting stress-jump velocity cut to " << jumpVelocity_
             << " in the strain, memory " << jumpTime_
-            << " wave crossings of a cell (decision 0163)" << nl;
+            << " wave crossings of a cell, "
+            << (jumpAcross_ ? "along and across" : "along")
+            << " the faces, " << jumpShare_
+            << " of the speed difference of the cells stays"
+            << " (decisions 0163, 0206)" << nl;
     }
 
     if (maxCo_ <= 0)

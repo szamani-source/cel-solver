@@ -3423,9 +3423,9 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
 
     // Strain from the material velocity, damping in the force (decision 0158):
     // where both sides are full, only part of the acoustic velocity
-    // correction moves the face. With a memory (stressJumpTime) the part
-    // across the face stays whole: it ties the pressures of neighbouring
-    // cells together (decision 0163)
+    // correction moves the face. With a memory (stressJumpTime) a wave keeps
+    // all of it and only the lasting part is cut: along the face (decision
+    // 0163), with stressJumpAcross across it too (decision 0206)
     const bool partJump = jumpVelocity_ < 1 && solveMomentum_;
     // stressJumpTime wave crossings of a full cell of size h [s] (decision
     // 0163); z is its P impedance, so rho/z = z/M. At a face z is the mean
@@ -3433,6 +3433,15 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
     auto crossings = [&](const scalar z, const scalar h)
     {
         return jumpTime_*h*z/M;
+    };
+    // A lasting part d - fast that is small beside the speed difference du of
+    // the two cells stays: flowing material keeps it, resting material loses
+    // it (decision 0206)
+    auto withShare = [&](const vector& fast, const vector& d, const scalar du)
+    {
+        const vector last(d - fast);
+        const scalar most = sqr(jumpShare_*du);
+        return vector(fast + most/max(most + magSqr(last), ROOTVSMALL)*last);
     };
     // Share of the correction d that is left, for the slip of capped faces
     auto kept = [&](const vector& fast, const vector& d)
@@ -3596,20 +3605,24 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
             scalar partN = jumpVelocity_;
             if (jumpMean_)
             {
-                const vector dAlong(d - (d & n)*n);
+                const vector dAlong(jumpAcross_ ? d : d - (d & n)*n);
                 const vector fast
                 (
-                    fastPart
+                    withShare
                     (
-                        dAlong, jumpMean_()[facei], dt,
-                        crossings
+                        fastPart
                         (
-                            0.5*(zp[P] + zp[N]), 1/deltaCoeffs[facei]
-                        )
+                            dAlong, jumpMean_()[facei], dt,
+                            crossings
+                            (
+                                0.5*(zp[P] + zp[N]), 1/deltaCoeffs[facei]
+                            )
+                        ),
+                        dAlong, mag(U_[N] - U_[P])
                     )
                 );
                 part = kept(fast, dAlong);
-                partN = 1;
+                partN = jumpAcross_ ? part : 1;
                 vS[facei] = um + (d - dAlong) + fast;
             }
             else
@@ -3682,6 +3695,11 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
             const symmTensorField& psn = sN().boundaryField()[patchi];
             const scalarField zpn(zp.boundaryField()[patchi].patchNeighbourField());
             const scalarField zsn(zs.boundaryField()[patchi].patchNeighbourField());
+            vectorField UNbr;
+            if (jumpMean_)
+            {
+                UNbr = pU.patchNeighbourField();
+            }
             scalarField looseNbr;
             if (loosePtr)
             {
@@ -3869,21 +3887,27 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
                     scalar partN = jumpVelocity_;
                     if (jumpMean_)
                     {
-                        const vector dAlong(d - (d & n)*n);
+                        const vector dAlong(jumpAcross_ ? d : d - (d & n)*n);
                         const vector fast
                         (
-                            fastPart
+                            withShare
                             (
-                                dAlong, jumpMean_().boundaryFieldRef()[patchi][i], dt,
-                                crossings
+                                fastPart
                                 (
-                                    0.5*(zp[fc[i]] + zpn[i]),
-                                    1/deltaCoeffs.boundaryField()[patchi][i]
-                                )
+                                    dAlong,
+                                    jumpMean_().boundaryFieldRef()[patchi][i],
+                                    dt,
+                                    crossings
+                                    (
+                                        0.5*(zp[fc[i]] + zpn[i]),
+                                        1/deltaCoeffs.boundaryField()[patchi][i]
+                                    )
+                                ),
+                                dAlong, mag(UNbr[i] - U_[fc[i]])
                             )
                         );
                         part = kept(fast, dAlong);
-                        partN = 1;
+                        partN = jumpAcross_ ? part : 1;
                         pvS[i] = um + (d - dAlong) + fast;
                     }
                     else
