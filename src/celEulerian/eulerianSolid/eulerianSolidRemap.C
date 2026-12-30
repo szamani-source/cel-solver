@@ -734,6 +734,52 @@ static void remapField
     f.correctBoundaryConditions();
 }
 
+
+//- The mass fluxes that carry stress: all but the material that goes with the
+//  stress exchanged along the faces (decision 0210). That material takes the
+//  stress of the cell it enters; with its own it would raise the pressure of
+//  both cells by a second-order amount in every step
+static void withoutExchange
+(
+    const autoPtr<surfaceScalarField>& exchangeV,
+    const surfaceScalarField& phi,
+    const scalarField& dmInt,
+    const List<scalarField>& dmPatch,
+    scalarField& dmSInt,
+    List<scalarField>& dmSPatch
+)
+{
+    dmSInt = dmInt;
+    dmSPatch = dmPatch;
+    if (!exchangeV)
+    {
+        return;
+    }
+    auto less = [](scalarField& dm, const scalarField& x, const scalarField& p)
+    {
+        forAll(dm, i)
+        {
+            if (dm[i] != 0 && x[i] != 0)
+            {
+                dm[i] *= 1 - x[i]/p[i];
+            }
+        }
+    };
+    less(dmSInt, exchangeV().primitiveField(), phi.primitiveField());
+    forAll(dmSPatch, patchi)
+    {
+        if (phi.boundaryField()[patchi].coupled())
+        {
+            less
+            (
+                dmSPatch[patchi],
+                exchangeV().boundaryField()[patchi],
+                phi.boundaryField()[patchi]
+            );
+        }
+    }
+}
+
 } // End namespace remapDetail
 } // End namespace Foam
 
@@ -916,7 +962,10 @@ void Foam::eulerianSolid::remap(const scalar dt)
     const scalarField mNew(rho*Vo);
 
     remapField(mesh, geo, phi, dmInt, dmPatch, mNew, lim("U"), U_);
-    remapField(mesh, geo, phi, dmInt, dmPatch, mNew, lim("sigma"), sigma_);
+    scalarField dmSInt;
+    List<scalarField> dmSPatch;
+    withoutExchange(exchangeV_, phi, dmInt, dmPatch, dmSInt, dmSPatch);
+    remapField(mesh, geo, phi, dmSInt, dmSPatch, mNew, lim("sigma"), sigma_);
     remapField(mesh, geo, phi, dmInt, dmPatch, mNew, lim("epsP"), epsP_);
     remapField(mesh, geo, phi, dmInt, dmPatch, mNew, lim("epsPEq"), epsPEq_);
     if (pc_.valid())
@@ -1693,9 +1742,12 @@ void Foam::eulerianSolid::remapFreeSurface(const scalar dt)
         mesh, geo, phi, dmInt, dmPatch, mNew, lim("U"), U_, &smooth_,
         anyIn ? &UIn : nullptr
     );
+    scalarField dmSInt;
+    List<scalarField> dmSPatch;
+    withoutExchange(exchangeV_, phi, dmInt, dmPatch, dmSInt, dmSPatch);
     remapField
     (
-        mesh, geo, phi, dmInt, dmPatch, mNew, lim("sigma"), sigma_, &smooth_,
+        mesh, geo, phi, dmSInt, dmSPatch, mNew, lim("sigma"), sigma_, &smooth_,
         anyIn ? &sIn : nullptr
     );
     remapField

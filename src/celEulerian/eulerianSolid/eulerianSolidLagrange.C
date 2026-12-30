@@ -3052,15 +3052,31 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
     // difference across the face and dP, dN the next ones along the row, is
     // exchanged with the speed stressExchange*c. It is linear in the stress:
     // a switch that depends on the sign of the differences pumps stress out
-    // of the wall cells as the pressure waves pass
+    // of the wall cells as the pressure waves pass.
+    //
+    // The mean stress a cell gains or loses belongs to a density: the volume
+    // of material that makes up for it goes through the same face (exchangeV,
+    // out of the owner, per time; decision 0210). It moves with the remap, so
+    // mass, momentum, heat and history go with it; it does not strain, and it
+    // takes the stress of the cell it enters
     symmTensorField dSexchange;
+    exchangeV_.reset(nullptr);
     const bool rows =
         stressExchange_ > 0 && magSqr(g) > 0
      && (wedge_ || !poreP_ || exchangeGiven_);
     if (rows)
     {
         dSexchange.setSize(mesh.nCells(), Zero);
-        const scalar M = material_->waveModulus();
+        exchangeV_.reset
+        (
+            surfaceScalarField::New
+            (
+                "exchangeV",
+                IOobject::NO_REGISTER,
+                mesh,
+                dimensionedScalar(dimVolume/dimTime, Zero)
+            ).ptr()
+        );
         const vector ez(g/mag(g));
         // Area of an open face between two full cells across gravity, zero
         // for a horizontal face
@@ -3095,17 +3111,17 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
             L[c] +=
                 (a/mag(dx))*(ds - hydrostaticJump(rho_[c], dx, g, c));
         };
-        // Exchange through a face, positive into the owner
+        // Exchange through a face, positive into the owner. The wave speed is
+        // that of the reference density: with the cells' own density, which
+        // follows the exchange, the term would not be linear
+        const scalar cRef = sqrt(M/rho0_);
         auto exchange = [&]
         (
-            const symmTensor& dL, const vector& S, const scalar a,
-            const scalar rho
+            const symmTensor& dL, const vector& S, const scalar a
         ) -> symmTensor
         {
             const symmTensor P(symmTensor::I - sqr(S/mag(S)));
-            return
-                (dt*stressExchange_*a*sqrt(M/max(rho, SMALL)))
-               *symm(P & (0.25*dL) & P);
+            return (dt*stressExchange_*a*cRef)*symm(P & (0.25*dL) & P);
         };
 
         forAll(own, facei)
@@ -3163,10 +3179,11 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
             if (a <= 0) continue;
             const symmTensor q
             (
-                exchange(L[P] - L[N], S, a, 0.5*(rho_[P] + rho_[N]))
+                exchange(L[P] - L[N], S, a)
             );
             dSexchange[P] += q/Vo[P];
             dSexchange[N] -= q/Vo[N];
+            exchangeV_()[facei] = tr(q)/(3*K*dt);
         }
         forAll(mesh.boundary(), patchi)
         {
@@ -3177,18 +3194,18 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
             (
                 L.boundaryField()[patchi].patchNeighbourField()
             );
-            const scalarField rn
-            (
-                rho_.boundaryField()[patchi].patchNeighbourField()
-            );
             forAll(fc, i)
             {
                 const label P = fc[i];
                 const scalar a = pa[patchi][i];
                 if (a <= 0) continue;
-                dSexchange[P] +=
-                    exchange(L[P] - Ln[i], pS[i], a, 0.5*(rho_[P] + rn[i]))
-                   /Vo[P];
+                const symmTensor q
+                (
+                    exchange(L[P] - Ln[i], pS[i], a)
+                );
+                dSexchange[P] += q/Vo[P];
+                exchangeV_().boundaryFieldRef()[patchi][i] =
+                    tr(q)/(3*K*dt);
             }
         }
     }
@@ -4548,6 +4565,29 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
         F *= faceOpen_();
         phiL_ *= faceOpen_();
     }
+    // Material that goes with the stress exchanged along the faces: per cell
+    // the volume rate out of it. It takes part in the Lagrangian volume and
+    // the remap, not in the strain and the void closure (decision 0210)
+    scalarField dVx;
+    if (rows)
+    {
+        dVx.setSize(mesh.nCells(), Zero);
+        const surfaceScalarField& x = exchangeV_();
+        forAll(own, facei)
+        {
+            dVx[own[facei]] += x[facei];
+            dVx[nei[facei]] -= x[facei];
+        }
+        forAll(mesh.boundary(), patchi)
+        {
+            const labelUList& fc = mesh.boundary()[patchi].faceCells();
+            const scalarField& px = x.boundaryField()[patchi];
+            forAll(fc, i)
+            {
+                dVx[fc[i]] += px[i];
+            }
+        }
+    }
     vStar_ = vS;
     Fstar_ = F;
 
@@ -4844,10 +4884,24 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
         }
     }
 
+    if (rows)
+    {
+        dV += dVx;
+        phiL_.primitiveFieldRef() += exchangeV_().primitiveField();
+        forAll(mesh.boundary(), patchi)
+        {
+            if (mesh.boundary()[patchi].coupled())
+            {
+                phiL_.boundaryFieldRef()[patchi] +=
+                    exchangeV_().boundaryField()[patchi];
+            }
+        }
+    }
+
     // Small cut cells: one cell with the cell they are mixed with for the
     // momentum and the strain (decision 0047); each keeps its own volume
     // change for its density
-    scalarField mG(mI), VoG(Vo), dVG(dV);
+    scalarField mG(mI), VoG(Vo), dVG(dV), dVxG(dVx);
     tensorField TG(T);
     vectorField dVaG(dVa);
     if (imm)
@@ -4860,6 +4914,10 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
         groupSum(mixTo_, mG);
         groupSum(mixTo_, VoG);
         groupSum(mixTo_, dVG);
+        if (rows)
+        {
+            groupSum(mixTo_, dVxG);
+        }
         groupSum(mixTo_, TG);
     }
     if (staggered_)
@@ -4919,6 +4977,7 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
     direction voidAxis[3];
     scalar voidDm[3], voidDm0[3], voidDmMax[3];
     scalar voidA = 1, voidMatV = 0;
+    scalar matX = 0;    // volume that goes with the exchanged stress / V
     // Angled meshes (WP G.3, decision 0106): in a cell whose mesh lines
     // are square to each other but turned, the void closure works on the
     // normal components along the lines (identity elsewhere: x, y, z)
@@ -4932,6 +4991,7 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
         {
             continue;       // covered by a body: ghost values stay
         }
+        matX = rows ? dt*dVxG[celli]/VoG[celli] : 0;
         scalar VL = Vo[celli] + dt*dV[celli];
         if (imm && fs && VoG[celli] != Vo[celli])
         {
@@ -4991,6 +5051,7 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
                 {symmTensor::XX, symmTensor::YY, symmTensor::ZZ};
             bool same = full;
             scalar matV = full ? 1 : a;     // material volume / V
+            matV += matX;
             vector rs(Zero), dms(Zero);     // strain of the cell, material
             voidRot = !lineRot_.empty() && lineRot_[celli] != tensor::I;
             if (voidRot)
@@ -5252,7 +5313,7 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
                         dEps, dt, sigma[celli], hOld, sNew, hNew
                     );
                 }
-                scalar matV = voidA;
+                scalar matV = voidA + matX;
                 for (label k = 0; k < nVoidAxes; ++k)
                 {
                     matV += voidDm[k];

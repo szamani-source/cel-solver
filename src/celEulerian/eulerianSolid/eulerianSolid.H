@@ -542,6 +542,11 @@ class eulerianSolid
         autoPtr<volVectorField> wallJump_;
         autoPtr<volVectorField> wallJump2_;
 
+        //- Volume of material that goes with the stress exchanged along the
+        //  faces, out of the owner, per time [m3/s]; part of phiL (decision
+        //  0210). Not set without the exchange
+        autoPtr<surfaceScalarField> exchangeV_;
+
         //- The correction d without the lasting part, which is updated in
         //  mean over the step dt; tau is the memory [s]
         vector fastPart

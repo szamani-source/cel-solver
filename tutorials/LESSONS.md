@@ -632,6 +632,9 @@ three cells: refine at the corner if its peak matters.
   every small wave; the drift leaked that pressure away, so its test passed until the drift was gone (0208).
 - A check that fails after a change is not always about the change. The rising bed of `tests/test_fluidisation.sh` missed its limit because one
   floor cell gained speed and did not move, a fault as old as the rule (0209). Print the few cells where it starts, then build the smallest case.
+- Whatever changes the stress outside the material law must also move the material that belongs to that pressure. `stressExchange` did not, and single
+  cells became 1 to 2 % too light or too dense while stress and flow looked right (0210). `python3 tools/density_check.py CASE` finds
+  such a fault in seconds; run it on every new case.
 - When a result moves a lot after such a change, do not call it a step back before you know the true
   value: halve the cells with the old and the new version and see which one stays (here the new one).
 - Our first cure cut that part everywhere. It was right at rest, but silos on coarse cells then

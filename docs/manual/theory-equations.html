@@ -127,6 +127,17 @@ What a steady \(\mathbf d\) moves before the mean has followed it spreads a step
 the run. Along a sliding wall all of the lasting part goes. Settings: <code>stressJumpVelocity</code> and the three after it in
 <a href="case-setup.html">Case setup</a>.</p>
 
+<h3 id="stress-exchange">Stress along the faces</h3>
+<p>The stress along a face, \(\mathbf P\boldsymbol\sigma\mathbf P\) with \(\mathbf P = \mathbf I - \mathbf n\mathbf n\), does not push on
+that face, so nothing in the force balance stops it from alternating from cell column to cell column. Two full cells
+side by side across gravity therefore exchange</p>
+$$\mathbf q = \beta\,c\,|\mathbf S_f|\,\Delta t\;\mathbf P\,\tfrac14\big(2\,\mathbf d_f - \mathbf d_{f-1} - \mathbf d_{f+1}\big)\,\mathbf P,
+\qquad \Delta V = \frac{\operatorname{tr}\mathbf q}{3K},$$
+<p class="eq-where">\(\mathbf d\) the stress difference across a face and across the next ones along the row, less the hydrostatic part,
+\(\beta\) = <code>stressExchange</code> (0.05) and \(c\) the pressure wave speed (decision 0168). What one cell gains the other
+loses, and a straight profile is left alone. The volume \(\Delta V\) of material goes with the stress through the same face, so the density keeps
+saying what the pressure is: \(\rho = \rho_0 e^{p/K}\) for elastic material (decision 0210, new after 2.3.0).</p>
+
 <h3 id="momentum">Momentum, strain and stress</h3>
 <p>With face forces \(\mathbf F_f = \mathbf t^*_f|\mathbf S_f|\) and cell mass \(m = \rho V\):</p>
 $$m\,\Delta\mathbf v = \Delta t\Big(\sum_f \mathbf F_f + m\,\mathbf g\Big),\qquad \mathbf v \leftarrow \frac{\mathbf v}{1+\gamma\,\Delta t}\quad\text{(optional damping } \gamma\text{)}.$$

@@ -17,7 +17,9 @@ corner.
 2. it lies within 5 % of the finite element model below the corner, and above the corner, where
    the stress has its dip, it is at most 60 % as far above that model as version 2.3.0;
 3. the case with `stressJumpVelocity 1` does change by more (so the check sees the fault);
-4. 3 to 4 m above the corner both runs agree within 3 %.
+4. 3 to 4 m above the corner both runs agree within 3 %;
+5. at the end every cell of the default run is as dense as its pressure says, within 0.05 %
+   (decision 0210; without it 0.11 % after 1.5 s and 0.4 % after 6 s).
 
 About 5 minutes on two processors.
 
@@ -35,6 +37,8 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, "../..")
 sys.path.insert(0, os.path.join(HERE, "../validation/silo"))
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+import density_check  # noqa: E402
 import rest_fe as fe  # noqa: E402
 
 R, R_OUT, ANGLE, H_CYL = 3.0, 1.5, math.radians(25), 6.0
@@ -171,6 +175,9 @@ def main():
                  f"with stressJumpVelocity 1 the stress changes by {100 * drift_old:.1f} % (more than 4 %)")
     ok &= report("far from the corner no change", abs(b[2] / d[2] - 1) < 0.03,
                  f"{b[2]:.1f} against {d[2]:.1f} kPa (limit 3 %)")
+    e = np.abs(density_check.error(new, LATE, RHO, E / (3 * (1 - 2 * 0.3)))).max()
+    ok &= report("density as the pressure says", e < 5e-4,
+                 f"largest difference {100 * e:.3f} % (limit 0.05 %)")
     sys.exit(0 if ok else 1)
 
 
