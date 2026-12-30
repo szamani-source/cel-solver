@@ -159,7 +159,9 @@ uses its own face-by-face rules rather than a fluid VOF scheme, because a solid 
 separate in tension and close void under compression (decisions 0021, 0031):</p>
 <ul>
 <li><strong>Slab position.</strong> A partly filled cell holds its material as a slab leaning, along each
-mesh direction, towards its fuller neighbour. Walls mirror the cell; open boundaries count as empty.
+mesh direction, towards its fuller neighbour. Walls mirror the cell; open boundaries count as empty, and so
+does a wall above the cell. For a cell that the pore gas lifts (more gas force than weight, and moving up) the wall
+below counts as empty instead (decision 0209).
 With <code>spreadLayers</code>, a top layer whose material sits on its lower side spreads sideways instead.</li>
 <li><strong>Homogenised cells.</strong> Partly filled cells use the traction \(\alpha\boldsymbol\sigma\) and impedance
 \(\alpha z\), so their wave speed is the material's. They are first order. Empty cells do not move.</li>

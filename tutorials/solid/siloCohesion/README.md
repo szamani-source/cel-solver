@@ -13,10 +13,11 @@ critical width.
 - A tank that stops flowing can be right: below Jenike's critical width the material arches over
   the outlet. Run narrow and wide outlets side by side to see that the solver knows the
   difference.
-- Close to the critical width a small error decides. The 100 mm outlet is 8 % below it and must hold. Up
-  to version 2.3.0 a false drift of the stress (0206) made this tank creep and break through after 0.8 s.
-  Real silos are designed well above the critical width, and a verdict is safe where the width differs
-  from the critical one by more than about 30 % (0097).
+- Close to the critical width a small error decides. The 100 mm outlet is 8 % below it: no free flow, but the
+  fill creeps down at about 1 % of the free rate, on 5 mm cells at 3 %. Up to version 2.3.0 a false drift of
+  the stress (0206) made it creep faster and, on 10 mm cells, break through after 0.8 s. Real silos are designed
+  well above the critical width, and a verdict is safe where the width differs from the critical one by more
+  than about 30 % (0097).
 
 More: [material](../../LESSONS.md#material).
 
@@ -74,8 +75,8 @@ critical width (decision 0054).
 ![Snapshots](snapshots.png)
 
 The outlet opens at 0.3 s. With 80 mm (top row, well below Jenike's 109 mm) the cohesive material
-carries itself over the open outlet and nothing falls out. With 100 mm (middle row, 8 % below
-the critical width) it holds too, after a few grains' worth of material has fallen from the arch. With
+carries itself over the open outlet and next to nothing falls out. With 100 mm (middle row, 8 % below
+the critical width) no flowing zone forms, but the fill creeps down slowly. With
 140 mm (bottom row) a flowing zone forms above the outlet and the tank empties; grey cells inside
 the stream are void, where the material tears apart at its tensile strength.
 
@@ -83,12 +84,14 @@ the stream are void, where the material tears apart at its tensile strength.
 
 | Outlet | Discharged in 1 s | Rate over the last 0.2 s |
 | --- | --- | --- |
-| 80 mm | nothing | 0: holds |
-| 100 mm | 0.3 % of the fill | 0.3 kg/s/m (0.2 % of Beverloo with C = 1): holds |
-| 140 mm | 28 % of the fill | 165 kg/s/m (56 % of Beverloo with C = 1): flows |
+| 80 mm | 0.1 % of the fill | 0.4 kg/s/m (0.3 % of Beverloo with C = 1): holds |
+| 100 mm | 0.6 % of the fill | 2.1 kg/s/m (1.2 % of Beverloo with C = 1): creeps, no free flow |
+| 140 mm | 27 % of the fill | 125 kg/s/m (42 % of Beverloo with C = 1): flows |
 
-Run of 2026-12-30 with 2.4.0 (E 10 MPa, 10 mm). Version 2.3.0 let 3.7 % of the fill out at 100 mm.
-With soft material (E 1 MPa) a tank near its critical width still creeps at about 1 % of Beverloo's rate:
+Run of 2026-12-30 with 2.4.0 (E 10 MPa, 10 mm). On 5 mm cells the 80 mm outlet lets out less than 0.01 % of the
+fill in the second half of that time, so its creep is an effect of the cells. The 100 mm outlet lets out 1.0 %, more than on 10 mm
+cells: so close to the critical width that creep belongs to the case. Version 2.3.0 let 3.7 % (10 mm) and 1.3 %
+(5 mm) of the fill out there. With soft material (E 1 MPa) a tank near its critical width still creeps at about 1 % of Beverloo's rate:
 a plug of the whole fill slides down slowly (decision 0097), and Jenike's criterion looks at the arch
 only.
 

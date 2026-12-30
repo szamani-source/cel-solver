@@ -116,6 +116,31 @@ def make_bed(path, *, end=T_RAMP, write_interval=T_RAMP / 112, decomp=(1, 1, 1),
         os.remove(g)
 
 
+def make_last_layer(path, *, gap=0.1, end=0.04, writes=20):
+    """The bed with a gap (fraction of a cell) between its lowest layer of
+    cells, which lies on the floor, and the rest; air at 1.3 U_mf from the
+    start: both parts must rise (decision 0209)."""
+    make_bed(path, end=end, write_interval=end / writes, u_end=1.3 * U_MODEL, t_ramp=1e-3)
+    n = NX * (NB + NV)
+    alpha = np.zeros(n)
+    alpha[:NX * NB] = 1.0
+    alpha[NX:2 * NX] = 1.0 - gap
+    _write_fields(path, alpha.tolist(), (RHO_BED * alpha).tolist(), [(0.0, 0.0)] * n, n)
+
+
+def last_layer(path):
+    """Of the cells of the lowest layer: way of its velocity over time and
+    way of its material, through the void left under it [m]; the gap over
+    it at the end, fraction of a cell."""
+    n = NX * (NB + NV)
+    ts = pc.times(path)
+    v = np.array([pc.field(path, t, "U", n)[:NX, 1].mean() for t in ts])
+    a = pc.field(path, ts[-1], "alpha", n)
+    t = np.array([float(t) for t in ts])
+    way = float(np.sum((v[1:] + v[:-1]) / 2 * np.diff(t)))
+    return way, float(1 - a[:NX].mean()) * DX, float(1 - a[NX:2 * NX].mean())
+
+
 def u_in(t, u_end=U_END, t_ramp=T_RAMP):
     return u_end * min(t / t_ramp, 1.0)
 

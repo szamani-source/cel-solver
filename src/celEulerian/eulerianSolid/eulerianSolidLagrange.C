@@ -1229,7 +1229,8 @@ void slabSides
     const vector& gVec = Zero,
     const surfaceScalarField* faceOpen = nullptr,
     const List<tensor>* frame = nullptr,
-    const vectorField* hLines = nullptr
+    const vectorField* hLines = nullptr,
+    const boolList* lifted = nullptr
 )
 {
     // Angled meshes (WP G.2, decision 0104): a face's area vector in the
@@ -1313,7 +1314,10 @@ void slabSides
     // counts as empty for the slab side only (WP 3.6e, decision 0050):
     // mirrored, it made splashed material lean against the ceiling, never
     // touch the face below and fall in place forever. The smooth flag keeps
-    // the mirror (a full cell under a lid stays second order).
+    // the mirror (a full cell under a lid stays second order). Material that
+    // the pore gas lifts falls upwards (lifted, decision 0209): for it that
+    // wall is the floor; mirrored, the last layer under a rising bed leaned
+    // on the floor, gained speed and stayed where it was
     vectorField aPlusL(aPlus), aMinusL(aMinus);
     if (mag(gVec) > 0)
     {
@@ -1332,7 +1336,9 @@ void slabSides
             const vectorField& pS = p.Sf();
             forAll(fc, i)
             {
-                if ((pS[i] & gVec) < -1e-6*mag(pS[i])*mag(gVec))
+                const scalar down =
+                    lifted && (*lifted)[fc[i]] ? -1 : 1;
+                if (down*(pS[i] & gVec) < -1e-6*mag(pS[i])*mag(gVec))
                 {
                     const vector Sl(L(fc[i], pS[i]));
                     const direction d = faceAxis(Sl);
@@ -2491,6 +2497,57 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
     // Gravity at mid-step (the driver advances the time before the step)
     const vector g(gravityAt(mesh.time().value() - 0.5*dt));
 
+    // Pore gas (WP F.3, decision 0128): sigma is the effective stress; the
+    // gas pressure acts on each cell as -sum(p_f Sf) over its open faces
+    // (and its immersed wall face), so a uniform pressure exerts no force
+    // and the total stress sigma - p I is in equilibrium with the loads
+    auto poreForce = [&]() -> tmp<vectorField>
+    {
+        // Face values from the gas (WP F.4: the void pressure on faces
+        // between material and void), else linear (F.3)
+        tmp<surfaceScalarField> tpf
+        (
+            porePf_ ? tmp<surfaceScalarField>(*porePf_)
+                    : fvc::interpolate(*poreP_)
+        );
+        const surfaceScalarField& pf = tpf();
+        auto tfGas = tmp<vectorField>::New(mesh.nCells(), Zero);
+        vectorField& fGas = tfGas.ref();
+        forAll(own, facei)
+        {
+            const vector f(pf[facei]*Sfo[facei]);
+            fGas[own[facei]] -= f;
+            fGas[nei[facei]] += f;
+        }
+        forAll(mesh.boundary(), patchi)
+        {
+            const labelUList& fc = mesh.boundary()[patchi].faceCells();
+            const vectorField& pS = Sfo.boundaryField()[patchi];
+            const scalarField& pp = pf.boundaryField()[patchi];
+            forAll(fc, i)
+            {
+                fGas[fc[i]] -= pp[i]*pS[i];
+            }
+        }
+        if (imm)
+        {
+            const scalarField& pc = poreP_->primitiveField();
+            forAll(wallA_, celli)
+            {
+                if (wallBody_[celli] >= 0)
+                {
+                    fGas[celli] -= pc[celli]*wallA_[celli];
+                }
+            }
+        }
+        if (gasForce_)
+        {
+            // Reaction of the pore gas inertia (WP F.7)
+            fGas += gasForce_->primitiveField();
+        }
+        return tfGas;
+    };
+
     // Impedances, with neighbour values on coupled patches
     tmp<volScalarField> tzp = workField<scalar>(mesh, "zp", dimless);
     tmp<volScalarField> tzs = workField<scalar>(mesh, "zs", dimless);
@@ -2561,6 +2618,21 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
             }
             tloose.ref().correctBoundaryConditions();
         }
+        // Cells that the pore gas lifts: more force than their weight, and
+        // on their way up (decision 0209)
+        boolList lifted;
+        if (poreP_ && mag(g) > 0)
+        {
+            const vectorField fGas(poreForce());
+            lifted.setSize(mesh.nCells());
+            forAll(lifted, celli)
+            {
+                lifted[celli] =
+                    a[celli] > alphaEmpty
+                 && (U_[celli] & g) < 0
+                 && ((m[celli]*g + a[celli]*fGas[celli]) & g) < 0;
+            }
+        }
         // Open inlets count as empty for the slab side, as traction-free
         // patches (WP 3.7a, decision 0060): counted as full, the stream
         // under an inlet leaned towards it and fell in place
@@ -2570,7 +2642,8 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
             blendVoid_[0], fullBlend_ ? blendVoid_[1] : 0, g_,
             imm ? &faceOpen_() : nullptr,
             lineDirs_.empty() ? nullptr : &lineDirs_,
-            &hCell_
+            &hCell_,
+            lifted.size() ? &lifted : nullptr
         );
         if (tloose.valid())
         {
@@ -4757,54 +4830,11 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
             }
         }
     }
-    // Pore gas (WP F.3, decision 0128): sigma is the effective stress; the
-    // gas pressure acts on each cell as -sum(p_f Sf) over its open faces
-    // (and its immersed wall face), so a uniform pressure exerts no force
-    // and the total stress sigma - p I is in equilibrium with the loads.
-    // In a partly filled cell it acts on the material part, alpha.
+    // Pore gas: in a partly filled cell its force acts on the material part,
+    // alpha
     if (poreP_)
     {
-        // Face values from the gas (WP F.4: the void pressure on faces
-        // between material and void), else linear (F.3)
-        tmp<surfaceScalarField> tpf
-        (
-            porePf_ ? tmp<surfaceScalarField>(*porePf_)
-                    : fvc::interpolate(*poreP_)
-        );
-        const surfaceScalarField& pf = tpf();
-        vectorField fGas(mesh.nCells(), Zero);
-        forAll(own, facei)
-        {
-            const vector f(pf[facei]*Sfo[facei]);
-            fGas[own[facei]] -= f;
-            fGas[nei[facei]] += f;
-        }
-        forAll(mesh.boundary(), patchi)
-        {
-            const labelUList& fc = mesh.boundary()[patchi].faceCells();
-            const vectorField& pS = Sfo.boundaryField()[patchi];
-            const scalarField& pp = pf.boundaryField()[patchi];
-            forAll(fc, i)
-            {
-                fGas[fc[i]] -= pp[i]*pS[i];
-            }
-        }
-        if (imm)
-        {
-            const scalarField& pc = poreP_->primitiveField();
-            forAll(wallA_, celli)
-            {
-                if (wallBody_[celli] >= 0)
-                {
-                    fGas[celli] -= pc[celli]*wallA_[celli];
-                }
-            }
-        }
-        if (gasForce_)
-        {
-            // Reaction of the pore gas inertia (WP F.7)
-            fGas += gasForce_->primitiveField();
-        }
+        const vectorField fGas(poreForce());
         forAll(fGas, celli)
         {
             if (m[celli] > 0)

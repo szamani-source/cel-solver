@@ -53,6 +53,24 @@ cells.
 - Hopper of `test_flow_stiffness.sh`: 1.094 kg/s at 1 MPa and 0.857 at 10.7 MPa (0206 alone 1.080 and 0.850, version 2.3.0 1.114
   and 0.863).
 
+- The same corner for longer: 74.3 kPa after 2 s, 74.5 after 4 s, 74.7 after 6 s. A drift of 0.15 % a second is left (0206 alone 0.2 to
+  0.4 %, version 2.3.0 7 %).
+- Cohesive tank of `tutorials/solid/siloCohesion`, outlets 80 and 100 mm (Jenike's critical width 109 mm), fill let out in the first
+  second:
+
+  | | 80 mm, 10 mm cells | 80 mm, 5 mm cells | 100 mm, 10 mm cells | 100 mm, 5 mm cells |
+  | --- | --- | --- | --- | --- |
+  | 2.3.0 | 0.15 % | | 3.7 %, breaks through | 1.35 % |
+  | 0206 alone | 0.02 % | 0.03 % | 0.25 %, stops | 3.0 % after 0.4 s, breaks through |
+  | 0206 and 0207 | 0.08 % | 0.03 % | 0.58 % | 1.0 % |
+
+  So 0206 alone looked better on 10 mm cells only. At 100 mm, 8 % below the critical width, every version creeps on fine cells.
+
+## Also tried and left out
+
+- The alternating part limited to half of the speed difference of the two cells: corner, band and tank the same.
+- No alternating part between two yielding cells: a third less creep at 80 mm, none less at 100 mm.
+
 ## Remaining
 
 A band one cell wide carries more shear than its strength, because the face force keeps all of its damping: about rho c V/9 with c the

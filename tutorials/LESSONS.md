@@ -630,6 +630,8 @@ three cells: refine at the corner if its peak matters.
   damping, the other too little.
 - One fault can hide another. An inlet with `maxPressure` that could only move in, not out, was pumped up by
   every small wave; the drift leaked that pressure away, so its test passed until the drift was gone (0208).
+- A check that fails after a change is not always about the change. The rising bed of `tests/test_fluidisation.sh` missed its limit because one
+  floor cell gained speed and did not move, a fault as old as the rule (0209). Print the few cells where it starts, then build the smallest case.
 - When a result moves a lot after such a change, do not call it a step back before you know the true
   value: halve the cells with the old and the new version and see which one stays (here the new one).
 - Our first cure cut that part everywhere. It was right at rest, but silos on coarse cells then

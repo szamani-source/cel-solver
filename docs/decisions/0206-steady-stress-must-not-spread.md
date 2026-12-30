@@ -81,7 +81,8 @@ Silo of 6 m, cone at 25 degrees, 0.15 m cells, at rest; pressure on the wall [kP
   `test_flow_stiffness.sh` 1.114 and 1.080 kg/s at 1 MPa, 0.863 and 0.850 at 10.7 MPa. With the plain rules the soft
   tank of `test_discharge.sh` loses most, 74 and 68 kg/s per metre.
 - Cohesive tank, outlet 8 % below Jenike's critical width (`tutorials/solid/siloCohesion`, 100 mm): it holds. Before, it
-  crept and broke through after 0.8 s, so the drift also was a creep of material that should stand.
+  crept and broke through after 0.8 s, so the drift also was a creep of material that should stand. (With 0207 it creeps
+  at 1 % of the free rate; on 5 mm cells it creeps with 0206 alone too, and faster. See 0207.)
 - Slow pile in clay (a flat pile of 50 mm pushed at 0.1 m/s into clay of 10 kPa, the old setup of
   `tutorials/solid/adhesivePile`). Here D is larger than du all over, so the change is large. Force at 5 to 6 cm depth [N per 10
   mm of width], sticky pile:
