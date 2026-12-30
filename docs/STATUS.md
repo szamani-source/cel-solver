@@ -6,9 +6,9 @@ Plan doc: https://claude.ai/artifact/DTT6kSikz9ZUTBkUxY6Grr
 
 ## Current phase
 
-Release 2.3.0 is published (2026-12-28, pull request 121): solid, gas, temperature and both work; every tutorial was checked again with the final
-solver. What changed and which runs of older versions to repeat: `docs/release-notes/v2.3.0.md`.
-After it: `test_author_stamp.sh` no longer fails in an installed celFoam or without git (decision 0196).
+Release 2.4.0 (2026-12-31, pull request 125): the wall stress at a hopper corner no longer drifts with time (decision 0206), wall
+rules on plane and 3D meshes (0203). All tutorials were run again with it. What changed and which runs of older versions to
+repeat: `docs/release-notes/v2.4.0.md`. Before it: 2.3.0 (2026-12-28, pull request 121).
 
 ## Work packages
 
@@ -472,7 +472,8 @@ mesh, as Abaqus CEL). Order:
   c = 500 Pa; 4.5 % at c = 250 Pa and a 40 mm outlet), steady over 1 s. Traced (A.6,
   decision 0097): a full-height plug on vertical bands at yield, a marginal collapse
   slowed by the rate effect (decision 0096); it falls toward zero away from the
-  critical width. The cohesion bracket is checked at 10 mm only.
+  critical width. The cohesion bracket is checked at 10 mm only. Since decision 0206 the tank of
+  `siloCohesion` (E 10 MPa) with a 100 mm outlet holds instead of breaking through after 0.8 s.
 - Meshes (decision 0041): `freeSurface yes` (the silo physics) needs a Cartesian hex
   mesh (every face normal to an axis; grading allowed). Without void the code runs on
   any mesh but is untested there: face states assume the face midway between centres,

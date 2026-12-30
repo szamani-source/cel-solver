@@ -1,4 +1,4 @@
-# Author: Sia Zamani, first version 2026-12-03, celFoam 2.3.0 of 2026-12-28
+# Author: Sia Zamani, first version 2026-12-03, celFoam 2.4.0 of 2026-12-31
 """WP GT.4 done-when checks: the rigid and deformable body settings
 (decision 0148).
 

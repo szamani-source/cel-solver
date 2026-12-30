@@ -1,5 +1,5 @@
 #!/bin/bash
-# Author: Sia Zamani, first version 2026-12-30, celFoam 2.3.0 of 2026-12-28
+# Author: Sia Zamani, first version 2026-12-30, celFoam 2.4.0 of 2026-12-31
 #
 # Decision 0206: the stress peak at the corner between cylinder and cone stays where it is
 # while the silo is at rest, and agrees with an independent finite element model. About

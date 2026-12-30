@@ -1,5 +1,5 @@
 #!/bin/bash
-# Author: Sia Zamani, first version 2026-12-26, celFoam 2.3.0 of 2026-12-28
+# Author: Sia Zamani, first version 2026-12-26, celFoam 2.4.0 of 2026-12-31
 #
 # WP 3.7i: tools/density_check.py, the look for material packed in without pressure
 # (decisions 0187, 0188), on made-up fields, written as text and in binary. No OpenFOAM needed.

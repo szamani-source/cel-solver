@@ -1,5 +1,5 @@
 #!/bin/bash
-# Author: Sia Zamani, first version 2026-12-26, celFoam 2.3.0 of 2026-12-28
+# Author: Sia Zamani, first version 2026-12-26, celFoam 2.4.0 of 2026-12-31
 #
 # Decision 0189: the heat of plastic work in metal that turns while it flows
 # equals the work by hand, in every cell. About half a minute.

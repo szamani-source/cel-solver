@@ -1,5 +1,5 @@
 #!/bin/bash
-# Author: Sia Zamani, first version 2026-11-23, celFoam 2.3.0 of 2026-12-28
+# Author: Sia Zamani, first version 2026-11-23, celFoam 2.4.0 of 2026-12-31
 #
 # Decision 0117: the test driver celVoidCheck writes checkpoints
 # (voidCheckDict checkpointEvery) and restarts from the latest one

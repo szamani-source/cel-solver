@@ -1,6 +1,6 @@
 /*---------------------------------------------------------------------------*\
 Author
-    Sia Zamani, first version 2026-12-22, celFoam 2.3.0 of 2026-12-28
+    Sia Zamani, first version 2026-12-22, celFoam 2.4.0 of 2026-12-31
 
     eulerianSolid: straight-line stress (materialProperties wallLines;
     decision 0167) and velocity (linearWalls; decision 0158) in the cells at

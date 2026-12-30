@@ -1,5 +1,5 @@
 #!/bin/bash
-# Author: Sia Zamani, first version 2026-12-24, celFoam 2.3.0 of 2026-12-28
+# Author: Sia Zamani, first version 2026-12-24, celFoam 2.4.0 of 2026-12-31
 #
 # WP SC.13, decision 0166: cut cells at an STL cone wall that are much taller than
 # wide carry their load. The wall stress extrapolation took a wrong width for such

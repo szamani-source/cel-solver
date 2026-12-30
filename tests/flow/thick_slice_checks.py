@@ -1,4 +1,4 @@
-# Author: Sia Zamani, first version 2026-12-23, celFoam 2.3.0 of 2026-12-28
+# Author: Sia Zamani, first version 2026-12-23, celFoam 2.4.0 of 2026-12-31
 """Decision 0161: a plane column in a slice 20 cells thick must settle without blowing up.
 
 argv: work directory

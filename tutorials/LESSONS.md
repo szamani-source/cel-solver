@@ -209,7 +209,8 @@ fluidisedDamBreak keeps the solver's own `fullBlendVoid`: it is a collapse, not 
   direction (0143). A mesh side as the floor is simpler and always right.
 - **A wall pushes and never pulls.** Material may lift off it, as sand and metal do. A `symmetryPlane` side holds the
   material: it cannot leave, and it slides without friction.
-- Wall adhesion (`adhesion`, STL bodies only) adds to friction for undrained clay (0059), see
+- Wall adhesion (`adhesion`, STL bodies only) adds to friction for undrained clay (0059) where the material presses
+  on the wall, see
   [adhesivePile](solid/adhesivePile/README.md).
 - The bottom row of cells at an open outlet carries a false stress peak. Do not read stresses
   there (0155).
@@ -546,7 +547,9 @@ and the difference. Never loosen a limit so that a check passes.
 | A run changes when an STL part moves by 1e-9 m | its face lies on a mesh line, or it touches the material in that step; STL coordinates have seven digits | place faces off the mesh lines; for exact comparisons use an OBJ file, which keeps all digits (0190) |
 | Pressure under the inlet rises without end | the silo is full and the inlet goes on pushing | `maxPressure` in `inlets`, a few hundred Pa |
 | One column of cells at the wall in another colour | see [the next section](#the-false-stress-at-silo-walls) | version 2.3.0 or later; sharp corner; wall cells more than half open |
-| The wall stress turns back towards a sharp corner like a fish hook: its peak lies many cells below the corner, and it rises just above the corner; more so the longer the run | the wave damping also moved a steady stress along the wall (up to 2.3.0) | a later version (0206); finer cells at the corner. A dip just above the corner is real at rest |
+| The wall stress turns back towards a sharp corner like a fish hook: its peak lies many cells below the corner, and it rises just above the corner; more so the longer the run | the wave damping also moved a steady stress along the wall (up to 2.3.0) | version 2.4.0 or later (0206); finer cells at the corner. A dip just above the corner is real at rest |
+| The force on a slow pile, punch or footing in clay falls by a quarter or more on half the cells | the stress smeared faster than the clay moved (up to 2.3.0) | version 2.4.0 or later (0206) |
+| Adhesion on a wall adds much less than adhesion x area | nothing presses the material on the wall, so it has lifted off; a wall never pulls | look at the stress normal to the wall and at the void beside it; [adhesivePile](solid/adhesivePile/README.md) shows a case with full contact |
 | High stress on a rounded corner | real for that shape | model the real corner |
 | Wall pressure at rest twice too high | filled from the top, or gravity without ramp and damping | start with a full silo and `gravityRamp` |
 | Round silo with a flat floor empties 25 to 50 % faster than measured | a continuum fills the outlet to its edge, real grains leave a ring empty; shear bands are only as wide as the cells; air is left out (0205) | outlet up to 50 grains wide: draw it 1.5 grain diameters smaller; finer grains: calibrate on one measured rate, same cells across the outlet; below 0.5 mm add the gas |
@@ -616,6 +619,12 @@ stressJumpAcross yes; stressJumpShare 0.1`, the defaults). What remains is a spr
 three cells: refine at the corner if its peak matters.
 - How to find such a fault: hold the case still and plot the stress at two times. At rest nothing
   may change.
+- It is not only silos. The same drift pressed stiff clay against a slow pile and held a cohesive
+  plug less firmly than it should: the force on a pile of 50 mm at 0.1 m/s was 38 % too high on 10 mm
+  cells, and right on 5 mm cells. Wherever the material moves more slowly than the stress difference of two
+  cells over (2 rho c), a few mm/s to cm/s, versions up to 2.3.0 smear the stress.
+- When a result moves a lot after such a change, do not call it a step back before you know the true
+  value: halve the cells with the old and the new version and see which one stays (here the new one).
 - Our first cure cut that part everywhere. It was right at rest, but silos on coarse cells then
   discharged 6 to 10 % more slowly. A fix is done only when the cases it was not made for still agree
   with their references.

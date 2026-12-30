@@ -1,4 +1,4 @@
-# Author: Sia Zamani, first version 2026-11-23, celFoam 2.3.0 of 2026-12-28
+# Author: Sia Zamani, first version 2026-11-23, celFoam 2.4.0 of 2026-12-31
 """WP S.4 checks: the setup GUI's server answers every call the page makes.
 
 Starts `celSetup --gui` on a free port without a browser, loads the page and

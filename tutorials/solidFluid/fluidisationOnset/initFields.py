@@ -1,4 +1,4 @@
-# Author: Sia Zamani, first version 2026-11-30, celFoam 2.3.0 of 2026-12-28
+# Author: Sia Zamani, first version 2026-11-30, celFoam 2.4.0 of 2026-12-31
 """Writes 0/alpha, 0/rho and 0/sigma of fluidisationOnset: the bed fills the
 lowest HB of the column at rest under gravity (vertical stress -rho g depth,
 horizontal K0 = nu/(1 - nu) of it); void above. Edit the numbers below if

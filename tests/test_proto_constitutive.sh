@@ -1,5 +1,5 @@
 #!/bin/bash
-# Author: Sia Zamani, first version 2026-11-14, celFoam 2.3.0 of 2026-12-28
+# Author: Sia Zamani, first version 2026-11-14, celFoam 2.4.0 of 2026-12-31
 #
 # WP 1.4: single-point constitutive driver (elastic, J2, Drucker-Prager, Mohr-Coulomb).
 # Checks triaxial strengths against Mohr-Coulomb closed form, the Drucker-Prager

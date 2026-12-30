@@ -1,4 +1,4 @@
-# Author: Sia Zamani, first version 2026-11-20, celFoam 2.3.0 of 2026-12-28
+# Author: Sia Zamani, first version 2026-11-20, celFoam 2.4.0 of 2026-12-31
 """Couto silo as an STL shell inside a larger Eulerian mesh (Sia, 2026-11-20).
 
 The silo wall is a closed STL body, a shell of thickness TS around the

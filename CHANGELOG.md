@@ -3,7 +3,7 @@
 All notable changes to celFoam. Versions follow semantic versioning: the major number
 changes when case files stop working unchanged.
 
-## Unreleased
+## 2.4.0 (2026-12-31)
 
 - The stress peak at the corner between cylinder and cone of a silo no longer spreads along the wall
   with time ("fish hooks" in the wall stress, longest in large silos and long runs; 2.2.3 and 2.3.0
@@ -12,6 +12,10 @@ changes when case files stop working unchanged.
   `stressJumpAcross yes; stressJumpShare 0.1;` are the defaults with the second-order step (decision
   0206). `stressJumpVelocity 1;` gives the step of 2.3.0. Repeat runs of large silos whose stress near
   the corner matters.
+- The same change corrects slow motion of cohesive material: the force on a pile pushed slowly into clay was up to 40 %
+  too high on coarse cells, and a tank just below its critical outlet width crept until it broke through. The tutorial
+  `adhesivePile` has a new setup at real size and agrees with Skempton's bearing capacity within 2 %; the rough pile
+  section of `test_rough_pile.sh` is 3 % below the exact solution, 12 % before.
 - `celSetup` writes the STL shell of a large silo in seconds instead of minutes.
 - The wall rules `wallLines` and `stressExchange` (decisions 0167, 0168) and the stress
   extrapolation at mesh side walls (decision 0061; new switch `wallPatchExtrapolation`) are on by

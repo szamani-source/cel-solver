@@ -1,4 +1,4 @@
-# Author: Sia Zamani, first version 2026-11-26, celFoam 2.3.0 of 2026-12-28
+# Author: Sia Zamani, first version 2026-11-26, celFoam 2.4.0 of 2026-12-31
 """WP T.4 done-when: gas temperature and grain-gas exchange (decision 0136).
 
 A rigid packed column (poreGas, coupled no, no gravity) 0.6 m long, 300

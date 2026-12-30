@@ -1,4 +1,4 @@
-# Author: Sia Zamani, first version 2026-11-30, celFoam 2.3.0 of 2026-12-28
+# Author: Sia Zamani, first version 2026-11-30, celFoam 2.4.0 of 2026-12-31
 """WP TU.2: checks of the short runs of the validation-pack gas tutorials
 (tests/test_gas_tutorials.sh [3]). Usage: python3 tutorial_checks.py WORK
 """

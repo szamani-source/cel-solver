@@ -77,6 +77,26 @@ Silo of 6 m, cone at 25 degrees, 0.15 m cells, at rest; pressure on the wall [kP
 - Flow, before and now: tank of `tutorials/solid/siloDischarge` at 1 MPa 93.9 and 93.3 kg/s per metre; hopper of
   `test_flow_stiffness.sh` 1.114 and 1.080 kg/s at 1 MPa, 0.863 and 0.850 at 10.7 MPa. With the plain rules the soft
   tank of `test_discharge.sh` loses most, 74 and 68 kg/s per metre.
+- Cohesive tank, outlet 8 % below Jenike's critical width (`tutorials/solid/siloCohesion`, 100 mm): it holds. Before, it
+  crept and broke through after 0.8 s, so the drift also was a creep of material that should stand.
+- Slow pile in clay (a flat pile of 50 mm pushed at 0.1 m/s into clay of 10 kPa, the old setup of
+  `tutorials/solid/adhesivePile`). Here D is larger than du all over, so the change is large. Force at 5 to 6 cm depth [N per 10
+  mm of width], sticky pile:
+
+  | | 10 mm cells | 5 mm cells |
+  |---|---|---|
+  | Version 2.3.0 | 46.2 | 34.1 |
+  | Now | 35.9 | 33.8 |
+
+  Both tend to the same value and the new step is there on the coarse cells. The clay stands beside the pile without
+  touching it, as clay that strong does; the drift had pressed it on, and the page took the false adhesion (1.34 of the
+  hand value) for a result. The tutorial now has a pile of 0.5 m in clay of 2 kPa, where the weight keeps the contact:
+  force within 2 % of Skempton's bearing capacity plus weight, adhesion 0.91 of the hand value.
+- Rough pile section moving through clay (`tests/test_rough_pile.sh`, 10 mm cells): 11.57 c D per metre against 11.94
+  (Randolph and Houlsby), 10.47 with version 2.3.0.
+- `tests/test_graded_wall.sh`, part 1, tests an earlier remedy for a one-cell jump at a graded wall (0155) by itself. It now
+  sets `stressJumpVelocity 1` beside `stressExchange 0`: with the new step 3 Pa of the 20 Pa are left without that remedy,
+  so there is nothing to compare. The limits are the same, and part 3 (default settings, 5 Pa) gives 1.6 Pa.
 - The other tutorials: see their pages.
 
 The setup tool cut the straight walls of its STL shell in steps of 5 mm; on a silo of 7 m the triangles then took

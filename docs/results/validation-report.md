@@ -26,7 +26,8 @@ Cells are 10 mm unless stated.
 | 7 | Strip footing on Tresca clay | Prandtl, Nc = 2 + pi = 5.14 | 4.79 (-6.9 %) at 10 mm, 5.13 (-0.2 %) at 5 mm | 10 % | Pass | CI `test_footing.sh` |
 | 8 | Strip footing on sand (phi 30) | Martin 2005, N_gamma 7.653 | psi 30: 20 at 0.01 m/s, 11.9 at 0.00125 m/s (10 mm); psi 0 about 11 at 10 mm, 9.7 at 5 mm | 15 % | Known issue: numerical rate effect, rho c v (decision 0095) | manual `test_sand_footing.sh`; CI `test_body_above_surface.sh`, `test_sand_dilation.sh` |
 | 9 | Pile section through clay, smooth | Randolph and Houlsby 1984, 9.14 | 9.29 (+1.7 %) | 10 % | Pass | CI `test_pile.sh` |
-| 10 | Pile section, rough (adhesion) | Randolph and Houlsby, 11.94 | 10.47 (-12 %) at 10 mm, 11.26 (-5.7 %) at 5 mm | 15 % | Pass | CI `test_rough_pile.sh` |
+| 10 | Pile section, rough (adhesion) | Randolph and Houlsby, 11.94 | 11.57 (-3.1 %) at 10 mm (2.3.0: 10.47, -12 %) | 15 % | Pass | CI `test_rough_pile.sh` |
+| 10b | Flat pile pushed into soft clay, sticky and smooth | Skempton 1951 and the weight; adhesion x sides | force within 2 %; adhesion 0.91 of the hand value | tutorial | Pass | `tutorials/solid/adhesivePile` |
 | 11 | Taylor bar, Lagrangian hex8 (3D quarter) | Abaqus Benchmarks copper rod: shortening 13.10 mm, widening 5.528 mm (C3D8R) | 13.14 (+0.3 %), 5.76 (+4.2 %) | 5 % / 10 % | Pass | CI `test_taylor_bar.sh` |
 | 12 | Taylor bar, Eulerian on the axisymmetric wedge | Abaqus axisymmetric CAX4R: 13.11 mm, 6.006 mm | 13.03 (-0.6 %), 5.23 (-13 %) at 0.2 mm cells; 6.08 (+1.3 %) extrapolated to h -> 0 (decisions 0098, 0194) | 5 % / 20 % (extrapolated 10 %) | Pass; lip is first-order smearing | CI `test_taylor_wedge.sh` |
 | 13 | Silo fed from the top while it discharges | unfed rate; mass balance | outflow -1.0 / -1.1 % with half and matched feed; matched feed holds the tank within 1.4 %; balance 4e-14 | 5 % | Pass | CI `test_fed_silo.sh` |
@@ -96,8 +97,8 @@ These check the numerics against exact or independent answers and run in CI:
    (no larger than half the shear band of 10 to 20 grain diameters).
 7. **Soft deformable bodies** need hourglass 0.3 and loads spread over the wall face
    (decision 0073); a body finer than the cells packs the material.
-8. **Creep**: a stopped cohesive tank creeps out at under 1 % of the Beverloo rate
-   (decision 0054); the inclined layer at 0.1 MPa speeds up 0.7 % per second.
+8. **Creep**: a stopped cohesive tank of soft material (E 1 MPa) creeps out at about 1 % of the Beverloo
+   rate (decision 0054; at 10 MPa it now holds, decision 0206); the inclined layer at 0.1 MPa speeds up 0.7 % per second.
 9. **Parallel runs** agree with serial only to the round-off band once a switch flips
    (decision 0080); compare bands of runs.
 

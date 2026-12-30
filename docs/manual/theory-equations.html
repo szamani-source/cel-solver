@@ -109,6 +109,21 @@ odd-even modes, but they also act as a numerical viscosity of order \(\rho c h|\
 (\(h\) the cell size). For a stiff granular material in slow plastic flow this viscosity can exceed
 the real stresses, which is why the flow rules below exist.</p>
 
+<h3 id="lasting-jump">A stress step that lasts</h3>
+<p>The stress difference in \(\mathbf v^*\) gives the face the extra velocity
+\(\mathbf d = \mathbf v^* - \tfrac12(\mathbf v_L + \mathbf v_R)\). In a wave \(\mathbf d\) swings around zero and
+damps. At a steady peak or step of the stress, as at the corner between cylinder and cone of a silo, it never ends. In
+the strain it would move stress from the peak to its surroundings in every step, a diffusion that grows with the run
+time. So the lasting part of \(\mathbf d\) stays out of the strain and of the moved volume (decision 0206, new after
+2.3.0). With \(\mathbf D\) its running mean over 100 wave crossings of a cell and \(\Delta u\) the speed difference of
+the two cells, the velocity that enters \(\mathbf L\) and \(\phi_L\) is</p>
+$$\mathbf v^*_{\text{strain}} = \mathbf v^* - \Big(1 - \frac{a^2}{a^2 + |\mathbf D|^2}\Big)\,\mathbf D,\qquad a = 0.1\,\Delta u .$$
+<p class="eq-where">At rest and in creep \(|\mathbf D| \gg a\) and all of \(\mathbf D\) goes. In flowing material
+\(\mathbf D\) is a few per cent of \(\Delta u\) or less and stays. The force on the face keeps all of \(\mathbf t^*\).
+What a steady \(\mathbf d\) moves before the mean has followed it spreads a step over two to three cells, however long
+the run. Along a sliding wall all of the lasting part goes. Settings: <code>stressJumpVelocity</code> and the three after it in
+<a href="case-setup.html">Case setup</a>.</p>
+
 <h3 id="momentum">Momentum, strain and stress</h3>
 <p>With face forces \(\mathbf F_f = \mathbf t^*_f|\mathbf S_f|\) and cell mass \(m = \rho V\):</p>
 $$m\,\Delta\mathbf v = \Delta t\Big(\sum_f \mathbf F_f + m\,\mathbf g\Big),\qquad \mathbf v \leftarrow \frac{\mathbf v}{1+\gamma\,\Delta t}\quad\text{(optional damping } \gamma\text{)}.$$

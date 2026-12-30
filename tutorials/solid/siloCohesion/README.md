@@ -13,9 +13,10 @@ critical width.
 - A tank that stops flowing can be right: below Jenike's critical width the material arches over
   the outlet. Run narrow and wide outlets side by side to see that the solver knows the
   difference.
-- Close to the critical width the result is uncertain. The 100 mm outlet is 8 % below it: the tank
-  creeps, then breaks through. Real silos are designed well above the critical width for the same
-  reason. Trust the verdict where the width differs from the critical one by more than about 30 % (0097).
+- Close to the critical width a small error decides. The 100 mm outlet is 8 % below it and must hold. Up
+  to version 2.3.0 a false drift of the stress (0206) made this tank creep and break through after 0.8 s.
+  Real silos are designed well above the critical width, and a verdict is safe where the width differs
+  from the critical one by more than about 30 % (0097).
 
 More: [material](../../LESSONS.md#material).
 
@@ -74,7 +75,7 @@ critical width (decision 0054).
 
 The outlet opens at 0.3 s. With 80 mm (top row, well below Jenike's 109 mm) the cohesive material
 carries itself over the open outlet and nothing falls out. With 100 mm (middle row, 8 % below
-the critical width) it holds at first but sinks slowly, and after 0.8 s a piece breaks out. With
+the critical width) it holds too, after a few grains' worth of material has fallen from the arch. With
 140 mm (bottom row) a flowing zone forms above the outlet and the tank empties; grey cells inside
 the stream are void, where the material tears apart at its tensile strength.
 
@@ -82,13 +83,14 @@ the stream are void, where the material tears apart at its tensile strength.
 
 | Outlet | Discharged in 1 s | Rate over the last 0.2 s |
 | --- | --- | --- |
-| 80 mm | 0.2 % of the fill | 0.6 kg/s/m (0.5 % of Beverloo with C = 1): holds |
-| 100 mm | 3.7 % of the fill | 44 kg/s/m (25 % of Beverloo with C = 1): breaks through after 0.8 s |
-| 140 mm | 31 % of the fill | 178 kg/s/m (60 % of Beverloo with C = 1): flows |
+| 80 mm | nothing | 0: holds |
+| 100 mm | 0.3 % of the fill | 0.3 kg/s/m (0.2 % of Beverloo with C = 1): holds |
+| 140 mm | 28 % of the fill | 165 kg/s/m (56 % of Beverloo with C = 1): flows |
 
-Run of 2026-12-26 with 2.3.0 (E 10 MPa, 10 mm). The creep of a tank near its
-critical width is a plug of the whole fill that slides down slowly (decision 0097); Jenike's
-criterion looks at the arch only.
+Run of 2026-12-30 with 2.4.0 (E 10 MPa, 10 mm). Version 2.3.0 let 3.7 % of the fill out at 100 mm.
+With soft material (E 1 MPa) a tank near its critical width still creeps at about 1 % of Beverloo's rate:
+a plug of the whole fill slides down slowly (decision 0097), and Jenike's criterion looks at the arch
+only.
 
 The test `tests/test_cohesion.sh` watches the first 0.5 s. In that time the critical width at
 c = 500 Pa lies between 100 and 120 mm (Jenike 109 mm), at E = 1 and 10 MPa; at c = 250 Pa it

@@ -1,6 +1,6 @@
 /*---------------------------------------------------------------------------*\
 Author
-    Sia Zamani, first version 2026-11-24, celFoam 2.3.0 of 2026-12-28
+    Sia Zamani, first version 2026-11-24, celFoam 2.4.0 of 2026-12-31
 
     poreGas: gas fractions and permeability (WP F.1, decisions 0125, 0126)
 \*---------------------------------------------------------------------------*/

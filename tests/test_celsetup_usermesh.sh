@@ -1,5 +1,5 @@
 #!/bin/bash
-# Author: Sia Zamani, first version 2026-11-23, celFoam 2.3.0 of 2026-12-28
+# Author: Sia Zamani, first version 2026-11-23, celFoam 2.4.0 of 2026-12-31
 #
 # WP G.3: celSetup takes a user-provided mesh (.msh, polyMesh, a wedge),
 # assigns boundary conditions to its patches, fills and runs it (about 40 s).

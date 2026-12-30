@@ -1,5 +1,5 @@
 #!/bin/bash
-# Author: Sia Zamani, first version 2026-11-15, celFoam 2.3.0 of 2026-12-28
+# Author: Sia Zamani, first version 2026-11-15, celFoam 2.4.0 of 2026-12-31
 #
 # WP 3.3p: target T0 in the 2D prototype, settle with the outlet closed, then discharge
 # through the opened outlet (prototype/discharge2d.py --check; pure Python, about

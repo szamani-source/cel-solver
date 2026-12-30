@@ -1,4 +1,4 @@
-# Author: Sia Zamani, first version 2026-12-25, celFoam 2.3.0 of 2026-12-28
+# Author: Sia Zamani, first version 2026-12-25, celFoam 2.4.0 of 2026-12-31
 """An inlet in the lid of a silo for the templates conicalHopper and flatBottom
 (WP UI.12, decision 0172).
 

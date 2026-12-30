@@ -1,6 +1,6 @@
 /*---------------------------------------------------------------------------*\
 Author
-    Sia Zamani, first version 2026-12-26, celFoam 2.3.0 of 2026-12-28
+    Sia Zamani, first version 2026-12-26, celFoam 2.4.0 of 2026-12-31
 
 Description
     Version, date and author of celFoam, printed at the start of every run so
@@ -16,8 +16,8 @@ Description
 namespace Foam
 {
 
-static const char* const celFoamVersion = "2.3.0";
-static const char* const celFoamDate = "2026-12-28";
+static const char* const celFoamVersion = "2.4.0";
+static const char* const celFoamDate = "2026-12-31";
 static const char* const celFoamName = "Sia Zamani";
 
 inline void printCelFoamVersion()

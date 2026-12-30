@@ -1,4 +1,4 @@
-# Author: Sia Zamani, first version 2026-11-23, celFoam 2.3.0 of 2026-12-28
+# Author: Sia Zamani, first version 2026-11-23, celFoam 2.4.0 of 2026-12-31
 """Checkpoint and restart of the test driver celVoidCheck (decision 0117).
 
 The Couto silo on the coarse wall-aligned STL mesh (buffered_case,

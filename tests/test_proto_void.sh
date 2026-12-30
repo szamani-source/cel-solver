@@ -1,5 +1,5 @@
 #!/bin/bash
-# Author: Sia Zamani, first version 2026-11-14, celFoam 2.3.0 of 2026-12-28
+# Author: Sia Zamani, first version 2026-11-14, celFoam 2.4.0 of 2026-12-31
 #
 # WP 3.2p: one material plus void in the 2D prototype (free surface; pure Python).
 # Checks (prototype/void2d.py --verify), decision 0021:

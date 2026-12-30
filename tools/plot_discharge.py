@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Author: Sia Zamani, first version 2026-11-15, celFoam 2.3.0 of 2026-12-28
+# Author: Sia Zamani, first version 2026-11-15, celFoam 2.4.0 of 2026-12-31
 """WP 3.3p: figures and animation of the prototype silo discharge.
 
 Reads .npz files written by ``prototype/discharge2d.py --run --save`` and

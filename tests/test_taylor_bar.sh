@@ -1,5 +1,5 @@
 #!/bin/bash
-# Author: Sia Zamani, first version 2026-11-18, celFoam 2.3.0 of 2026-12-28
+# Author: Sia Zamani, first version 2026-11-18, celFoam 2.4.0 of 2026-12-31
 #
 # WP 5.2: Lagrangian Taylor bar (decision 0071). A 3D quarter model of the
 # copper rod of the Abaqus Benchmarks (32.4 mm, 227 m/s, 80 microseconds)

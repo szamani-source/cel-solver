@@ -1,4 +1,4 @@
-# Author: Sia Zamani, first version 2026-11-25, celFoam 2.3.0 of 2026-12-28
+# Author: Sia Zamani, first version 2026-11-25, celFoam 2.4.0 of 2026-12-31
 """WP F.8e: pore pressure as an advected-diffused field (gasProperties
 diffusivity; decision 0133, route B after Iverson & Denlinger 2001,
 Gueugneau et al. 2017, Aravena et al. 2021).

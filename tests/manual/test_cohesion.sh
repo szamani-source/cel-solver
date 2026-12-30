@@ -1,5 +1,5 @@
 #!/bin/bash
-# Author: Sia Zamani, first version 2026-11-18, celFoam 2.3.0 of 2026-12-28
+# Author: Sia Zamani, first version 2026-11-18, celFoam 2.4.0 of 2026-12-31
 #
 # WP 3.5 (decision 0054), beyond CI: the cohesion bracket at T0's E = 10 MPa
 # (c = 500 Pa: 100 mm stops, 120 mm flows) and the scaling with c (c = 250 Pa:

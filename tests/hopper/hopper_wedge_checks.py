@@ -1,4 +1,4 @@
-# Author: Sia Zamani, first version 2026-11-19, celFoam 2.3.0 of 2026-12-28
+# Author: Sia Zamani, first version 2026-11-19, celFoam 2.4.0 of 2026-12-31
 """WP H.2 done-when checks: the conical hopper wall on the axisymmetric wedge
 (decision 0101).
 

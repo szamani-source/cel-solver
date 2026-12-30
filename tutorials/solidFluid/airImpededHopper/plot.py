@@ -1,4 +1,4 @@
-# Author: Sia Zamani, first version 2026-11-27, celFoam 2.3.0 of 2026-12-28
+# Author: Sia Zamani, first version 2026-11-27, celFoam 2.4.0 of 2026-12-31
 """Plots for the airImpededHopper tutorial (WP F.9; case of WP F.5,
 decision 0130).
 

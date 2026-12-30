@@ -15,7 +15,7 @@ checks in step 1; the route depends on them. The full reference is
 - When a step fails, match the message in the [Troubleshooting](#7-troubleshooting)
   table before trying anything else. Show the person the exact error.
 - `<version>` below means the celFoam version being installed (the `VERSION` file in the
-  source folder, e.g. `2.3.0`).
+  source folder, e.g. `2.4.0`).
 
 ## Does the package include the right OpenFOAM?
 

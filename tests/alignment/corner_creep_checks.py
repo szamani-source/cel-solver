@@ -1,4 +1,4 @@
-# Author: Sia Zamani, first version 2026-12-30, celFoam 2.3.0 of 2026-12-28
+# Author: Sia Zamani, first version 2026-12-30, celFoam 2.4.0 of 2026-12-31
 """Stress peak at the hopper corner of a silo at rest stays where it is (decision 0206).
 
 A silo of 6 m with a sharp corner between cylinder and cone settles with its outlet closed. The

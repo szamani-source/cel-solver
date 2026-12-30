@@ -1,6 +1,6 @@
 /*---------------------------------------------------------------------------*\
 Author
-    Sia Zamani, first version 2026-12-23, celFoam 2.3.0 of 2026-12-28
+    Sia Zamani, first version 2026-12-23, celFoam 2.4.0 of 2026-12-31
 
     Plastic strain that sets the strength (cohesionCurve) of each cell.
 

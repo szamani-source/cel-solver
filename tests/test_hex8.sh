@@ -1,5 +1,5 @@
 #!/bin/bash
-# Author: Sia Zamani, first version 2026-11-18, celFoam 2.3.0 of 2026-12-28
+# Author: Sia Zamani, first version 2026-11-18, celFoam 2.4.0 of 2026-12-31
 #
 # WP 5.1: explicit hex8 Lagrangian body (decision 0070). Builds celHex8Check
 # and runs it: MacNeal-Harder patch test, a 1D strain wave in a steel bar,

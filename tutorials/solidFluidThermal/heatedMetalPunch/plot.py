@@ -1,4 +1,4 @@
-# Author: Sia Zamani, first version 2026-12-25, celFoam 2.3.0 of 2026-12-28
+# Author: Sia Zamani, first version 2026-12-25, celFoam 2.4.0 of 2026-12-31
 """Figures of the heatedMetalPunch tutorial (after ./Allrun; numpy, matplotlib, OpenFOAM loaded).
 
 snapshots.png  temperature of the metal under the punch

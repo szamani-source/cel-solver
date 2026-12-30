@@ -1,4 +1,4 @@
-# Author: Sia Zamani, first version 2026-11-25, celFoam 2.3.0 of 2026-12-28
+# Author: Sia Zamani, first version 2026-11-25, celFoam 2.4.0 of 2026-12-31
 """WP F.8i: the pore pressure drains at the material's own surface
 (gasProperties frictionOnly with diffusivity; decision 0133).
 

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Author: Sia Zamani, first version 2026-11-23, celFoam 2.3.0 of 2026-12-28
+# Author: Sia Zamani, first version 2026-11-23, celFoam 2.4.0 of 2026-12-31
 #
 # WP G.1: celSetup meshes the Couto hopper with Gmsh as well as blockMesh
 # (about 40 s with Gmsh; the meshing part is skipped where Gmsh is absent).
