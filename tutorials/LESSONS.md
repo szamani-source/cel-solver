@@ -635,6 +635,9 @@ three cells: refine at the corner if its peak matters.
 - Whatever changes the stress outside the material law must also move the material that belongs to that pressure. `stressExchange` did not, and single
   cells became 1 to 2 % too light or too dense while stress and flow looked right (0210). `python3 tools/density_check.py CASE` finds
   such a fault in seconds; run it on every new case.
+- Change the stress before the material law, never after it. What `stressExchange` added at the end of the step left a pull of 0.3 Pa in sand
+  that began to fall. That is too little to see, but it hung on the last digit, and one and two processors then gave rates 2 % apart (0210).
+  To find such a place: run the case twice with gravity changed by 1e-14 and look for the first step and cell where the two differ.
 - When a result moves a lot after such a change, do not call it a step back before you know the true
   value: halve the cells with the old and the new version and see which one stays (here the new one).
 - Our first cure cut that part everywhere. It was right at rest, but silos on coarse cells then

@@ -36,8 +36,16 @@ density and not only the stress.
 
 The material takes the stress of the cell it enters. With the stress of the cell it comes from, both cells together would gain a second-order amount of pressure in
 every step, and the exchange would act more in one direction than in the other. `test_stress_exchange.sh` forbids that (limit 1e-9), and it holds.
+The remap therefore takes its part of the stress flux off again, with the donor cell of this part: near rest the total flux may go the other way.
 For the same reason the speed of the exchange now uses the reference density: the density of the cells follows the exchange, and with it the term would no longer
 be linear.
+
+**The exchange now comes before the material law, not after it.** 0168 added the exchanged stress at the end of the Lagrange step. A cell that
+lost its load in that step, the top layers of a tank when they begin to fall, was left with a pull of 0.1 to 0.4 Pa, which cohesionless sand cannot carry,
+and the pull stayed until the cell was loaded again. Whether a cell got one hung on the last digit of its fill, because only full cells exchange. In the soft tank of
+`test_discharge.sh` (0.1 MPa) two runs with gravity changed by 1e-14 parted by 1e-10 before this decision. With the volume added they
+parted by 1e-3, and the rate on two processors was 2 % off. With the exchange first, the material law returns the stress to what the material can carry:
+the largest mean stress there is 5e-36 Pa, and the runs stay equal to 5e-15 to the end.
 
 Cases without the exchange stay the same to the last digit (`stressExchange 0`, first-order step, no gravity, pore gas on plane and 3D meshes).
 
@@ -51,5 +59,5 @@ Cases without the exchange stay the same to the last digit (`stressExchange 0`, 
 
 The wall stress at the corner of that silo is the same as before within 0.1 kPa.
 
-New checks: number 6 in `tests/exchange/exchange_checks.py` (the density of every column changes as its pressure says, 0.01 % off; mass kept to
+New checks: number 4 in `tests/discharge/discharge_checks.py` (no pull in the falling layers), number 6 in `tests/exchange/exchange_checks.py` (the density of every column changes as its pressure says, 0.01 % off; mass kept to
 1e-15) and number 5 in `tests/alignment/corner_creep_checks.py` (every cell within 0.05 % after 1.5 s).

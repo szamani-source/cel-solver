@@ -7,7 +7,7 @@ decision 0033): 10 mm cells, W 0.4 m, H 0.6 m, D 0.06 m, Mohr-Coulomb c = 0,
 phi 35, walls and floor 20 deg, shear cap and rule 9 on (the collapse code,
 decision 0032), neither rule 12 nor 13 (decision 0029). Only E changes.
 
-Checks (1 and 3 by default, as tests/test_discharge.sh in CI; 2 with --sweep):
+Checks (1, 3 and 4 by default, as tests/test_discharge.sh in CI; 2 with --sweep):
 1. Mass balance (tank plus discharged constant to 1e-10) and no stress in
    empty cells, every run.
 2. Rate at E = 1 and 10 MPa within 10 percent of the rate at 0.1 MPa (one code
@@ -19,10 +19,14 @@ Checks (1 and 3 by default, as tests/test_discharge.sh in CI; 2 with --sweep):
    E = 0.1 MPa: mass at opening equal to serial to 1e-10, rate within 2 percent
    of serial (a plastic flow parts by round-off growth, decision 0032, so the
    flow is compared by its rate, not cell by cell).
+4. The sand has no cohesion, so no cell may hold a pull: the mean stress of
+   every cell at most 1e-6 Pa while the top layers begin to fall
+   (decision 0210; a pull of 0.1 to 0.4 Pa was left there, and differences in
+   the last digit grew through it).
 
 Run after celVoidCheck is built:
 
-    python3 discharge_checks.py WORKDIR                 # checks 1 and 3 (CI, ~50 s)
+    python3 discharge_checks.py WORKDIR                 # checks 1, 3, 4 (CI, ~50 s)
     python3 discharge_checks.py WORKDIR --sweep [--cell 0.005] [--procs 4] [E_MPa ...]
 
 WP 3.6d: --mui adds the T0 mu(I) law (placeholders of decision 0037) and
@@ -47,6 +51,8 @@ E_LIST = [0.1, 1.0, 10.0]          # MPa
 T_DIS = 1.0                        # as WP 3.3; at 5 mm and 1 MPa the window ends at 0.9 s
 TOL_E = 0.10
 TOL_PAR = 0.02
+FALL = [0.365, 0.367, 0.369, 0.371, 0.373]     # s, the top layers begin to fall
+TOL_PULL = 1e-6                                # Pa
 # prototype without rules 12 and 13 (decision 0027, 10 mm): 81 / 73 / 54 kg/s/m
 PROTO = {0.1: 81.35, 1.0: 73.0, 10.0: 54.0}
 # T0 mu(I) (decision 0037 placeholders) with the flow impedance (WP 3.6c, 3.6c2)
@@ -75,6 +81,12 @@ def case(work, E_mpa, nProcs=1):
                 steps=int(h[-1, oc.STEP]), sec=sec, m_end=m[-1] / m_open)
 
 
+def largest_pull(path, times):
+    """Largest mean stress of all cells at the times"""
+    cells = [np.loadtxt(f"{path}/cells_{t:g}.dat") for t in times]
+    return max(c[:, [6, 7, 9]].mean(axis=1).max() for c in cells)
+
+
 def main():
     work = sys.argv[1]
     args = sys.argv[2:]
@@ -90,6 +102,8 @@ def main():
         os.environ["CEL_EXTRA_MATERIAL"] = MUI + os.environ.get("CEL_EXTRA_MATERIAL", "")
     if "--write" in args:
         oc.WRITE_TIMES = [float(x) for x in args[args.index("--write") + 1].split(",")]
+    elif not sweep:
+        oc.WRITE_TIMES = FALL
     nums = [a for i, a in enumerate(args) if not a.startswith("--")
             and (i == 0 or args[i - 1] not in ("--procs", "--cell", "--write"))]
     elist = ([float(a) for a in nums] or E_LIST) if sweep else [0.1]
@@ -133,6 +147,11 @@ def main():
                f"2 processors: mass at opening {dmo:.0e} from serial (<= 1e-10), rate "
                f"{p['rate']:.2f} against {s['rate']:.2f} kg/s/m ({100 * dr:+.2f} %, within "
                f"{100 * TOL_PAR:g} %), mass balance {p['cons']:.0e}; {p['sec']:.0f} s")
+        if oc.WRITE_TIMES == FALL:
+            pull = largest_pull(f"{work}/E0.1", FALL)
+            report("4 no pull", pull <= TOL_PULL,
+                   f"largest mean stress {pull:.0e} Pa while the top layers begin to "
+                   f"fall (<= {TOL_PULL:g})")
     ok = all(res)
     print(f"\nDischarge (C++) checks: {'ALL PASS' if ok else 'FAILED'} "
           f"({time.perf_counter() - t_all:.0f} s)")

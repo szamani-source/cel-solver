@@ -3042,7 +3042,7 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
     );
 
     // Exchange of the stress along the faces (decision 0168), added to the
-    // stress at the end of the step
+    // stress before the material law
     //
     // The stress components that do not act on a face (along it, P s P with
     // P = I - nn) exert no force between its two cells, so the force balance
@@ -4984,6 +4984,15 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
     bool voidRot = false;
     tensor voidR(tensor::I);
 
+    // Exchange of the stress along the faces (increments from step 0). Before
+    // the material law (decision 0210): added after it, a cell that lost its
+    // load in this step kept a small pull, which cohesionless material cannot
+    // carry and which hung on the last digit of the fill
+    if (rows)
+    {
+        sigma += dSexchange;
+    }
+
     forAll(sigma, celli)
     {
         nVoidAxes = 0;
@@ -5388,12 +5397,6 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
                 s *= (P > 0 ? Pc/P : 0);
             }
         }
-    }
-
-    // 7. Exchange of the stress along the faces (increments from step 0)
-    if (rows)
-    {
-        sigma += dSexchange;
     }
 
     rho_.correctBoundaryConditions();

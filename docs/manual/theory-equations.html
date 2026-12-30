@@ -136,7 +136,8 @@ $$\mathbf q = \beta\,c\,|\mathbf S_f|\,\Delta t\;\mathbf P\,\tfrac14\big(2\,\mat
 <p class="eq-where">\(\mathbf d\) the stress difference across a face and across the next ones along the row, less the hydrostatic part,
 \(\beta\) = <code>stressExchange</code> (0.05) and \(c\) the pressure wave speed (decision 0168). What one cell gains the other
 loses, and a straight profile is left alone. The volume \(\Delta V\) of material goes with the stress through the same face, so the density keeps
-saying what the pressure is: \(\rho = \rho_0 e^{p/K}\) for elastic material (decision 0210, new after 2.3.0).</p>
+saying what the pressure is: \(\rho = \rho_0 e^{p/K}\) for elastic material (decision 0210, new after 2.3.0).
+The exchange comes before the material law of the step, so the stress it leaves is one the material can carry.</p>
 
 <h3 id="momentum">Momentum, strain and stress</h3>
 <p>With face forces \(\mathbf F_f = \mathbf t^*_f|\mathbf S_f|\) and cell mass \(m = \rho V\):</p>
