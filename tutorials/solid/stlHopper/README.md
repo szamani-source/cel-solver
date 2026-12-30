@@ -64,11 +64,11 @@ python3 plot.py   # snapshots.png, mass.png, rate.txt (needs numpy, matplotlib)
 - Mass flow: the whole fill moves and the hopper empties completely (no dead zones on
   the 60 deg walls), 3.5 s after opening. The mass falls on a straight line: the rate does not
   depend on how full the hopper is.
-- Steady rate per metre of depth, run of 2026-12-26 with 2.3.0:
+- Steady rate per metre of depth, run of 2026-12-30 with 2.4.0:
 
 | | Rate (kg/s/m) | Against theory |
 | --- | --- | --- |
-| This tutorial, 10 mm cells (6 across the outlet) | 100 | -10 % |
+| This tutorial, 10 mm cells (6 across the outlet) | 99 | -11 % |
 | 5 mm cells | 105 | -5 % |
 | Hour-glass theory | 111 | |
 
@@ -80,6 +80,6 @@ r0 = D/(2 sin alpha), the speed on that arc is
 v0^2 = g (sin alpha/alpha) r0 (N + 2)/(N - 1), and the rate is 2 alpha r0 rho v0.
 `plot.py` prints it beside the result.
 
-The flat tank of `stlSilo` gives 95 with the same material (`./Allrun 0.1` there): the sand itself has
+The flat tank of `stlSilo` gives 94 with the same material (`./Allrun 0.1` there): the sand itself has
 to form the funnel, so it is slower. Up to version 2.2.3 this hopper gave 66, because cells above the
 outlet were filled too densely (decisions 0180, 0181, 0185).

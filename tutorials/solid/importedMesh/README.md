@@ -63,11 +63,11 @@ a hopper.
 
 | Quantity | celFoam | Compare with |
 | --- | --- | --- |
-| Steady rate | 104.2 kg/s per metre of depth | 93.6 from Beverloo for a slot in a flat floor: 1.11 |
-| | | 136 from the hour-glass theory of a hopper (upper limit): 0.77 |
+| Steady rate | 103.9 kg/s per metre of depth | 93.6 from Beverloo for a slot in a flat floor: 1.11 |
+| | | 136 from the hour-glass theory of a hopper (upper limit): 0.76 |
 | Rate from 0.3 s after opening | constant within 1 % | a hopper's rate does not depend on the height of the fill |
 
-Run of 2026-12-26 with 2.3.0.
+Run of 2026-12-30 with 2.4.0.
 
 - Both formulas take the upright wall as a mirror, so the case is half of a hopper with a slot twice
   as wide. A hopper flows faster than a tank with a flat floor (Beverloo). The hour-glass theory

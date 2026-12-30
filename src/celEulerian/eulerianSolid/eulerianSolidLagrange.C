@@ -2237,6 +2237,153 @@ Foam::vector Foam::eulerianSolid::fastPart
 }
 
 
+Foam::tmp<Foam::vectorField> Foam::eulerianSolid::alternatingJump
+(
+    const surfaceVectorField& Sfo
+)
+{
+    const fvMesh& mesh = mesh_;
+    const label nInt = mesh.nInternalFaces();
+    const label nFaces = mesh.nFaces();
+    const labelList& own = mesh.faceOwner();
+    const labelList& nei = mesh.faceNeighbour();
+    if (oppositeOwn_.size() != nFaces)
+    {
+        oppositeOwn_.setSize(nFaces, -1);
+        oppositeNei_.setSize(nInt, -1);
+        forAll(own, facei)
+        {
+            oppositeOwn_[facei] =
+                mesh.cells()[own[facei]].opposingFaceLabel(facei, mesh.faces());
+        }
+        forAll(nei, facei)
+        {
+            oppositeNei_[facei] =
+                mesh.cells()[nei[facei]].opposingFaceLabel(facei, mesh.faces());
+        }
+    }
+
+    // Lasting correction and state of all faces: 0 closed or a wall (no
+    // material beyond), 1 open. A coupled face is solved on its owner side
+    vectorField D(nFaces, Zero);
+    boolList open(nFaces, false);
+    SubField<vector>(D, nInt) = jumpMean_().primitiveField();
+    for (label facei = 0; facei < nInt; ++facei)
+    {
+        open[facei] = magSqr(Sfo[facei]) > 0;
+    }
+    vectorField Dn(nFaces - nInt, Zero);
+    forAll(mesh.boundary(), patchi)
+    {
+        const fvPatch& pp = mesh.boundary()[patchi];
+        if (!pp.coupled()) continue;
+        const label start = pp.start();
+        const vectorField& pD = jumpMean_().boundaryField()[patchi];
+        const vectorField& pS = Sfo.boundaryField()[patchi];
+        forAll(pp, i)
+        {
+            D[start + i] = Dn[start + i - nInt] = pD[i];
+            open[start + i] = magSqr(pS[i]) > 0;
+        }
+    }
+    syncTools::swapBoundaryFaceList(mesh, Dn);
+    forAll(mesh.boundary(), patchi)
+    {
+        const fvPatch& pp = mesh.boundary()[patchi];
+        if (!pp.coupled()) continue;
+        const bool owner =
+            isA<cyclicFvPatch>(pp)
+          ? refCast<const cyclicFvPatch>(pp).owner()
+          : refCast<const processorFvPatch>(pp).procPolyPatch().owner();
+        if (owner) continue;
+        const label start = pp.start();
+        forAll(pp, i)
+        {
+            D[start + i] = Dn[start + i - nInt];
+        }
+    }
+
+    // Share of a at a face that b at the opposite face turns back: the cell
+    // between them then holds a maximum or a minimum. Across and along the
+    // face apart; -1 without an open face on the other side of the cell
+    auto back = [](const scalar ab, const scalar aa) -> scalar
+    {
+        return aa > ROOTVSMALL ? min(max(-ab/aa, scalar(0)), scalar(1)) : 0;
+    };
+    auto sides = [&]
+    (
+        const label facei, const label o, const vector& n,
+        scalar& bN, scalar& bT
+    )
+    {
+        bN = bT = -1;
+        if (o < 0 || !open[o]) return;
+        const scalar d = D[facei] & n;
+        const vector t(D[facei] - d*n);
+        bN = back(d*(D[o] & n), sqr(d));
+        bT = back(t & D[o], magSqr(t));
+    };
+    // Both cells must turn it back, one a maximum, the other a minimum: a
+    // single peak or step stays out. A cell with -1 sets no limit
+    auto both = [](const scalar a, const scalar b) -> scalar
+    {
+        return a < 0 ? max(b, scalar(0)) : b < 0 ? a : min(a, b);
+    };
+    auto part = [&]
+    (
+        const label facei, const vector& n,
+        const scalar oN, const scalar oT, const scalar nN, const scalar nT
+    )
+    {
+        const vector dN((D[facei] & n)*n);
+        return vector(both(oN, nN)*dN + both(oT, nT)*(D[facei] - dN));
+    };
+    auto normal = [](const vector& S)
+    {
+        return vector(S/max(mag(S), VSMALL));
+    };
+
+    auto talt = tmp<vectorField>::New(nFaces, Zero);
+    vectorField& alt = talt.ref();
+    scalar oN, oT, nN, nT;
+    for (label facei = 0; facei < nInt; ++facei)
+    {
+        if (magSqr(D[facei]) <= 0) continue;
+        const vector n(normal(Sfo[facei]));
+        sides(facei, oppositeOwn_[facei], n, oN, oT);
+        sides(facei, oppositeNei_[facei], n, nN, nT);
+        alt[facei] = part(facei, n, oN, oT, nN, nT);
+    }
+    scalarField ownN(nFaces - nInt, Zero), ownT(nFaces - nInt, Zero);
+    auto coupledFaces = [&](auto&& f)
+    {
+        forAll(mesh.boundary(), patchi)
+        {
+            const fvPatch& pp = mesh.boundary()[patchi];
+            if (!pp.coupled()) continue;
+            forAll(pp, i)
+            {
+                f(pp.start() + i, normal(Sfo.boundaryField()[patchi][i]));
+            }
+        }
+    };
+    coupledFaces([&](const label facei, const vector& n)
+    {
+        const label i = facei - nInt;
+        sides(facei, oppositeOwn_[facei], n, ownN[i], ownT[i]);
+    });
+    scalarField neiN(ownN), neiT(ownT);
+    syncTools::swapBoundaryFaceList(mesh, neiN);
+    syncTools::swapBoundaryFaceList(mesh, neiT);
+    coupledFaces([&](const label facei, const vector& n)
+    {
+        const label i = facei - nInt;
+        alt[facei] = part(facei, n, ownN[i], ownT[i], neiN[i], neiT[i]);
+    });
+    return talt;
+}
+
+
 void Foam::eulerianSolid::lagrangeStep(const scalar dt)
 {
     if (strengthVar_)
@@ -3436,12 +3583,25 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
     };
     // A lasting part d - fast that is small beside the speed difference du of
     // the two cells stays: flowing material keeps it, resting material loses
-    // it (decision 0206)
-    auto withShare = [&](const vector& fast, const vector& d, const scalar du)
+    // it (decision 0206). So does its part alt that alternates from face to
+    // face (decision 0207)
+    tmp<vectorField> talt;
+    if (partJump && jumpMean_)
+    {
+        talt = alternatingJump(Sfo);
+    }
+    auto withShare = [&]
+    (
+        const vector& fast, const vector& d, const scalar du, const label facei
+    )
     {
         const vector last(d - fast);
         const scalar most = sqr(jumpShare_*du);
-        return vector(fast + most/max(most + magSqr(last), ROOTVSMALL)*last);
+        const scalar flow = most/max(most + magSqr(last), ROOTVSMALL);
+        return vector
+        (
+            fast + flow*last + (1 - flow)*(1 - jumpVelocity_)*talt()[facei]
+        );
     };
     // Share of the correction d that is left, for the slip of capped faces
     auto kept = [&](const vector& fast, const vector& d)
@@ -3618,7 +3778,7 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
                                 0.5*(zp[P] + zp[N]), 1/deltaCoeffs[facei]
                             )
                         ),
-                        dAlong, mag(U_[N] - U_[P])
+                        dAlong, mag(U_[N] - U_[P]), facei
                     )
                 );
                 part = kept(fast, dAlong);
@@ -3903,7 +4063,8 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
                                         1/deltaCoeffs.boundaryField()[patchi][i]
                                     )
                                 ),
-                                dAlong, mag(UNbr[i] - U_[fc[i]])
+                                dAlong, mag(UNbr[i] - U_[fc[i]]),
+                                p.start() + i
                             )
                         );
                         part = kept(fast, dAlong);

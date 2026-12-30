@@ -368,7 +368,7 @@ them.
   times. Use 1e-9 or less only to compare processor counts (0141).
 - **Gas at a free surface** was wrong up to 2.2.3 (decision 0176). The void that a sinking surface
   leaves in its cell filled through the grains, so every sinking bed hung on a false suction: fine
-  sand in a hopper came out 27 % slower than dry instead of 16 %. And a trace of grains in a cell
+  sand in a hopper came out 27 % slower than dry instead of 17 %. And a trace of grains in a cell
   resisted the gas like a full cell, up to 5 % on the floor pressure of 20 rows. Repeat older runs
   with gas and a moving surface; the finer the grains, the larger the change.
 - **To find such an error, take a case whose answer is zero.** A bed of fine sand that falls freely
@@ -623,6 +623,11 @@ three cells: refine at the corner if its peak matters.
   plug less firmly than it should: the force on a pile of 50 mm at 0.1 m/s was 38 % too high on 10 mm
   cells, and right on 5 mm cells. Wherever the material moves more slowly than the stress difference of two
   cells over (2 rho c), a few mm/s to cm/s, versions up to 2.3.0 smear the stress.
+- The damping has a second task: a stress that goes up and down from cell to cell exerts no net force on
+  a cell, so nothing else takes it away. The first form of the fix cut the damping there too, and
+  beside a thin sliding band the blocks built up such a stress until they broke (0207, corrected before 2.4.0). Whoever changes
+  the face solver runs `tests/test_corner_creep.sh` and `tests/test_slip_band.sh`: one shows too much
+  damping, the other too little.
 - When a result moves a lot after such a change, do not call it a step back before you know the true
   value: halve the cells with the old and the new version and see which one stays (here the new one).
 - Our first cure cut that part everywhere. It was right at rest, but silos on coarse cells then

@@ -548,6 +548,18 @@ class eulerianSolid
             const vector& d, vector& mean, const scalar dt, const scalar tau
         ) const;
 
+        //- stressJumpTime: the part of the lasting correction that
+        //  alternates from face to face on a line of cells, on every face
+        //  of the mesh (decision 0207). A stress that goes up and down from
+        //  cell to cell exerts no net force on a cell: only the correction
+        //  damps it, so this part stays. Sfo: open part of the face areas
+        tmp<vectorField> alternatingJump(const surfaceVectorField& Sfo);
+
+        //- For it: the face opposite to each face in its owner and in its
+        //  neighbour cell, -1 without one
+        labelList oppositeOwn_;
+        labelList oppositeNei_;
+
         //- linearWalls: gradients of the velocity and of the stress (two
         //  rows of three components) in the open cells at immersed walls,
         //  and where they exist

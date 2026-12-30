@@ -10,7 +10,8 @@ changes when case files stop working unchanged.
   have the fault). The lasting part of the face solver's velocity correction stays out of the strain
   where the material rests or creeps: `stressJumpVelocity 0; stressJumpTime 100;` and the new
   `stressJumpAcross yes; stressJumpShare 0.1;` are the defaults with the second-order step (decision
-  0206). `stressJumpVelocity 1;` gives the step of 2.3.0. Repeat runs of large silos whose stress near
+  0206). The part that alternates from cell to cell keeps its damping, else such a stress grows beside thin
+  sliding bands (decision 0207). `stressJumpVelocity 1;` gives the step of 2.3.0. Repeat runs of large silos whose stress near
   the corner matters.
 - The same change corrects slow motion of cohesive material: the force on a pile pushed slowly into clay was up to 40 %
   too high on coarse cells, and a tank just below its critical outlet width crept until it broke through. The tutorial

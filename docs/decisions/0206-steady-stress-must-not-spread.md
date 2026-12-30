@@ -60,6 +60,9 @@ Tried for the share: min(a, D) of D (switches; the sharp wave of `test_lagrange_
 
 ## Results
 
+Numbers of this section: before decision 0207, which leaves the part of D that alternates from cell to cell in the strain. The
+pages of the tutorials have the numbers with both.
+
 Silo of 6 m, cone at 25 degrees, 0.15 m cells, at rest; pressure on the wall [kPa], mean over 1 to 3 cells
 (`tests/test_corner_creep.sh`):
 
