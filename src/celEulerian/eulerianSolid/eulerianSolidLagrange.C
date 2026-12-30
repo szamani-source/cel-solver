@@ -4161,13 +4161,12 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
                     if (tn < -inletPMax_[ink])
                     {
                         // Choke feed (decision 0172): the face moves in only
-                        // as fast as keeps the pressure at its limit, and
-                        // stands still as a wall if that is not enough
-                        const scalar vc = min
-                        (
-                            vnL - (inletPMax_[ink] + tnL)/zp[P],
-                            scalar(0)
-                        );
+                        // as fast as keeps the pressure at its limit. If the
+                        // material presses harder still, it pushes the feed
+                        // back (decision 0208): a face that could only move
+                        // in would be pumped up by every small wave
+                        const scalar vc =
+                            vnL - (inletPMax_[ink] + tnL)/zp[P];
                         v = vc*n;
                         t = (tnL + zp[P]*(vc - vnL))*n + ttL - zs[P]*vtL;
                     }

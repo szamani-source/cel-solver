@@ -17,6 +17,8 @@ changes when case files stop working unchanged.
   too high on coarse cells, and a tank just below its critical outlet width crept until it broke through. The tutorial
   `adhesivePile` has a new setup at real size and agrees with Skempton's bearing capacity within 2 %; the rough pile
   section of `test_rough_pile.sh` is 3 % below the exact solution, 12 % before.
+- An inlet with `maxPressure` keeps the pressure at that limit: material that presses harder goes back into the feed, off the fed
+  mass, where the inlet used to stand still like a wall (decision 0208).
 - `celSetup` writes the STL shell of a large silo in seconds instead of minutes.
 - The wall rules `wallLines` and `stressExchange` (decisions 0167, 0168) and the stress
   extrapolation at mesh side walls (decision 0061; new switch `wallPatchExtrapolation`) are on by

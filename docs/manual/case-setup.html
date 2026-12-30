@@ -282,7 +282,8 @@ tutorial <a href="tut-coutoHopperFed.html">coutoHopperFed</a> shows them):</p>
 <ul>
 <li><strong>A full silo needs <code>maxPressure</code>.</strong> An inlet moves in at its speed whatever stands in
 the way, so once the heap reaches it the pressure rises without limit. With <code>maxPressure</code> (a few
-hundred to a thousand Pa) it takes in only what makes room, as a real choke-fed spout does. Without it
+hundred to a thousand Pa) it takes in only what makes room, as a real choke-fed spout does, and the pressure on it
+stays at that limit (decision 0208). Without it
 the log warns when the pressure on the inlet passes the weight of a full column.</li>
 <li><strong>The inlet must end inside the silo wall.</strong> On a mesh with an STL wall the top patch
 reaches past the wall, and material fed there falls behind it. The log warns and gives the share. The

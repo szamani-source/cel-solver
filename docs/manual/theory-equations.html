@@ -252,8 +252,9 @@ free velocity so that void underneath passes out first.</p>
 <p><strong>Inlets</strong> (decision 0060). While open, the face moves into the domain at the given speed and the
 swept volume is filled with fresh material at the inlet density, stress \(-p_\text{in}\mathbf I\) and no plastic history. With
 <code>maxPressure</code> (decision 0172) the normal traction is held at \(-p_\text{max}\) where the material
-pushes back harder: the face then moves at \(v_n^* = \min\bigl(v_{n,I} - (p_\text{max} + t_{n,I})/z_I,\;
-0\bigr)\), \(n\) pointing out of the domain, so it takes in what makes room and never lets material out.</p>
+pushes back harder: the face then moves at \(v_n^* = v_{n,I} - (p_\text{max} + t_{n,I})/z_I\), \(n\) pointing out of the domain. So it
+takes in what makes room, and material that presses harder still pushes the feed back; that mass is taken off the
+fed mass (decision 0208).</p>
 <p><strong>Other patches.</strong> Symmetry planes (no normal velocity, no shear), prescribed velocity, traction-free,
 <code>empty</code> (2D), <code>wedge</code>, and <code>cyclic</code>/<code>processor</code> faces, which are solved once on the owner side and
 copied, so momentum crosses processor boundaries exactly.</p>

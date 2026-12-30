@@ -78,7 +78,8 @@ MATERIAL = {
                "leaves freely and the settling damping stops",
     "inlets": "Feed. Material enters at speed [m/s] from startTime [s] with this density [kg/m^3] and normal\n"
               "pressure [Pa]; friction [deg] acts between the feed and the pipe wall. With maxPressure [Pa]\n"
-              "it takes in less where the material has backed up and pushes back harder than that (0172)",
+              "it takes in less where the material has backed up, and the pressure there stays at that limit\n"
+              "(0172, 0208)",
     "loads": "Pressure [Pa] on a side of the material from startTime [s]",
 }
 

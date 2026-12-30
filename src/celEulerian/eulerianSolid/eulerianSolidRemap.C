@@ -1485,8 +1485,16 @@ void Foam::eulerianSolid::remapFreeSurface(const scalar dt)
             }
             else
             {
-                // Leaves the domain (an open outlet, WP 3.3)
-                discharged_ += dm;
+                // Leaves the domain (an open outlet, WP 3.3), or goes back
+                // into a choke feed (decision 0208), which then fed less
+                if (ink >= 0 && inletOpen_[ink])
+                {
+                    charged_ -= dm;
+                }
+                else
+                {
+                    discharged_ += dm;
+                }
                 dmLeave[patchi][i] = dm;
             }
             dmOut[fc[i]] += sgn*dm;

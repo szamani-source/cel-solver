@@ -82,7 +82,8 @@ Description
       that time the patch is a closed wall with friction (default 0).
       maxPressure (default none; decision 0172) makes it a choke feed: where
       the material has backed up and pushes on the inlet with more than
-      this, only as much enters as makes room, down to nothing.
+      this, only as much enters as makes room; if it pushes harder still
+      it goes back into the feed, off charged() (decision 0208).
       With inlets the field fed is the share of a cell's material that came
       in through one (written, for a look at where it goes). The settling
       damping acts on the material placed at the start only, unless a
