@@ -638,6 +638,8 @@ three cells: refine at the corner if its peak matters.
 - Change the stress before the material law, never after it. What `stressExchange` added at the end of the step left a pull of 0.3 Pa in sand
   that began to fall. That is too little to see, but it hung on the last digit, and one and two processors then gave rates 2 % apart (0210).
   To find such a place: run the case twice with gravity changed by 1e-14 and look for the first step and cell where the two differ.
+- Where a rule gives a cell or a ghost cell another stress, give it the density of that stress too. `wallLines` did not, and cells beside
+  sloping STL walls were up to 3 % too light while soft material flowed (0211). To find which rule it is, switch them off one by one.
 - When a result moves a lot after such a change, do not call it a step back before you know the true
   value: halve the cells with the old and the new version and see which one stays (here the new one).
 - Our first cure cut that part everywhere. It was right at rest, but silos on coarse cells then

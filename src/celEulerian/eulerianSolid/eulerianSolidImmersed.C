@@ -728,6 +728,16 @@ void Foam::eulerianSolid::fillCovered()
     const bool fs = freeSurface_;
     scalarField& alpha = alpha_.primitiveFieldRef();
 
+    // A ghost on the line of its neighbour has the density of its pressure
+    // there (decision 0211), else the remap takes stress without its
+    // material from the wall cells
+    const scalar Kb =
+        material_->waveModulus() - 4.0*material_->shearModulus()/3.0;
+    auto lineDensity = [&](const scalar r, const symmTensor& ds)
+    {
+        return r*Foam::exp(-tr(ds)/(3*Kb));
+    };
+
     scalarField n(nCells, Zero), r(nCells, Zero), q(nCells, Zero);
     scalarField pq(nCells, Zero), npq(nCells, Zero);
     scalarField al(nCells, Zero);
@@ -771,6 +781,7 @@ void Foam::eulerianSolid::fillCovered()
         vector d(C[c] - C[k]);
         symmTensor sk(sigma[k]);
         vector uk(U[k]);
+        scalar rk = rho[k];
         if (wallLines_)
         {
             if (lineOk_[k])
@@ -781,7 +792,9 @@ void Foam::eulerianSolid::fillCovered()
                 {
                     uk += d & lineG_[0][k];
                 }
-                sk += lineStress(k, d);
+                const symmTensor ds(lineStress(k, d));
+                sk += ds;
+                rk = lineDensity(rk, ds);
                 d = Zero;
             }
         }
@@ -801,7 +814,7 @@ void Foam::eulerianSolid::fillCovered()
         }
         add
         (
-            c, rho[k], uk, sk, epsP[k], epsPEq[k], pcf[k], d,
+            c, rk, uk, sk, epsP[k], epsPEq[k], pcf[k], d,
             fs ? alpha[k] : 1
         );
     }
@@ -904,7 +917,11 @@ void Foam::eulerianSolid::fillCovered()
                     const bool ex = fxn[i] > 0.5;
                     add
                     (
-                        fc[i], rn[i], un[i], ex ? sxn[i] : sn[i], en[i],
+                        fc[i],
+                        ex && wallLines_
+                      ? lineDensity(rn[i], sxn[i] - sn[i])
+                      : rn[i],
+                        un[i], ex ? sxn[i] : sn[i], en[i],
                         qn[i], pn[i], ex ? vector(Zero) : vector(-d[i]),
                         fs ? an[i] : 1
                     );

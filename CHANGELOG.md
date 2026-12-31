@@ -23,6 +23,8 @@ changes when case files stop working unchanged.
   lying on the floor: it gained speed and stayed where it was (decision 0209).
 - `stressExchange` moves the material that belongs to the pressure it exchanges. Before, the density of single cells drifted away
   from what their pressure says, by 1 to 2 % beside the walls of a tank and by 0.07 % per second in a silo at rest (decision 0210).
+- The density of cut cells at STL walls lies on the straight line of their stress (`wallLines`). Before, cells beside sloping walls
+  were up to 1.6 % too dense and 2.9 % too light in soft flowing material; rate and stress were right (decision 0211).
 - `celSetup` writes the STL shell of a large silo in seconds instead of minutes.
 - The wall rules `wallLines` and `stressExchange` (decisions 0167, 0168) and the stress
   extrapolation at mesh side walls (decision 0061; new switch `wallPatchExtrapolation`) are on by
