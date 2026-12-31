@@ -69,21 +69,21 @@ celFoam. A stopped run continues from its last write: run `./Allrun` again.
 
 ## Expected results
 
-Run of 2026-12-31 with 2.4.0 on the shipped settings:
+Two runs of 2026-12-31 with 2.4.0 on the shipped settings, on four processors and on one (pictures). The speeds are
+those of one moment, and there the two runs differ by 5 %; the mass flow, a mean over 1.4 s, by 0.1 %:
 
 |  | celFoam, 7 mm | Abaqus, 7 mm |
 | --- | --- | --- |
-| Peak speed 80 mm above the outlet, m/s | 0.609 | 0.613 |
-| Peak speed 120 mm above the outlet, m/s | 0.448 | 0.406 |
+| Peak speed 80 mm above the outlet, m/s | 0.61 to 0.64 | 0.613 |
+| Peak speed 120 mm above the outlet, m/s | 0.45 to 0.48 | 0.406 |
 | Mass flow of the full bin, 1.4 to 2.8 s after opening, kg/s | 8.82 | 8.1 to 9.4 |
 
 ![Speed across the bin at two heights](speed.png)
 
 Speed 80 and 120 mm above the outlet, 2.85 s after opening, against Fig. 39 of the
-paper. From the slip line outwards (140 mm from the centre 80 mm above the outlet, 160
-mm at 120 mm) celFoam is slower: 0.06 to 0.08 m/s, where the paper has about 0.09 to
-0.13 m/s up to 190 mm. The paper's own 7, 6 and 5 mm curves spread most in this zone
-too.
+paper. Between the core and the standing zone, 60 to 190 mm from the centre, celFoam is 10 to 20 %
+slower (0.11 to 0.12 against 0.13 m/s at 150 mm). The standing zone begins where it does in the paper, about 200 mm
+from the centre at the lower height and 235 mm at the upper one. The paper's own 7, 6 and 5 mm curves differ as much.
 
 ![Speed and plastic strain in the bin](snapshots.png)
 

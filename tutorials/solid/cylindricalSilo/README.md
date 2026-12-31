@@ -89,7 +89,7 @@ against Janssen's 1.21 kPa.
 
 **Discharge.** The column moves down (figure below): a flowing core over the outlet fed from above, with
 stagnant wheat in the floor corners. The wall stress rises: K fitted to its mean is 0.68, and at the floor it
-reaches 1.22 times its value at rest. It is highest where the stagnant corner meets the wall: the switch peak at the top of a hopper, here the effective hopper formed by the dead zone (Nedderman 1992, ch. 6, qualitative).
+reaches 1.2 to 1.3 times its value at rest. It is highest where the stagnant corner meets the wall: the switch peak at the top of a hopper, here the effective hopper formed by the dead zone (Nedderman 1992, ch. 6, qualitative).
 
 ![Grain speed](snapshots.png)
 
