@@ -114,7 +114,7 @@ the real stresses, which is why the flow rules below exist.</p>
 \(\mathbf d = \mathbf v^* - \tfrac12(\mathbf v_L + \mathbf v_R)\). In a wave \(\mathbf d\) swings around zero and
 damps. At a steady peak or step of the stress, as at the corner between cylinder and cone of a silo, it never ends. In
 the strain it would move stress from the peak to its surroundings in every step, a diffusion that grows with the run
-time. So the lasting part of \(\mathbf d\) stays out of the strain and of the moved volume (decisions 0206 and 0207, new after
+time. So the lasting part of \(\mathbf d\) stays out of the strain and of the moved volume (decisions 0206, 0207 and 0212, new after
 2.3.0). With \(\mathbf D\) its running mean over 100 wave crossings of a cell, \(\mathbf A\) the part of \(\mathbf D\) that alternates
 from face to face and \(\Delta u\) the speed difference of the two cells, the velocity that enters \(\mathbf L\) and \(\phi_L\) is</p>
 $$\mathbf v^*_{\text{strain}} = \mathbf v^* - \Big(1 - \frac{a^2}{a^2 + |\mathbf D|^2}\Big)\,(\mathbf D - \mathbf A),\qquad a = 0.1\,\Delta u .$$
@@ -123,6 +123,9 @@ $$\mathbf v^*_{\text{strain}} = \mathbf v^* - \Big(1 - \frac{a^2}{a^2 + |\mathbf
 cell to cell exerts no net force on a cell, so nothing else would remove it. It is the smallest \(\mathbf D\) of the face and
 of the two faces opposite to it in its cells, if the sign changes from each to the next, else zero; at a single peak or step it
 is zero. The force on the face keeps all of \(\mathbf t^*\).
+Material that flows takes the memory along: in every step \(\mathbf D\) is divided by \(1 + |\mathbf v|\Delta t/h\), so a steady
+\(\mathbf d\) gives \(\mathbf D = \mathbf d/(1 + 100\,|\mathbf v|/c_p)\). \(\mathbf D\) is never larger than what the stresses at the
+face can make, along the wall of a body it follows the wall as that turns, and in the row below a free surface nothing is cut (decision 0212).
 What a steady \(\mathbf d\) moves before the mean has followed it spreads a step over two to three cells, however long
 the run. Along a sliding wall all of the lasting part goes. Settings: <code>stressJumpVelocity</code> and the three after it in
 <a href="case-setup.html">Case setup</a>.</p>

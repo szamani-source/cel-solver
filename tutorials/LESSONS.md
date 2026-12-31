@@ -632,6 +632,10 @@ three cells: refine at the corner if its peak matters.
   every small wave; the drift leaked that pressure away, so its test passed until the drift was gone (0208).
 - A check that fails after a change is not always about the change. The rising bed of `tests/test_fluidisation.sh` missed its limit because one
   floor cell gained speed and did not move, a fault as old as the rule (0209). Print the few cells where it starts, then build the smallest case.
+- A memory at a face needs an end (0212). It must turn with a wall that turns, go when the stress is gone, and move on with material that flows. Without
+  that, sand beside a turning box lost density, and very soft sand did not run empty. Run all tests before the long tutorials: five places were found that way.
+- A formula can be the wrong reference. Janssen's pressure does not hold within about 0.15 m above the corner of Couto's silo: the bed sinks into the cone and presses less on
+  the wall there. The old step agreed with the formula because it had spread the dip away. A finite element model with the same strength law settled it.
 - Whatever changes the stress outside the material law must also move the material that belongs to that pressure. `stressExchange` did not, and single
   cells became 1 to 2 % too light or too dense while stress and flow looked right (0210). `python3 tools/density_check.py CASE` finds
   such a fault in seconds; run it on every new case.

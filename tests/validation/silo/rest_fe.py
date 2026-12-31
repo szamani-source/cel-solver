@@ -8,11 +8,13 @@ solver. Used for the page "Couto silo" of the manual (docs/manual/validation-cou
     python3 tests/validation/silo/rest_fe.py                            50 columns, about 60 s
     python3 tests/validation/silo/rest_fe.py --columns 25 --steps 2500 --layers 20
     python3 tests/validation/silo/rest_fe.py --columns 25 --steps 7000 --friction 0.28
+    python3 tests/validation/silo/rest_fe.py --columns 20 --steps 28000 --law mohrCoulomb
 
 `--layers` fills the silo from the outlet up in layers of equal height: a layer has neither weight
 nor stiffness before its turn, and the bed comes to rest before the next one (`--steps` is per
 layer). With 1 the weight comes on in the full silo, as in the tutorial. `--friction` is that of
-the wall. Decision 0204 has the results.
+the wall. Decision 0204 has the results. `--law mohrCoulomb` takes the exact law instead of the
+Drucker-Prager fit: the two differ where the bed yields just above the corner (decision 0212).
 
 Axisymmetric 4-node elements with one integration point and stiffness hourglass control, small
 strain. The weight is raised slowly and the bed is brought to rest by explicit relaxation (scaled
@@ -43,6 +45,68 @@ def plane_strain_slope(angle):
     return 3 * t / math.sqrt(9 + 12 * t * t)
 
 
+def to_cone(s, lam, mu):
+    """Drucker-Prager: return to the cone, or to zero stress beyond its tip."""
+    bulk = lam + 2 * mu / 3
+    a_phi, a_psi = plane_strain_slope(PHI), plane_strain_slope(PSI)
+    p = -s[:, :3].sum(1) / 3
+    dev = s.copy()
+    dev[:, :3] += p[:, None]
+    q = np.sqrt(0.5 * (dev[:, :3]**2).sum(1) + dev[:, 3]**2) + 1e-9
+    out = q > a_phi * p
+    if out.any():
+        dl = (q - a_phi * p)[out] / (mu + bulk * a_phi * a_psi)
+        q_new, p_new = q[out] - mu * dl, p[out] + bulk * a_psi * dl
+        tip = (q_new < 0) | (p_new < 0)
+        back = dev[out] * np.where(tip, 0, q_new / q[out])[:, None]
+        back[:, :3] -= np.where(tip, 0, p_new)[:, None]
+        s[out] = back
+
+
+def to_hexagon(s, lam, mu):
+    """Mohr-Coulomb without cohesion: return to a side of the hexagon, to one of its two edges, or
+    to zero stress (de Souza Neto, Peric and Owen 2008, box 8.4 to 8.7)."""
+    sf, sp, bulk = math.sin(PHI), math.sin(PSI), lam + 2 * mu / 3
+    # principal stresses: two in the plane at the angle a, and the hoop stress
+    mean, half = (s[:, 0] + s[:, 1]) / 2, (s[:, 0] - s[:, 1]) / 2
+    radius = np.hypot(half, s[:, 3])
+    trial = np.stack([mean + radius, mean - radius, s[:, 2]], 1)
+    out = trial.max(1) - trial.min(1) + (trial.max(1) + trial.min(1)) * sf > 1e-9
+    if not out.any():
+        return
+    order = np.argsort(-trial[out], axis=1)
+    t1, t2, t3 = np.take_along_axis(trial[out], order, 1).T
+    a = 2 * mu * (1 + sp / 3) + 2 * bulk * sp
+    b = (4 * mu / 3 - 2 * bulk) * sp
+    c = 2 * mu * (1 - sp / 3) - 2 * bulk * sp
+    h = 4 * mu * (1 + sf * sp / 3) + 4 * bulk * sf * sp
+    f13 = t1 - t3 + (t1 + t3) * sf
+    d = f13 / h
+    side = np.stack([t1 - a * d, t2 + b * d, t3 + c * d], 1)
+    # edges: the second plane is 1-2 (right) or 2-3 (left)
+    right = (1 - sp) * t1 - 2 * t2 + (1 + sp) * t3 > 0
+    k = np.where(right, 2 * mu * (1 + sf + sp - sf * sp / 3), 2 * mu * (1 - sf - sp - sf * sp / 3)) \
+        + 4 * bulk * sf * sp
+    f2 = np.where(right, t1 - t2 + (t1 + t2) * sf, t2 - t3 + (t2 + t3) * sf)
+    da, db = (h * f13 - k * f2) / (h * h - k * k), (h * f2 - k * f13) / (h * h - k * k)
+    edge = np.where(right[:, None],
+                    np.stack([t1 - a * (da + db), t2 + b * da + c * db, t3 + c * da + b * db], 1),
+                    np.stack([t1 - a * da + b * db, t2 + b * da - a * db, t3 + c * (da + db)], 1))
+    tol = 1e-9 * (abs(t1) + abs(t3)) + 1e-9
+    ordered = (side[:, 0] >= side[:, 1] - tol) & (side[:, 1] >= side[:, 2] - tol)
+    new = np.where(ordered[:, None], side, edge)
+    new[new.max(1) > 1e-9] = 0           # beyond the tip
+    back = np.empty_like(new)
+    np.put_along_axis(back, order, new, 1)
+    mean_new, r_new = (back[:, 0] + back[:, 1]) / 2, (back[:, 0] - back[:, 1]) / 2
+    turn = r_new / np.maximum(radius[out], 1e-30)
+    s[out] = np.stack([mean_new + turn * half[out], mean_new - turn * half[out], back[:, 2],
+                       turn * s[out, 3]], 1)
+
+
+LAWS = {"druckerPrager": to_cone, "mohrCoulomb": to_hexagon}
+
+
 def mesh(columns):
     h = R / columns
     y = np.r_[np.linspace(0, Y_CORNER, round(Y_CORNER / h) + 1),
@@ -55,7 +119,7 @@ def mesh(columns):
     return x, quads.reshape(-1, 4), nodes, y, wall
 
 
-def solve(columns, steps, layers, friction):
+def solve(columns, steps, layers, friction, law="druckerPrager"):
     x, quads, nodes, y, wall = mesh(columns)
     n = len(x)
     r, z = x[quads, 0], x[quads, 1]
@@ -65,12 +129,10 @@ def solve(columns, steps, layers, friction):
     br = np.stack([z[:, 1] - z[:, 3], z[:, 2] - z[:, 0], z[:, 3] - z[:, 1], z[:, 0] - z[:, 2]], 1) / (2 * area)[:, None]
     bz = np.stack([r[:, 3] - r[:, 1], r[:, 0] - r[:, 2], r[:, 1] - r[:, 3], r[:, 2] - r[:, 0]], 1) / (2 * area)[:, None]
     lam, mu = E * NU / ((1 + NU) * (1 - 2 * NU)), E / (2 * (1 + NU))
-    bulk = lam + 2 * mu / 3
     size = (br**2).sum(1) + (bz**2).sum(1)
     pattern = np.array([1.0, -1.0, 1.0, -1.0])
     gamma = pattern - (r @ pattern)[:, None] * br - (z @ pattern)[:, None] * bz
     k_hour = HOURGLASS * mu * vol * size
-    a_phi, a_psi = plane_strain_slope(PHI), plane_strain_slope(PSI)
 
     def gather(e):
         return np.bincount(quads.ravel(), e.ravel(), n)
@@ -103,19 +165,7 @@ def solve(columns, steps, layers, friction):
         for i, e in enumerate((err, ezz, ehh)):
             s[:, i] += there * (lam * (err + ezz + ehh) + 2 * mu * e)
         s[:, 3] += there * mu * (bz * vr + br * vz).sum(1)
-        # return to the cone, or to zero stress beyond its tip
-        p = -s[:, :3].sum(1) / 3
-        dev = s.copy()
-        dev[:, :3] += p[:, None]
-        q = np.sqrt(0.5 * (dev[:, :3]**2).sum(1) + dev[:, 3]**2) + 1e-9
-        out = q > a_phi * p
-        if out.any():
-            dl = (q - a_phi * p)[out] / (mu + bulk * a_phi * a_psi)
-            q_new, p_new = q[out] - mu * dl, p[out] + bulk * a_psi * dl
-            tip = (q_new < 0) | (p_new < 0)
-            back = dev[out] * np.where(tip, 0, q_new / q[out])[:, None]
-            back[:, :3] -= np.where(tip, 0, p_new)[:, None]
-            s[out] = back
+        LAWS[law](s, lam, mu)
         hour[:, 0] += there * (gamma * vr).sum(1)
         hour[:, 1] += there * (gamma * vz).sum(1)
         fr = -(br * s[:, 0:1] + bz * s[:, 3:4]) * vol[:, None] - (s[:, 2] * area / 4)[:, None] \
@@ -147,8 +197,9 @@ def main():
     parser.add_argument("--steps", type=int, default=14000, help="relaxation steps per layer")
     parser.add_argument("--layers", type=int, default=1, help="layers the silo is filled in")
     parser.add_argument("--friction", type=float, default=0.2, help="friction of the wall")
+    parser.add_argument("--law", choices=LAWS, default="druckerPrager", help="strength of the bed")
     a = parser.parse_args()
-    z, dist, vol, s = solve(a.columns, a.steps, a.layers, a.friction)
+    z, dist, vol, s = solve(a.columns, a.steps, a.layers, a.friction, a.law)
     h = R / a.columns
     print(f"corner at {Y_CORNER:.3f} m; vertical stress [kPa]\nheight   next to the wall   section")
     for at in (2.0, 1.5, 1.0, 0.8, 0.7, 0.6, 0.55, 0.52, 0.5, 0.485, 0.465, 0.45, 0.4, 0.3, 0.2):

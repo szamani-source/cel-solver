@@ -12,7 +12,8 @@ Five runs side by side (one core each):
   quarter  STL wall a quarter cell into a column (R = 0.1015625): the wall
            cell is a small cell mixed with its neighbour
   off      as line with wallStressExtrapolation no (the old behaviour)
-  onewall  as quarter with wallCornerFaces no (the old behaviour)
+  onewall  as quarter with wallCornerFaces no (the old behaviour) and the step
+           of version 2.3.0 (stressJumpVelocity 1)
 
 Checks, in the wall column of cells:
 1. At rest: mean downward speed between 0.2 and 0.5 m below 0.01 mm/s in
@@ -27,7 +28,9 @@ Checks, in the wall column of cells:
    horizontal over vertical stress in the row of cells on the floor within
    0.03 of the patch run for line and quarter (0.427; 0.428 and 0.429). The
    onewall run (quarter with wallCornerFaces no, the old single diagonal wall
-   face) is more than 0.1 above it (0.60): the test sees that defect too.
+   face) is more than 0.1 above it (0.60): the test sees that defect too. It
+   takes the step of version 2.3.0 as well: since decision 0206 the stress is
+   not spread any more, and the old wall face then does less harm (0.50).
 
     python3 stl_rest_checks.py WORKDIR
 """
@@ -47,7 +50,7 @@ RUNS = {
     "line": dict(FLAT_R="0.1"),
     "quarter": dict(FLAT_R="0.1015625"),
     "off": dict(FLAT_R="0.1", FLAT_RULES_EXTRA="wallStressExtrapolation no;\\n"),
-    "onewall": dict(FLAT_R="0.1015625", FLAT_RULES_EXTRA="wallCornerFaces no;\\n"),
+    "onewall": dict(FLAT_R="0.1015625", FLAT_RULES_EXTRA="wallCornerFaces no;\\nstressJumpVelocity 1;\\n"),
 }
 
 

@@ -1,6 +1,6 @@
 # 0207: A stress that alternates from cell to cell keeps its damping
 
-Date: 2026-12-30. Status: accepted. Completes 0206, before its release.
+Date: 2026-12-30. Status: accepted. Completes 0206, before its release. Completed by 0212.
 
 ## Context
 

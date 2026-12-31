@@ -31,6 +31,18 @@ COUTO = dict(R=0.5, Hc=2.0, beta=34.3, Rout=0.175, rho=856.0, E=10.674e6, nu=0.3
              phi=30.17, psi=1.0, mu=0.20)
 
 
+# Pressure on the cylinder wall at rest just above the corner [m, kPa], mean over 25 mm of depth.
+# Janssen's formula knows no corner: there the bed sinks into the cone, yields, and presses less on
+# the wall. From the finite element model, which shares no code with celFoam, with the same
+# Mohr-Coulomb law (decision 0212):
+#     python3 tests/validation/silo/rest_fe.py --columns 20 --steps 28000 --law mohrCoulomb
+ABOVE_CORNER = ((0.539, 0.564, 0.589, 0.614, 0.639), (3.51, 3.88, 4.00, 4.15, 4.32))
+
+
+def pressure_above_corner(z):
+    return float(np.interp(z, *ABOVE_CORNER))
+
+
 def hopper_geometry(c):
     b = math.radians(c["beta"])
     ht = (c["R"] - c["Rout"]) / math.tan(b)

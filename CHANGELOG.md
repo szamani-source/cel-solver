@@ -11,7 +11,8 @@ changes when case files stop working unchanged.
   where the material rests or creeps: `stressJumpVelocity 0; stressJumpTime 100;` and the new
   `stressJumpAcross yes; stressJumpShare 0.1;` are the defaults with the second-order step (decision
   0206). The part that alternates from cell to cell keeps its damping, else such a stress grows beside thin
-  sliding bands (decision 0207). `stressJumpVelocity 1;` gives the step of 2.3.0. Repeat runs of large silos whose stress near
+  sliding bands (decision 0207). The memory of that part moves on with flowing material, turns with a wall that turns
+  and ends at a free surface (decision 0212). `stressJumpVelocity 1;` gives the step of 2.3.0. Repeat runs of large silos whose stress near
   the corner matters.
 - The same change corrects slow motion of cohesive material: the force on a pile pushed slowly into clay was up to 40 %
   too high on coarse cells, and a tank just below its critical outlet width crept until it broke through. The tutorial
@@ -25,6 +26,8 @@ changes when case files stop working unchanged.
   from what their pressure says, by 1 to 2 % beside the walls of a tank and by 0.07 % per second in a silo at rest (decision 0210).
 - The density of cut cells at STL walls lies on the straight line of their stress (`wallLines`). Before, cells beside sloping walls
   were up to 1.6 % too dense and 2.9 % too light in soft flowing material; rate and stress were right (decision 0211).
+- The predicted half step of each cycle has the force of the pore gas, as it always had gravity: a bed at rest that gas carries in part
+  no longer shows a speed of 0.07 mm/s that moves nothing (decision 0212).
 - `celSetup` writes the STL shell of a large silo in seconds instead of minutes.
 - The wall rules `wallLines` and `stressExchange` (decisions 0167, 0168) and the stress
   extrapolation at mesh side walls (decision 0061; new switch `wallPatchExtrapolation`) are on by

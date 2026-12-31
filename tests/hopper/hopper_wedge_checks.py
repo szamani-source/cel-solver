@@ -12,9 +12,10 @@ gravity ramped over 0.1 s with damping 100 1/s, run to 0.5 s.
    hopper holds the right open volume.
 2. Closed outlet holds: nothing discharged, mass constant to 1e-10.
 3. Settled: largest speed below 0.05 m/s at 0.5 s.
-4. Cylinder wall pressure at the load cells GA1 to GA7 within 10 % of circular
+4. Cylinder wall pressure at the load cells GA2 to GA7 within 10 % of circular
    Janssen with K = nu/(1 - nu) (the at-rest ratio an elastic fill under gravity
-   reaches; the interior ratio is checked within 0.03 of it).
+   reaches; the interior ratio is checked within 0.03 of it). GA1, 0.1 m above
+   the corner, within 10 % of a finite element model (hopper_case.py).
 5. Mean vertical stress at the transition within the experiment's static range
    (11.65 to 13.35 kPa, P2 Table 1) widened by 15 %.
 Reported, not checked (H.3): the hopper wall pressure against GA0.
@@ -85,11 +86,16 @@ def main():
     cyl, hop = hc.wall_pressures(p, c, CELL)
     mu = c["mu"]
     for name, z in CELLS.items():
-        i = int(np.argmin(abs(cyl[:, 0] - z)))
-        zc, pc = cyl[i]
-        pj = c["rho"] * G * 2 * R / (4 * mu) * (1 - math.exp(-4 * mu * K * (H - zc) / (2 * R))) / 1e3
+        off = abs(cyl[:, 0] - z)
+        near = off < off.min() + 1e-6           # two cells where the load cell is halfway
+        zc, pc = cyl[near].mean(0)
+        if name == "GA1":
+            ref, pj = "finite elements", hc.pressure_above_corner(zc)
+        else:
+            ref, pj = "Janssen", c["rho"] * G * 2 * R / (4 * mu) * (
+                1 - math.exp(-4 * mu * K * (H - zc) / (2 * R))) / 1e3
         check(abs(pc / pj - 1) <= 0.10,
-              f"{name} z {zc:.3f} m: {pc:.2f} kPa, Janssen {pj:.2f} ({100 * (pc / pj - 1):+.1f} %)")
+              f"{name} z {zc:.3f} m: {pc:.2f} kPa, {ref} {pj:.2f} ({100 * (pc / pj - 1):+.1f} %)")
     sel = np.abs(y - (ht + 0.5 * CELL)) < 1e-3 * CELL + 0.25 * CELL
     pvt = -(syy[sel] * x[sel]).sum() / x[sel].sum() / 1e3
     check(PVT_STATIC[0] / 1.15 <= pvt <= PVT_STATIC[1] * 1.15,

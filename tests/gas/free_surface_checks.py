@@ -13,7 +13,10 @@ A  Bed at rest, air blown in through its floor (0.05 m/s, d 0.5 mm, gas fraction
       (Before: a trace of grains counted as a whole row, 5 to 10 % too much.)
 B  2. The same bed under gravity, coupled: the grains carry their weight less the
       gas pressure at every depth: vertical stress + weight - p within 1 % of the
-      floor's (surface row filled to 30 %).
+      floor's (surface row filled to 30 %), and the bed stands still: mean speed
+      of the rows inside it below 1e-5 m/s. (Before decision 0212 the predicted
+      half step left the gas out: 6.8e-5 m/s, and with the memory of decision
+      0206 the stress went up and down from row to row by 0.5 %.)
 C  A bed of fine sand (0.2 mm) in a smooth tube falls freely out of its open
    bottom. Nothing dilates, so the gas goes with it and the pressure stays 0.
    3. |p| below 1 Pa for 0.06 s, fall speed g t within 0.1 %.
@@ -212,6 +215,9 @@ def main():
            f"{100 * off[0]:.2f} %, the gas carries "
            f"{100 * pg[0] / (RHO * G * depth[0]):.0f} % of the weight")
 
+    speed = abs(pc.field(p, t, "U", n)[:, 1].reshape(NY, NX)[2:NB - 1].mean())
+    report("2 the bed stands still", speed < 1e-5,
+           f"mean speed of the rows inside it {speed:.1e} m/s")
     print("C. Fine sand falling freely out of a tube")
     for k, (m, lim) in enumerate((("poreGas", 1.0), ("gasFlow", 3.0))):
         p = f"{work}/C_{m}"

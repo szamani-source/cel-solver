@@ -548,10 +548,18 @@ class eulerianSolid
         autoPtr<surfaceScalarField> exchangeV_;
 
         //- The correction d without the lasting part, which is updated in
-        //  mean over the step dt; tau is the memory [s]
+        //  mean over the step dt; tau is the memory [s]. The mean gets no
+        //  larger than what the stresses at the face can make (most), and the
+        //  material takes it along: crossed is the number of cells that it
+        //  passes in the step (decision 0212)
         vector fastPart
         (
-            const vector& d, vector& mean, const scalar dt, const scalar tau
+            const vector& d,
+            vector& mean,
+            const scalar most,
+            const scalar crossed,
+            const scalar dt,
+            const scalar tau
         ) const;
 
         //- stressJumpTime: the part of the lasting correction that

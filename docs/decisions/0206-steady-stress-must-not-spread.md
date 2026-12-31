@@ -1,6 +1,6 @@
 # 0206: A steady stress peak must not spread along the wall
 
-Date: 2026-12-30. Status: accepted. Follow-up of 0158 and 0163.
+Date: 2026-12-30. Status: accepted. Follow-up of 0158 and 0163. Completed by 0207 and 0212.
 
 ## Context
 
