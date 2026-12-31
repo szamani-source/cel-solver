@@ -1,0 +1,31 @@
+# WP CAL: material calibration from experiments (decision 0217)
+
+## Goal
+
+Give celFoam measured curves from common characterisation tests and get material entries that reproduce
+them, with uncertainty bands, through a staged and systematic search. Sia's request 2026-12-31. Plan doc with
+the experiment table, datasets and reasoning: https://claude.ai/artifact/YRmQub5hKggLwodd9gkMmE
+
+## Read first
+
+- `docs/decisions/0217-material-calibration.md`
+- `docs/constitutive-models.md` and `src/celConstitutive/constitutiveModels/*/` (the entries each model reads)
+- `prototype/constitutive/driver.py` (mixed strain and stress control at one point, Python)
+- `tests/constitutive/*.C` (existing C++ kernel checks, the pattern for `celPointTest`)
+- `docs/spec/calibration-data/README.md` (data format)
+- `tutorials/LESSONS.md` before any celFoam virtual test
+
+## Rules that apply to every CAL package
+
+- Write the "done when" test first; prove the method on a twin experiment (synthetic data, known entries,
+  noise) before real data.
+- Values and data from published sources only; never ask Sia for them.
+- Coarse before fine; analyse saved results before new runs; every celFoam run checkpoints.
+- Every result is compared with a closed form (Mohr-Coulomb or Drucker-Prager strength, K0, cap line,
+  Ergun, Zehner-Schluender, Janssen, Beverloo).
+- Silo or hopper discharge validates; it is never fitted.
+
+## Log
+
+- 2026-12-31: CAL.0 done. Plan, decision 0217, data format, packages CAL.1 to CAL.10. First wave with no
+  dependencies: CAL.1, CAL.2, CAL.5a.
