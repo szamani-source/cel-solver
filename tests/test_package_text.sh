@@ -7,7 +7,7 @@
 #    automatic checks stays out of the package; the formula library in docs/manual/assets/katex is
 #    other people's file and is not changed). In a tree without git the logs that the test run itself
 #    writes, tests/*.log, are left out too: they hold paths of the machine, not text of the package.
-#    So is what install.sh puts beside the source, such as numpy in python/ (decision 0217).
+#    So is what install.sh puts beside the source, such as numpy in python/ (decision 0221).
 # 2. install.sh --apptainer without an image says what to give it, and goes online for nothing.
 # 3. In a clone: git archive, which makes the package, leaves the automatic checks out.
 # A few seconds.

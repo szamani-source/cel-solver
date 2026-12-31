@@ -17,7 +17,7 @@
 #   6. the container route of the same bundle, with a stand-in for apptainer: the installer
 #      says so when the image lacks an add-on of the bundle, and only then (decision 0199)
 #   7. a package made from an installed folder instead of a clone holds the source and nothing that
-#      install.sh put beside it, above all no add-on, which may be private (decision 0217)
+#      install.sh put beside it, above all no add-on, which may be private (decision 0221)
 # About 4 minutes.
 set -eu
 root="$(cd "$(dirname "$0")/.." && pwd)"

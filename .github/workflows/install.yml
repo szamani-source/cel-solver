@@ -133,7 +133,7 @@ jobs:
           kill %1
           echo "shared memory in use: at most $(sort -n /tmp/shm.txt | tail -n 1) kB, now:"; ls -la /dev/shm
           exit $rc
-      - name: Tests that read the source tree, in the installed copy without git (decision 0217)
+      - name: Tests that read the source tree, in the installed copy without git (decision 0221)
         shell: bash
         run: |
           mv /usr/bin/git /usr/bin/git.off

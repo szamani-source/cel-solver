@@ -1,4 +1,4 @@
-# 0217: The test suite in an installed celFoam, and packages made from one
+# 0221: The test suite in an installed celFoam, and packages made from one
 
 Date: 2026-12-31. Status: accepted. Work package L.13 (follow-up of 0171, 0174 and 0197).
 
@@ -17,11 +17,15 @@ add-ons in `addons/`, `bin`, `etc`, `platforms`, and OpenFOAM if it builds one.
 
 Before the release only the checks of `celfoam test --all` ran in an installed copy, the full suite ran in clones.
 
+The same run in a copy of such a cluster showed a fourth one: `test_cluster_toolchain` checks what `install.sh` says about an
+`mpicc` that does not link, but on a node without the zlib headers the installer stops earlier, at those headers.
+
 ## Decision
 
 - A package made from an installed folder holds the source and nothing that `install.sh` put beside it. Only `--addon` packs an
   add-on.
 - The two tests leave the same folders alone, with the list that `tools/author_stamp.py` already has.
+- `test_cluster_toolchain` brings stand-ins for the zlib headers and flex to that one check.
 - The job `rocky-cluster` runs the tests that read the source tree in its installed copy, without git.
 
 ## Consequences

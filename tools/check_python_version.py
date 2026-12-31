@@ -9,7 +9,7 @@ Those are looked for in the tokens. celFoam 2.2.3 had such a line in the setup t
 not start with these versions.
 
 In an installed celFoam the folders that install.sh puts beside the source are left alone: numpy and the
-other packages there are the ones made for the Python of that machine (decision 0217).
+other packages there are the ones made for the Python of that machine (decision 0221).
 """
 import ast
 import glob

@@ -159,8 +159,11 @@ echo "/usr/bin/ld: warning: libpmix.so.2, needed by libmpi.so, not found" >&2
 echo "collect2: error: ld returned 1 exit status" >&2
 exit 1
 EOF
-chmod +x "$work/badmpi/mpicc"
-if clean bash -c "export PATH='$work/badmpi':\$PATH; '$root/install.sh' --build-openfoam \
+# stand-ins for what install.sh asks for before it tries mpicc (absent on a node without zlib-devel or flex)
+: > "$work/badmpi/zlib.h"
+command -v flex > /dev/null || printf '#!/bin/sh\n' > "$work/badmpi/flex"
+chmod +x "$work/badmpi/"*
+if clean bash -c "export PATH='$work/badmpi':\$PATH CPATH='$work/badmpi'; '$root/install.sh' --build-openfoam \
         --openfoam-source /nonexistent.tgz --prefix '$work/bad' --no-link --no-test" \
         > "$work/bad.log" 2>&1; then fail "a broken mpicc was accepted"; fi
 grep -q "does not build a working MPI program" "$work/bad.log" || { cat "$work/bad.log"; fail "broken mpicc message"; }

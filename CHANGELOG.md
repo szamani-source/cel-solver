@@ -6,9 +6,10 @@ changes when case files stop working unchanged.
 ## Not released yet
 
 - `tools/make_offline_bundle.sh`, run in an installed celFoam, packed the add-ons of that installation without saying so, and an
-  add-on may be private. Now a package made there is the package of the source; only `--addon` packs an add-on (decision 0217).
+  add-on may be private. Now a package made there is the package of the source; only `--addon` packs an add-on (decision 0221).
 - `test_package_text`, `test_python_version` and `test_offline_install` pass in an installed celFoam too. They read the Python
-  packages and the add-ons beside the source as if they were files of celFoam. The solver was not concerned (decision 0217).
+  packages and the add-ons beside the source as if they were files of celFoam. The solver was not concerned (decision 0221).
+- `test_cluster_toolchain` no longer needs the zlib headers for its check of a broken `mpicc` (decision 0221).
 
 ## 2.4.0 (2026-12-31)
 

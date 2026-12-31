@@ -3,7 +3,7 @@
 #
 # WP L.13 (decision 0174): every Python file runs with Python 3.9, the oldest that INSTALL.md
 # names, and the check finds what older versions refuse. No numpy.trapezoid without its older name.
-# The packages that install.sh puts into python/ are not ours and are left alone (decision 0217).
+# The packages that install.sh puts into python/ are not ours and are left alone (decision 0221).
 # A second.
 set -u
 root="$(cd "$(dirname "$0")/.." && pwd)"

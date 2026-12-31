@@ -121,7 +121,7 @@ packTree()
     else
         log "$3: copy of $1"
         # an installed celFoam: what install.sh put beside the source stays out, above all its
-        # add-ons, which may be private; only --addon packs one (decision 0217)
+        # add-ons, which may be private; only --addon packs one (decision 0221)
         local installed=()
         [ "$1" != "$src" ] || installed=(--exclude=./addons --exclude=./python --exclude=./bin --exclude=./etc
             --exclude='./OpenFOAM-*' --exclude=./log.build --exclude='./tests/*.log')
