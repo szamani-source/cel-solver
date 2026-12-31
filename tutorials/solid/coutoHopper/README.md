@@ -95,30 +95,31 @@ again and it resumes from the latest checkpoint. Open the case in ParaView with
 
 ## Expected results
 
-Standard mesh, sharp corner, celFoam 2.3.0 (pressures in kPa):
+Sharp corner, celFoam 2.4.0 on the standard mesh, 2.3.0 on the fine one (pressures in kPa):
 
-| Quantity | Couto | `./Allrun mc` (default) | `./Allrun dp` | `./Allrun dp fine` | `./Allrun dp standard slowflow` |
+| Quantity | Couto | `./Allrun mc` (default) | `./Allrun dp` | `./Allrun dp fine` (2.3.0) | `./Allrun dp standard slowflow` |
 | --- | --- | --- | --- | --- | --- |
-| Discharge rate, kg/s | Beverloo 110 to 131, Abaqus CEL 131 | 113.4 | 115.0 | 121.5 | 135.5 |
-| GA0 at rest | 8.61 to 9.61 | 13.14 | 12.46 | 13.48 | 12.45 |
-| GA1 at rest | 4.00 to 4.49 | 4.13 | 4.79 | 4.58 | 4.78 |
-| GA2 at rest | 4.07 to 4.46 | 4.65 | 4.98 | 5.00 | 4.98 |
-| GA3 at rest | 3.67 to 4.16 | 4.13 | 4.45 | 4.41 | 4.45 |
-| GA4 at rest | 3.17 to 3.62 | 3.49 | 3.78 | 3.77 | 3.78 |
-| GA5 at rest | 2.78 to 3.24 | 2.84 | 3.08 | 3.06 | 3.08 |
-| GA0 in discharge, mean (max) | 18.65 to 24.77 | 20.53 (27.38) | 20.32 (23.79) | 19.22 (22.80) | 20.04 (23.71) |
-| GA1 in discharge, mean (max) | 7.14 to 8.23 | 5.80 (7.61) | 6.51 (7.07) | 6.51 (7.48) | 6.11 (7.56) |
-| GA2 in discharge, mean (max) | 5.81 to 6.45 | 4.16 (5.26) | 4.79 (5.64) | 5.17 (6.10) | 4.86 (5.57) |
-| GA3 in discharge, mean (max) | 4.42 to 5.59 | 3.70 (4.82) | 4.20 (5.10) | 4.13 (4.66) | 4.16 (5.05) |
-| GA4 in discharge, mean (max) | 3.21 to 4.01 | 3.26 (4.57) | 3.74 (4.54) | 3.82 (4.78) | 3.68 (4.80) |
-| GA5 in discharge, mean (max) | 2.88 to 3.72 | 2.67 (4.18) | 2.91 (3.81) | 2.98 (4.03) | 2.90 (3.99) |
+| Discharge rate, kg/s | Beverloo 110 to 131, Abaqus CEL 131 | 113.4 | 114.8 | 121.5 | 135.5 |
+| GA0 at rest | 8.61 to 9.61 | 14.09 | 13.50 | 13.48 | 13.45 |
+| GA1 at rest | 4.00 to 4.49 | 3.88 | 4.71 | 4.58 | 4.85 |
+| GA2 at rest | 4.07 to 4.46 | 4.67 | 4.98 | 5.00 | 5.00 |
+| GA3 at rest | 3.67 to 4.16 | 4.13 | 4.44 | 4.41 | 4.44 |
+| GA4 at rest | 3.17 to 3.62 | 3.50 | 3.78 | 3.77 | 3.78 |
+| GA5 at rest | 2.78 to 3.24 | 2.85 | 3.07 | 3.06 | 3.07 |
+| GA0 in discharge, mean (max) | 18.65 to 24.77 | 20.97 (25.06) | 20.01 (23.11) | 19.22 (22.80) | 19.88 (23.73) |
+| GA1 in discharge, mean (max) | 7.14 to 8.23 | 5.84 (6.48) | 6.50 (7.39) | 6.51 (7.48) | 6.17 (7.35) |
+| GA2 in discharge, mean (max) | 5.81 to 6.45 | 3.98 (4.96) | 4.81 (5.65) | 5.17 (6.10) | 4.82 (5.71) |
+| GA3 in discharge, mean (max) | 4.42 to 5.59 | 3.73 (4.74) | 4.14 (5.00) | 4.13 (4.66) | 4.18 (5.13) |
+| GA4 in discharge, mean (max) | 3.21 to 4.01 | 3.27 (4.00) | 3.56 (4.52) | 3.82 (4.78) | 3.65 (4.88) |
+| GA5 in discharge, mean (max) | 2.88 to 3.72 | 2.61 (3.82) | 2.98 (3.94) | 2.98 (4.03) | 2.97 (4.09) |
 | Checks failed (of 11) |  | 4 | 2 | 1 | 3 |
 
 A load cell passes within 15 % of the measured range, at rest and as the mean in
 discharge. All runs fail GA0 at rest (an independent finite element model reads as
 high; the missing filling explains about a quarter of the difference, decision 0204), and the three on the standard mesh also GA2 in discharge. Mohr-Coulomb also fails GA6 at rest (2.13 against
 2.47 to 2.66) and GA1 in discharge; the run with the slow-flow options just misses GA1 in
-discharge (6.11, the limit is 6.21). No material leaves the shell.
+discharge (6.17, the limit is 6.21). No material leaves the shell. GA0 at rest no longer depends on
+the mesh: with 2.3.0 the standard mesh read 12.46 because the stress peak at the corner spread (decision 0206).
 
 Against theory, the Drucker-Prager runs lie on Janssen in the upper cylinder and follow
 Walters in the cone, with the peak at the corner (20.1 and 20.7 kPa vertical, theory

@@ -230,11 +230,15 @@ fluidisedDamBreak keeps the solver's own `fullBlendVoid`: it is a collapse, not 
 ## Time step, output, restart and parallel runs
 
 - celFoam sets its own time step. `deltaT` is only a start value; `maxCo 0.4` is the largest
-  value we tested (0018).
+  value we tested (0018). At 0.4 a discharge rate carries up to 1 % from the step size. To compare
+  two meshes more closely than that, give both the same step: thin cells make it smaller (0214).
 - `writeControl adjustableRunTime` lands exactly on the write times. Every write is a restart
   point.
 - Use `writeFormat binary` for a restart that repeats the run exactly; ascii needs
   `writePrecision 17` (0081).
+- To go on with another number of processors, run `reconstructPar -latestTime`, change
+  `numberOfSubdomains`, then `decomposePar -latestTime`. Up to 2.3.0 the discharged mass was wrong
+  after that, the fields were right (0216).
 - Each write ends with the file `uniform/celFoamWrite`. If it is missing, the run was killed
   while writing: delete that time folder. The `Allrun` scripts of the setup tool do this
   (0162).
@@ -644,6 +648,9 @@ three cells: refine at the corner if its peak matters.
   To find such a place: run the case twice with gravity changed by 1e-14 and look for the first step and cell where the two differ.
 - Where a rule gives a cell or a ghost cell another stress, give it the density of that stress too. `wallLines` did not, and cells beside
   sloping STL walls were up to 3 % too light while soft material flowed (0211). To find which rule it is, switch them off one by one.
+- "Round-off" is not an explanation until you know what makes it grow. A still layer differed by 4e-9 between one and two processors, and for a month we
+  blamed the tip of the yield cone. Written step by step, the difference began in one cell: the limiter of the transport step took the last
+  digit of two equal neighbours for a slope and switched off the real gradient (0213). Now the two runs agree to 5e-15.
 - When a result moves a lot after such a change, do not call it a step back before you know the true
   value: halve the cells with the old and the new version and see which one stays (here the new one).
 - Our first cure cut that part everywhere. It was right at rest, but silos on coarse cells then

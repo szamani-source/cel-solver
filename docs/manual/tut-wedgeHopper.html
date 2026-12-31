@@ -69,7 +69,7 @@ python3 plot.py      # outlet.png, snapshots.png and rate.txt
 <p>A stopped run continues from its last write: run <code>./Allrun</code> again.</p>
 
 <h2 id="results">Results</h2>
-<p>Run of 2026-12-26 with 2.3.0 on the shipped settings:</p>
+<p>Run of 2026-12-31 with 2.4.0 on the shipped settings:</p>
 <table>
 <thead><tr><th></th><th>celFoam</th><th>Abaqus, paper</th></tr></thead>
 <tbody>
@@ -87,7 +87,7 @@ python3 plot.py      # outlet.png, snapshots.png and rate.txt
 <img src="figures/tutorials/solid/wedgeHopper/snapshots.png" alt="Speed in the hopper">
 <figcaption>Speed in the hopper at the end of the run: the whole width moves (mass flow).</figcaption>
 </figure>
-<p>celFoam stays within about 3 % of the Abaqus speed from 0.05 to 0.15 s after opening and is 6 % slower at 0.3 s; the mass flow is 1 to 4 % lower from 0.14 s on.</p>
+<p>celFoam stays within about 3 % of the Abaqus speed from 0.05 to 0.15 s after opening and is 5 % slower at 0.3 s; the mass flow is 1 to 4 % lower from 0.14 s on.</p>
 <p>Two formulas bracket both codes (this half slice of 25 mm). Beverloo for a slot in a flat floor gives 1.09 kg/s
 (C = 1.03). The hour-glass theory for a mass-flow hopper gives 1.66 kg/s; it leaves out the stress on the free arch at the
 outlet, so it is an upper limit (<code>tools/silo_reference.py --hopper 30 --rho 856 --phi 30.65 --delta_w 11.31 --D

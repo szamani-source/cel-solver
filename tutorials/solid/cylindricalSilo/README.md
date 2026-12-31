@@ -77,19 +77,19 @@ python3 plot.py   # wallStress.png, discharge.png, snapshots.png and silo.txt
 
 ## Expected results
 
-Coarse mesh, run of 2026-12-26 with celFoam 2.3.0 (figures).
+Coarse mesh, run of 2026-12-31 with celFoam 2.4.0 (figures).
 
 **At rest (0.4 s, outlet closed).** The wall normal stress follows Janssen's circular-section solution
 (Nedderman 1992, eq. 3.13) with K = nu/(1 - nu) = 0.43, the ratio an elastic column takes when gravity is
-switched on: fitted K 0.429, from -9 to +0.8 % of the curve between 0.05 m above the floor and 0.05 m below the
+switched on: fitted K 0.431, from -8 to +3 % of the curve between 0.05 m above the floor and 0.05 m below the
 surface. The wall friction is fully mobilised (tau/sigma = 0.200) and the wall stress at the floor is 1.22 kPa
 against Janssen's 1.21 kPa.
 
 ![Wall normal stress](wallStress.png)
 
 **Discharge.** The column moves down (figure below): a flowing core over the outlet fed from above, with
-stagnant wheat in the floor corners. The wall stress rises: K fitted to its mean is 0.69, and at the floor it
-reaches 1.25 times its value at rest. It is highest where the stagnant corner meets the wall: the switch peak at the top of a hopper, here the effective hopper formed by the dead zone (Nedderman 1992, ch. 6, qualitative).
+stagnant wheat in the floor corners. The wall stress rises: K fitted to its mean is 0.68, and at the floor it
+reaches 1.22 times its value at rest. It is highest where the stagnant corner meets the wall: the switch peak at the top of a hopper, here the effective hopper formed by the dead zone (Nedderman 1992, ch. 6, qualitative).
 
 ![Grain speed](snapshots.png)
 
@@ -99,7 +99,7 @@ reaches 1.25 times its value at rest. It is highest where the stagnant corner me
 
 | Mesh | Rate, 0.7 to 1.4 s | Beverloo's C |
 | --- | --- | --- |
-| Coarse, 6 cells across the outlet radius | 1.429 kg/s (+36 %) | 0.79 |
+| Coarse, 6 cells across the outlet radius | 1.424 kg/s (+35 %) | 0.78 |
 | Fine, 12 cells | 1.470 kg/s (+39 %) | 0.81 |
 
 **The silo flows faster than Beverloo's formula, a known limit.** Round silos with a flat floor flow 25 to 50 %

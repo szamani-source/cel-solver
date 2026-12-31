@@ -6,6 +6,7 @@ Author
 \*---------------------------------------------------------------------------*/
 
 #include "eulerianSolid.H"
+#include "restartParts.H"
 #include "equilibriumJump.H"
 #include "celNonlocal.H"
 #include "celCap.H"
@@ -488,22 +489,50 @@ Foam::eulerianSolid::eulerianSolid(const fvMesh& mesh)
         {
             IFstream is(f);
             restartState_ = dictionary(is);
-            discharged_ = restartState_.get<scalar>("discharged");
-            charged_ = restartState_.get<scalar>("charged");
-            lostMass_ = restartState_.get<scalar>("lostMass");
-            nHandOver_ = restartState_.get<label>("nHandOver");
+            using restartParts::getShare;
+            const bool same = restartParts::sameParts(restartState_);
+            discharged_ = getShare<scalar>(restartState_, "discharged", same);
+            charged_ = getShare<scalar>(restartState_, "charged", same);
+            lostMass_ = getShare<scalar>(restartState_, "lostMass", same);
+            nHandOver_ = getShare<label>(restartState_, "nHandOver", same);
             const dictionary& vd = restartState_.subDict("vStar");
             forAll(mesh.boundary(), patchi)
             {
                 const word& pn = mesh.boundary()[patchi].name();
-                if (vd.found(pn))
+                if (same && vd.found(pn))
                 {
                     vStar_.boundaryFieldRef()[patchi] ==
                         vd.get<vectorField>(pn);
                 }
             }
+            // Other parts of the mesh (decision 0216): the wall velocities
+            // from the field, which reconstructPar and decomposePar cut
+            // like every other
+            IOobject io
+            (
+                "wallVelocity",
+                mesh.time().timeName(),
+                mesh,
+                IOobject::MUST_READ,
+                IOobject::NO_WRITE,
+                IOobject::NO_REGISTER
+            );
+            if (!same && io.typeHeaderOk<surfaceVectorField>(true))
+            {
+                const surfaceVectorField w(io, mesh);
+                forAll(mesh.boundary(), patchi)
+                {
+                    if (!mesh.boundary()[patchi].coupled())
+                    {
+                        vStar_.boundaryFieldRef()[patchi] ==
+                            w.boundaryField()[patchi];
+                    }
+                }
+            }
             Info<< "Eulerian solid: restart state read from "
-                << mesh.time().timeName() << "/uniform/eulerianSolid" << nl;
+                << mesh.time().timeName() << "/uniform/eulerianSolid"
+                << (same ? "" : " (written by another number of processors)")
+                << nl;
         }
     }
     forAll(mesh.boundary(), patchi)
@@ -1014,11 +1043,18 @@ void Foam::eulerianSolid::openOutlets()
 void Foam::eulerianSolid::writeState() const
 {
     dictionary state;
-    state.set("discharged", discharged_);
-    state.set("charged", charged_);
-    state.set("lostMass", lostMass_);
-    state.set("nHandOver", nHandOver_);
+    restartParts::setParts(state);
+    restartParts::setShare(state, "discharged", discharged_);
+    restartParts::setShare(state, "charged", charged_);
+    restartParts::setShare(state, "lostMass", lostMass_);
+    restartParts::setShare(state, "nHandOver", nHandOver_);
+    scalarList bodySum(bodyMassIn_);
+    for (scalar& m : bodySum)
+    {
+        reduce(m, sumOp<scalar>());
+    }
     state.set("bodyMassIn", bodyMassIn_);
+    state.set("bodyMassInSum", bodySum);
     dictionary vd;
     forAll(mesh_.boundary(), patchi)
     {
@@ -1035,6 +1071,34 @@ void Foam::eulerianSolid::writeState() const
     OFstream os(dir/"eulerianSolid");
     os.precision(17);
     state.write(os, false);
+
+    if (flowImpedance_)
+    {
+        // The wall velocities once more as a field, for a restart on
+        // another number of processors (decision 0216)
+        surfaceVectorField w
+        (
+            IOobject
+            (
+                "wallVelocity",
+                mesh_.time().timeName(),
+                mesh_,
+                IOobject::NO_READ,
+                IOobject::NO_WRITE,
+                IOobject::NO_REGISTER
+            ),
+            mesh_,
+            dimensionedVector(dimVelocity, Zero)
+        );
+        forAll(mesh_.boundary(), patchi)
+        {
+            if (!mesh_.boundary()[patchi].coupled())
+            {
+                w.boundaryFieldRef()[patchi] == vStar_.boundaryField()[patchi];
+            }
+        }
+        w.write();
+    }
 }
 
 

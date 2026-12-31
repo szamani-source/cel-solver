@@ -102,11 +102,11 @@ python3 plot.py   # wallStress.png, discharge.png, snapshots.png and silo.txt
 <figcaption>Wall normal stress at rest (0.4 s) against Janssen with \(K\) = 0.43, and the mean in discharge
 (coarse mesh).</figcaption>
 </figure>
-<p><strong>At rest.</strong> The wall stress follows Janssen: fitted \(K\) 0.429, from &minus;9 to +0.8 % of the curve
+<p><strong>At rest.</strong> The wall stress follows Janssen: fitted \(K\) 0.431, from &minus;8 to +3 % of the curve
 between 0.05 m above the floor and 0.05 m below the surface. The wall friction is fully mobilised (0.200) and the stress
 at the floor is 1.22 kPa against Janssen's 1.21.</p>
 <p><strong>Discharge.</strong> A flowing core over the outlet is fed from above, with stagnant wheat in the floor corners.
-The wall stress rises: \(K\) fitted to its mean is 0.69, and at the floor it reaches 1.25 times its value at rest. It is
+The wall stress rises: \(K\) fitted to its mean is 0.68, and at the floor it reaches 1.22 times its value at rest. It is
 highest where the stagnant corner meets the wall: the switch peak of the effective hopper formed by the dead zone.</p>
 <figure>
 <img src="figures/tutorials/solid/cylindricalSilo/snapshots.png" alt="Grain speed in the silo at several times after opening, coarse mesh">
@@ -119,7 +119,7 @@ highest where the stagnant corner meets the wall: the switch peak of the effecti
 <table>
 <thead><tr><th>Mesh</th><th>Rate, 0.7 to 1.4 s</th><th>Beverloo's \(C\)</th></tr></thead>
 <tbody>
-<tr><td>Coarse, 6 cells across the outlet radius</td><td class="num">1.429 kg/s (+36 %)</td><td class="num">0.79</td></tr>
+<tr><td>Coarse, 6 cells across the outlet radius</td><td class="num">1.424 kg/s (+35 %)</td><td class="num">0.78</td></tr>
 <tr><td>Fine, 12 cells</td><td class="num">1.470 kg/s (+39 %)</td><td class="num">0.81</td></tr>
 </tbody>
 </table>
@@ -130,7 +130,7 @@ that term the formula gives 1.37 kg/s; the coarse run is 4 % above it, the fine 
 3D made of the same cells gives the same rate within 0.2 %. <strong>The remedy for coarse grains</strong>: draw the outlet 1.5 grain diameters smaller. With 54 instead of 60 mm the coarse mesh gives 1.12 kg/s, 6 % above
 the formula and inside its band. For grains much finer than the outlet the
 thin shear bands matter more, and only a calibration on one measured outlet helps (decision 0205).</p></div>
-<p>Runs of 2026-12-26 with celFoam 2.3.0. Version 2.2 and older gave 0.87 kg/s on the coarse mesh, 18 % too little, which
+<p>Runs of 2026-12-31 with celFoam 2.4.0. Version 2.2 and older gave 0.87 kg/s on the coarse mesh, 18 % too little, which
 looked closer: the cells above the outlet were too dense and the material too slow, a fault that is fixed. Details in the
 <a href="validation-cylindrical-silo.html">cylindrical silo validation</a>. Mass is conserved to \(10^{-14}\) kg.</p>
 

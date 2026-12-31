@@ -90,7 +90,7 @@ python3 plot.py   # wallStress.png, discharge.png, snapshots.png, silo.txt
 <h2 id="results">Results</h2>
 <figure>
 <img src="figures/tutorials/solidFluid/cylindricalSilo/discharge.png" alt="Discharged mass against time with air and dry">
-<figcaption>Discharge with air in the pores against the dry run (coarse mesh, celFoam 2.3.0).</figcaption>
+<figcaption>Discharge with air in the pores against the dry run (coarse mesh, celFoam 2.4.0).</figcaption>
 </figure>
 <figure>
 <img src="figures/tutorials/solidFluid/cylindricalSilo/snapshots.png" alt="Grain speed and gauge gas pressure in the silo after opening">
@@ -100,15 +100,15 @@ atmospheric.</figcaption>
 <table>
 <thead><tr><th></th><th>Rate, 0.7 to 1.4 s</th><th>Over the dry rate</th><th>Crewdson</th></tr></thead>
 <tbody>
-<tr><td>Dry</td><td class="num">1.429 kg/s</td><td class="num">1</td><td>&ndash;</td></tr>
-<tr><td>With air (this case)</td><td class="num">1.423 kg/s</td><td class="num">0.996</td><td class="num">0.993</td></tr>
-<tr><td>Hot, with air</td><td class="num">1.415 kg/s</td><td class="num">0.990</td><td class="num">0.993</td></tr>
+<tr><td>Dry</td><td class="num">1.424 kg/s</td><td class="num">1</td><td>&ndash;</td></tr>
+<tr><td>With air (this case)</td><td class="num">1.419 kg/s</td><td class="num">0.997</td><td class="num">0.993</td></tr>
+<tr><td>Hot, with air</td><td class="num">1.421 kg/s</td><td class="num">0.998</td><td class="num">0.993</td></tr>
 </tbody>
 </table>
-<p>The mean air gradient across the bottom row over the outlet is &minus;120 Pa/m, 1.4 % of \(\rho_b g\); Crewdson's
-law gives 0.993 of the dry rate. Air hardly slows grains of 4 mm. All three rates are 36 % above Beverloo's formula, a
+<p>The mean air gradient across the bottom row over the outlet is &minus;118 Pa/m, 1.4 % of \(\rho_b g\); Crewdson's
+law gives 0.993 of the dry rate. Air hardly slows grains of 4 mm. All three rates are 35 % above Beverloo's formula, a
 known limit of round silos with a flat floor (<a href="tut-cylindricalSilo-solid.html#results">dry case</a>). The wall
-stress at rest is as in the dry silo. Mass is conserved to \(2\times10^{-14}\) kg.</p>
+stress at rest is as in the dry silo. Mass is conserved to \(10^{-13}\) kg.</p>
 
 <h2 id="summary">Summary</h2>
 <ul>

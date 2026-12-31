@@ -23,6 +23,10 @@ standard and a fine mesh. Runs of 26 and 27 December 2026 with celFoam 2.3.0.</p
 115.1 kg/s on the standard mesh. On the fine mesh the highest pressures in discharge lie inside Couto's
 measured ranges at the four lowest load cells, GA0 to GA3. At rest the cylinder follows Janssen within 5 % from 0.65 to 2.0 m, and 0.1 s after opening the upper half
 of the cone follows Walters within 13 %. No material passes the wall.</p></div>
+<div class="ok"><p><strong>With celFoam 2.4.0</strong> the standard mesh was run again (31 December 2026) and gives the same picture: 114.8 kg/s
+(115.0 with 2.3.0), GA1 to GA7 at rest within 0.1 kPa of the table below, and the highest pressures in discharge at GA0 to GA3 are 23.1, 7.39,
+5.65 and 5.00 kPa. The one change is the cone at rest: GA0 reads 13.5 kPa, as the independent finite element model does, where 2.3.0 read 12.5
+because the stress peak at the corner had spread (decision 0206). The fine mesh was not run again.</p></div>
 <div class="warn"><p><strong>Open points.</strong> At rest the hopper cell GA0 reads 40 % above the measured range (30 % on the standard mesh). An independent
 finite element model with the same material reads the same; filling the silo in layers explains about a quarter of the difference,
 the rest is open. In discharge the vertical stress in the last 0.3 m above the corner is about 20 %

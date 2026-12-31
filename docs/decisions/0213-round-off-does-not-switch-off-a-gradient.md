@@ -4,7 +4,7 @@ Date: 2026-12-30. Work package SC.20.
 
 ## Context
 
-`test_surface_drainage` failed on GitHub with the code of decision 0212: a still layer with pore gas differed between one and two processors by 1.7e-9 of its bottom
+`test_surface_drainage` failed with the code of decision 0212: a still layer with pore gas differed between one and two processors by 1.7e-9 of its bottom
 pressure, limit 1e-10. The test text explained such differences with the tip of the Mohr-Coulomb cone, "where the solid parts by round-off" (F.9).
 
 Step by step that was not the cause. The two runs agreed to the last digit until one step, in which one cell of a row handed 1.6e-12 more of its mass to the cell above
@@ -37,5 +37,5 @@ Real differences are far larger: the density changes by 1e-12 for a pressure of 
 ## Consequences
 
 - Results change where the noise had decided: by less than the scatter between two runs of a flowing case.
-- Beds that start at zero effective stress (0133, 0134, 0141) part later between processor counts than those notes say. What they say about unstable, bubbling beds
-  stays.
+- This explains the still layer only. The collapsing column of the dam break (0133, 0141) parts between one and two processors as before, with gas and without, to the
+  same digits up to 0.01 s: there yielding cells at the free face switch, as those notes say.

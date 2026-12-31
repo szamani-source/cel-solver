@@ -1314,8 +1314,10 @@ void Foam::eulerianSolid::remapFreeSurface(const scalar dt)
         }
         return aL*ad;
     };
-    // Sout in the donor cell's mesh-line frame (WP G.2); a coupled
-    // neighbour takes the local cell's frame (structured meshes agree)
+    // Sout in the donor cell's mesh-line frame (WP G.2), also where the donor
+    // lies on another processor: around a cylinder the lines of two
+    // neighbours can be numbered in another order, and with the local cell's
+    // frame the two sides then moved different amounts (decision 0215)
     auto sideOf = [&](const vector& lean, const vector& Sout) -> scalar
     {
         const direction d = axisOf(Sout);
@@ -1325,6 +1327,12 @@ void Foam::eulerianSolid::remapFreeSurface(const scalar dt)
     const List<scalarField> aLNbr(neighbourValues(mesh, alphaL_));
     const List<vectorField> HNbr(neighbourValues(mesh, H));
     const List<vectorField> leanNbr(neighbourValues(mesh, lean_));
+    const List<tensorField> dirsNbr
+    (
+        lineDirs_.empty()
+      ? List<tensorField>(bm.size())
+      : neighbourValues(mesh, tensorField(lineDirs_))
+    );
     const List<scalarField> rhoMNbr(neighbourValues(mesh, rhoM));
     const List<scalarField> smoothNbr(neighbourValues(mesh, smooth_));
 
@@ -1375,13 +1383,18 @@ void Foam::eulerianSolid::remapFreeSurface(const scalar dt)
             }
             else if (p.coupled())
             {
-                const vector Sout(-pS[i]);
+                const vector Sout
+                (
+                    dirsNbr[patchi].empty()
+                  ? vector(-pS[i])
+                  : vector(dirsNbr[patchi][i] & -pS[i])
+                );
                 vp[i] =
                     overlap
                     (
                         aLNbr[patchi][i],
-                        HNbr[patchi][i][axisOf(inLines(fc[i], Sout))], ad,
-                        sideOf(leanNbr[patchi][i], inLines(fc[i], Sout))
+                        HNbr[patchi][i][axisOf(Sout)], ad,
+                        sideOf(leanNbr[patchi][i], Sout)
                     )*pmS[i];
             }
             else if

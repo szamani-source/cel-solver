@@ -120,28 +120,28 @@ pressure gradient over the outlet region holds the grains back.
 | Grain size | Dry, kg/(m s) | With gas, kg/(m s) | Ratio | Verghese and Nedderman (1995) |
 | --- | --- | --- | --- | --- |
 | 4 mm (means of 5 runs with 2.3.0) | 80.7 | 80.6 | 1.00 | 1.00 |
-| 1 mm | 84.1 | 83.1 | 0.99 | 0.99 |
-| 0.5 mm | 84.7 | 82.0 | 0.97 | 0.97 |
+| 1 mm | 84.9 | 84.5 | 1.00 | 0.99 |
+| 0.5 mm | 85.7 | 83.3 | 0.97 | 0.97 |
 | 0.2 mm | 85.8 | 71.4 | 0.83 | 0.79 |
-| 0.15 mm | 85.0 | 61.6 | 0.72 | 0.59 |
-| 0.1 mm | 85.1 | 42.8 | 0.50 | 0 |
+| 0.15 mm | 85.7 | 62.3 | 0.73 | 0.59 |
+| 0.1 mm | 85.4 | 44.1 | 0.52 | 0 |
 
 Air does not slow 4 mm grains at all: five pairs of runs, four of them with gravity changed by 0.02 or 0.04 %, give
-ratios of 0.990 to 1.005. One run alone is good to 1 %. Repeat a run with a slightly different gravity before you read
+ratios of 0.990 to 1.005 (one pair with 2.4.0: 81.3 and 80.3, 0.989). One run alone is good to 1 %. Repeat a run with a slightly different gravity before you read
 anything into a per cent or two. Coarse grains flow 5 % slower, with and without air, because the friction of the flow
 rule grows with the grain size.
 
 Above about 0.2 mm the two agree within 5 %. Below, the formula falls to zero at 0.12 mm and the
 run does not: the formula takes a fixed suction, while in the run (and in Darcy's law) the suction
 shrinks together with the flow that causes it. With that feedback in it, the same constant gives
-ratio^2 + ratio x 1.48e-8 m2 / d2 = 1, that is 0.83, 0.72 and 0.50 for the last three rows, the same as the runs. This is
+ratio^2 + ratio x 1.48e-8 m2 / d2 = 1, that is 0.83, 0.72 and 0.50 for the last three rows, within 0.02 of the runs. This is
 our reading, not a published result; treat rates below 0.2 mm as estimates. At 0.1 mm the lift
 check also warns, from about 0.3 s: just above the outlet the gas carries the weight of about 2 %
 of the grains, which would loosen there in reality, and the model keeps them at their packed density.
 
 ### What the result depends on
 
-0.2 mm sand, one change at a time (runs with 2.3.0; 2.4.0 gives rates 1 to 2 % lower):
+0.2 mm sand, one change at a time (runs with 2.3.0; 2.4.0 gives the first row within 1 %):
 
 | Change | Dry | With gas | Ratio |
 | --- | --- | --- | --- |

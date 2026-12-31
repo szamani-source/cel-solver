@@ -10,6 +10,7 @@
 set -eu
 root="$(cd "$(dirname "$0")/.." && pwd)"
 work="${CEL_WORK:-$(mktemp -d)}"
+export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1
 [ -n "${CEL_WORK:-}" ] || trap 'rm -rf "$work"' EXIT
 [ -n "${WM_PROJECT_DIR:-}" ] || { echo "FAIL: OpenFOAM environment not loaded"; exit 1; }
 

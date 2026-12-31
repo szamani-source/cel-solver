@@ -37,9 +37,12 @@ Checks:
 5. Sector of the wedge's own cells: a 90 degree sector of the tank in 3D,
    round outlet and wall, six wedges of 15 degrees side by side between two
    symmetry planes, against one such wedge, both with the recommended rules
-   (decision 0185) on 10 mm cells. The cells are the same, so only the wedge
-   treatment (hoop stress, front and back planes) can differ: C within 1 %
-   (decision 0193).
+   (decision 0185) on 10 mm cells, with the same cells and the same time step
+   (the sector's: its cells at the axis are thin, so its steps are 3.4 times
+   smaller). Only the wedge treatment (hoop stress, front and back planes) can
+   then differ: C within 1 % (decisions 0193 and 0214). The sector, run on
+   four processors, keeps its mass (decision 0215). The wedge with its own
+   larger step is printed.
 
 Run by tests/test_wedge_silo.sh after celVoidCheck is built:
 
@@ -76,6 +79,7 @@ MATERIAL = (f"type mohrCoulomb;\nE {E!r};\nnu {NU!r};\nphi {PHI!r};\nc 0;\npsi 0
             "shearCap yes;\nspreadLayers yes;\nflowImpedance yes;\nnormalCap yes;\n")
 RULES = "fullBlend yes;\nfullBlendVoid (0.02 0.2);\nyieldShearJump no;\nslowFlowJump yes;\n"
 N_SECTOR = 6                                  # wedges in the 90 degree sector
+SECTOR_CO = 0.1167                            # maxCo that gives the wedge the sector's time step
 # history columns (voidCheck)
 STEP, T, MASS, OUT = 0, 1, 2, 14
 
@@ -126,11 +130,11 @@ def finish_case(path, walls):
         f"gravityRamp {T_RAMP!r};\ndamping {DAMPING!r};\n")
 
 
-def wedge_case(work, name="wedge"):
+def wedge_case(work, name="wedge", maxCo=0.4):
     ny = int(round(H / CELL)) + HEADROOM
     p = vc.make_case(f"{work}/{name}", 1, 1, MATERIAL,
                      dict(fill=[-1.0, 0.0, 1.0, H], U0=[0.0, 0.0, 0.0],
-                          tEnd=T_OPEN + T_DIS, maxCo=0.4))
+                          tEnd=T_OPEN + T_DIS, maxCo=maxCo))
     wedge_silo_mesh(p, ny)
     finish_case(p, {"right": DELTA_W, "bottom": DELTA_W, "top": 0.0})
     return p
@@ -266,21 +270,28 @@ def sector_case(work, name="sector"):
 
 
 def sector_pair(work):
-    """C of the 90 degree sector and of one wedge of the same cells."""
+    """C of the 90 degree sector and of one wedge of the same cells and time
+    step, and the ratio of the numbers of their steps."""
     global THETA, MATERIAL, T_DIS
     keep = THETA, MATERIAL, T_DIS
     THETA, MATERIAL, T_DIS = 45.0 / N_SECTOR, MATERIAL + RULES, 1.0
     try:
-        w = wedge_case(work, "wedge15deg")
+        w = wedge_case(work, "wedge15deg", SECTOR_CO)
+        own = wedge_case(work, "wedge15degOwnStep")
     finally:
         THETA, MATERIAL, T_DIS = keep
     s = sector_case(work)
-    vc.run(w)
+    with ThreadPoolExecutor(2) as pool:
+        list(pool.map(vc.run, (w, own)))
     sec = vc.run(s, 4 if (os.cpu_count() or 1) >= 4 else 1)
-    a, b = analyse(w, 4.0 * N_SECTOR), analyse(s, 4.0)
+    a, b, c = analyse(w, 4.0 * N_SECTOR), analyse(s, 4.0), analyse(own, 4.0 * N_SECTOR)
     print(f"Sector of {N_SECTOR} wedges: {sec:.0f} s; W = {b['W']:.4f} kg/s, one wedge {a['W']:.4f}; "
           f"left at the end {b['end']:.3f} and {a['end']:.3f}; tank plus discharged {b['cons']:.1e}")
-    return beverloo_C(a["W"], 2 * R_OUT), beverloo_C(b["W"], 2 * R_OUT)
+    print(f"Not checked: the wedge with its own time step, {b['steps'] / c['steps']:.2f} times larger: "
+          f"W = {c['W']:.4f} kg/s ({100 * (c['W'] / a['W'] - 1):+.2f} % by the step alone, "
+          f"{100 * (c['W'] / b['W'] - 1):+.2f} % against the sector)")
+    return (beverloo_C(a["W"], 2 * R_OUT), beverloo_C(b["W"], 2 * R_OUT), a["steps"] / b["steps"],
+            b["cons"])
 
 
 def steady_rate(t, m, m_open):
@@ -306,7 +317,7 @@ def analyse(path, scale):
     leak = abs(out[:i0]).max()
     cons = np.abs(m + out - (m[0] + out[0])).max() / m[0]
     W, win = steady_rate(t[i0:] - T_OPEN, m[i0:], m[i0])
-    return dict(leak=leak, cons=cons, W=W, win=win, m0=m[0], end=m[-1] / m[i0])
+    return dict(leak=leak, cons=cons, W=W, win=win, m0=m[0], end=m[-1] / m[i0], steps=len(t))
 
 
 def fine_pair(work):
@@ -377,7 +388,9 @@ def main():
     gaph = abs(C - Cqh) / Cqh
     check(gaph <= 0.03, f"5 mm: wedge C within 3 % of the quarter's by D_h "
           f"(C_q = {Cqh:.3f}, {100 * (C / Cqh - 1):+.1f} %)")
-    C, Cs = sector_pair(work)
+    C, Cs, steps, cons = sector_pair(work)
+    check(cons < 1e-10, f"3D sector on four processors: tank plus discharged constant ({cons:.1e})")
+    check(abs(steps - 1) <= 0.02, f"wedge and 3D sector take the same time step (steps {steps:.3f} : 1)")
     check(abs(C / Cs - 1) <= 0.01, f"recommended rules: wedge C = {C:.3f} within 1 % of the 3D "
           f"sector's {Cs:.3f} ({100 * (C / Cs - 1):+.2f} %)")
     print(f"WP 3.8c checks: {'ALL PASS' if not fails else 'FAILED'} "

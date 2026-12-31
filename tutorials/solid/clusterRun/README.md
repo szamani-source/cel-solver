@@ -67,17 +67,17 @@ sbatch --dependency=singleton job.slurm                # and one more, starts wh
 
 ## Expected results
 
-![Discharged mass of the run in 18 jobs and of the run without a stop](restart.png)
+![Discharged mass of the run in 3 jobs and of the run without a stop](restart.png)
 
-Discharged mass of the run cut into 18 jobs, on two processors, against one run without a
+Discharged mass of the run cut into 3 jobs, on two processors, against one run without a
 stop on one processor.
 
 | Quantity | celFoam | Compare with |
 | --- | --- | --- |
-| Discharged at 1.0 s | 72.74 kg per metre of depth | 72.67 without a stop on one processor: 0.10 % more |
-| Largest difference on the way | 0.08 kg per metre of 73 |  |
+| Discharged at 1.0 s | 73.29 kg per metre of depth | 73.42 without a stop on one processor: 0.17 % less |
+| Largest difference on the way | 0.13 kg per metre of 73 |  |
 
-Run of 2026-12-26 with 2.3.0.
+Run of 2026-12-31 with 2.4.0.
 
 - A restart on the same number of processors gives the same digits. On another number the
   sums are rounded in another order, and granular flow makes tiny differences grow: compare

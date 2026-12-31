@@ -14,7 +14,7 @@ critical width.
   the outlet. Run narrow and wide outlets side by side to see that the solver knows the
   difference.
 - Close to the critical width a small error decides. The 100 mm outlet is 8 % below it: no free flow, but the
-  fill creeps down at about 1 % of the free rate, on 5 mm cells at 3 %. Up to version 2.3.0 a false drift of
+  fill creeps down at about 1 % of the free rate; on 5 mm cells a dome falls out and the arch above it stands. Up to version 2.3.0 a false drift of
   the stress (0206) made it creep faster and, on 10 mm cells, break through after 0.8 s. Real silos are designed
   well above the critical width, and a verdict is safe where the width differs from the critical one by more
   than about 30 % (0097).
@@ -89,11 +89,11 @@ the stream are void, where the material tears apart at its tensile strength.
 | 140 mm | 30 % of the fill | 160 kg/s/m (54 % of Beverloo with C = 1): flows |
 
 Run of 2026-12-31 with 2.4.0 (E 10 MPa, 10 mm). Cohesive material falls in lumps, so the rate goes up and down by a fifth
-from one tenth of a second to the next. With the cohesion changed by 0.01 to 0.1 % the 140 mm outlet gave 158 to 179 kg/s/m and
-29 to 32 % of the fill: compare such rates over a longer time or over several runs. On 5 mm cells the 80 mm outlet lets out less than 0.01 % of the
-fill in the second half of that time, so its creep is an effect of the cells. The 100 mm outlet lets out 1.0 %, more than on 10 mm
-cells: so close to the critical width that creep belongs to the case. Version 2.3.0 let 3.7 % (10 mm) and 1.3 %
-(5 mm) of the fill out there. With soft material (E 1 MPa) a tank near its critical width still creeps at about 1 % of Beverloo's rate:
+from one tenth of a second to the next. Runs that differ in the last digits, or by 0.01 to 0.1 % in the cohesion, gave 130 to 179 kg/s/m with the 140 mm outlet and
+29 to 32 % of the fill: compare such rates over a longer time or over several runs. On 5 mm cells the 80 mm outlet lets out 0.03 % of the fill
+and then nothing, so its creep is an effect of the cells. With 100 mm on 5 mm cells a dome 65 to 85 mm high comes loose above the outlet, falls
+out within a second of the opening (3.6 and 4.5 % of the fill in two runs), and the arch above it holds the rest. That is the
+picture behind Jenike's formula; so close to the critical width the fine cells are needed to see it. With soft material (E 1 MPa) a tank near its critical width still creeps at about 1 % of Beverloo's rate:
 a plug of the whole fill slides down slowly (decision 0097), and Jenike's criterion looks at the arch
 only.
 

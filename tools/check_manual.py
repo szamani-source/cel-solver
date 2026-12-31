@@ -345,7 +345,9 @@ STATE_KEYS = {"discharged", "charged", "lostMass", "nHandOver", "vStar", "bodyMa
               # <time>/uniform/poreGas (WP F.9c, decision 0141)
               "netIn", "voidIn", "dtOld", "pOldOld", "Pprev", "liftSince", "liftWarned",
               # <time>/uniform/heatTransfer (WP CS.1, decision 0146)
-              "energy0", "heatIn", "carriedIn", "plasticHeat"}
+              "energy0", "heatIn", "carriedIn", "plasticHeat",
+              # whose part of how many a state is (decision 0216)
+              "processors", "processor"}
 
 
 def code_keywords():

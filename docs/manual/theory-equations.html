@@ -165,7 +165,8 @@ $$m^{n+1} = m - \sum_{f} \rho_{\text{don}}(\mathbf x_s)\,\delta V_f,\qquad (m q)
 the others per mass, from a least-squares gradient with a limiter chosen per field (<code>remapLimiters</code>):
 monotonised central (MC) for \(\rho\), \(\mathbf v\), \(\boldsymbol\sigma\) and superbee
 <a class="cite" href="references.html#ref-roe1985">Roe 1985</a> for the plastic strains, which keeps
-their sharp fronts. Mass, momentum and the volume of material are conserved to round-off
+their sharp fronts. The limiter gives one factor for all directions of a cell, from the range of its neighbours; a
+difference in the last digits sets no bound (decision 0213). Mass, momentum and the volume of material are conserved to round-off
 (\(10^{-14}\) relative).</p>
 
 <h2 id="free-surface">Material and void</h2>

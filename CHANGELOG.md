@@ -29,7 +29,11 @@ changes when case files stop working unchanged.
 - The predicted half step of each cycle has the force of the pore gas, as it always had gravity: a bed at rest that gas carries in part
   no longer shows a speed of 0.07 mm/s that moves nothing (decision 0212).
 - A difference in the last digit between two equal cells no longer switches off the gradient in the other directions in the
-  transport step. Runs on one and several processors part later and less (decision 0213).
+  transport step. A still layer with pore gas agrees to 5e-15 on one and two processors, before to 4e-9 (decision 0213).
+- Three-dimensional meshes with curved lines keep their mass on several processors. A 90 degree sector of a silo lost 8e-5 of it in a
+  second, because the two sides of a processor boundary read the directions of the giving cell differently (decision 0215).
+- A run can go on with another number of processors (`reconstructPar`, `decomposePar`): the discharged, fed and lost mass
+  go on too, and the walls keep their velocity. Before, the discharged mass was up to 40 % wrong (decision 0216).
 - `celSetup` writes the STL shell of a large silo in seconds instead of minutes.
 - The wall rules `wallLines` and `stressExchange` (decisions 0167, 0168) and the stress
   extrapolation at mesh side walls (decision 0061; new switch `wallPatchExtrapolation`) are on by

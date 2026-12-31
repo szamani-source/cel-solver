@@ -92,17 +92,17 @@ sbatch --dependency=singleton job.slurm                # and one more, starts wh
 
 <h2 id="results">Results</h2>
 <figure>
-<img src="figures/tutorials/solid/clusterRun/restart.png" alt="Discharged mass of the run in 18 jobs and of the run without a stop">
-<figcaption>Discharged mass of the run cut into 18 jobs, on two processors, against one run without a stop on one processor.</figcaption>
+<img src="figures/tutorials/solid/clusterRun/restart.png" alt="Discharged mass of the run in 3 jobs and of the run without a stop">
+<figcaption>Discharged mass of the run cut into 3 jobs, on two processors, against one run without a stop on one processor.</figcaption>
 </figure>
 <table>
 <thead><tr><th>Quantity</th><th>celFoam</th><th>Compare with</th></tr></thead>
 <tbody>
-<tr><td>Discharged at 1.0 s</td><td>72.74 kg per metre of depth</td><td>72.67 without a stop on one processor: 0.10 % more</td></tr>
-<tr><td>Largest difference on the way</td><td>0.08 kg per metre of 73</td><td></td></tr>
+<tr><td>Discharged at 1.0 s</td><td>73.29 kg per metre of depth</td><td>73.42 without a stop on one processor: 0.17 % less</td></tr>
+<tr><td>Largest difference on the way</td><td>0.13 kg per metre of 73</td><td></td></tr>
 </tbody>
 </table>
-<p>Run of 2026-12-26 with 2.3.0.</p>
+<p>Run of 2026-12-31 with 2.4.0.</p>
 <ul>
 <li>A restart on the same number of processors gives the same digits. On another number the sums are rounded
 in another order, and granular flow makes tiny differences grow: compare averages such as the discharged

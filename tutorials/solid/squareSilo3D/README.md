@@ -66,13 +66,13 @@ Pressure on the wall before opening against Janssen, and the discharge against B
 
 | Quantity | celFoam | Compare with |
 | --- | --- | --- |
-| Pressure on the wall at rest, 0.1 to 0.5 m | within 6 % | Janssen for a square (area over perimeter 0.1 m), K = 0.41 |
-| Discharge of the whole silo | 27.9 kg/s | 20.2 kg/s from Beverloo for a square opening |
+| Pressure on the wall at rest, 0.1 to 0.5 m | within 7 % | Janssen for a square (area over perimeter 0.1 m), K = 0.42 |
+| Discharge of the whole silo | 27.4 kg/s | 20.2 kg/s from Beverloo for a square opening |
 
-Run of 2026-12-26 with 2.3.0.
+Run of 2026-12-31 with 2.4.0.
 
 - The masses in the log are those of the quarter: times four for the silo.
-- The rate is 38 % above Beverloo. The empty ring that real grains leave at the edge explains 3 % of
+- The rate is 36 % above Beverloo. The empty ring that real grains leave at the edge explains 3 % of
   it here (1 mm grains, 120 mm opening); the rest most likely comes from the shear bands, which are as thin as the cells and hold the core back too
   little, less so on a finer mesh. Calibrate on one measured rate (decision 0205).
 

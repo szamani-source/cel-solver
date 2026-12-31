@@ -20,6 +20,12 @@ Cases (the T0 tank of tutorials/solid/siloDischarge, E 0.1 MPa, 10 mm cells):
            contact), end 0.1 s
   parallel the bodies case on 2 processors (split between the bodies), run
            and restarted in parallel
+  parts    the silo on 2 processors to 0.4 s, then on one (reconstructPar) and on
+           3 (decomposePar of that), to 0.42 s (decision 0216): the material in
+           the tank plus what has left it stays the same to 1e-12, the discharged
+           mass at the end agrees with the run without a stop within 0.001 %,
+           and so does every cell's velocity right after the restart (0.401 s)
+           within 0.01 mm/s
 
 Prints PASS/FAIL per case, exits non-zero on any failure.
 """
@@ -207,6 +213,69 @@ def check(work, name, build, t_restart, t_end, nProcs=1):
     return ok
 
 
+def field_u(path):
+    """U of an ASCII volVectorField file, as a list of (x, y, z)."""
+    s = open(path).read()
+    i = s.index("internalField")
+    i = s.index("(", s.index("nonuniform", i))
+    return [tuple(map(float, r.strip("() ").split()))
+            for r in s[i + 1:s.index("\n)", i)].split("\n") if r.strip()]
+
+
+def check_parts(work):
+    """A restart on another number of processors (decision 0216)."""
+    t0 = time.perf_counter()
+    print("[parts] silo on 2 processors, restarted from 0.4 s on 1 and on 3")
+    full = make_silo(f"{work}/parts_2", 0.4, 0.42)
+    for key, val in (("writeInterval", "0.001"), ("writeFormat", "ascii"), ("startFrom", "startTime")):
+        set_entry(full, "system/controlDict", key, val)
+    sh(full, ["blockMesh"], "blockMesh")
+    shutil.copytree(f"{full}/0.orig", f"{full}/0")
+    sh(full, ["setFields"], "setFields")
+    # to 0.4 s without the many writes
+    set_entry(full, "system/controlDict", "endTime", "0.4")
+    set_entry(full, "system/controlDict", "writeInterval", "0.4")
+    set_entry(full, "system/decomposeParDict", "numberOfSubdomains", "2")
+    sh(full, ["decomposePar", "-force"], "decomposePar")
+    run_celfoam(full, 2, "first")
+    sh(full, ["reconstructPar", "-time", "0.4"], "reconstructPar")
+    set_entry(full, "system/controlDict", "startFrom", "latestTime")
+    set_entry(full, "system/controlDict", "endTime", "0.42")
+    set_entry(full, "system/controlDict", "writeInterval", "0.001")
+    one, three = f"{work}/parts_1", f"{work}/parts_3"
+    for p in (one, three):
+        shutil.copytree(full, p, ignore=shutil.ignore_patterns("processor*", "log.*"))
+    set_entry(three, "system/decomposeParDict", "numberOfSubdomains", "3")
+    s = open(f"{three}/system/decomposeParDict").read()
+    open(f"{three}/system/decomposeParDict", "w").write(re.sub(r"method\s+\w+;", "method scotch;", s))
+    sh(three, ["decomposePar", "-time", "0.4"], "decomposePar")
+    run_celfoam(full, 2, "celFoam")
+    run_celfoam(one, 1, "celFoam")
+    run_celfoam(three, 3, "celFoam")
+    for p in (full, three):
+        sh(p, ["reconstructPar", "-time", "0.401"], "reconstructPar")
+
+    def masses(path, log):
+        return [float(log_value(path, log, k)) for k in ("Total mass", "Discharged mass")]
+
+    m0, d0 = masses(full, "first")
+    mf, df = masses(full, "celFoam")
+    uf = field_u(f"{full}/0.401/U")
+    ok = True
+    for p, n in ((one, 1), (three, 3)):
+        m, d = masses(p, "celFoam")
+        lost = abs(m + d - (m0 + d0))/(m0 + d0)
+        off = abs(d/df - 1)
+        du = max(max(abs(a - b) for a, b in zip(x, y)) for x, y in zip(uf, field_u(f"{p}/0.401/U")))
+        good = lost < 1e-12 and off < 1e-5 and du < 1e-5
+        ok = ok and good
+        print(f"[{'PASS' if good else 'FAIL'}] parts: on {n} processor{'s' if n > 1 else ''}: tank plus "
+              f"discharged changed by {lost:.1e} (<= 1e-12), discharged {d:.5g} kg against {df:.5g} "
+              f"(relative {off:.1e} <= 1e-5), velocity after the restart {du:.1e} m/s apart (<= 1e-5)")
+    print(f"    {time.perf_counter() - t0:.0f} s")
+    return ok
+
+
 def build_bodies(path, t_restart, t_end):
     make_silo(path, t_restart, t_end, fill=0.3, open_time=100.0)
     add_bodies(path)
@@ -219,6 +288,7 @@ def main():
         "silo": lambda: check(work, "silo", make_silo, 0.4, 0.5),
         "bodies": lambda: check(work, "bodies", build_bodies, 0.05, 0.1),
         "parallel": lambda: check(work, "parallel", build_bodies, 0.05, 0.1, nProcs=2),
+        "parts": lambda: check_parts(work),
     }
     only = sys.argv[2:] or list(cases)
     t0 = time.perf_counter()

@@ -97,9 +97,10 @@ stream are void, where the material tears at its tensile strength.</figcaption>
 </tbody>
 </table>
 <p>Run of 2026-12-31 with 2.4.0, \(E\) = 10 MPa, 10 mm cells. Cohesive material falls in lumps, so the rate goes up and down by a fifth from one tenth of a second
-to the next. With the cohesion changed by 0.01 to 0.1 % the 140 mm outlet gave 158 to 179 kg/s/m and 29 to 32 % of the fill: compare
-such rates over a longer time or over several runs. On 5 mm cells the creep with 80 mm nearly vanishes (less than 0.01 % of the
-fill in the second half of the run); with 100 mm it is 1.0 % in 1 s, so it belongs to a width this close to the critical one. Up
+to the next. Runs that differ in the last digits, or by 0.01 to 0.1 % in the cohesion, gave 130 to 179 kg/s/m with the 140 mm outlet and 29 to 32 % of the fill: compare
+such rates over a longer time or over several runs. On 5 mm cells the 80 mm outlet lets out 0.03 % of the fill
+and then nothing. With 100 mm on 5 mm cells a dome 65 to 85 mm high comes loose above the outlet, falls out within a second (3.6 and
+4.5 % of the fill in two runs), and the arch above it holds the rest: the picture behind Jenike's formula. Up
 to version 2.3.0 the tank with 100 mm crept faster and broke through after 0.8 s on 10 mm cells, because a steady stress
 drifted (<a href="theory-equations.html#lasting-jump">Theory I</a>). The regression test watches the first 0.5 s. In that
 time the critical width at \(c\) = 500 Pa lies between 100 and 120 mm (Jenike 109 mm) at \(E\) = 1 and 10 MPa, and at

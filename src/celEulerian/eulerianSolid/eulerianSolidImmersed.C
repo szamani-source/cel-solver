@@ -23,6 +23,7 @@ Author
 \*---------------------------------------------------------------------------*/
 
 #include "eulerianSolid.H"
+#include "restartParts.H"
 #include "mathematicalConstants.H"
 #include "calculatedFvPatchFields.H"
 #include "regionSplit.H"
@@ -160,8 +161,15 @@ void Foam::eulerianSolid::setImmersedWalls
         // Restart (WP 6.2): the mass that went into each body so far
         if (restartState_.found("bodyMassIn"))
         {
-            const scalarList mi(restartState_.get<scalarList>("bodyMassIn"));
-            if (mi.size() == bodyMassIn_.size())
+            const bool same = restartParts::sameParts(restartState_);
+            const scalarList mi
+            (
+                restartState_.get<scalarList>
+                (
+                    same ? "bodyMassIn" : "bodyMassInSum"
+                )
+            );
+            if (mi.size() == bodyMassIn_.size() && (same || Pstream::master()))
             {
                 bodyMassIn_ = mi;
             }

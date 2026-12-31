@@ -6,6 +6,7 @@ Author
 \*---------------------------------------------------------------------------*/
 
 #include "poreGas.H"
+#include "restartParts.H"
 #include "syncTools.H"
 #include "Time.H"
 #include "fvm.H"
@@ -2299,6 +2300,7 @@ void Foam::poreGas::writeState() const
 {
     // WP F.9 (decision 0141): what a restart needs beyond the written fields
     dictionary state;
+    restartParts::setParts(state);
     state.set("netIn", netIn_);
     state.set("voidIn", voidIn_);
     state.set("dtOld", dtOld_);
@@ -2327,9 +2329,14 @@ void Foam::poreGas::readState()
     const dictionary state(is);
     netIn_ = state.get<scalar>("netIn");
     voidIn_ = state.get<scalar>("voidIn");
-    dtOld_ = state.get<scalar>("dtOld");
-    pOldOld_ = state.get<scalarField>("pOldOld");
-    Pprev_ = state.get<scalarField>("Pprev");
+    if (restartParts::sameParts(state))
+    {
+        dtOld_ = state.get<scalar>("dtOld");
+        pOldOld_ = state.get<scalarField>("pOldOld");
+        Pprev_ = state.get<scalarField>("Pprev");
+    }
+    // else other parts of the mesh (decision 0216): the first step starts
+    // without the pressure of the step before the last
     liftSince_ = state.get<scalar>("liftSince");
     liftWarned_ = state.get<bool>("liftWarned");
     Info<< "Pore gas: restart state read from " << runTime.timeName()

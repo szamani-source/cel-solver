@@ -65,7 +65,7 @@ force.
 | Quantity | celFoam | Compare with |
 | --- | --- | --- |
 | Shortening of the pad | 0.91 of the column, from 0.88 to 0.93 | elastic column in plane strain, F h (1 - nu^2)/(E A) |
-| Largest shortening | 5.1 mm of 100 mm, at 61 N |  |
+| Largest shortening | 5 mm of 100 mm, at 61 N |  |
 
 Run of 2026-12-31 with 2.4.0.
 
