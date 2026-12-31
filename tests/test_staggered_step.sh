@@ -1,5 +1,5 @@
 #!/bin/bash
-# Author: Sia Zamani, first version 2026-12-22, celFoam 2.3.0 of 2026-12-28
+# Author: Sia Zamani, first version 2026-12-22, celFoam 2.4.0 of 2026-12-31
 #
 # WP SC.3a (decision 0156): the staggered Lagrange step, lagrangeScheme staggered:
 # node velocities and masses on the mesh points, one stress per cell, hourglass

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Author: Sia Zamani, first version 2026-12-25, celFoam 2.3.0 of 2026-12-28
+# Author: Sia Zamani, first version 2026-12-25, celFoam 2.4.0 of 2026-12-31
 #
 # celfoam test --all: does everything celFoam can do work on this machine? One check for each
 # capability, from the test suite, without the internet; then the checks of the installed
@@ -32,6 +32,7 @@ silo: solid inlet, falling stream, landing, choke feed | silo_inlet
 silo: round silo on a wedge | wedge
 silo: wall-aligned, angled cells | angled_cells
 walls: STL file on angled cells | angled_stl
+walls: the stress at a sharp corner stays in place | corner_creep
 bodies: rigid body pushed into material | stl_push
 bodies: free body | free_body
 bodies: deformable body | soft_push

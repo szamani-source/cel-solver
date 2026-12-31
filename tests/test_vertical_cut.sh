@@ -1,5 +1,5 @@
 #!/bin/bash
-# Author: Sia Zamani, first version 2026-11-20, celFoam 2.3.0 of 2026-12-28
+# Author: Sia Zamani, first version 2026-11-20, celFoam 2.4.0 of 2026-12-31
 #
 # WP C.2: a cohesive column with a free vertical face stands or fails at the
 # critical cohesion of a vertical cut (Terzaghi), the same on 5 and 2.5 mm

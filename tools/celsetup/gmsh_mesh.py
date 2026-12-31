@@ -1,4 +1,4 @@
-# Author: Sia Zamani, first version 2026-11-23, celFoam 2.3.0 of 2026-12-28
+# Author: Sia Zamani, first version 2026-11-23, celFoam 2.4.0 of 2026-12-31
 """Gmsh mesher for the templates (WP G.1): the same wall-aligned block
 layout as the blockMesh dictionary, built in Gmsh as structured
 (transfinite, recombined) quadrilateral surfaces in the (r, y) plane, then

@@ -1,4 +1,4 @@
-# Author: Sia Zamani, first version 2026-11-26, celFoam 2.3.0 of 2026-12-28
+# Author: Sia Zamani, first version 2026-11-26, celFoam 2.4.0 of 2026-12-31
 """WP T.1 done-when: conduction in the grains of a fixed bed (decision 0136).
 
 The solid is an elastic bed at rest (no gravity, E 0.1 MPa so the solid step is

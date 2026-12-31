@@ -1,4 +1,4 @@
-# Author: Sia Zamani, first version 2026-11-19, celFoam 2.3.0 of 2026-12-28
+# Author: Sia Zamani, first version 2026-11-19, celFoam 2.4.0 of 2026-12-31
 """Conical hopper cases on the axisymmetric wedge (WP H.2, decision 0100).
 
 Builds the Couto et al. (2013) test silo (docs/spec/conical-hopper.md, case A) as
@@ -29,6 +29,18 @@ THETA = 2.5                      # wedge half angle [deg]
 # Case A: Couto silo (P2 Fig. 3) and wheat (P2, P1)
 COUTO = dict(R=0.5, Hc=2.0, beta=34.3, Rout=0.175, rho=856.0, E=10.674e6, nu=0.3,
              phi=30.17, psi=1.0, mu=0.20)
+
+
+# Pressure on the cylinder wall at rest just above the corner [m, kPa], mean over 25 mm of depth.
+# Janssen's formula knows no corner: there the bed sinks into the cone, yields, and presses less on
+# the wall. From the finite element model, which shares no code with celFoam, with the same
+# Mohr-Coulomb law (decision 0212):
+#     python3 tests/validation/silo/rest_fe.py --columns 20 --steps 28000 --law mohrCoulomb
+ABOVE_CORNER = ((0.539, 0.564, 0.589, 0.614, 0.639), (3.51, 3.88, 4.00, 4.15, 4.32))
+
+
+def pressure_above_corner(z):
+    return float(np.interp(z, *ABOVE_CORNER))
 
 
 def hopper_geometry(c):

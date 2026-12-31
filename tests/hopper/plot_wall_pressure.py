@@ -1,4 +1,4 @@
-# Author: Sia Zamani, first version 2026-11-20, celFoam 2.3.0 of 2026-12-28
+# Author: Sia Zamani, first version 2026-11-20, celFoam 2.4.0 of 2026-12-31
 """Wall pressure of the Couto silo runs against Couto et al. (2013) and
 Zheng and Yu (2015) Fig. 11 (WP H.7). WORKDIR is a test_hopper_pressure.sh
 work folder holding couto_mc_aligned and/or couto_dp_aligned. Other runs:

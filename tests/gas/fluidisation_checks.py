@@ -1,4 +1,4 @@
-# Author: Sia Zamani, first version 2026-11-24, celFoam 2.3.0 of 2026-12-28
+# Author: Sia Zamani, first version 2026-11-24, celFoam 2.4.0 of 2026-12-31
 """WP F.7 done-when part 2: gas through and around the grains (decisions 0125, 0132).
 Cases in tests/gas/fluid_cases.py and tests/gas/venting_cases.py; every run
 uses the ergunWenYu drag law (Sia, 2026-11-24) and `model gasFlow` with the
@@ -13,6 +13,9 @@ O  Onset of fluidisation: sand (d 0.2 mm, e_mf 0.38, 5 cm), air ramped
    within 10 % of Wen and Yu's correlation and within 2 % of the drag law's
    own U_mf; the bed rises above it (lift speed extrapolated to 0 within
    10 % of Wen-Yu); the pressure drop after lift within 10 % of the weight.
+   The lowest layer of cells, left on the floor with a gap over it, rises
+   too: its material goes as far as its velocity says, within 5 %, and the
+   gap closes (decision 0209; before, it gained speed and did not move).
 S  Dilute settling: a slab at e 0.9 (d 50 um) falls through the closed
    column's air: its speed within 10 % of Richardson and Zaki (U_t e^n,
    Dallavalle U_t, Rowe's n) and within 5 % of the drag law's own value.
@@ -105,6 +108,13 @@ def main(work):
     report("O pressure drop after lift", abs(dpa / fl.W_BED - 1) <= 0.10,
            f"mean {dpa:.1f} Pa against the weight {fl.W_BED:.1f} Pa ({100 * (dpa / fl.W_BED - 1):+.2f} %)")
     report("O gas mass balance", gf.drift(w) <= 1e-12, f"{gf.drift(w):.1e}")
+    w = f"{work}/O_last"
+    fl.make_last_layer(w)
+    pc.run(w)
+    way, moved, gap = fl.last_layer(w)
+    report("O last layer lifts too", abs(moved - way) <= 0.05 * way and gap <= 0.01,
+           f"velocity over time {1e3 * way:.3f} mm, material up {1e3 * moved:.3f} mm (<= 5 %), "
+           f"gap over it {100 * gap:.1f} % of a cell (10 % at the start, <= 1 %)")
 
     # S
     print("\nS: hindered settling of a dilute slab")

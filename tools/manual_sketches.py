@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Author: Sia Zamani, first version 2026-12-01, celFoam 2.3.0 of 2026-12-28
+# Author: Sia Zamani, first version 2026-12-01, celFoam 2.4.0 of 2026-12-31
 """Draw the case-setup sketch at the top of every tutorial page of the manual.
 
 Each tutorial page (docs/manual/tut-<name>.html) opens with a labelled sketch of what is
@@ -838,19 +838,19 @@ def s_deformablePad():
 
 
 def s_adhesivePile():
-    sk = Sketch(0, 0.6, 0, 0.62, h=290)
+    sk = Sketch(0, 6, 0, 6.2, h=290)
     sk.gap["r"] = 64
-    sand_box(sk, 0.6, 0.46, 0.4, 0.2775, 0.05, 0.2)
-    sk.arrow(0.3025, 0.66, 0, -22, "sk-load", "load")
-    sk.note(0.3275, 0.5, "rigid pile, B = 50 mm\n0.1 m/s down, 100 mm\n"
-            "sticky (10 kPa) or smooth", "r")
-    sk.note(0.0, 0.2, "undrained clay:\nφ = 0, c = 10 kPa\nE = 3 MPa", "l")
-    sk.note(0.6, 0.1, "sides and floor smooth", "r")
-    sk.dim((0, 0), (0.6, 0), "0.6 m", off=-30)
-    sk.dim((0.6, 0), (0.6, 0.4), "0.4 m", off=-26)
+    sand_box(sk, 6, 4.6, 4, 2.775, 0.5, 2)
+    sk.arrow(3.025, 6.6, 0, -22, "sk-load", "load")
+    sk.note(3.275, 5, "rigid pile, B = 0.5 m\n0.05 m/s down, 1 m\n"
+            "sticky (2 kPa) or smooth", "r")
+    sk.note(0.0, 2, "soft undrained clay:\nφ = 0, c = 2 kPa\nE = 0.6 MPa", "l")
+    sk.note(6, 1, "sides and floor smooth", "r")
+    sk.dim((0, 0), (6, 0), "6 m", off=-30)
+    sk.dim((6, 0), (6, 4), "4 m", off=-26)
     sk.gravity()
     return figure(sk, "Pile pushed into sticky clay",
-                  "Plane strain, 10 mm cells (60 × 46). Two runs that differ only in the adhesion of the pile.")
+                  "Plane strain, 0.1 m cells (60 × 46). Two runs that differ only in the adhesion of the pile.")
 
 
 def s_compactionColumn():

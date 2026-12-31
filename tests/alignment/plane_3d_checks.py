@@ -1,4 +1,4 @@
-# Author: Sia Zamani, first version 2026-12-28, celFoam 2.3.0 of 2026-12-28
+# Author: Sia Zamani, first version 2026-12-28, celFoam 2.4.0 of 2026-12-31
 """The wall rules of decisions 0167 and 0168 (stress lines at STL walls,
 stress exchange along the faces), on by default on axisymmetric wedge
 meshes since version 2.3.0, in flowing plane and 3D hoppers (WP SC.18,

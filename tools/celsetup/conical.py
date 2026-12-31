@@ -1,4 +1,4 @@
-# Author: Sia Zamani, first version 2026-11-23, celFoam 2.3.0 of 2026-12-28
+# Author: Sia Zamani, first version 2026-11-23, celFoam 2.4.0 of 2026-12-31
 """Template conicalHopper: a cylinder on a conical hopper, on an
 axisymmetric wedge, with the setup that worked best for the Couto silo
 (decisions 0105, 0107, 0115; manual, Meshing):
@@ -352,10 +352,12 @@ def block_mesh_dict(G, m, y_fill, src, depth=None):
     return txt, info
 
 
-def shell_stl(G, y_top, ext=6.0, seg_len=0.005, depth=None):
+def shell_stl(G, y_top, ext=6.0, seg_len=None, depth=None):
     """The shell polygon extruded across the wedge (beyond both wedge sides,
     decision 0093), or across a plane mesh (beyond both sides), caps by ear
-    clipping."""
+    clipping. Straight parts are cut in steps of 1 % of the silo's radius, 5 mm
+    at least: with 5 mm on a large silo the ear clipping took minutes."""
+    seg_len = seg_len or max(0.005, 0.01 * G.R)
     poly = G.shell_polygon(y_top=y_top)
     dense = []
     n = len(poly)

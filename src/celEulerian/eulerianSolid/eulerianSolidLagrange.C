@@ -1,6 +1,6 @@
 /*---------------------------------------------------------------------------*\
 Author
-    Sia Zamani, first version 2026-11-14, celFoam 2.3.0 of 2026-12-28
+    Sia Zamani, first version 2026-11-14, celFoam 2.4.0 of 2026-12-31
 
     eulerianSolid::lagrangeStep (WP 2.3)
 
@@ -1229,7 +1229,8 @@ void slabSides
     const vector& gVec = Zero,
     const surfaceScalarField* faceOpen = nullptr,
     const List<tensor>* frame = nullptr,
-    const vectorField* hLines = nullptr
+    const vectorField* hLines = nullptr,
+    const boolList* lifted = nullptr
 )
 {
     // Angled meshes (WP G.2, decision 0104): a face's area vector in the
@@ -1313,7 +1314,10 @@ void slabSides
     // counts as empty for the slab side only (WP 3.6e, decision 0050):
     // mirrored, it made splashed material lean against the ceiling, never
     // touch the face below and fall in place forever. The smooth flag keeps
-    // the mirror (a full cell under a lid stays second order).
+    // the mirror (a full cell under a lid stays second order). Material that
+    // the pore gas lifts falls upwards (lifted, decision 0209): for it that
+    // wall is the floor; mirrored, the last layer under a rising bed leaned
+    // on the floor, gained speed and stayed where it was
     vectorField aPlusL(aPlus), aMinusL(aMinus);
     if (mag(gVec) > 0)
     {
@@ -1332,7 +1336,9 @@ void slabSides
             const vectorField& pS = p.Sf();
             forAll(fc, i)
             {
-                if ((pS[i] & gVec) < -1e-6*mag(pS[i])*mag(gVec))
+                const scalar down =
+                    lifted && (*lifted)[fc[i]] ? -1 : 1;
+                if (down*(pS[i] & gVec) < -1e-6*mag(pS[i])*mag(gVec))
                 {
                     const vector Sl(L(fc[i], pS[i]));
                     const direction d = faceAxis(Sl);
@@ -2228,12 +2234,167 @@ Foam::vector Foam::eulerianSolid::fastPart
 (
     const vector& d,
     vector& mean,
+    const scalar most,
+    const scalar crossed,
     const scalar dt,
     const scalar tau
 ) const
 {
     mean += dt/(dt + tau)*(d - mean);
+    mean /= 1 + crossed;
+    const scalar limit = max(mag(d), most);
+    if (magSqr(mean) > sqr(limit))
+    {
+        mean *= limit/mag(mean);
+    }
     return d - (1 - jumpVelocity_)*mean;
+}
+
+
+Foam::tmp<Foam::vectorField> Foam::eulerianSolid::alternatingJump
+(
+    const surfaceVectorField& Sfo
+)
+{
+    const fvMesh& mesh = mesh_;
+    const label nInt = mesh.nInternalFaces();
+    const label nFaces = mesh.nFaces();
+    const labelList& own = mesh.faceOwner();
+    const labelList& nei = mesh.faceNeighbour();
+    if (oppositeOwn_.size() != nFaces)
+    {
+        oppositeOwn_.setSize(nFaces, -1);
+        oppositeNei_.setSize(nInt, -1);
+        forAll(own, facei)
+        {
+            oppositeOwn_[facei] =
+                mesh.cells()[own[facei]].opposingFaceLabel(facei, mesh.faces());
+        }
+        forAll(nei, facei)
+        {
+            oppositeNei_[facei] =
+                mesh.cells()[nei[facei]].opposingFaceLabel(facei, mesh.faces());
+        }
+    }
+
+    // Lasting correction and state of all faces: 0 closed or a wall (no
+    // material beyond), 1 open. A coupled face is solved on its owner side
+    vectorField D(nFaces, Zero);
+    boolList open(nFaces, false);
+    SubField<vector>(D, nInt) = jumpMean_().primitiveField();
+    for (label facei = 0; facei < nInt; ++facei)
+    {
+        open[facei] = magSqr(Sfo[facei]) > 0;
+    }
+    vectorField Dn(nFaces - nInt, Zero);
+    forAll(mesh.boundary(), patchi)
+    {
+        const fvPatch& pp = mesh.boundary()[patchi];
+        if (!pp.coupled()) continue;
+        const label start = pp.start();
+        const vectorField& pD = jumpMean_().boundaryField()[patchi];
+        const vectorField& pS = Sfo.boundaryField()[patchi];
+        forAll(pp, i)
+        {
+            D[start + i] = Dn[start + i - nInt] = pD[i];
+            open[start + i] = magSqr(pS[i]) > 0;
+        }
+    }
+    syncTools::swapBoundaryFaceList(mesh, Dn);
+    forAll(mesh.boundary(), patchi)
+    {
+        const fvPatch& pp = mesh.boundary()[patchi];
+        if (!pp.coupled()) continue;
+        const bool owner =
+            isA<cyclicFvPatch>(pp)
+          ? refCast<const cyclicFvPatch>(pp).owner()
+          : refCast<const processorFvPatch>(pp).procPolyPatch().owner();
+        if (owner) continue;
+        const label start = pp.start();
+        forAll(pp, i)
+        {
+            D[start + i] = Dn[start + i - nInt];
+        }
+    }
+
+    // Share of a at a face that b at the opposite face turns back: the cell
+    // between them then holds a maximum or a minimum. Across and along the
+    // face apart; -1 without an open face on the other side of the cell
+    auto back = [](const scalar ab, const scalar aa) -> scalar
+    {
+        return aa > ROOTVSMALL ? min(max(-ab/aa, scalar(0)), scalar(1)) : 0;
+    };
+    auto sides = [&]
+    (
+        const label facei, const label o, const vector& n,
+        scalar& bN, scalar& bT
+    )
+    {
+        bN = bT = -1;
+        if (o < 0 || !open[o]) return;
+        const scalar d = D[facei] & n;
+        const vector t(D[facei] - d*n);
+        bN = back(d*(D[o] & n), sqr(d));
+        bT = back(t & D[o], magSqr(t));
+    };
+    // Both cells must turn it back, one a maximum, the other a minimum: a
+    // single peak or step stays out. A cell with -1 sets no limit
+    auto both = [](const scalar a, const scalar b) -> scalar
+    {
+        return a < 0 ? max(b, scalar(0)) : b < 0 ? a : min(a, b);
+    };
+    auto part = [&]
+    (
+        const label facei, const vector& n,
+        const scalar oN, const scalar oT, const scalar nN, const scalar nT
+    )
+    {
+        const vector dN((D[facei] & n)*n);
+        return vector(both(oN, nN)*dN + both(oT, nT)*(D[facei] - dN));
+    };
+    auto normal = [](const vector& S)
+    {
+        return vector(S/max(mag(S), VSMALL));
+    };
+
+    auto talt = tmp<vectorField>::New(nFaces, Zero);
+    vectorField& alt = talt.ref();
+    scalar oN, oT, nN, nT;
+    for (label facei = 0; facei < nInt; ++facei)
+    {
+        if (magSqr(D[facei]) <= 0) continue;
+        const vector n(normal(Sfo[facei]));
+        sides(facei, oppositeOwn_[facei], n, oN, oT);
+        sides(facei, oppositeNei_[facei], n, nN, nT);
+        alt[facei] = part(facei, n, oN, oT, nN, nT);
+    }
+    scalarField ownN(nFaces - nInt, Zero), ownT(nFaces - nInt, Zero);
+    auto coupledFaces = [&](auto&& f)
+    {
+        forAll(mesh.boundary(), patchi)
+        {
+            const fvPatch& pp = mesh.boundary()[patchi];
+            if (!pp.coupled()) continue;
+            forAll(pp, i)
+            {
+                f(pp.start() + i, normal(Sfo.boundaryField()[patchi][i]));
+            }
+        }
+    };
+    coupledFaces([&](const label facei, const vector& n)
+    {
+        const label i = facei - nInt;
+        sides(facei, oppositeOwn_[facei], n, ownN[i], ownT[i]);
+    });
+    scalarField neiN(ownN), neiT(ownT);
+    syncTools::swapBoundaryFaceList(mesh, neiN);
+    syncTools::swapBoundaryFaceList(mesh, neiT);
+    coupledFaces([&](const label facei, const vector& n)
+    {
+        const label i = facei - nInt;
+        alt[facei] = part(facei, n, ownN[i], ownT[i], neiN[i], neiT[i]);
+    });
+    return talt;
 }
 
 
@@ -2344,6 +2505,57 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
     // Gravity at mid-step (the driver advances the time before the step)
     const vector g(gravityAt(mesh.time().value() - 0.5*dt));
 
+    // Pore gas (WP F.3, decision 0128): sigma is the effective stress; the
+    // gas pressure acts on each cell as -sum(p_f Sf) over its open faces
+    // (and its immersed wall face), so a uniform pressure exerts no force
+    // and the total stress sigma - p I is in equilibrium with the loads
+    auto poreForce = [&]() -> tmp<vectorField>
+    {
+        // Face values from the gas (WP F.4: the void pressure on faces
+        // between material and void), else linear (F.3)
+        tmp<surfaceScalarField> tpf
+        (
+            porePf_ ? tmp<surfaceScalarField>(*porePf_)
+                    : fvc::interpolate(*poreP_)
+        );
+        const surfaceScalarField& pf = tpf();
+        auto tfGas = tmp<vectorField>::New(mesh.nCells(), Zero);
+        vectorField& fGas = tfGas.ref();
+        forAll(own, facei)
+        {
+            const vector f(pf[facei]*Sfo[facei]);
+            fGas[own[facei]] -= f;
+            fGas[nei[facei]] += f;
+        }
+        forAll(mesh.boundary(), patchi)
+        {
+            const labelUList& fc = mesh.boundary()[patchi].faceCells();
+            const vectorField& pS = Sfo.boundaryField()[patchi];
+            const scalarField& pp = pf.boundaryField()[patchi];
+            forAll(fc, i)
+            {
+                fGas[fc[i]] -= pp[i]*pS[i];
+            }
+        }
+        if (imm)
+        {
+            const scalarField& pc = poreP_->primitiveField();
+            forAll(wallA_, celli)
+            {
+                if (wallBody_[celli] >= 0)
+                {
+                    fGas[celli] -= pc[celli]*wallA_[celli];
+                }
+            }
+        }
+        if (gasForce_)
+        {
+            // Reaction of the pore gas inertia (WP F.7)
+            fGas += gasForce_->primitiveField();
+        }
+        return tfGas;
+    };
+
     // Impedances, with neighbour values on coupled patches
     tmp<volScalarField> tzp = workField<scalar>(mesh, "zp", dimless);
     tmp<volScalarField> tzs = workField<scalar>(mesh, "zs", dimless);
@@ -2414,6 +2626,21 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
             }
             tloose.ref().correctBoundaryConditions();
         }
+        // Cells that the pore gas lifts: more force than their weight, and
+        // on their way up (decision 0209)
+        boolList lifted;
+        if (poreP_ && mag(g) > 0)
+        {
+            const vectorField fGas(poreForce());
+            lifted.setSize(mesh.nCells());
+            forAll(lifted, celli)
+            {
+                lifted[celli] =
+                    a[celli] > alphaEmpty
+                 && (U_[celli] & g) < 0
+                 && ((m[celli]*g + a[celli]*fGas[celli]) & g) < 0;
+            }
+        }
         // Open inlets count as empty for the slab side, as traction-free
         // patches (WP 3.7a, decision 0060): counted as full, the stream
         // under an inlet leaned towards it and fell in place
@@ -2423,7 +2650,8 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
             blendVoid_[0], fullBlend_ ? blendVoid_[1] : 0, g_,
             imm ? &faceOpen_() : nullptr,
             lineDirs_.empty() ? nullptr : &lineDirs_,
-            &hCell_
+            &hCell_,
+            lifted.size() ? &lifted : nullptr
         );
         if (tloose.valid())
         {
@@ -2822,7 +3050,7 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
     );
 
     // Exchange of the stress along the faces (decision 0168), added to the
-    // stress at the end of the step
+    // stress before the material law
     //
     // The stress components that do not act on a face (along it, P s P with
     // P = I - nn) exert no force between its two cells, so the force balance
@@ -2832,15 +3060,31 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
     // difference across the face and dP, dN the next ones along the row, is
     // exchanged with the speed stressExchange*c. It is linear in the stress:
     // a switch that depends on the sign of the differences pumps stress out
-    // of the wall cells as the pressure waves pass
+    // of the wall cells as the pressure waves pass.
+    //
+    // The mean stress a cell gains or loses belongs to a density: the volume
+    // of material that makes up for it goes through the same face (exchangeV,
+    // out of the owner, per time; decision 0210). It moves with the remap, so
+    // mass, momentum, heat and history go with it; it does not strain, and it
+    // takes the stress of the cell it enters
     symmTensorField dSexchange;
+    exchangeV_.reset(nullptr);
     const bool rows =
         stressExchange_ > 0 && magSqr(g) > 0
      && (wedge_ || !poreP_ || exchangeGiven_);
     if (rows)
     {
         dSexchange.setSize(mesh.nCells(), Zero);
-        const scalar M = material_->waveModulus();
+        exchangeV_.reset
+        (
+            surfaceScalarField::New
+            (
+                "exchangeV",
+                IOobject::NO_REGISTER,
+                mesh,
+                dimensionedScalar(dimVolume/dimTime, Zero)
+            ).ptr()
+        );
         const vector ez(g/mag(g));
         // Area of an open face between two full cells across gravity, zero
         // for a horizontal face
@@ -2875,17 +3119,17 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
             L[c] +=
                 (a/mag(dx))*(ds - hydrostaticJump(rho_[c], dx, g, c));
         };
-        // Exchange through a face, positive into the owner
+        // Exchange through a face, positive into the owner. The wave speed is
+        // that of the reference density: with the cells' own density, which
+        // follows the exchange, the term would not be linear
+        const scalar cRef = sqrt(M/rho0_);
         auto exchange = [&]
         (
-            const symmTensor& dL, const vector& S, const scalar a,
-            const scalar rho
+            const symmTensor& dL, const vector& S, const scalar a
         ) -> symmTensor
         {
             const symmTensor P(symmTensor::I - sqr(S/mag(S)));
-            return
-                (dt*stressExchange_*a*sqrt(M/max(rho, SMALL)))
-               *symm(P & (0.25*dL) & P);
+            return (dt*stressExchange_*a*cRef)*symm(P & (0.25*dL) & P);
         };
 
         forAll(own, facei)
@@ -2943,10 +3187,11 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
             if (a <= 0) continue;
             const symmTensor q
             (
-                exchange(L[P] - L[N], S, a, 0.5*(rho_[P] + rho_[N]))
+                exchange(L[P] - L[N], S, a)
             );
             dSexchange[P] += q/Vo[P];
             dSexchange[N] -= q/Vo[N];
+            exchangeV_()[facei] = tr(q)/(3*K*dt);
         }
         forAll(mesh.boundary(), patchi)
         {
@@ -2957,18 +3202,18 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
             (
                 L.boundaryField()[patchi].patchNeighbourField()
             );
-            const scalarField rn
-            (
-                rho_.boundaryField()[patchi].patchNeighbourField()
-            );
             forAll(fc, i)
             {
                 const label P = fc[i];
                 const scalar a = pa[patchi][i];
                 if (a <= 0) continue;
-                dSexchange[P] +=
-                    exchange(L[P] - Ln[i], pS[i], a, 0.5*(rho_[P] + rn[i]))
-                   /Vo[P];
+                const symmTensor q
+                (
+                    exchange(L[P] - Ln[i], pS[i], a)
+                );
+                dSexchange[P] += q/Vo[P];
+                exchangeV_().boundaryFieldRef()[patchi][i] =
+                    tr(q)/(3*K*dt);
             }
         }
     }
@@ -3187,6 +3432,21 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
                     }
                     divS[celli] += t*mA - (sref[celli] & A);
                     gradU[celli] += A*(v - U_[celli]);
+                }
+            }
+        }
+
+        // The pore gas carries its part of the weight here as well. Without
+        // it a bed falls in the predicted half step, and only a lasting
+        // stress jump at every face holds it (decision 0212)
+        if (poreP_ && solveMomentum_)
+        {
+            const vectorField fGas(poreForce());
+            forAll(divS, celli)
+            {
+                if (m[celli] > 0)
+                {
+                    divS[celli] += (fs ? alpha_[celli] : 1)*fGas[celli];
                 }
             }
         }
@@ -3423,9 +3683,9 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
 
     // Strain from the material velocity, damping in the force (decision 0158):
     // where both sides are full, only part of the acoustic velocity
-    // correction moves the face. With a memory (stressJumpTime) the part
-    // across the face stays whole: it ties the pressures of neighbouring
-    // cells together (decision 0163)
+    // correction moves the face. With a memory (stressJumpTime) a wave keeps
+    // all of it and only the lasting part is cut: along the face (decision
+    // 0163), with stressJumpAcross across it too (decision 0206)
     const bool partJump = jumpVelocity_ < 1 && solveMomentum_;
     // stressJumpTime wave crossings of a full cell of size h [s] (decision
     // 0163); z is its P impedance, so rho/z = z/M. At a face z is the mean
@@ -3433,6 +3693,39 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
     auto crossings = [&](const scalar z, const scalar h)
     {
         return jumpTime_*h*z/M;
+    };
+    // Largest correction that the stresses at a face can make, with the
+    // impedances za and zb of the two sides
+    auto pressed = []
+    (
+        const vector& n,
+        const symmTensor& sa, const scalar za,
+        const symmTensor& sb, const scalar zb
+    )
+    {
+        return (mag(sa & n) + mag(sb & n))/max(za + zb, VSMALL);
+    };
+    // A lasting part d - fast that is small beside the speed difference du of
+    // the two cells stays: flowing material keeps it, resting material loses
+    // it (decision 0206). So does its part alt that alternates from face to
+    // face (decision 0207)
+    tmp<vectorField> talt;
+    if (partJump && jumpMean_)
+    {
+        talt = alternatingJump(Sfo);
+    }
+    auto withShare = [&]
+    (
+        const vector& fast, const vector& d, const scalar du, const label facei
+    )
+    {
+        const vector last(d - fast);
+        const scalar most = sqr(jumpShare_*du);
+        const scalar flow = most/max(most + magSqr(last), ROOTVSMALL);
+        return vector
+        (
+            fast + flow*last + (1 - flow)*(1 - jumpVelocity_)*talt()[facei]
+        );
     };
     // Share of the correction d that is left, for the slip of capped faces
     auto kept = [&](const vector& fast, const vector& d)
@@ -3443,6 +3736,41 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
     {
         return a > 0.99;
     };
+    // Least fill of a cell and of the cells beside it. The whole correction
+    // stays in the strain of a cell at a free surface: the row at the
+    // surface pushes with its speed, which would leave a zigzag of the
+    // stress in the rows below (decision 0212)
+    tmp<volScalarField> tleast;
+    if (partJump && fs)
+    {
+        tleast = workField<scalar>(mesh, "leastFill", dimless);
+        volScalarField& least = tleast.ref();
+        least.primitiveFieldRef() = alpha_.primitiveField();
+        forAll(own, facei)
+        {
+            if (magSqr(Sfo[facei]) > 0)
+            {
+                const label P = own[facei];
+                const label N = nei[facei];
+                least[P] = min(least[P], alpha_[N]);
+                least[N] = min(least[N], alpha_[P]);
+            }
+        }
+        forAll(mesh.boundary(), patchi)
+        {
+            if (!mesh.boundary()[patchi].coupled()) continue;
+            const labelUList& fc = mesh.boundary()[patchi].faceCells();
+            const vectorField& pSo = Sfo.boundaryField()[patchi];
+            forAll(fc, i)
+            {
+                if (magSqr(pSo[i]) > 0)
+                {
+                    least[fc[i]] = min(least[fc[i]], aNbr[patchi][i]);
+                }
+            }
+        }
+        least.correctBoundaryConditions();
+    }
     forAll(own, facei)
     {
         const label P = own[facei];
@@ -3588,7 +3916,11 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
             // sides, no acoustic correction from stress jumps (decision 0022)
             vS[facei] = 0.5*(UO()[facei] + UN()[facei]);
         }
-        else if (partJump && contact && (!fs || (full(alpha_[P]) && full(alpha_[N]))))
+        else if
+        (
+            partJump && contact
+         && (!fs || (full(tleast()[P]) && full(tleast()[N])))
+        )
         {
             const vector um(0.5*(UO()[facei] + UN()[facei]));
             const vector d(vS[facei] - um);
@@ -3596,20 +3928,26 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
             scalar partN = jumpVelocity_;
             if (jumpMean_)
             {
-                const vector dAlong(d - (d & n)*n);
+                const vector dAlong(jumpAcross_ ? d : d - (d & n)*n);
                 const vector fast
                 (
-                    fastPart
+                    withShare
                     (
-                        dAlong, jumpMean_()[facei], dt,
-                        crossings
+                        fastPart
                         (
-                            0.5*(zp[P] + zp[N]), 1/deltaCoeffs[facei]
-                        )
+                            dAlong, jumpMean_()[facei],
+                            pressed(n, sO()[facei], zs[P], sN()[facei], zs[N]),
+                            0.5*dt*mag(U_[P] + U_[N])*deltaCoeffs[facei], dt,
+                            crossings
+                            (
+                                0.5*(zp[P] + zp[N]), 1/deltaCoeffs[facei]
+                            )
+                        ),
+                        dAlong, mag(U_[N] - U_[P]), facei
                     )
                 );
                 part = kept(fast, dAlong);
-                partN = 1;
+                partN = jumpAcross_ ? part : 1;
                 vS[facei] = um + (d - dAlong) + fast;
             }
             else
@@ -3626,6 +3964,19 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
                 tnO.ref()[facei] *= partN;
                 tnN.ref()[facei] *= partN;
             }
+        }
+        else if (jumpMean_ && contact)
+        {
+            // Nothing is cut here, but the faces beside it ask whether the
+            // lasting part alternates (decision 0207)
+            const vector d(vS[facei] - 0.5*(UO()[facei] + UN()[facei]));
+            fastPart
+            (
+                jumpAcross_ ? d : d - (d & n)*n, jumpMean_()[facei],
+                pressed(n, sO()[facei], zs[P], sN()[facei], zs[N]),
+                0.5*dt*mag(U_[P] + U_[N])*deltaCoeffs[facei], dt,
+                crossings(0.5*(zp[P] + zp[N]), 1/deltaCoeffs[facei])
+            );
         }
         else if (jumpMean_)
         {
@@ -3682,6 +4033,16 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
             const symmTensorField& psn = sN().boundaryField()[patchi];
             const scalarField zpn(zp.boundaryField()[patchi].patchNeighbourField());
             const scalarField zsn(zs.boundaryField()[patchi].patchNeighbourField());
+            vectorField UNbr;
+            scalarField leastN;
+            if (tleast.valid())
+            {
+                leastN = tleast().boundaryField()[patchi].patchNeighbourField();
+            }
+            if (jumpMean_)
+            {
+                UNbr = pU.patchNeighbourField();
+            }
             scalarField looseNbr;
             if (loosePtr)
             {
@@ -3860,7 +4221,7 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
                 else if
                 (
                     partJump && contact
-                 && (!fs || (full(alpha_[fc[i]]) && full(aNbr[patchi][i])))
+                 && (!fs || (full(tleast()[fc[i]]) && full(leastN[i])))
                 )
                 {
                     const vector um(0.5*(puo[i] + pun[i]));
@@ -3869,21 +4230,34 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
                     scalar partN = jumpVelocity_;
                     if (jumpMean_)
                     {
-                        const vector dAlong(d - (d & n)*n);
+                        const vector dAlong(jumpAcross_ ? d : d - (d & n)*n);
                         const vector fast
                         (
-                            fastPart
+                            withShare
                             (
-                                dAlong, jumpMean_().boundaryFieldRef()[patchi][i], dt,
-                                crossings
+                                fastPart
                                 (
-                                    0.5*(zp[fc[i]] + zpn[i]),
-                                    1/deltaCoeffs.boundaryField()[patchi][i]
-                                )
+                                    dAlong,
+                                    jumpMean_().boundaryFieldRef()[patchi][i],
+                                    pressed
+                                    (
+                                        n, pso[i], zs[fc[i]], psn[i], zsn[i]
+                                    ),
+                                    0.5*dt*mag(U_[fc[i]] + UNbr[i])
+                                   *deltaCoeffs.boundaryField()[patchi][i],
+                                    dt,
+                                    crossings
+                                    (
+                                        0.5*(zp[fc[i]] + zpn[i]),
+                                        1/deltaCoeffs.boundaryField()[patchi][i]
+                                    )
+                                ),
+                                dAlong, mag(UNbr[i] - U_[fc[i]]),
+                                p.start() + i
                             )
                         );
                         part = kept(fast, dAlong);
-                        partN = 1;
+                        partN = jumpAcross_ ? part : 1;
                         pvS[i] = um + (d - dAlong) + fast;
                     }
                     else
@@ -3900,6 +4274,24 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
                         tnO.ref().boundaryFieldRef()[patchi][i] *= partN;
                         tnN.ref().boundaryFieldRef()[patchi][i] *= partN;
                     }
+                }
+                else if (jumpMean_ && contact)
+                {
+                    const vector d(pvS[i] - 0.5*(puo[i] + pun[i]));
+                    fastPart
+                    (
+                        jumpAcross_ ? d : d - (d & n)*n,
+                        jumpMean_().boundaryFieldRef()[patchi][i],
+                        pressed(n, pso[i], zs[fc[i]], psn[i], zsn[i]),
+                        0.5*dt*mag(U_[fc[i]] + UNbr[i])
+                       *deltaCoeffs.boundaryField()[patchi][i],
+                        dt,
+                        crossings
+                        (
+                            0.5*(zp[fc[i]] + zpn[i]),
+                            1/deltaCoeffs.boundaryField()[patchi][i]
+                        )
+                    );
                 }
                 else if (jumpMean_)
                 {
@@ -3976,13 +4368,12 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
                     if (tn < -inletPMax_[ink])
                     {
                         // Choke feed (decision 0172): the face moves in only
-                        // as fast as keeps the pressure at its limit, and
-                        // stands still as a wall if that is not enough
-                        const scalar vc = min
-                        (
-                            vnL - (inletPMax_[ink] + tnL)/zp[P],
-                            scalar(0)
-                        );
+                        // as fast as keeps the pressure at its limit. If the
+                        // material presses harder still, it pushes the feed
+                        // back (decision 0208): a face that could only move
+                        // in would be pumped up by every small wave
+                        const scalar vc =
+                            vnL - (inletPMax_[ink] + tnL)/zp[P];
                         v = vc*n;
                         t = (tnL + zp[P]*(vc - vnL))*n + ttL - zs[P]*vtL;
                     }
@@ -4093,7 +4484,10 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
                 {
                     v += vtL - vt + fastPart
                     (
-                        vt - vtL, jumpMean_().boundaryFieldRef()[patchi][i], dt,
+                        vt - vtL, jumpMean_().boundaryFieldRef()[patchi][i],
+                        pressed(n, pso[i], zs[P], Zero, 0),
+                        dt*mag(U_[P])*deltaCoeffs.boundaryField()[patchi][i],
+                        dt,
                         crossings
                         (
                             zp[P], 1/deltaCoeffs.boundaryField()[patchi][i]
@@ -4290,6 +4684,29 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
         // Only the open part of a face carries force and volume (WP 4.3a)
         F *= faceOpen_();
         phiL_ *= faceOpen_();
+    }
+    // Material that goes with the stress exchanged along the faces: per cell
+    // the volume rate out of it. It takes part in the Lagrangian volume and
+    // the remap, not in the strain and the void closure (decision 0210)
+    scalarField dVx;
+    if (rows)
+    {
+        dVx.setSize(mesh.nCells(), Zero);
+        const surfaceScalarField& x = exchangeV_();
+        forAll(own, facei)
+        {
+            dVx[own[facei]] += x[facei];
+            dVx[nei[facei]] -= x[facei];
+        }
+        forAll(mesh.boundary(), patchi)
+        {
+            const labelUList& fc = mesh.boundary()[patchi].faceCells();
+            const scalarField& px = x.boundaryField()[patchi];
+            forAll(fc, i)
+            {
+                dVx[fc[i]] += px[i];
+            }
+        }
     }
     vStar_ = vS;
     Fstar_ = F;
@@ -4527,9 +4944,14 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
                 {
                     vector& mean =
                         (piece ? wallJump2_() : wallJump_())[celli];
+                    // The body turns, or another side of it comes to the
+                    // cell: only what lies along the wall as it is now
+                    // counts (decision 0212)
+                    mean -= (mean & n)*n;
                     T[celli] += A*(v + slip + fastPart
                     (
-                        -slip, mean, dt,
+                        -slip, mean, pressed(n, sA, zs[celli], Zero, 0),
+                        dt*mag(U_[celli])*mA/mesh.V()[celli], dt,
                         crossings(zp[celli], mesh.V()[celli]/mA)
                     ));
                 }
@@ -4573,54 +4995,11 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
             }
         }
     }
-    // Pore gas (WP F.3, decision 0128): sigma is the effective stress; the
-    // gas pressure acts on each cell as -sum(p_f Sf) over its open faces
-    // (and its immersed wall face), so a uniform pressure exerts no force
-    // and the total stress sigma - p I is in equilibrium with the loads.
-    // In a partly filled cell it acts on the material part, alpha.
+    // Pore gas: in a partly filled cell its force acts on the material part,
+    // alpha
     if (poreP_)
     {
-        // Face values from the gas (WP F.4: the void pressure on faces
-        // between material and void), else linear (F.3)
-        tmp<surfaceScalarField> tpf
-        (
-            porePf_ ? tmp<surfaceScalarField>(*porePf_)
-                    : fvc::interpolate(*poreP_)
-        );
-        const surfaceScalarField& pf = tpf();
-        vectorField fGas(mesh.nCells(), Zero);
-        forAll(own, facei)
-        {
-            const vector f(pf[facei]*Sfo[facei]);
-            fGas[own[facei]] -= f;
-            fGas[nei[facei]] += f;
-        }
-        forAll(mesh.boundary(), patchi)
-        {
-            const labelUList& fc = mesh.boundary()[patchi].faceCells();
-            const vectorField& pS = Sfo.boundaryField()[patchi];
-            const scalarField& pp = pf.boundaryField()[patchi];
-            forAll(fc, i)
-            {
-                fGas[fc[i]] -= pp[i]*pS[i];
-            }
-        }
-        if (imm)
-        {
-            const scalarField& pc = poreP_->primitiveField();
-            forAll(wallA_, celli)
-            {
-                if (wallBody_[celli] >= 0)
-                {
-                    fGas[celli] -= pc[celli]*wallA_[celli];
-                }
-            }
-        }
-        if (gasForce_)
-        {
-            // Reaction of the pore gas inertia (WP F.7)
-            fGas += gasForce_->primitiveField();
-        }
+        const vectorField fGas(poreForce());
         forAll(fGas, celli)
         {
             if (m[celli] > 0)
@@ -4630,10 +5009,24 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
         }
     }
 
+    if (rows)
+    {
+        dV += dVx;
+        phiL_.primitiveFieldRef() += exchangeV_().primitiveField();
+        forAll(mesh.boundary(), patchi)
+        {
+            if (mesh.boundary()[patchi].coupled())
+            {
+                phiL_.boundaryFieldRef()[patchi] +=
+                    exchangeV_().boundaryField()[patchi];
+            }
+        }
+    }
+
     // Small cut cells: one cell with the cell they are mixed with for the
     // momentum and the strain (decision 0047); each keeps its own volume
     // change for its density
-    scalarField mG(mI), VoG(Vo), dVG(dV);
+    scalarField mG(mI), VoG(Vo), dVG(dV), dVxG(dVx);
     tensorField TG(T);
     vectorField dVaG(dVa);
     if (imm)
@@ -4646,6 +5039,10 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
         groupSum(mixTo_, mG);
         groupSum(mixTo_, VoG);
         groupSum(mixTo_, dVG);
+        if (rows)
+        {
+            groupSum(mixTo_, dVxG);
+        }
         groupSum(mixTo_, TG);
     }
     if (staggered_)
@@ -4705,11 +5102,21 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
     direction voidAxis[3];
     scalar voidDm[3], voidDm0[3], voidDmMax[3];
     scalar voidA = 1, voidMatV = 0;
+    scalar matX = 0;    // volume that goes with the exchanged stress / V
     // Angled meshes (WP G.3, decision 0106): in a cell whose mesh lines
     // are square to each other but turned, the void closure works on the
     // normal components along the lines (identity elsewhere: x, y, z)
     bool voidRot = false;
     tensor voidR(tensor::I);
+
+    // Exchange of the stress along the faces (increments from step 0). Before
+    // the material law (decision 0210): added after it, a cell that lost its
+    // load in this step kept a small pull, which cohesionless material cannot
+    // carry and which hung on the last digit of the fill
+    if (rows)
+    {
+        sigma += dSexchange;
+    }
 
     forAll(sigma, celli)
     {
@@ -4718,6 +5125,7 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
         {
             continue;       // covered by a body: ghost values stay
         }
+        matX = rows ? dt*dVxG[celli]/VoG[celli] : 0;
         scalar VL = Vo[celli] + dt*dV[celli];
         if (imm && fs && VoG[celli] != Vo[celli])
         {
@@ -4777,6 +5185,7 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
                 {symmTensor::XX, symmTensor::YY, symmTensor::ZZ};
             bool same = full;
             scalar matV = full ? 1 : a;     // material volume / V
+            matV += matX;
             vector rs(Zero), dms(Zero);     // strain of the cell, material
             voidRot = !lineRot_.empty() && lineRot_[celli] != tensor::I;
             if (voidRot)
@@ -5038,7 +5447,7 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
                         dEps, dt, sigma[celli], hOld, sNew, hNew
                     );
                 }
-                scalar matV = voidA;
+                scalar matV = voidA + matX;
                 for (label k = 0; k < nVoidAxes; ++k)
                 {
                     matV += voidDm[k];
@@ -5113,12 +5522,6 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
                 s *= (P > 0 ? Pc/P : 0);
             }
         }
-    }
-
-    // 7. Exchange of the stress along the faces (increments from step 0)
-    if (rows)
-    {
-        sigma += dSexchange;
     }
 
     rho_.correctBoundaryConditions();

@@ -1,4 +1,4 @@
-# Author: Sia Zamani, first version 2026-12-22, celFoam 2.3.0 of 2026-12-28
+# Author: Sia Zamani, first version 2026-12-22, celFoam 2.4.0 of 2026-12-31
 """Material turning along a rounded silo wall (decision 0158).
 
 The rounded transition of the Couto silo (radius 50 mm) on the axisymmetric

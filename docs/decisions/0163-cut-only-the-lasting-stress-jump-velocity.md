@@ -1,6 +1,7 @@
 # 0163 Cut only the lasting part of the stress-jump velocity
 
-Date: 2026-12-23. Status: option, off by default.
+Date: 2026-12-23. Status: option, off by default; changed by 0206 (2026-12-30): it is on with the second-order
+step, across the face too, and the dip above the corner that is called false below is real while the silo rests.
 
 ## Context
 

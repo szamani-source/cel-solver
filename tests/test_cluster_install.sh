@@ -1,5 +1,5 @@
 #!/bin/bash
-# Author: Sia Zamani, first version 2026-12-04, celFoam 2.3.0 of 2026-12-28
+# Author: Sia Zamani, first version 2026-12-04, celFoam 2.4.0 of 2026-12-31
 #
 # WP L.6 (decision 0149): install.sh on an HPC-style system. OpenFOAM comes from a
 # module (a minimal stand-in for Lmod / Environment Modules that names the bashrc in

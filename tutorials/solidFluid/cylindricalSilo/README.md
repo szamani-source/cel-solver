@@ -60,31 +60,31 @@ python3 plot.py   # wallStress.png, discharge.png, snapshots.png, silo.txt
 
 ## Expected results
 
-Coarse mesh, run of 2026-12-26 with celFoam 2.3.0.
+Coarse mesh, run of 2026-12-31 with celFoam 2.4.0.
 
 ![Discharge](discharge.png)
 
 The pore pressure stays within a few pascals of atmospheric (figure below); the mean gas
-gradient across the bottom row over the outlet is -120 Pa/m, 1.4 % of the bulk weight
+gradient across the bottom row over the outlet is -118 Pa/m, 1.4 % of the bulk weight
 rho_b g. Crewdson et al. (1977) replace g by g + (1/rho_b) dp/dz at the outlet
 (Barletta et al. 2003, eq. 3), which gives 0.993 of the dry rate.
 
 | | Rate, 0.7 to 1.4 s | Over the dry rate | Crewdson |
 | --- | --- | --- | --- |
-| Dry (`solid/cylindricalSilo`) | 1.429 kg/s | 1 | |
-| With air (this case) | 1.423 kg/s | 0.996 | 0.993 |
-| Hot, with air (`solidFluidThermal/cylindricalSilo`) | 1.415 kg/s | 0.990 | 0.993 |
+| Dry (`solid/cylindricalSilo`) | 1.424 kg/s | 1 | |
+| With air (this case) | 1.419 kg/s | 0.997 | 0.993 |
+| Hot, with air (`solidFluidThermal/cylindricalSilo`) | 1.421 kg/s | 0.998 | 0.993 |
 
-Air hardly slows grains of 4 mm. The three rates are 36 % above Beverloo's formula, a known limit of round silos
+Air hardly slows grains of 4 mm. The three rates are 35 % above Beverloo's formula, a known limit of round silos
 with a flat floor, see the dry case. For fine material that air holds back see
 [airImpededHopper](../airImpededHopper/README.md).
 
 ![Grain speed and gas pressure](snapshots.png)
 
-Wall stress at rest as in the dry silo: Janssen's K fitted 0.429, 1.22 kPa at the floor against 1.21, wall
-friction fully mobilised. In discharge it rises where the stagnant corner meets the wall, to 1.28 times its value
+Wall stress at rest as in the dry silo: Janssen's K fitted 0.431, 1.22 kPa at the floor against 1.21, wall
+friction fully mobilised. In discharge it rises where the stagnant corner meets the wall, to 1.26 times its value
 at rest at the floor.
 
 ![Wall normal stress](wallStress.png)
 
-Mass is conserved to 2e-14 kg.
+Mass is conserved to 1e-13 kg.

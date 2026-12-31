@@ -77,19 +77,19 @@ python3 plot.py   # wallStress.png, discharge.png, snapshots.png and silo.txt
 
 ## Expected results
 
-Coarse mesh, run of 2026-12-26 with celFoam 2.3.0 (figures).
+Coarse mesh, run of 2026-12-31 with celFoam 2.4.0 (figures).
 
 **At rest (0.4 s, outlet closed).** The wall normal stress follows Janssen's circular-section solution
 (Nedderman 1992, eq. 3.13) with K = nu/(1 - nu) = 0.43, the ratio an elastic column takes when gravity is
-switched on: fitted K 0.429, from -9 to +0.8 % of the curve between 0.05 m above the floor and 0.05 m below the
+switched on: fitted K 0.431, from -8 to +3 % of the curve between 0.05 m above the floor and 0.05 m below the
 surface. The wall friction is fully mobilised (tau/sigma = 0.200) and the wall stress at the floor is 1.22 kPa
 against Janssen's 1.21 kPa.
 
 ![Wall normal stress](wallStress.png)
 
 **Discharge.** The column moves down (figure below): a flowing core over the outlet fed from above, with
-stagnant wheat in the floor corners. The wall stress rises: K fitted to its mean is 0.69, and at the floor it
-reaches 1.25 times its value at rest. It is highest where the stagnant corner meets the wall: the switch peak at the top of a hopper, here the effective hopper formed by the dead zone (Nedderman 1992, ch. 6, qualitative).
+stagnant wheat in the floor corners. The wall stress rises: K fitted to its mean is 0.68, and at the floor it
+reaches 1.2 to 1.3 times its value at rest. It is highest where the stagnant corner meets the wall: the switch peak at the top of a hopper, here the effective hopper formed by the dead zone (Nedderman 1992, ch. 6, qualitative).
 
 ![Grain speed](snapshots.png)
 
@@ -99,14 +99,14 @@ reaches 1.25 times its value at rest. It is highest where the stagnant corner me
 
 | Mesh | Rate, 0.7 to 1.4 s | Beverloo's C |
 | --- | --- | --- |
-| Coarse, 6 cells across the outlet radius | 1.429 kg/s (+36 %) | 0.79 |
-| Fine, 12 cells | 1.470 kg/s (+39 %) | 0.81 |
+| Coarse, 6 cells across the outlet radius | 1.424 kg/s (+35 %) | 0.78 |
+| Fine, 12 cells | 1.495 kg/s (+42 %) | 0.82 |
 
 **The silo flows faster than Beverloo's formula, a known limit.** Round silos with a flat floor flow 25 to 50 %
 faster than the formula says, sand tanks with a slot lie within 12 % of silo theory. The material law has no grain size
 in it other than in mu(I): real grains leave the edge of the outlet empty (the k d in Beverloo's formula, here 6 of 60
-mm), and a continuum does not. Without that term the formula gives 1.37 kg/s; the coarse run is 4 % above it, the fine one 7 %. The wedge mesh is not the cause: a 90 degree sector in 3D made of the same cells
-gives the same rate within 0.2 % (`tests/test_wedge_silo.sh`).
+mm), and a continuum does not. Without that term the formula gives 1.37 kg/s; the coarse run is 4 % above it, the fine one 9 %. The wedge mesh is not the cause: a 90 degree sector in 3D made of the same cells
+gives the same rate within 0.4 % at the same time step (`tests/test_wedge_silo.sh`).
 
 **What to do.** Draw the outlet 1.5 grain diameters smaller. With 54 instead of 60 mm (the same number of cells) the coarse mesh gives
 1.12 kg/s, 6 % above the formula and inside its band. This helps where the outlet is up to about 50 grains wide. With finer

@@ -1,4 +1,4 @@
-# Author: Sia Zamani, first version 2026-12-25, celFoam 2.3.0 of 2026-12-28
+# Author: Sia Zamani, first version 2026-12-25, celFoam 2.4.0 of 2026-12-31
 """WP SC.15 done-when check (decision 0168): the exchange of the stress along
 the faces removes an alternation from cell column to cell column at the rate
 of its formula and leaves everything else alone.
@@ -21,6 +21,9 @@ along each column, so without the exchange nothing changes.
    as with 0.05 (the default on every mesh with the second-order step since
    decision 0203; in 2.3.0 only on axisymmetric wedge meshes).
 5. Run 1 on two processors, cut between two columns: the serial result.
+6. Run 1: material goes with the stress (decision 0210). The density of every
+   column has changed as its mean stress says, rho = rho0 exp(p/K), within 1 %
+   of the largest change; the total mass is kept to 1e-12.
 
     python3 exchange_checks.py WORKDIR
 """
@@ -41,7 +44,8 @@ NX, NY = 24, 6
 A = 0.05                                    # stressExchange
 MEAN, AMP, SLOPE = -1.0e4, 1.0e3, 2.0e4     # Pa, Pa, Pa/m
 STEPS = 40
-T, UMAX, SYY = 1, 9, 7
+T, MASS, UMAX = 1, 2, 9
+RHO, SXX, SYY, SZZ = 3, 6, 7, 9
 TINY = 1e-9                                 # relative
 
 
@@ -59,6 +63,15 @@ def case(work, name, extra, amplitude, slope, n=1, step=0.0):
     vc.run(p, n)
     s = vc.cells(p, n)[:, SYY].reshape(NY, NX)
     return vc.history(p), s
+
+
+def density(work, name, amplitude):
+    """ln(rho/rho0) of the inner columns and what their change of the mean stress says"""
+    q = vc.cells(f"{work}/{name}").reshape(NY, NX, -1)[:, slice(9, 15), :]
+    x = np.floor(q[:, :, 0] / vc.CELL)
+    start = MEAN + np.where(x % 2, -1, 1) * amplitude       # syy and szz, sxx starts at 0
+    dm = (q[:, :, SXX] + q[:, :, SYY] + q[:, :, SZZ] - 2 * start) / 3
+    return np.log(q[:, :, RHO] / vc.RHO), -dm / (vc.E / (3 * (1 - 2 * vc.NU)))
 
 
 def main():
@@ -101,6 +114,13 @@ def main():
     _, s2 = case(work, "parallel", on, AMP, 0.0, 2)
     d = np.abs(s2 - s).max() / AMP
     ok &= vc.report("parallel", d < TINY, f"5 two processors as one to {d:.0e} (limit 1e-9)")
+    got, want = density(work, "alternation", AMP)
+    d = np.abs(got - want).max() / np.abs(want).max()
+    dm = abs(h[-1, MASS] / h[0, MASS] - 1)
+    ok &= vc.report("density", d < 0.01 and dm < 1e-12,
+                    f"6 density follows the stress: change of up to {100 * np.abs(got).max():.4f} %, "
+                    f"formula {100 * np.abs(want).max():.4f} % (largest difference {100 * d:.2f} %, "
+                    f"limit 1 %); mass kept to {dm:.0e} (limit 1e-12)")
     print(f"Stress exchange checks: {'ALL PASS' if ok else 'FAILED'}")
     sys.exit(0 if ok else 1)
 

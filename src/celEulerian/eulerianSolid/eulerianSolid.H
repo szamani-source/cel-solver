@@ -1,6 +1,6 @@
 /*---------------------------------------------------------------------------*\
 Author
-    Sia Zamani, first version 2026-11-14, celFoam 2.3.0 of 2026-12-28
+    Sia Zamani, first version 2026-11-14, celFoam 2.4.0 of 2026-12-31
 
 Class
     Foam::eulerianSolid
@@ -82,7 +82,8 @@ Description
       that time the patch is a closed wall with friction (default 0).
       maxPressure (default none; decision 0172) makes it a choke feed: where
       the material has backed up and pushes on the inlet with more than
-      this, only as much enters as makes room, down to nothing.
+      this, only as much enters as makes room; if it pushes harder still
+      it goes back into the feed, off charged() (decision 0208).
       With inlets the field fed is the share of a cell's material that came
       in through one (written, for a look at where it goes). The settling
       damping acts on the material placed at the start only, unless a
@@ -524,18 +525,54 @@ class eulerianSolid
         //  a wave keeps its full damping
         scalar jumpTime_;
 
+        //- With stressJumpTime: cut the lasting part across the face too
+        //  (materialProperties stressJumpAcross). Default of the second-order
+        //  cell-centred step: velocity 0, time 100, across yes, share 0.1
+        //  (decision 0206)
+        bool jumpAcross_;
+
+        //- With stressJumpTime: a lasting part D stays by the share
+        //  a^2/(a^2 + D^2), a this times the speed difference of the two
+        //  cells (materialProperties stressJumpShare, decision 0206)
+        scalar jumpShare_;
+
         //- stressJumpTime: running mean of the correction along the faces
         //  and along the immersed walls (one or two per cell)
         autoPtr<surfaceVectorField> jumpMean_;
         autoPtr<volVectorField> wallJump_;
         autoPtr<volVectorField> wallJump2_;
 
+        //- Volume of material that goes with the stress exchanged along the
+        //  faces, out of the owner, per time [m3/s]; part of phiL (decision
+        //  0210). Not set without the exchange
+        autoPtr<surfaceScalarField> exchangeV_;
+
         //- The correction d without the lasting part, which is updated in
-        //  mean over the step dt; tau is the memory [s]
+        //  mean over the step dt; tau is the memory [s]. The mean gets no
+        //  larger than what the stresses at the face can make (most), and the
+        //  material takes it along: crossed is the number of cells that it
+        //  passes in the step (decision 0212)
         vector fastPart
         (
-            const vector& d, vector& mean, const scalar dt, const scalar tau
+            const vector& d,
+            vector& mean,
+            const scalar most,
+            const scalar crossed,
+            const scalar dt,
+            const scalar tau
         ) const;
+
+        //- stressJumpTime: the part of the lasting correction that
+        //  alternates from face to face on a line of cells, on every face
+        //  of the mesh (decision 0207). A stress that goes up and down from
+        //  cell to cell exerts no net force on a cell: only the correction
+        //  damps it, so this part stays. Sfo: open part of the face areas
+        tmp<vectorField> alternatingJump(const surfaceVectorField& Sfo);
+
+        //- For it: the face opposite to each face in its owner and in its
+        //  neighbour cell, -1 without one
+        labelList oppositeOwn_;
+        labelList oppositeNei_;
 
         //- linearWalls: gradients of the velocity and of the stress (two
         //  rows of three components) in the open cells at immersed walls,

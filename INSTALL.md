@@ -143,16 +143,16 @@ for you.
 ## Step 3. Get and build celFoam
 
 ```bash
-tar -xzf celfoam-2.3.0.tar.gz      # the package; or use your clone of the source
-cd celfoam-2.3.0
+tar -xzf celfoam-2.4.0.tar.gz      # the package; or use your clone of the source
+cd celfoam-2.4.0
 ```
 
 **Route B** (recommended once OpenFOAM is there): one command does the build, the
 environment file, the `celfoam` command and a smoke test:
 
 ```bash
-./install.sh                       # as root: /opt/celfoam-2.3.0, celfoam in /usr/local/bin
-                                   # as a user: ~/celfoam-2.3.0, celfoam in ~/.local/bin
+./install.sh                       # as root: /opt/celfoam-2.4.0, celfoam in /usr/local/bin
+                                   # as a user: ~/celfoam-2.4.0, celfoam in ~/.local/bin
 ./install.sh --openfoam DIR        # OpenFOAM v2512 somewhere it does not look
 ./install.sh --prefix DIR          # install somewhere else
 ./install.sh --help
@@ -180,7 +180,7 @@ After route B or C:
 ```bash
 celfoam                            # a shell with OpenFOAM v2512 and celFoam loaded
 celfoam <command>                  # one command, e.g. celfoam ./Allrun
-source /opt/celfoam-2.3.0/etc/celfoam.sh    # the same in the current shell (your prefix)
+source /opt/celfoam-2.4.0/etc/celfoam.sh    # the same in the current shell (your prefix)
 celfoam test                       # smoke test, under a second
 celfoam test --all                 # one check for each capability, 30 to 60 minutes on 4 processors
 celfoam version
@@ -255,7 +255,7 @@ there is none, `python3 -m pip install --user numpy`.
 ### Route 1. The cluster's OpenFOAM
 
 ```bash
-tar -xzf celfoam-2.3.0.tar.gz && cd celfoam-2.3.0
+tar -xzf celfoam-2.4.0.tar.gz && cd celfoam-2.4.0
 module load OpenFOAM/v2412-foss-2023a        # your cluster's name for it
 module load Python                           # or SciPy-bundle: anything that has numpy
 source $FOAM_BASH                            # only if your OpenFOAM module asks for it
@@ -300,7 +300,7 @@ installed this way has an OpenFOAM that the new one can use, with the same modul
 
 ```bash
 module load apptainer                        # or singularity
-./install.sh --sif celfoam-2.3.0.sif         # the image file; or --apptainer in an offline package that holds it
+./install.sh --sif celfoam-2.4.0.sif         # the image file; or --apptainer in an offline package that holds it
 ```
 
 It saves the image as `~/celfoam-<version>/celfoam-<version>.sif` and installs a
@@ -337,7 +337,7 @@ GCC (9 or newer) plus an Open MPI module means route 2; only apptainer means rou
 **On the laptop (5 minutes):**
 
 ```bash
-cd celfoam-2.3.0                        # the unpacked package
+cd celfoam-2.4.0                        # the unpacked package
 tools/make_offline_bundle.sh            # wheels for Python 3.9 to 3.14
 # route 3 also needs the image (needs docker or podman on the laptop):
 # tools/make_offline_bundle.sh --image
@@ -445,7 +445,7 @@ limit can simply be resubmitted.
 Any Linux with Docker or Podman (no OpenFOAM on the host):
 
 ```bash
-./install.sh --container           # builds image celfoam:2.3.0, installs a celfoam command
+./install.sh --container           # builds image celfoam:2.4.0, installs a celfoam command
 celfoam tutorials cases            # same commands as above
 cd cases/solid/coutoHopper && celfoam ./Allrun mc mesh
 ```
@@ -457,8 +457,8 @@ id, so results land in your folder. Paths outside the current folder are not vis
 inside; run from the case folder or a parent of it. By hand:
 
 ```bash
-docker build -t celfoam:2.3.0 .
-docker run --rm -it --shm-size=2g -u "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD":/work celfoam:2.3.0
+docker build -t celfoam:2.4.0 .
+docker run --rm -it --shm-size=2g -u "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD":/work celfoam:2.4.0
 ```
 
 Apptainer / Singularity (HPC clusters): see [HPC clusters](#hpc-clusters-modules-no-root-slurm),

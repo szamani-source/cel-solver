@@ -1,6 +1,6 @@
 /*---------------------------------------------------------------------------*\
 Author
-    Sia Zamani, first version 2026-12-22, celFoam 2.3.0 of 2026-12-28
+    Sia Zamani, first version 2026-12-22, celFoam 2.4.0 of 2026-12-31
 
     eulerianSolid: straight-line stress (materialProperties wallLines;
     decision 0167) and velocity (linearWalls; decision 0158) in the cells at
@@ -16,7 +16,7 @@ Author
 
     - covered cells hold the line of their open neighbour (fillCovered);
     - the members of a mixing group hold the line of the group about its mean
-      (mixSmallCells; momentum and mass-weighted stress unchanged);
+      (mixSmallCells; mass, momentum and mass-weighted stress unchanged);
     - the immersed wall face sees the line at its own centre (wallOffset);
     - a face cut by the wall moves with the velocity at the centre of its open
       part (openFaceVelocities).
@@ -480,6 +480,17 @@ void Foam::eulerianSolid::lineGroups()
             }
         }
     }
+    // The line, and with it the density: each member is as dense as its
+    // pressure on the line says (decision 0211). The mass of the group stays,
+    // and so do its momentum and mass-weighted stress: the dense end counts
+    // more, which the shifts guNew and gsNew take off again
+    symmTensorField line(nCells, Zero);
+    scalarField gmNew(nCells, Zero);
+    vectorField guNew(nCells, Zero);
+    symmTensorField gsNew(nCells, Zero);
+    const scalar Kb =
+        material_->waveModulus() - 4.0*material_->shearModulus()/3.0;
+    scalarField dense(nCells, scalar(1));
     forAll(group, c)
     {
         const label t = group[c];
@@ -487,19 +498,31 @@ void Foam::eulerianSolid::lineGroups()
         const vector d(C[c] - gx[t]);
         const vector a(d & G[1][t]);
         const vector b(d & G[2][t]);
+        line[c] = cmptMultiply
+        (
+            phi[t], symmTensor(a.x(), a.y(), a.z(), b.x(), b.y(), b.z())
+        );
+        const scalar mk = rho_[c]*cellOpen_[c]*V[c];
+        dense[c] = Foam::exp(-tr(line[c])/(3*Kb));
+        gmNew[t] += mk*dense[c];
+        guNew[t] += mk*dense[c]*(d & G[0][t]);
+        gsNew[t] += mk*dense[c]*line[c];
+    }
+    scalarField& rho = rho_.primitiveFieldRef();
+    forAll(group, c)
+    {
+        const label t = group[c];
+        if (!ok[t] || rho_[c] <= 0) continue;
         // The members keep one common velocity except with linearWalls: a
         // velocity line across the pair unloads the wall cells of a
         // sliding flow, as it does in full wall cells (decision 0167)
         if (linearWalls_)
         {
-            U[c] = gu[t] + (d & G[0][t]);
+            U[c] =
+                gu[t] + ((C[c] - gx[t]) & G[0][t]) - guNew[t]/gmNew[t];
         }
-        sigma[c] =
-            gs[t]
-          + cmptMultiply
-            (
-                phi[t], symmTensor(a.x(), a.y(), a.z(), b.x(), b.y(), b.z())
-            );
+        sigma[c] = gs[t] + line[c] - gsNew[t]/gmNew[t];
+        rho[c] *= dense[c]*gm[t]/gmNew[t];
     }
 }
 

@@ -1,4 +1,4 @@
-# Author: Sia Zamani, first version 2026-11-26, celFoam 2.3.0 of 2026-12-28
+# Author: Sia Zamani, first version 2026-11-26, celFoam 2.4.0 of 2026-12-31
 """WP T.5 done-when: gas heat in the void (decision 0136).
 
 A plane channel of void (gasProperties model gasFlow, no material), height

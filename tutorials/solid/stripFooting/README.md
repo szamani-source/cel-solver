@@ -54,15 +54,15 @@ s = 0.10 B to 0.18 B against Prandtl. `run/footing/q.dat` holds the curve.
 
 ## Expected results
 
-Run of 2026-12-26 with 2.3.0, 10 mm cells (70 s):
+Run of 2026-12-31 with 2.4.0, 10 mm cells (70 s):
 
 | Settlement s / B | 0.01 | 0.02 | 0.05 | 0.10 | 0.15 | 0.18 |
 | --- | --- | --- | --- | --- | --- | --- |
-| q / c_u | 2.10 | 3.15 | 4.13 | 4.74 | 4.79 | 4.75 |
+| q / c_u | 2.15 | 3.24 | 4.28 | 4.90 | 4.98 | 4.95 |
 
-Mean over s = 0.10 B to 0.18 B: **4.79, -6.9 % from Prandtl's 5.14** (test band 10 %),
-flat within 0.5 % across that window. With 5 mm cells (`./Allrun --fine`) it reads 5.13
-(-0.2 %); there the pressure still rises by 3 % across the window, to 5.19 at the end. Mass is kept to 3e-14 and nothing is lost when
+Mean over s = 0.10 B to 0.18 B: **4.97, -3.4 % from Prandtl's 5.14** (test band 10 %),
+flat within 1 % across that window. With 5 mm cells (`./Allrun --fine`) it reads 5.22
+(+1.5 %); there the pressure still rises by 3 % across the window, to 5.28 at the end. Mass is kept to 1e-13 and nothing is lost when
 the footing covers cells.
 
 ![Pressure against settlement](q-s.png)

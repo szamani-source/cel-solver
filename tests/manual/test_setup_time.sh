@@ -1,5 +1,5 @@
 #!/bin/bash
-# Author: Sia Zamani, first version 2026-11-14, celFoam 2.3.0 of 2026-12-28
+# Author: Sia Zamani, first version 2026-11-14, celFoam 2.4.0 of 2026-12-31
 #
 # WP 0.4 "done when" test. Run by hand in a fresh cloud session, not in CI
 # (it lives outside tests/ so tests/run_tests.sh does not pick it up).

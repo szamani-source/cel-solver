@@ -1,4 +1,4 @@
-# Author: Sia Zamani, first version 2026-12-25, celFoam 2.3.0 of 2026-12-28
+# Author: Sia Zamani, first version 2026-12-25, celFoam 2.4.0 of 2026-12-31
 """Outlines of the cells of a mesh one cell thick (wedge or empty front patch), for pictures
 that colour each cell as a whole:
 

@@ -1,4 +1,4 @@
-# Author: Sia Zamani, first version 2026-12-25, celFoam 2.3.0 of 2026-12-28
+# Author: Sia Zamani, first version 2026-12-25, celFoam 2.4.0 of 2026-12-31
 """One short explanation for every entry of a celFoam case (WP TU.5).
 
 The setup tool writes these comments into the dictionaries it makes, and the
@@ -65,8 +65,10 @@ MATERIAL = {
     "stressExchange": "evens out stress that alternates between cell columns (0168)",
     "wallCornerFaces": "two wall faces in a cell at a sharp inward corner (0143, 0170)",
     "faceStatePosition": "face values taken where the face lies: graded meshes (0155)",
-    "stressJumpVelocity": "share of the acoustic velocity correction that enters the strain (0158)",
+    "stressJumpVelocity": "share of the acoustic velocity correction that enters the strain (0158, 0206)",
     "stressJumpTime": "memory of that correction, in cell crossing times (0163)",
+    "stressJumpAcross": "cut the lasting part of that correction across the faces too (0206)",
+    "stressJumpShare": "how much of it stays where material flows, against the speed difference of the cells (0206)",
     "nodalStrain": "strain from velocities at the mesh points, experimental (0156)",
     "lagrangeScheme": "cellCentred is the validated scheme (0156)",
     "overfillStress": "an overfilled cell pushes the excess out: fluidised dam break, not for a silo (0133)",
@@ -76,7 +78,8 @@ MATERIAL = {
                "leaves freely and the settling damping stops",
     "inlets": "Feed. Material enters at speed [m/s] from startTime [s] with this density [kg/m^3] and normal\n"
               "pressure [Pa]; friction [deg] acts between the feed and the pipe wall. With maxPressure [Pa]\n"
-              "it takes in less where the material has backed up and pushes back harder than that (0172)",
+              "it takes in less where the material has backed up, and the pressure there stays at that limit\n"
+              "(0172, 0208)",
     "loads": "Pressure [Pa] on a side of the material from startTime [s]",
 }
 

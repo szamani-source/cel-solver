@@ -1,6 +1,6 @@
 /*---------------------------------------------------------------------------*\
 Author
-    Sia Zamani, first version 2026-11-14, celFoam 2.3.0 of 2026-12-28
+    Sia Zamani, first version 2026-11-14, celFoam 2.4.0 of 2026-12-31
 
     eulerianSolid::remap (WP 2.4): see eulerianSolid.H and
     docs/decisions/0014-lagrange-remap-contract.md (what remap receives) and
@@ -25,7 +25,8 @@ Author
        1D mesh t is the one-sided over the central slope, t_l + t_r = 2, and
        these are exactly the 1D limiters of prototype/lr1d*.py. beta is also
        capped so the value at every swept centroid the cell donates to stays
-       in the neighbour range (never active in 1D). Using the neighbour range
+       in the neighbour range (never active in 1D). A change at round-off
+       level sets no bound (decision 0213). Using the neighbour range
        rather than each face's own difference keeps round-off in one
        direction from switching off the gradient in another.
     4. Donor value at the swept centroid; mass flux dm = dt*phiL*rho_f;
@@ -57,6 +58,12 @@ namespace remapDetail
 // Relative size below which g.d counts as zero (direction normal to the
 // gradient): such faces do not constrain the limiter.
 static const scalar perpTol = 1e-10;
+
+// Extrapolated change, relative to the value, below which it is round-off and
+// does not constrain the limiter either: two equal neighbours that differ in
+// the last digits would switch off the gradient in the other directions,
+// which are real (decision 0213)
+static const scalar roundOff = 1e-12;
 
 // Keep the face masses of a remap (WP F.3, decision 0128): internal faces
 // and coupled patches, out of the owner / local cell
@@ -494,7 +501,12 @@ static vectorField limitedGradient
     auto addFace = [&](const label celli, const vector& d)
     {
         const scalar e = 0.5*(g[celli] & d);
-        if (mag(e) <= 0.5*perpTol*mag(g[celli])*mag(d) || mag(e) < ROOTVSMALL)
+        if
+        (
+            mag(e) <= 0.5*perpTol*mag(g[celli])*mag(d)
+         || mag(e) <= roundOff*mag(q[celli])
+         || mag(e) < ROOTVSMALL
+        )
         {
             // Face (nearly) normal to the gradient, or a vanishing gradient.
             // The absolute test catches a subnormal g, whose relative
@@ -513,7 +525,12 @@ static vectorField limitedGradient
     auto addSwept = [&](const label celli, const vector& x)
     {
         const scalar e = g[celli] & x;
-        if (mag(e) <= perpTol*mag(g[celli])*mag(x) || mag(e) < ROOTVSMALL)
+        if
+        (
+            mag(e) <= perpTol*mag(g[celli])*mag(x)
+         || mag(e) <= roundOff*mag(q[celli])
+         || mag(e) < ROOTVSMALL
+        )
         {
             return;
         }
@@ -569,6 +586,41 @@ static vectorField limitedGradient
 }
 
 
+//- Material that goes with the stress exchanged along the faces (decision
+//  0210). It takes the stress of the cell it enters: with its own it would
+//  raise the pressure of the two cells together by a second-order amount in
+//  every step, and the exchange would work more in one direction. So its part
+//  of the stress flux is taken off again, with its own donor: the total flux
+//  may go the other way
+struct exchangedMaterial
+{
+    //- Volume rate, out of the owner / local cell
+    const surfaceScalarField* v = nullptr;
+
+    //- Mass per step
+    scalarField dmInt;
+    List<scalarField> dmPatch;
+
+    //- Value of the field in hand at the swept centroid, from its donor
+    scalarField qInt;
+    List<scalarField> qPatch;
+
+    //- With the density in hand: the masses
+    void setMass(const scalar dt)
+    {
+        dmInt = dt*v->primitiveField()*qInt;
+        dmPatch.setSize(qPatch.size());
+        forAll(qPatch, patchi)
+        {
+            if (qPatch[patchi].size())
+            {
+                dmPatch[patchi] = dt*v->boundaryField()[patchi]*qPatch[patchi];
+            }
+        }
+    }
+};
+
+
 //- Donor value of one component at the swept centroid of every face with
 //  flux: internal faces and coupled patch faces
 static void faceValues
@@ -580,7 +632,8 @@ static void faceValues
     const limiterType lim,
     scalarField& qfInt,
     List<scalarField>& qfPatch,
-    const scalarField* smooth = nullptr
+    const scalarField* smooth = nullptr,
+    exchangedMaterial* exchanged = nullptr
 )
 {
     const labelUList& own = mesh.owner();
@@ -630,6 +683,52 @@ static void faceValues
             );
         }
     }
+
+    if (!exchanged)
+    {
+        return;
+    }
+    // The same point of the face seen from the donor of the exchanged material
+    const scalarField& xI = exchanged->v->primitiveField();
+    exchanged->qInt.setSize(own.size());
+    forAll(own, facei)
+    {
+        const bool fromP = xI[facei] > 0;
+        const label donor = (fromP ? own[facei] : nei[facei]);
+        vector rx(geo.rInt[facei]);
+        if (fromP != (phiI[facei] > 0))
+        {
+            rx += (fromP ? geo.dInt[facei] : -geo.dInt[facei]);
+        }
+        exchanged->qInt[facei] = q[donor] + (g[donor] & rx);
+    }
+    exchanged->qPatch.setSize(bm.size());
+    forAll(bm, patchi)
+    {
+        if (!bm[patchi].coupled()) continue;
+        const labelUList& fc = bm[patchi].faceCells();
+        const scalarField& pPhi = phi.boundaryField()[patchi];
+        const scalarField& pX = exchanged->v->boundaryField()[patchi];
+        const vectorField& rp = geo.rPatch[patchi];
+        const vectorField& dp = geo.dPatch[patchi];
+        scalarField& qx = exchanged->qPatch[patchi];
+        qx.setSize(fc.size());
+        forAll(fc, i)
+        {
+            const bool fromP = pX[i] > 0;
+            vector rx(rp[i]);
+            if (fromP != (pPhi[i] > 0))
+            {
+                rx += (fromP ? dp[i] : -dp[i]);
+            }
+            qx[i] =
+            (
+                fromP
+              ? q[fc[i]] + (g[fc[i]] & rx)
+              : qNbr[patchi][i] + (gNbr[patchi][i] & rx)
+            );
+        }
+    }
 }
 
 
@@ -645,12 +744,13 @@ static void remapMassWeighted
     const limiterType lim,
     scalarField& q,
     const scalarField* smooth = nullptr,
-    const List<scalarField>* qIn = nullptr
+    const List<scalarField>* qIn = nullptr,
+    exchangedMaterial* exchanged = nullptr
 )
 {
     scalarField qfInt;
     List<scalarField> qfPatch;
-    faceValues(mesh, geo, phi, q, lim, qfInt, qfPatch, smooth);
+    faceValues(mesh, geo, phi, q, lim, qfInt, qfPatch, smooth, exchanged);
 
     const labelUList& own = mesh.owner();
     const labelUList& nei = mesh.neighbour();
@@ -678,6 +778,27 @@ static void remapMassWeighted
             const scalar dm = dmPatch[patchi][i];
             if (dm == 0) continue;
             sumF[fc[i]] += dm*(qf[i] - q[fc[i]]);
+        }
+    }
+    if (exchanged)
+    {
+        const exchangedMaterial& x = *exchanged;
+        forAll(own, facei)
+        {
+            const scalar dm = x.dmInt[facei];
+            if (dm == 0) continue;
+            sumF[own[facei]] -= dm*(x.qInt[facei] - q[own[facei]]);
+            sumF[nei[facei]] += dm*(x.qInt[facei] - q[nei[facei]]);
+        }
+        forAll(x.dmPatch, patchi)
+        {
+            const labelUList& fc = bm[patchi].faceCells();
+            forAll(x.dmPatch[patchi], i)
+            {
+                const scalar dm = x.dmPatch[patchi][i];
+                if (dm == 0) continue;
+                sumF[fc[i]] -= dm*(x.qPatch[patchi][i] - q[fc[i]]);
+            }
         }
     }
 
@@ -708,7 +829,8 @@ static void remapField
     const limiterType lim,
     GeometricField<Type, fvPatchField, volMesh>& f,
     const scalarField* smooth = nullptr,
-    const List<Field<Type>>* fIn = nullptr
+    const List<Field<Type>>* fIn = nullptr,
+    exchangedMaterial* exchanged = nullptr
 )
 {
     Field<Type>& fi = f.primitiveFieldRef();
@@ -727,12 +849,13 @@ static void remapField
         remapMassWeighted
         (
             mesh, geo, phi, dmInt, dmPatch, mNew, lim, q, smooth,
-            fIn ? &qIn : nullptr
+            fIn ? &qIn : nullptr, exchanged
         );
         fi.replace(cmpt, q);
     }
     f.correctBoundaryConditions();
 }
+
 
 } // End namespace remapDetail
 } // End namespace Foam
@@ -856,7 +979,20 @@ void Foam::eulerianSolid::remap(const scalar dt)
     scalarField& rho = rho_.primitiveFieldRef();
     scalarField rhofInt;
     List<scalarField> rhofPatch;
-    faceValues(mesh, geo, phi, rho, lim("rho"), rhofInt, rhofPatch);
+    exchangedMaterial exchanged;
+    if (exchangeV_)
+    {
+        exchanged.v = &exchangeV_();
+    }
+    faceValues
+    (
+        mesh, geo, phi, rho, lim("rho"), rhofInt, rhofPatch, nullptr,
+        exchangeV_ ? &exchanged : nullptr
+    );
+    if (exchangeV_)
+    {
+        exchanged.setMass(dt);
+    }
 
     scalarField dmInt(dt*phiI*rhofInt);
     List<scalarField> dmPatch(bm.size());
@@ -916,7 +1052,12 @@ void Foam::eulerianSolid::remap(const scalar dt)
     const scalarField mNew(rho*Vo);
 
     remapField(mesh, geo, phi, dmInt, dmPatch, mNew, lim("U"), U_);
-    remapField(mesh, geo, phi, dmInt, dmPatch, mNew, lim("sigma"), sigma_);
+    remapField
+    (
+        mesh, geo, phi, dmInt, dmPatch, mNew, lim("sigma"), sigma_, nullptr,
+        static_cast<const List<symmTensorField>*>(nullptr),
+        exchangeV_ ? &exchanged : nullptr
+    );
     remapField(mesh, geo, phi, dmInt, dmPatch, mNew, lim("epsP"), epsP_);
     remapField(mesh, geo, phi, dmInt, dmPatch, mNew, lim("epsPEq"), epsPEq_);
     if (pc_.valid())
@@ -1173,8 +1314,10 @@ void Foam::eulerianSolid::remapFreeSurface(const scalar dt)
         }
         return aL*ad;
     };
-    // Sout in the donor cell's mesh-line frame (WP G.2); a coupled
-    // neighbour takes the local cell's frame (structured meshes agree)
+    // Sout in the donor cell's mesh-line frame (WP G.2), also where the donor
+    // lies on another processor: around a cylinder the lines of two
+    // neighbours can be numbered in another order, and with the local cell's
+    // frame the two sides then moved different amounts (decision 0215)
     auto sideOf = [&](const vector& lean, const vector& Sout) -> scalar
     {
         const direction d = axisOf(Sout);
@@ -1184,6 +1327,12 @@ void Foam::eulerianSolid::remapFreeSurface(const scalar dt)
     const List<scalarField> aLNbr(neighbourValues(mesh, alphaL_));
     const List<vectorField> HNbr(neighbourValues(mesh, H));
     const List<vectorField> leanNbr(neighbourValues(mesh, lean_));
+    const List<tensorField> dirsNbr
+    (
+        lineDirs_.empty()
+      ? List<tensorField>(bm.size())
+      : neighbourValues(mesh, tensorField(lineDirs_))
+    );
     const List<scalarField> rhoMNbr(neighbourValues(mesh, rhoM));
     const List<scalarField> smoothNbr(neighbourValues(mesh, smooth_));
 
@@ -1234,13 +1383,18 @@ void Foam::eulerianSolid::remapFreeSurface(const scalar dt)
             }
             else if (p.coupled())
             {
-                const vector Sout(-pS[i]);
+                const vector Sout
+                (
+                    dirsNbr[patchi].empty()
+                  ? vector(-pS[i])
+                  : vector(dirsNbr[patchi][i] & -pS[i])
+                );
                 vp[i] =
                     overlap
                     (
                         aLNbr[patchi][i],
-                        HNbr[patchi][i][axisOf(inLines(fc[i], Sout))], ad,
-                        sideOf(leanNbr[patchi][i], inLines(fc[i], Sout))
+                        HNbr[patchi][i][axisOf(Sout)], ad,
+                        sideOf(leanNbr[patchi][i], Sout)
                     )*pmS[i];
             }
             else if
@@ -1366,7 +1520,20 @@ void Foam::eulerianSolid::remapFreeSurface(const scalar dt)
     // density.
     scalarField rhofInt;
     List<scalarField> rhofPatch;
-    faceValues(mesh, geo, phi, rho, lim("rho"), rhofInt, rhofPatch);
+    exchangedMaterial exchanged;
+    if (exchangeV_)
+    {
+        exchanged.v = &exchangeV_();
+    }
+    faceValues
+    (
+        mesh, geo, phi, rho, lim("rho"), rhofInt, rhofPatch, nullptr,
+        exchangeV_ ? &exchanged : nullptr
+    );
+    if (exchangeV_)
+    {
+        exchanged.setMass(dt);
+    }
 
     scalarField dmInt(own.size(), Zero);
     List<scalarField> dmPatch(bm.size());
@@ -1485,8 +1652,16 @@ void Foam::eulerianSolid::remapFreeSurface(const scalar dt)
             }
             else
             {
-                // Leaves the domain (an open outlet, WP 3.3)
-                discharged_ += dm;
+                // Leaves the domain (an open outlet, WP 3.3), or goes back
+                // into a choke feed (decision 0208), which then fed less
+                if (ink >= 0 && inletOpen_[ink])
+                {
+                    charged_ -= dm;
+                }
+                else
+                {
+                    discharged_ += dm;
+                }
                 dmLeave[patchi][i] = dm;
             }
             dmOut[fc[i]] += sgn*dm;
@@ -1688,7 +1863,7 @@ void Foam::eulerianSolid::remapFreeSurface(const scalar dt)
     remapField
     (
         mesh, geo, phi, dmInt, dmPatch, mNew, lim("sigma"), sigma_, &smooth_,
-        anyIn ? &sIn : nullptr
+        anyIn ? &sIn : nullptr, exchangeV_ ? &exchanged : nullptr
     );
     remapField
     (

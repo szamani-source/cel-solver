@@ -109,31 +109,31 @@ Beverloo, the wall pressure at the eight load cells at rest and in discharge aga
 the leak check. Open the case in ParaView with <code>touch run/couto_mc_aligned_buffered/case.foam</code>.</p>
 
 <h2 id="results">Results</h2>
-<h3 id="results-sharp">Standard mesh, sharp corner (release 2.3.0)</h3>
+<h3 id="results-sharp">Sharp corner (release 2.4.0; the fine mesh with 2.3.0)</h3>
 <table>
-<thead><tr><th>Quantity</th><th>Couto (measured)</th><th><code>./Allrun mc</code> (default)</th><th><code>./Allrun dp</code></th><th><code>./Allrun dp fine</code></th><th><code>./Allrun dp standard slowflow</code></th></tr></thead>
+<thead><tr><th>Quantity</th><th>Couto (measured)</th><th><code>./Allrun mc</code> (default)</th><th><code>./Allrun dp</code></th><th><code>./Allrun dp fine</code> (2.3.0)</th><th><code>./Allrun dp standard slowflow</code></th></tr></thead>
 <tbody>
-<tr><td>Discharge rate, kg/s</td><td>Beverloo 110 to 131, Abaqus CEL 131</td><td class="num">113.4</td><td class="num">115.0</td><td class="num">121.5</td><td class="num">135.5</td></tr>
-<tr><td>GA0 at rest, kPa</td><td>8.61 to 9.61</td><td class="num fail">13.14</td><td class="num fail">12.46</td><td class="num fail">13.48</td><td class="num fail">12.45</td></tr>
-<tr><td>GA1 at rest, kPa</td><td>4.00 to 4.49</td><td class="num">4.13</td><td class="num">4.79</td><td class="num">4.58</td><td class="num">4.78</td></tr>
-<tr><td>GA2 at rest, kPa</td><td>4.07 to 4.46</td><td class="num">4.65</td><td class="num">4.98</td><td class="num">5.00</td><td class="num">4.98</td></tr>
-<tr><td>GA3 at rest, kPa</td><td>3.67 to 4.16</td><td class="num">4.13</td><td class="num">4.45</td><td class="num">4.41</td><td class="num">4.45</td></tr>
-<tr><td>GA4 at rest, kPa</td><td>3.17 to 3.62</td><td class="num">3.49</td><td class="num">3.78</td><td class="num">3.77</td><td class="num">3.78</td></tr>
-<tr><td>GA5 at rest, kPa</td><td>2.78 to 3.24</td><td class="num">2.84</td><td class="num">3.08</td><td class="num">3.06</td><td class="num">3.08</td></tr>
-<tr><td>GA0 in discharge, mean (max), kPa</td><td>18.65 to 24.77</td><td class="num">20.53 (27.38)</td><td class="num">20.32 (23.79)</td><td class="num">19.22 (22.80)</td><td class="num">20.04 (23.71)</td></tr>
-<tr><td>GA1 in discharge, mean (max), kPa</td><td>7.14 to 8.23</td><td class="num fail">5.80 (7.61)</td><td class="num">6.51 (7.07)</td><td class="num">6.51 (7.48)</td><td class="num fail">6.11 (7.56)</td></tr>
-<tr><td>GA2 in discharge, mean (max), kPa</td><td>5.81 to 6.45</td><td class="num fail">4.16 (5.26)</td><td class="num fail">4.79 (5.64)</td><td class="num">5.17 (6.10)</td><td class="num fail">4.86 (5.57)</td></tr>
-<tr><td>GA3 in discharge, mean (max), kPa</td><td>4.42 to 5.59</td><td class="num">3.70 (4.82)</td><td class="num">4.20 (5.10)</td><td class="num">4.13 (4.66)</td><td class="num">4.16 (5.05)</td></tr>
-<tr><td>GA4 in discharge, mean (max), kPa</td><td>3.21 to 4.01</td><td class="num">3.26 (4.57)</td><td class="num">3.74 (4.54)</td><td class="num">3.82 (4.78)</td><td class="num">3.68 (4.80)</td></tr>
-<tr><td>GA5 in discharge, mean (max), kPa</td><td>2.88 to 3.72</td><td class="num">2.67 (4.18)</td><td class="num">2.91 (3.81)</td><td class="num">2.98 (4.03)</td><td class="num">2.90 (3.99)</td></tr>
+<tr><td>Discharge rate, kg/s</td><td>Beverloo 110 to 131, Abaqus CEL 131</td><td class="num">113.4</td><td class="num">114.8</td><td class="num">121.5</td><td class="num">135.5</td></tr>
+<tr><td>GA0 at rest, kPa</td><td>8.61 to 9.61</td><td class="num fail">14.09</td><td class="num fail">13.50</td><td class="num fail">13.48</td><td class="num fail">13.45</td></tr>
+<tr><td>GA1 at rest, kPa</td><td>4.00 to 4.49</td><td class="num">3.88</td><td class="num">4.71</td><td class="num">4.58</td><td class="num">4.85</td></tr>
+<tr><td>GA2 at rest, kPa</td><td>4.07 to 4.46</td><td class="num">4.67</td><td class="num">4.98</td><td class="num">5.00</td><td class="num">5.00</td></tr>
+<tr><td>GA3 at rest, kPa</td><td>3.67 to 4.16</td><td class="num">4.13</td><td class="num">4.44</td><td class="num">4.41</td><td class="num">4.44</td></tr>
+<tr><td>GA4 at rest, kPa</td><td>3.17 to 3.62</td><td class="num">3.50</td><td class="num">3.78</td><td class="num">3.77</td><td class="num">3.78</td></tr>
+<tr><td>GA5 at rest, kPa</td><td>2.78 to 3.24</td><td class="num">2.85</td><td class="num">3.07</td><td class="num">3.06</td><td class="num">3.07</td></tr>
+<tr><td>GA0 in discharge, mean (max), kPa</td><td>18.65 to 24.77</td><td class="num">20.97 (25.06)</td><td class="num">20.01 (23.11)</td><td class="num">19.22 (22.80)</td><td class="num">19.88 (23.73)</td></tr>
+<tr><td>GA1 in discharge, mean (max), kPa</td><td>7.14 to 8.23</td><td class="num fail">5.84 (6.48)</td><td class="num">6.50 (7.39)</td><td class="num">6.51 (7.48)</td><td class="num fail">6.17 (7.35)</td></tr>
+<tr><td>GA2 in discharge, mean (max), kPa</td><td>5.81 to 6.45</td><td class="num fail">3.98 (4.96)</td><td class="num fail">4.81 (5.65)</td><td class="num">5.17 (6.10)</td><td class="num fail">4.82 (5.71)</td></tr>
+<tr><td>GA3 in discharge, mean (max), kPa</td><td>4.42 to 5.59</td><td class="num">3.73 (4.74)</td><td class="num">4.14 (5.00)</td><td class="num">4.13 (4.66)</td><td class="num">4.18 (5.13)</td></tr>
+<tr><td>GA4 in discharge, mean (max), kPa</td><td>3.21 to 4.01</td><td class="num">3.27 (4.00)</td><td class="num">3.56 (4.52)</td><td class="num">3.82 (4.78)</td><td class="num">3.65 (4.88)</td></tr>
+<tr><td>GA5 in discharge, mean (max), kPa</td><td>2.88 to 3.72</td><td class="num">2.62 (3.82)</td><td class="num">2.99 (3.94)</td><td class="num">2.98 (4.03)</td><td class="num">2.97 (4.09)</td></tr>
 <tr><td>Checks failed (of 11)</td><td></td><td class="num">4</td><td class="num">2</td><td class="num">1</td><td class="num">3</td></tr>
 </tbody>
 </table>
-<p>A load cell passes within 15 % of the measured range, at rest and as the mean in discharge. All runs fail GA0 at rest (an independent finite element model reads as high; the missing filling explains about a quarter of the difference, decision 0204), and the three on the standard mesh also GA2 in discharge. Mohr-Coulomb also fails GA6 at rest (2.13 against 2.47 to 2.66) and GA1 in discharge; the run with the slow-flow options just misses GA1 in discharge (6.11, the limit is 6.21). No material leaves the shell.</p>
-<p>Against theory, the Drucker-Prager runs lie on Janssen in the upper cylinder and follow <a class="cite" href="references.html#ref-walters1973">Walters 1973</a> in the cone, with the peak at the corner (20.1 and 20.7 kPa vertical, theory 19.7). The Mohr-Coulomb run stays within 15 % of its own Janssen curve down to 0.07 m above the corner, but its peak at the corner is higher and sharper: 26.2 kPa in the cone and up to 23 kPa in the first cells above the corner, where theory gives about 22 and 12. Use Drucker-Prager when the stress right at the corner matters.</p>
-<p>In the last 0.35 m above the corner the default rules read up to 30 % above Janssen in vertical stress (Drucker-Prager); with the slow-flow options the curve stays within 7 % of it to 0.07 m above the corner. The flow follows the same order: 115 kg/s with the default rules, 136 with the options, against 110 to 131 from Beverloo and 131 in the Abaqus runs of Ngo et al. (2027).</p>
+<p>A load cell passes within 15 % of the measured range, at rest and as the mean in discharge. All runs fail GA0 at rest (an independent finite element model reads as high; the missing filling explains about a quarter of the difference, decision 0204), and the three on the standard mesh also GA2 in discharge. Mohr-Coulomb also fails GA6 at rest (2.13 against 2.47 to 2.66) and GA1 in discharge; the run with the slow-flow options just misses GA1 in discharge (6.17, the limit is 6.21). No material leaves the shell. GA0 at rest no longer depends on the mesh: with 2.3.0 the standard mesh read 12.46 because the stress peak at the corner spread (decision 0206).</p>
+<p>Against theory, all three runs lie on Janssen in the upper cylinder and follow <a class="cite" href="references.html#ref-walters1973">Walters 1973</a> in the cone, with the peak at the corner: 20.8 kPa vertical with <code>dp</code> and 20.4 with the slow-flow options (theory 19.7), 22.1 with <code>mc</code> (theory 21.9). With 2.3.0 the Mohr-Coulomb peak was 26.2 kPa and up to 23 kPa reached the first cells above the corner: the spreading of decision 0206.</p>
+<p>From 0.07 to 0.35 m above the corner the vertical stress in discharge lies above Janssen, by up to 14 % (<code>mc</code>), 34 % (<code>dp</code>) and 18 % (slow-flow options). At rest it dips below Janssen there, and so it does in an independent finite element model (decision 0212): the formula knows no corner. The flow is 115 kg/s with the default rules and 136 with the options, against 110 to 131 from Beverloo and 131 in the Abaqus runs of Ngo et al. (2027).</p>
 <figure>
-<img src="figures/tutorials/solid/coutoHopper/wall-stress-2.3.0.png" alt="Vertical and normal wall stress of the Couto silo against height, with Janssen and Walters curves">
+<img src="figures/tutorials/solid/coutoHopper/wall-stress.png" alt="Vertical and normal wall stress of the Couto silo against height, with Janssen and Walters curves">
 <figcaption>Vertical and normal stress in the wall cells of the standard mesh at rest and as the mean of 16 outputs from 0.25 to 1.0 s after opening, with silo theory for the Drucker-Prager runs (Janssen, Walters; decision 0169) and the ranges measured by Couto et al. (2013).</figcaption>
 </figure>
 

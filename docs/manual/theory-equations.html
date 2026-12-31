@@ -109,6 +109,39 @@ odd-even modes, but they also act as a numerical viscosity of order \(\rho c h|\
 (\(h\) the cell size). For a stiff granular material in slow plastic flow this viscosity can exceed
 the real stresses, which is why the flow rules below exist.</p>
 
+<h3 id="lasting-jump">A stress step that lasts</h3>
+<p>The stress difference in \(\mathbf v^*\) gives the face the extra velocity
+\(\mathbf d = \mathbf v^* - \tfrac12(\mathbf v_L + \mathbf v_R)\). In a wave \(\mathbf d\) swings around zero and
+damps. At a steady peak or step of the stress, as at the corner between cylinder and cone of a silo, it never ends. In
+the strain it would move stress from the peak to its surroundings in every step, a diffusion that grows with the run
+time. So the lasting part of \(\mathbf d\) stays out of the strain and of the moved volume (decisions 0206, 0207 and 0212, new after
+2.3.0). With \(\mathbf D\) its running mean over 100 wave crossings of a cell, \(\mathbf A\) the part of \(\mathbf D\) that alternates
+from face to face and \(\Delta u\) the speed difference of the two cells, the velocity that enters \(\mathbf L\) and \(\phi_L\) is</p>
+$$\mathbf v^*_{\text{strain}} = \mathbf v^* - \Big(1 - \frac{a^2}{a^2 + |\mathbf D|^2}\Big)\,(\mathbf D - \mathbf A),\qquad a = 0.1\,\Delta u .$$
+<p class="eq-where">At rest and in creep \(|\mathbf D| \gg a\) and all of \(\mathbf D\) goes. In flowing material
+\(\mathbf D\) is a few per cent of \(\Delta u\) or less and stays. \(\mathbf A\) always stays: a stress that goes up and down from
+cell to cell exerts no net force on a cell, so nothing else would remove it. It is the smallest \(\mathbf D\) of the face and
+of the two faces opposite to it in its cells, if the sign changes from each to the next, else zero; at a single peak or step it
+is zero. The force on the face keeps all of \(\mathbf t^*\).
+Material that flows takes the memory along: in every step \(\mathbf D\) is divided by \(1 + |\mathbf v|\Delta t/h\), so a steady
+\(\mathbf d\) gives \(\mathbf D = \mathbf d/(1 + 100\,|\mathbf v|/c_p)\). \(\mathbf D\) is never larger than what the stresses at the
+face can make, along the wall of a body it follows the wall as that turns, and in the row below a free surface nothing is cut (decision 0212).
+What a steady \(\mathbf d\) moves before the mean has followed it spreads a step over two to three cells, however long
+the run. Along a sliding wall all of the lasting part goes. Settings: <code>stressJumpVelocity</code> and the three after it in
+<a href="case-setup.html">Case setup</a>.</p>
+
+<h3 id="stress-exchange">Stress along the faces</h3>
+<p>The stress along a face, \(\mathbf P\boldsymbol\sigma\mathbf P\) with \(\mathbf P = \mathbf I - \mathbf n\mathbf n\), does not push on
+that face, so nothing in the force balance stops it from alternating from cell column to cell column. Two full cells
+side by side across gravity therefore exchange</p>
+$$\mathbf q = \beta\,c\,|\mathbf S_f|\,\Delta t\;\mathbf P\,\tfrac14\big(2\,\mathbf d_f - \mathbf d_{f-1} - \mathbf d_{f+1}\big)\,\mathbf P,
+\qquad \Delta V = \frac{\operatorname{tr}\mathbf q}{3K},$$
+<p class="eq-where">\(\mathbf d\) the stress difference across a face and across the next ones along the row, less the hydrostatic part,
+\(\beta\) = <code>stressExchange</code> (0.05) and \(c\) the pressure wave speed (decision 0168). What one cell gains the other
+loses, and a straight profile is left alone. The volume \(\Delta V\) of material goes with the stress through the same face, so the density keeps
+saying what the pressure is: \(\rho = \rho_0 e^{p/K}\) for elastic material (decision 0210, new after 2.3.0).
+The exchange comes before the material law of the step, so the stress it leaves is one the material can carry.</p>
+
 <h3 id="momentum">Momentum, strain and stress</h3>
 <p>With face forces \(\mathbf F_f = \mathbf t^*_f|\mathbf S_f|\) and cell mass \(m = \rho V\):</p>
 $$m\,\Delta\mathbf v = \Delta t\Big(\sum_f \mathbf F_f + m\,\mathbf g\Big),\qquad \mathbf v \leftarrow \frac{\mathbf v}{1+\gamma\,\Delta t}\quad\text{(optional damping } \gamma\text{)}.$$
@@ -132,7 +165,8 @@ $$m^{n+1} = m - \sum_{f} \rho_{\text{don}}(\mathbf x_s)\,\delta V_f,\qquad (m q)
 the others per mass, from a least-squares gradient with a limiter chosen per field (<code>remapLimiters</code>):
 monotonised central (MC) for \(\rho\), \(\mathbf v\), \(\boldsymbol\sigma\) and superbee
 <a class="cite" href="references.html#ref-roe1985">Roe 1985</a> for the plastic strains, which keeps
-their sharp fronts. Mass, momentum and the volume of material are conserved to round-off
+their sharp fronts. The limiter gives one factor for all directions of a cell, from the range of its neighbours; a
+difference in the last digits sets no bound (decision 0213). Mass, momentum and the volume of material are conserved to round-off
 (\(10^{-14}\) relative).</p>
 
 <h2 id="free-surface">Material and void</h2>
@@ -141,7 +175,9 @@ uses its own face-by-face rules rather than a fluid VOF scheme, because a solid 
 separate in tension and close void under compression (decisions 0021, 0031):</p>
 <ul>
 <li><strong>Slab position.</strong> A partly filled cell holds its material as a slab leaning, along each
-mesh direction, towards its fuller neighbour. Walls mirror the cell; open boundaries count as empty.
+mesh direction, towards its fuller neighbour. Walls mirror the cell; open boundaries count as empty, and so
+does a wall above the cell. For a cell that the pore gas lifts (more gas force than weight, and moving up) the wall
+below counts as empty instead (decision 0209).
 With <code>spreadLayers</code>, a top layer whose material sits on its lower side spreads sideways instead.</li>
 <li><strong>Homogenised cells.</strong> Partly filled cells use the traction \(\alpha\boldsymbol\sigma\) and impedance
 \(\alpha z\), so their wave speed is the material's. They are first order. Empty cells do not move.</li>
@@ -234,8 +270,9 @@ free velocity so that void underneath passes out first.</p>
 <p><strong>Inlets</strong> (decision 0060). While open, the face moves into the domain at the given speed and the
 swept volume is filled with fresh material at the inlet density, stress \(-p_\text{in}\mathbf I\) and no plastic history. With
 <code>maxPressure</code> (decision 0172) the normal traction is held at \(-p_\text{max}\) where the material
-pushes back harder: the face then moves at \(v_n^* = \min\bigl(v_{n,I} - (p_\text{max} + t_{n,I})/z_I,\;
-0\bigr)\), \(n\) pointing out of the domain, so it takes in what makes room and never lets material out.</p>
+pushes back harder: the face then moves at \(v_n^* = v_{n,I} - (p_\text{max} + t_{n,I})/z_I\), \(n\) pointing out of the domain. So it
+takes in what makes room, and material that presses harder still pushes the feed back; that mass is taken off the
+fed mass (decision 0208).</p>
 <p><strong>Other patches.</strong> Symmetry planes (no normal velocity, no shear), prescribed velocity, traction-free,
 <code>empty</code> (2D), <code>wedge</code>, and <code>cyclic</code>/<code>processor</code> faces, which are solved once on the owner side and
 copied, so momentum crosses processor boundaries exactly.</p>

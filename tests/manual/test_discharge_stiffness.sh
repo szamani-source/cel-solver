@@ -1,5 +1,5 @@
 #!/bin/bash
-# Author: Sia Zamani, first version 2026-11-16, celFoam 2.3.0 of 2026-12-28
+# Author: Sia Zamani, first version 2026-11-16, celFoam 2.4.0 of 2026-12-31
 #
 # T0 tank discharge rate at E = 0.1, 1 and 10 MPa, within 10 percent of the
 # 0.1 MPa rate. Done-when of WP 3.6d (decision 0045): with mu(I) and the flow

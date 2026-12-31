@@ -1,5 +1,5 @@
 #!/bin/bash
-# Author: Sia Zamani, first version 2026-11-18, celFoam 2.3.0 of 2026-12-28
+# Author: Sia Zamani, first version 2026-11-18, celFoam 2.4.0 of 2026-12-31
 #
 # WP 3.8a: axisymmetric runs on a wedge mesh (decision 0061): Lame thick
 # cylinder, lake at rest and Janssen tank in a cylinder, 2 processors.

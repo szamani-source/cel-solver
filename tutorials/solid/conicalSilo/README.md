@@ -71,7 +71,7 @@ celFoam. A stopped run continues from its last write: run `./Allrun` again.
 
 ## Expected results
 
-Run of 2026-12-26 on the shipped settings:
+Run of 2026-12-31 on the shipped settings:
 
 |  | celFoam, 12 mm | Abaqus, paper |
 | --- | --- | --- |
@@ -79,7 +79,7 @@ Run of 2026-12-26 on the shipped settings:
 | Mass flow 0.2 s after opening, kg/s | 125 | 119 |
 | Mass flow 0.3 s after opening, kg/s | 134 | 129 |
 | Mass flow 0.4 s after opening, kg/s | 136 | 131 |
-| Peak wall stress 0.05 s after opening, kPa | 23.9 | 26.0 |
+| Peak wall stress 0.05 s after opening, kPa | 24.5 | 26.0 |
 
 ![Mass flow, outlet speed and outlet density](outlet.png)
 
@@ -95,11 +95,11 @@ wall cell.
 The dotted line is silo theory with the inertia of the computed flow: Janssen in the
 cylinder, Walters' passive state in the cone (`tools/conical_silo_theory.py`, decision
 0169). The right panel is the mean of the outputs from 0.25 s after opening to the end
-of the run. The mean lies on Janssen in the cylinder (within 6 % from 0.8 to 1.5 m, 10 % at
+of the run. The mean lies on Janssen in the cylinder (within 6 % from 0.8 to 1.8 m, 16 % above it at
 0.6 m) and reaches the peak of Walters' theory at the corner, 27.2 against 26.0 kPa in the
 wall cells; in the middle of the cone it is about 25 % below theory, near the outlet a third.
-At 0.05 s celFoam and Abaqus agree with each other (within 6 % from 0.7 to 1.5 m) and are both
-25 to 35 % above Janssen in the cylinder.
+At 0.05 s celFoam and Abaqus agree with each other (within 7 % from 0.7 to 1.5 m) and are both
+20 to 40 % above Janssen in the cylinder.
 
 ![Speed and pressure in the silo](snapshots.png)
 
@@ -109,5 +109,5 @@ The flow is 3 to 5 % above the published curve at every time in the table. The o
 density falls to 830 kg/m3 against 844 in the paper. The pale bands in the pressure near
 0.55 m are one or two rows of cells high. They sit where the plug above begins to deform and
 jump from row to row between two outputs, by up to a quarter of the pressure. Read stresses
-there from a mean over several outputs. One wall cell just above the corner becomes 1.1 % too
-dense by the end of the run (`tools/density_check.py`), all others stay within 0.6 %.
+there from a mean over several outputs. No cell is denser than its pressure says
+(`tools/density_check.py`); the material that accelerates through the outlet is up to 2.6 % looser.

@@ -1,4 +1,4 @@
-# Author: Sia Zamani, first version 2026-12-03, celFoam 2.3.0 of 2026-12-28
+# Author: Sia Zamani, first version 2026-12-03, celFoam 2.4.0 of 2026-12-31
 """WP GT.0 done-when check (decision 0148): every input key celFoam reads can
 be set from the setup tool and its GUI.
 
@@ -43,6 +43,7 @@ LIST = re.compile(r'wordList\(\{([^}]*)\}\)')
 STATE = {
     "materialProperties": {
         "charged", "discharged", "lostMass", "bodyMassIn", "nHandOver", "vStar", "time",
+        "processors", "processor",
         "density",   # inlets: written by the template (inlet density)
     },
     "gasProperties": {"Pprev", "dtOld", "pOldOld", "netIn", "voidIn", "liftSince",

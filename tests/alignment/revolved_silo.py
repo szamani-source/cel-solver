@@ -1,4 +1,4 @@
-# Author: Sia Zamani, first version 2026-12-28, celFoam 2.3.0 of 2026-12-28
+# Author: Sia Zamani, first version 2026-12-28, celFoam 2.4.0 of 2026-12-31
 """STL body of revolution round a silo (the solid outside its inner wall,
 reaching past the mesh, so no buffer cells and no surface on a mesh face),
 and two meshes of the same cubic cells: an axisymmetric wedge in (r, y) and a

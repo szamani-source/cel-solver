@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Author: Sia Zamani, first version 2026-12-21, celFoam 2.3.0 of 2026-12-28
+# Author: Sia Zamani, first version 2026-12-21, celFoam 2.4.0 of 2026-12-31
 """WP SC.1 (decision 0155): face states on graded meshes.
 
 A granular column at rest in an annulus on an axisymmetric wedge (inner radius
@@ -9,10 +9,11 @@ states assumed every face halfway between the two cell centres, and the
 column of cells at the graded wall carried a one-cell jump in s_yy
 (about 20 Pa). Checks:
   1. graded mesh, without the exchange of stress between the cell columns
-     (stressExchange 0; decision 0168, which removes most of the jump by itself
-     and would hide the option): the wall-column jump (second difference of s_yy
-     over the last three columns) is at most 14 Pa and at most 0.7 of the jump
-     with faceStatePosition no;
+     (stressExchange 0; decision 0168) and with the step of version 2.3.0
+     (stressJumpVelocity 1; decision 0206), as each of them removes most of the
+     jump by itself and would hide the option: the wall-column jump (second
+     difference of s_yy over the last three columns) is at most 14 Pa and at
+     most 0.7 of the jump with faceStatePosition no;
   2. uniform mesh: the stress is bit-identical with faceStatePosition yes and
      no (Cartesian/uniform meshes unchanged);
   3. graded mesh with the default settings: the jump is at most 5 Pa.
@@ -95,7 +96,9 @@ def wall_jump(p):
 
 def main():
     work = sys.argv[1]
-    on, off, alone = "faceStatePosition yes;", "faceStatePosition no;", " stressExchange 0;"
+    on, off = "faceStatePosition yes;", "faceStatePosition no;"
+    # without the later remedies for the same jump (decisions 0168 and 0206)
+    alone = " stressExchange 0; stressJumpVelocity 1;"
     cases = {"gradedOn": (0.5, on + alone), "gradedOff": (0.5, off + alone),
              "uniformOn": (1, on), "uniformOff": (1, off), "gradedDefault": (0.5, "")}
     paths = {k: make(work, k, g, rules) for k, (g, rules) in cases.items()}

@@ -103,13 +103,13 @@ ratios, is written in `<time>/uniform/poreGas`, WP F.9).
 
 The front of the deposit (the end of the continuous material from the gate; grains
 sprayed ahead do not count) against time, in Roche's units, on 5 mm cells (`./Allrun 5`,
-2026-12-26 with 2.3.0):
+2026-12-31 with 2.4.0):
 
 | | Run-out from the gate | Front speed, t/sqrt(h0/g) 1.5 to 4 | 95 % of the material within |
 | --- | --- | --- | --- |
-| Fluidised, 5 mm | 5.42 h0 (-6 % of 5.75) | 2.64 m/s (-6 % of sqrt(2 g h0) = 2.80) | 6.47 h0 |
-| Dry, 5 mm | 2.77 h0 (+5 % of 2.63, Breard et al. 2019) | 1.35 m/s | 1.81 h0 |
-| Fluidised, 10 mm (the default, for a first look) | 3.92 h0 (-32 %) | 2.32 m/s (-17 %) | 6.41 h0 |
+| Fluidised, 5 mm | 5.30 h0 (-8 % of 5.75) | 2.68 m/s (-4 % of sqrt(2 g h0) = 2.80) | 6.68 h0 |
+| Dry, 5 mm | 2.77 h0 (+5 % of 2.63, Breard et al. 2019) | 1.35 m/s | 1.82 h0 |
+| Fluidised, 10 mm (the default, for a first look) | 4.30 h0 (-25 %) | 2.28 m/s (-19 %) | 6.64 h0 |
 | Dry, 10 mm | 2.42 h0 (-8 %) | | |
 | Roche et al. (2008), fluidised | 5.5 to 6 h0, stops at about 6.5 sqrt(h0/g) | sqrt(2 g h0) | |
 
@@ -117,17 +117,18 @@ The fluidised column runs out twice as far as the dry one: the pore pressure car
 the grains have no friction until it has leaked away. No value was adjusted with celFoam. The floor
 friction is measured, the diffusivity is the one another group fitted to these experiments.
 
-What is not right: a thin sheet, 7 % of the material, runs on past the measured 5.5 to 6 h0, reaches
+What is not right: a thin sheet, 8 % of the material, runs on past the measured 5.5 to 6 h0, reaches
 the end wall of the channel 7 h0 from the gate and piles up there (last picture). It is one or two cells
 thick, too thin for this mesh. The front curve steps back where the sheet behind the front breaks into patches
 less than half a cell thick.
 
-**The front is not repeatable, the material behind it is.** Five runs that differ only by round-off
+**The front is not repeatable, the material behind it is.** Runs that differ only by round-off
 (`E` changed by 1e-13), on 10 mm cells:
 
 | | Run-out | Front speed | 95 % of the material within |
 | --- | --- | --- | --- |
-| five runs | 3.3 to 4.2 h0 | 2.30 to 2.35 m/s | 6.1 to 6.5 h0 |
+| five runs with 2.3.0 | 3.3 to 4.2 h0 | 2.30 to 2.35 m/s | 6.1 to 6.5 h0 |
+| two runs with 2.4.0 | 4.2 and 4.3 h0 | 2.34 and 2.28 m/s | 6.5 and 6.6 h0 |
 
 Round-off decides where the thin sheet at the front breaks up, and the front is counted to the first
 gap. Compare two runs by the distance that holds 95 % of the material (`front.txt` lists it). On 10 mm

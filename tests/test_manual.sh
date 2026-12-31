@@ -1,5 +1,5 @@
 #!/bin/bash
-# Author: Sia Zamani, first version 2026-11-22, celFoam 2.3.0 of 2026-12-28
+# Author: Sia Zamani, first version 2026-11-22, celFoam 2.4.0 of 2026-12-31
 #
 # Series M (user manual, decision 0116): the HTML pages in docs/manual are consistent.
 # Checks navigation, links, citations, equations (typeset with the vendored KaTeX when

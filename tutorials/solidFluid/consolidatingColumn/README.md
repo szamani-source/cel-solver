@@ -92,13 +92,13 @@ profile lies on Terzaghi's series (dashed) to within 0.008 p_i.
 
 | T | U celFoam | U Terzaghi | difference |
 | --- | --- | --- | --- |
-| 0.05 | 0.2515 | 0.2527 | -0.50 % |
-| 0.1 | 0.3550 | 0.3574 | -0.66 % |
-| 0.2 | 0.5021 | 0.5049 | -0.56 % |
-| 0.5 | 0.7623 | 0.7649 | -0.33 % |
+| 0.05 | 0.2519 | 0.2527 | -0.33 % |
+| 0.1 | 0.3554 | 0.3574 | -0.57 % |
+| 0.2 | 0.5022 | 0.5049 | -0.53 % |
+| 0.5 | 0.7623 | 0.7649 | -0.34 % |
 | 1.0 | 0.9304 | 0.9318 | -0.15 % |
 
-The degree of consolidation U = 1 - mean(p)/p_i is within 0.7 % of the theory from
+The degree of consolidation U = 1 - mean(p)/p_i is within 0.6 % of the theory from
 T = 0.05. Before that the damped elastic waves of the load are still in the column.
 To try a stiffer or coarser powder change `E` or `d`: c scales with d^2 and, while the
 air is the stiffer of the two, hardly with E.

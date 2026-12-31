@@ -1,5 +1,5 @@
 #!/bin/bash
-# Author: Sia Zamani, first version 2026-11-14, celFoam 2.3.0 of 2026-12-28
+# Author: Sia Zamani, first version 2026-11-14, celFoam 2.4.0 of 2026-12-31
 #
 # WP 2.4: remap in C++ (eulerianSolid::remap, eulerianSolidRemap.C).
 #
@@ -17,6 +17,7 @@
 #      and (velocity, stress, history) under a compressing flux and its reverse
 #   F. case C on 2 and 4 processors matches serial to 1e-12
 #   G. compression along x between walls keeps every row the same to 1e-12
+#   H. last digits that differ along x do not touch the transport along y (0213)
 #   Every case: mass, momentum and sum(m q) conserved to 1e-12 relative.
 # Default material Courant number 0.25 per direction. Takes about 2 minutes.
 set -eu

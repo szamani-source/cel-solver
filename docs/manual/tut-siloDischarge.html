@@ -119,10 +119,10 @@ tank with a flat floor.</figcaption>
 <figcaption>Mass in the tank per metre of depth. After a short start the tank empties at a steady rate.</figcaption>
 </figure>
 <table>
-<thead><tr><th>Quantity</th><th>Value (run of 2026-12-26 with 2.3.0)</th></tr></thead>
+<thead><tr><th>Quantity</th><th>Value (run of 2026-12-31 with 2.4.0)</th></tr></thead>
 <tbody>
 <tr><td>Mass at opening</td><td class="num">432.0 kg/m</td></tr>
-<tr><td>Steady rate</td><td class="num">85.5 kg/s per metre of depth</td></tr>
+<tr><td>Steady rate</td><td class="num">85.6 kg/s per metre of depth</td></tr>
 <tr><td>Beverloo constant \(C = W/(\rho\sqrt g\,D^{1.5})\)</td><td class="num">1.03</td></tr>
 <tr><td>Mass left at 2.3 s</td><td class="num">62 %</td></tr>
 </tbody>
@@ -130,17 +130,17 @@ tank with a flat floor.</figcaption>
 
 <h3 id="rate-vs-e">Rate against stiffness</h3>
 <figure>
-<img src="figures/tutorials/solid/siloDischarge/rate_vs_E.png" alt="Discharge rate against Young's modulus, celFoam 2.3.0 and 2.2.3">
+<img src="figures/tutorials/solid/siloDischarge/rate_vs_E.png" alt="Discharge rate against Young's modulus, celFoam 2.4.0 and 2.2.3">
 <figcaption>Each point is the mean of three runs that differ only in round-off (bars: the range), with the
 flow rules of each version.</figcaption>
 </figure>
-<p>The tank gives 94.2, 94.0 and 86.2 kg/s/m at \(E\) = 0.1, 1 and 10 MPa, and runs that differ only in
-round-off lie within 1 %. The rate of a real bed hardly depends on \(E\). Here it is the same at 0.1 and 1 MPa and
-8 % lower at 10 MPa. At 0.1 MPa the bed is several per cent denser under its own weight, so use a soft \(E\) to try
+<p>The tank gives 95.9, 93.5 and 85.8 kg/s/m at \(E\) = 0.1, 1 and 10 MPa (2.4.0; 2.3.0 gave 94.2, 94.0 and 86.2), and runs that differ only in
+round-off lie within 1 %. The rate of a real bed hardly depends on \(E\). Here it falls by 3 % from 0.1 to 1 MPa and
+by 8 % more to 10 MPa. At 0.1 MPa the bed is several per cent denser under its own weight, so use a soft \(E\) to try
 things out, and at least 1 MPa for a number you report. With 2.2.3 and its flow rules the rate fell by 20 % with the
 stiffness, and a single 10 MPa run could land anywhere from 52 to 68 kg/s/m: the solver overestimated the friction inside
 stiff sand and filled some cells above the outlet too densely (decisions 0181, 0185, 0191). The Beverloo constant is
-1.04 to 1.14, below the 1.45 of
+1.04 to 1.16, below the 1.45 of
 continuum \(\mu(I)\) studies
 <a class="cite" href="references.html#ref-staron2014">Staron et al. 2014</a>, which used a friction of 0.32
 to 0.38 against 0.70 here, so a slower flow is expected.</p>

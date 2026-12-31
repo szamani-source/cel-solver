@@ -1,4 +1,4 @@
-# Author: Sia Zamani, first version 2026-12-25, celFoam 2.3.0 of 2026-12-28
+# Author: Sia Zamani, first version 2026-12-25, celFoam 2.4.0 of 2026-12-31
 """WP 3.7c done-when: filling a silo through a solid inlet while the outlet is
 closed (decision 0172).
 
@@ -16,7 +16,10 @@ A. Falling and heaping with the settling damping on. The box of
       moves faster than the speed at which damped material falls, g/damping.
 B. A full, closed box with the inlet pushing at 0.1 m/s.
    4. With maxPressure 1000 the pressure under the inlet stays below
-      1.1 times that, and the inlet stops taking material in.
+      1.1 times that, and the inlet stops taking material in; on 5 mm cells
+      too, also after 0.3 s, and no part of the inlet carries more
+      than 1.1 times the limit there (decision 0208: a face that could only
+      move in was pumped up to 1.25 times by the pressure waves).
    5. Without it the pressure passes the weight of a full column, and the log
       says so and names maxPressure.
 C. A stream falling from the inlet through a tall, empty box (1 m).
@@ -71,6 +74,7 @@ import inlet_checks as ic  # noqa: E402
 vc = ic.vc
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
 G = 9.81
+MASS = 2              # column of history.dat
 SILO = """case: small
 template: conicalHopper
 geometry:
@@ -135,12 +139,12 @@ def edit(path, old, new):
 
 
 def box(work, name, tEnd, stop, control="", inlet="", speed=None, fill=None, height=0.3,
-        times=(), young=None):
+        times=(), young=None, refine=1):
     """The box of inlet_checks.py with other times and entries."""
     keep = ic.T_START, ic.T_STOP, ic.T_END, ic.H, ic.S_IN
     ic.T_START, ic.T_STOP, ic.T_END, ic.H = 0.0, stop, tEnd, height
     ic.S_IN = speed or ic.S_IN
-    path = ic.setup(work, name)
+    path = ic.setup(work, name, refine=refine)
     ic.T_START, ic.T_STOP, ic.T_END, ic.H, ic.S_IN = keep
     with open(f"{path}/system/controlDict", "a") as f:
         f.write(control)
@@ -198,23 +202,44 @@ def check_heap(work):
 
 def check_choke(work):
     print("B. A full, closed box with an inlet that pushes at 0.1 m/s")
-    H, limit, tEnd = 0.1, 1000.0, 0.08
+    H, limit, tEnd, late = 0.1, 1000.0, 0.08, 0.3
     kw = dict(speed=0.1, height=H, fill=(-1.0, -1.0, 1.0, 1.0))
     a = box(work, "choke", tEnd, 1.0, "damping 100;\n", f"maxPressure {limit!r};", **kw)
     b = box(work, "push", tEnd, 1.0, "damping 100;\n", **kw)
+    fine = box(work, "chokeFine", late, 1.0, "damping 100;\n", f"maxPressure {limit!r};", refine=2,
+               **kw)
+
+    def below(p):
+        c = vc.cells(p)
+        return c[(c[:, 1] > H - ic.CELL) & (abs(c[:, 0] - 0.5 * ic.W) < 0.5 * ic.WIN)]
 
     def under(p):
-        c = vc.cells(p)
-        m = (c[:, 1] > H - ic.CELL) & (abs(c[:, 0] - 0.5 * ic.W) < 0.5 * ic.WIN)
-        return -c[m, 7].mean()
+        return -below(p)[:, 7].mean()
 
-    ha, hb = (np.loadtxt(f"{p}/history.dat") for p in (a, b))
-    late = ha[:, ic.T] > 0.75 * tEnd
-    rate = ic.RHO * 0.1 * ic.WIN * ic.CELL
-    taken = np.ptp(ha[late, ic.CHARGED]) / (rate * np.ptp(ha[late, ic.T]))
-    report("4 choke feed", under(a) <= 1.1 * limit and taken <= 0.05,
+    def face(p):
+        """Largest pressure at the inlet itself, from its two rows of cells."""
+        c = below(p)
+        y = np.unique(c[:, 1].round(6))
+        first, second = (c[abs(c[:, 1] - v) < 1e-6] for v in (y[-1], y[-2]))
+        first, second = (r[np.argsort(r[:, 0]), 7] for r in (first, second))
+        return -(1.5 * first - 0.5 * second).min()
+
+    ha, hf = (np.loadtxt(f"{p}/history.dat") for p in (a, fine))
+
+    def taken(h, tEnd):
+        k = h[:, ic.T] > 0.75 * tEnd
+        return np.ptp(h[k, ic.CHARGED]) / (ic.RHO * 0.1 * ic.WIN * ic.CELL * np.ptp(h[k, ic.T]))
+
+    report("4 choke feed", under(a) <= 1.1 * limit and taken(ha, tEnd) <= 0.05,
            f"pressure under the inlet {under(a):.0f} Pa (<= {1.1 * limit:.0f}), takes in "
-           f"{100 * taken:.1f} % of its rate at the end (<= 5)")
+           f"{100 * taken(ha, tEnd):.1f} % of its rate at the end (<= 5)")
+    # Mass in the box against the mass fed; what goes back into the feed counts as not fed
+    off = max(abs(h[-1, MASS] - h[0, MASS] - h[-1, ic.CHARGED]) / h[0, MASS] for h in (ha, hf))
+    report("4 the same on 5 mm cells",
+           max(under(fine), face(fine)) <= 1.1 * limit and taken(hf, late) <= 0.05 and off < 1e-12,
+           f"pressure under the inlet {under(fine):.0f} Pa, largest at a face of it {face(fine):.0f} "
+           f"(<= {1.1 * limit:.0f}), takes in {100 * taken(hf, late):.1f} % of its rate (<= 5), "
+           f"mass off by {off:.0e} (< 1e-12)")
     column = ic.RHO * G * H
     log = "".join(open(os.path.join(b, f), errors="replace").read()
                   for f in os.listdir(b) if f.startswith("log"))

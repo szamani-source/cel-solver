@@ -1,4 +1,4 @@
-# Author: Sia Zamani, first version 2026-11-23, celFoam 2.3.0 of 2026-12-28
+# Author: Sia Zamani, first version 2026-11-23, celFoam 2.4.0 of 2026-12-31
 """WP G.5 done-when checks: more templates, both meshers.
 
 For each of flatBottom plane (the planeTank example: Sia's first target, a

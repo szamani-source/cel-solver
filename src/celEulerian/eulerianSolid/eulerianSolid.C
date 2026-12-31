@@ -1,11 +1,12 @@
 /*---------------------------------------------------------------------------*\
 Author
-    Sia Zamani, first version 2026-11-14, celFoam 2.3.0 of 2026-12-28
+    Sia Zamani, first version 2026-11-14, celFoam 2.4.0 of 2026-12-31
 
     eulerianSolid: see eulerianSolid.H
 \*---------------------------------------------------------------------------*/
 
 #include "eulerianSolid.H"
+#include "restartParts.H"
 #include "equilibriumJump.H"
 #include "celNonlocal.H"
 #include "celCap.H"
@@ -386,6 +387,17 @@ Foam::eulerianSolid::eulerianSolid(const fvMesh& mesh)
             "stressJumpTime", 0, scalarMinMax::ge(0)
         )
     ),
+    jumpAcross_
+    (
+        materialProperties_.getOrDefault<Switch>("stressJumpAcross", false)
+    ),
+    jumpShare_
+    (
+        materialProperties_.getCheckOrDefault<scalar>
+        (
+            "stressJumpShare", 0, scalarMinMax::ge(0)
+        )
+    ),
     staggered_
     (
         materialProperties_.getOrDefault<word>("lagrangeScheme", "cellCentred")
@@ -477,22 +489,50 @@ Foam::eulerianSolid::eulerianSolid(const fvMesh& mesh)
         {
             IFstream is(f);
             restartState_ = dictionary(is);
-            discharged_ = restartState_.get<scalar>("discharged");
-            charged_ = restartState_.get<scalar>("charged");
-            lostMass_ = restartState_.get<scalar>("lostMass");
-            nHandOver_ = restartState_.get<label>("nHandOver");
+            using restartParts::getShare;
+            const bool same = restartParts::sameParts(restartState_);
+            discharged_ = getShare<scalar>(restartState_, "discharged", same);
+            charged_ = getShare<scalar>(restartState_, "charged", same);
+            lostMass_ = getShare<scalar>(restartState_, "lostMass", same);
+            nHandOver_ = getShare<label>(restartState_, "nHandOver", same);
             const dictionary& vd = restartState_.subDict("vStar");
             forAll(mesh.boundary(), patchi)
             {
                 const word& pn = mesh.boundary()[patchi].name();
-                if (vd.found(pn))
+                if (same && vd.found(pn))
                 {
                     vStar_.boundaryFieldRef()[patchi] ==
                         vd.get<vectorField>(pn);
                 }
             }
+            // Other parts of the mesh (decision 0216): the wall velocities
+            // from the field, which reconstructPar and decomposePar cut
+            // like every other
+            IOobject io
+            (
+                "wallVelocity",
+                mesh.time().timeName(),
+                mesh,
+                IOobject::MUST_READ,
+                IOobject::NO_WRITE,
+                IOobject::NO_REGISTER
+            );
+            if (!same && io.typeHeaderOk<surfaceVectorField>(true))
+            {
+                const surfaceVectorField w(io, mesh);
+                forAll(mesh.boundary(), patchi)
+                {
+                    if (!mesh.boundary()[patchi].coupled())
+                    {
+                        vStar_.boundaryFieldRef()[patchi] ==
+                            w.boundaryField()[patchi];
+                    }
+                }
+            }
             Info<< "Eulerian solid: restart state read from "
-                << mesh.time().timeName() << "/uniform/eulerianSolid" << nl;
+                << mesh.time().timeName() << "/uniform/eulerianSolid"
+                << (same ? "" : " (written by another number of processors)")
+                << nl;
         }
     }
     forAll(mesh.boundary(), patchi)
@@ -535,6 +575,24 @@ Foam::eulerianSolid::eulerianSolid(const fvMesh& mesh)
             )
          && materialProperties_.getOrDefault<Switch>("wallLines", true)
         );
+    // Without stressJumpVelocity, the lasting part of the stress-jump velocity
+    // stays out of the strain, along and across the face, but for a tenth of
+    // the speed difference of the two cells: it smears a steady stress peak,
+    // as at a hopper corner, a little further in every step (decision 0206)
+    if
+    (
+        secondOrder_ && !staggered_
+     && !materialProperties_.found("stressJumpVelocity")
+    )
+    {
+        jumpVelocity_ = 0;
+        jumpTime_ =
+            materialProperties_.getOrDefault<scalar>("stressJumpTime", 100);
+        jumpAcross_ =
+            materialProperties_.getOrDefault<Switch>("stressJumpAcross", true);
+        jumpShare_ =
+            materialProperties_.getOrDefault<scalar>("stressJumpShare", 0.1);
+    }
     // Exchange of the stress along the faces (decision 0168), on every mesh
     // (decision 0203). Off by default in the staggered step, where it makes
     // a silo at rest creep, and with pore gas on plane and 3D meshes, where
@@ -878,7 +936,11 @@ Foam::eulerianSolid::eulerianSolid(const fvMesh& mesh)
         wallJump2_.reset(new volVectorField(io("wallJump2"), mesh, zero));
         Info<< "Lasting stress-jump velocity cut to " << jumpVelocity_
             << " in the strain, memory " << jumpTime_
-            << " wave crossings of a cell (decision 0163)" << nl;
+            << " wave crossings of a cell, "
+            << (jumpAcross_ ? "along and across" : "along")
+            << " the faces, " << jumpShare_
+            << " of the speed difference of the cells stays"
+            << " (decisions 0163, 0206)" << nl;
     }
 
     if (maxCo_ <= 0)
@@ -981,11 +1043,18 @@ void Foam::eulerianSolid::openOutlets()
 void Foam::eulerianSolid::writeState() const
 {
     dictionary state;
-    state.set("discharged", discharged_);
-    state.set("charged", charged_);
-    state.set("lostMass", lostMass_);
-    state.set("nHandOver", nHandOver_);
+    restartParts::setParts(state);
+    restartParts::setShare(state, "discharged", discharged_);
+    restartParts::setShare(state, "charged", charged_);
+    restartParts::setShare(state, "lostMass", lostMass_);
+    restartParts::setShare(state, "nHandOver", nHandOver_);
+    scalarList bodySum(bodyMassIn_);
+    for (scalar& m : bodySum)
+    {
+        reduce(m, sumOp<scalar>());
+    }
     state.set("bodyMassIn", bodyMassIn_);
+    state.set("bodyMassInSum", bodySum);
     dictionary vd;
     forAll(mesh_.boundary(), patchi)
     {
@@ -1002,6 +1071,34 @@ void Foam::eulerianSolid::writeState() const
     OFstream os(dir/"eulerianSolid");
     os.precision(17);
     state.write(os, false);
+
+    if (flowImpedance_)
+    {
+        // The wall velocities once more as a field, for a restart on
+        // another number of processors (decision 0216)
+        surfaceVectorField w
+        (
+            IOobject
+            (
+                "wallVelocity",
+                mesh_.time().timeName(),
+                mesh_,
+                IOobject::NO_READ,
+                IOobject::NO_WRITE,
+                IOobject::NO_REGISTER
+            ),
+            mesh_,
+            dimensionedVector(dimVelocity, Zero)
+        );
+        forAll(mesh_.boundary(), patchi)
+        {
+            if (!mesh_.boundary()[patchi].coupled())
+            {
+                w.boundaryFieldRef()[patchi] == vStar_.boundaryField()[patchi];
+            }
+        }
+        w.write();
+    }
 }
 
 

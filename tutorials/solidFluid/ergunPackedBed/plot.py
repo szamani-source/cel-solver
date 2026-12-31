@@ -1,4 +1,4 @@
-# Author: Sia Zamani, first version 2026-11-30, celFoam 2.3.0 of 2026-12-28
+# Author: Sia Zamani, first version 2026-11-30, celFoam 2.4.0 of 2026-12-31
 """Plots for the ergunPackedBed tutorial (WP TU.2, gas pack test 1).
 
 Run after ./Allrun (needs numpy and matplotlib):

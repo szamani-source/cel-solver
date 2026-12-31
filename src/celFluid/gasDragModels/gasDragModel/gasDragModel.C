@@ -1,6 +1,6 @@
 /*---------------------------------------------------------------------------*\
 Author
-    Sia Zamani, first version 2026-11-24, celFoam 2.3.0 of 2026-12-28
+    Sia Zamani, first version 2026-11-24, celFoam 2.4.0 of 2026-12-31
 
     gasDragModel: run-time selected gas-grain drag (WP F.2, decision 0127)
 \*---------------------------------------------------------------------------*/

@@ -16,7 +16,7 @@
 <h1>Cylindrical silo validation</h1>
 <p class="lead">A small flat-bottomed silo of wheat in all three modes of celFoam (solid only, with air in the
 pores, and hot), compared with Janssen's wall pressure, Beverloo's discharge rate, Crewdson's law for air-impeded
-flow, the convective wall law and the energy balance. Runs of 26 December 2026 with celFoam 2.3.0 (decision 0146).</p>
+flow, the convective wall law and the energy balance. Runs of 31 December 2026 with celFoam 2.4.0 (decision 0146).</p>
 
 <h2 id="case">The case</h2>
 <p>A cylinder 0.2 m across with a central outlet 60 mm across (15 kernels), filled to 0.5 m with the wheat of the
@@ -58,14 +58,14 @@ discharge (dry, coarse mesh).</figcaption>
 <table>
 <thead><tr><th>Quantity</th><th>Reference</th><th>celFoam (all three modes)</th><th>Status</th></tr></thead>
 <tbody>
-<tr><td>Ratio \(K\) fitted to the wall stress</td><td>0.429</td><td>0.429</td><td>pass</td></tr>
-<tr><td>Wall stress, 0.05 m above the floor to 0.05 m below the surface</td><td>Janssen</td><td>&minus;9.0 to +0.8 %</td><td>pass</td></tr>
+<tr><td>Ratio \(K\) fitted to the wall stress</td><td>0.429</td><td>0.431</td><td>pass</td></tr>
+<tr><td>Wall stress, 0.05 m above the floor to 0.05 m below the surface</td><td>Janssen</td><td>&minus;8.0 to +2.6 %</td><td>pass</td></tr>
 <tr><td>Wall stress at the floor</td><td>1.21 kPa</td><td>1.22 kPa</td><td>pass</td></tr>
 <tr><td>Wall friction mobilised</td><td>0.20</td><td>0.200</td><td>pass</td></tr>
 </tbody>
 </table>
-<p>In discharge the wall stress rises: \(K\) fitted to its mean is 0.69, and at the floor it reaches 1.25 times its value at
-rest (1.28 with air, 1.29 hot). It is highest where the stagnant corner zone meets the wall (the switch peak of the
+<p>In discharge the wall stress rises: \(K\) fitted to its mean is 0.68, and at the floor it reaches 1.2 to 1.3 times its value at
+rest (1.26 with air, 1.25 hot). It is highest where the stagnant corner zone meets the wall (the switch peak of the
 effective hopper).</p>
 
 <h2 id="beverloo">Discharge rate (Beverloo)</h2>
@@ -74,23 +74,23 @@ $$W = C\,\rho_b\sqrt{g}\,(D_0 - 1.5\,d)^{5/2} = 1.054\ \text{kg/s}\quad (C = 0.5
 <table>
 <thead><tr><th>Mesh</th><th>Rate, 0.7 to 1.4 s</th><th>Beverloo's \(C\)</th></tr></thead>
 <tbody>
-<tr><td>Coarse, 6 cells across the outlet radius</td><td class="num">1.429 kg/s (+36 %)</td><td class="num">0.79</td></tr>
-<tr><td>Fine, 12 cells</td><td class="num">1.470 kg/s (+39 %)</td><td class="num">0.81</td></tr>
+<tr><td>Coarse, 6 cells across the outlet radius</td><td class="num">1.424 kg/s (+35 %)</td><td class="num">0.78</td></tr>
+<tr><td>Fine, 12 cells</td><td class="num">1.495 kg/s (+42 %)</td><td class="num">0.82</td></tr>
 </tbody>
 </table>
 <figure>
 <img src="figures/tutorials/solid/cylindricalSilo/discharge-fine.png" alt="Discharged mass on the fine mesh against Beverloo">
-<figcaption>Discharged mass on the fine mesh.</figcaption>
+<figcaption>Discharged mass on the fine mesh (picture of version 2.3.0, 1.470 kg/s).</figcaption>
 </figure>
 <figure>
 <img src="figures/tutorials/solid/cylindricalSilo/snapshots-fine.png" alt="Grain speed after opening on the fine mesh">
-<figcaption>Grain speed after opening on the fine mesh: a flowing core over the outlet, stagnant corners.</figcaption>
+<figcaption>Grain speed after opening on the fine mesh: a flowing core over the outlet, stagnant corners (picture of version 2.3.0).</figcaption>
 </figure>
 <div class="warn"><p><strong>Round silos with a flat floor flow faster than Beverloo's formula, a known limit.</strong>
 They flow 25 to 50 % faster, while sand tanks with a slot lie within 12 % of silo theory. Real grains leave the edge
 of the outlet empty: that is the \(k\,d\) in Beverloo's formula, here 6 of 60 mm. A continuum has no such edge. Without
-that term the formula gives 1.37 kg/s; the coarse run is 4 % above it, the fine one 7 %. The wedge mesh is not the cause: a 90&deg; sector in
-3D made of the same cells gives the same rate within 0.2 %. <strong>The remedy for coarse grains</strong>: draw the outlet 1.5 grain diameters smaller. With 54 instead of 60 mm the coarse mesh gives 1.12 kg/s, 6 % above
+that term the formula gives 1.37 kg/s; the coarse run is 4 % above it, the fine one 9 %. The wedge mesh is not the cause: a 90&deg; sector in
+3D made of the same cells gives the same rate within 0.4 % at the same time step. <strong>The remedy for coarse grains</strong>: draw the outlet 1.5 grain diameters smaller. With 54 instead of 60 mm the coarse mesh gives 1.12 kg/s, 6 % above
 the formula and inside its band. For grains much finer than the outlet the
 thin shear bands matter more, and only a calibration on one measured outlet helps (decision 0205).</p></div>
 <p>Versions up to 2.2.3 gave 0.87, 1.22 and 1.28 kg/s with 6, 12 and 30 cells across the outlet radius. The coarse value
@@ -103,10 +103,10 @@ looked closer because the cells above the outlet were too dense and the material
 <table>
 <thead><tr><th>Coarse mesh</th><th>Dry</th><th>Gas, 20 &deg;C</th><th>Gas, 70 &deg;C</th></tr></thead>
 <tbody>
-<tr><td>Rate 0.7 to 1.4 s (kg/s)</td><td class="num">1.429</td><td class="num">1.423</td><td class="num">1.415</td></tr>
-<tr><td>Air gradient at the outlet / \(\rho_b g\)</td><td>&ndash;</td><td class="num">&minus;0.014</td><td class="num">&minus;0.014</td></tr>
+<tr><td>Rate 0.7 to 1.4 s (kg/s)</td><td class="num">1.424</td><td class="num">1.419</td><td class="num">1.421</td></tr>
+<tr><td>Air gradient at the outlet / \(\rho_b g\)</td><td>&ndash;</td><td class="num">&minus;0.014</td><td class="num">&minus;0.015</td></tr>
 <tr><td>Crewdson, \(W/W_\text{dry}\)</td><td>&ndash;</td><td class="num">0.993</td><td class="num">0.993</td></tr>
-<tr><td>celFoam, \(W/W_\text{dry}\)</td><td>1</td><td class="num">0.996</td><td class="num">0.990</td></tr>
+<tr><td>celFoam, \(W/W_\text{dry}\)</td><td>1</td><td class="num">0.997</td><td class="num">0.998</td></tr>
 <tr><td>Lift check</td><td>&ndash;</td><td class="num">0 %</td><td class="num">0 %</td></tr>
 </tbody>
 </table>
@@ -114,7 +114,8 @@ looked closer because the cells above the outlet were too dense and the material
 <img src="figures/tutorials/solidFluid/cylindricalSilo/snapshots.png" alt="Grain speed and gas pressure in the silo with air">
 <figcaption>Grain speed and gauge gas pressure with air at 20 &deg;C.</figcaption>
 </figure>
-<p>Air slows the silo by 0.4 % (cold) and 1.0 % (hot), where Crewdson's law gives 0.7 %. For a strongly air-impeded case see
+<p>Air slows the silo by 0.3 % (cold) and 0.2 % (hot), where Crewdson's law gives 0.7 %. That is within the scatter: the same
+three cases on one processor instead of four gave 1.424, 1.424 and 1.419 kg/s. For a strongly air-impeded case see
 <a href="tut-airImpededHopper.html">airImpededHopper</a>.</p>
 
 <h2 id="heat">Heat (hot mode)</h2>
@@ -123,7 +124,7 @@ looked closer because the cells above the outlet were too dense and the material
 <tbody>
 <tr><td>Wall heat loss over the run</td><td>\(U\,\Delta T\,A\,t\), \(U = 1/(1/h + \delta/k)\) = 0.91 \(h\)</td><td>0.993 of it</td><td>pass</td></tr>
 <tr><td>Outflow temperature</td><td>charged at 70 &deg;C</td><td>69.88 &deg;C</td><td>pass</td></tr>
-<tr><td>Energy balance</td><td>0</td><td>\(3\times10^{-9}\) of the thermal energy</td><td>pass</td></tr>
+<tr><td>Energy balance</td><td>0</td><td>\(4\times10^{-9}\) of the thermal energy</td><td>pass</td></tr>
 <tr><td>Restart: heat in, carried in, energy</td><td>continuous run</td><td>within \(10^{-9}\)</td><td>pass</td></tr>
 </tbody>
 </table>

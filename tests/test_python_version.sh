@@ -1,5 +1,5 @@
 #!/bin/bash
-# Author: Sia Zamani, first version 2026-12-26, celFoam 2.3.0 of 2026-12-28
+# Author: Sia Zamani, first version 2026-12-26, celFoam 2.4.0 of 2026-12-31
 #
 # WP L.13 (decision 0174): every Python file runs with Python 3.9, the oldest that INSTALL.md
 # names, and the check finds what older versions refuse. No numpy.trapezoid without its older name.

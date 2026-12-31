@@ -1,4 +1,4 @@
-# Author: Sia Zamani, first version 2026-11-28, celFoam 2.3.0 of 2026-12-28
+# Author: Sia Zamani, first version 2026-11-28, celFoam 2.4.0 of 2026-12-31
 """Plots for the heatedAirChannel tutorial (WP TU.3, decision 0136).
 
 Run after ./Allrun (needs numpy and matplotlib):

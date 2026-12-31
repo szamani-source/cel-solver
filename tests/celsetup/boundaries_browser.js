@@ -1,4 +1,4 @@
-// Author: Sia Zamani, first version 2026-12-02, celFoam 2.3.0 of 2026-12-28
+// Author: Sia Zamani, first version 2026-12-02, celFoam 2.4.0 of 2026-12-31
 // WP UI.6: the boundaries panel: gas and heat per patch, in a headless browser.
 //   node tests/celsetup/boundaries_browser.js http://127.0.0.1:PORT WORKDIR
 const { chromium } = require("playwright");

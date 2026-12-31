@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Author: Sia Zamani, first version 2026-11-22, celFoam 2.3.0 of 2026-12-28
+# Author: Sia Zamani, first version 2026-11-22, celFoam 2.4.0 of 2026-12-31
 """Check the HTML user manual in docs/manual (series M, decision 0116).
 
 Offline checks, run by tests/test_manual.sh in CI:
@@ -345,7 +345,9 @@ STATE_KEYS = {"discharged", "charged", "lostMass", "nHandOver", "vStar", "bodyMa
               # <time>/uniform/poreGas (WP F.9c, decision 0141)
               "netIn", "voidIn", "dtOld", "pOldOld", "Pprev", "liftSince", "liftWarned",
               # <time>/uniform/heatTransfer (WP CS.1, decision 0146)
-              "energy0", "heatIn", "carriedIn", "plasticHeat"}
+              "energy0", "heatIn", "carriedIn", "plasticHeat",
+              # whose part of how many a state is (decision 0216)
+              "processors", "processor"}
 
 
 def code_keywords():

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Author: Sia Zamani, first version 2026-11-14, celFoam 2.3.0 of 2026-12-28
+# Author: Sia Zamani, first version 2026-11-14, celFoam 2.4.0 of 2026-12-31
 """WP 2.4 remap checks (run by tests/test_remap.sh; needs OpenFOAM loaded and
 celRemapCheck built).
 
@@ -614,6 +614,29 @@ def case_walls(work):
     check_conservation("G", res)
 
 
+def case_roundoff(work):
+    """H. Small, smooth differences along y on a large value, moved along y.
+    The cells of a row agree but for the last digits. That round-off must not
+    switch off the gradient along y (decision 0213)."""
+    n = 32
+    y = None
+    out = []
+    for name, digits in (("clean", 0), ("last_digits", 2)):
+        case = make_case(work, "roundoff_" + name, (n, n, 1))
+        y = case["xc"][:, 1]
+        # differences along y of 1e-7 of the value, one sign of slope per half
+        f = fill(1e-7 * np.sin(2 * np.pi * y), 1e-7 * np.sin(2 * np.pi * y) + 1, n * n)
+        rng = np.random.default_rng(1)
+        f = {k: np.asarray(v) * (1 + digits * 2.2e-16 * rng.integers(-1, 2, np.shape(v))) for k, v in f.items()}
+        write_fields(case, f)
+        remap_dict(case, motion="translate", U="(0 1 0)", endTime=10 * 0.25 / n, courant=DEFAULT_CO)
+        run(case["path"], "celRemapCheck", log="log.remapCheck")
+        out.append(read_all(case))
+    worst = max(float(np.max(np.abs(out[0][k] - out[1][k])) / np.max(np.abs(out[0][k]))) for k in NCMPT)
+    check(f"H. last digits that differ along x leave the transport along y the same to 1e-13 "
+          f"(largest difference {worst:.1e})", worst <= 1e-13)
+
+
 def study(work):
     """Largest stable material Courant number (report only)."""
     for dim, n in ((2, 64), (3, 24)):
@@ -642,6 +665,7 @@ def main():
         case_1d(work)
         case_uniform(work)
         case_walls(work)
+        case_roundoff(work)
         case_square(work)
         case_disc(work)
         case_order(work, "--quick" in args)

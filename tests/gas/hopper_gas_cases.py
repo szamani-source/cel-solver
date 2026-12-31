@@ -1,4 +1,4 @@
-# Author: Sia Zamani, first version 2026-11-24, celFoam 2.3.0 of 2026-12-28
+# Author: Sia Zamani, first version 2026-11-24, celFoam 2.4.0 of 2026-12-31
 """Air-impeded hopper discharge (WP F.5, decision 0130).
 
 Shared by tests/gas/air_impeded_checks.py (done-when test) and the

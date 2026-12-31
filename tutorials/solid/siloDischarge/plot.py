@@ -1,4 +1,4 @@
-# Author: Sia Zamani, first version 2026-11-17, celFoam 2.3.0 of 2026-12-28
+# Author: Sia Zamani, first version 2026-11-17, celFoam 2.4.0 of 2026-12-31
 """Plots and discharge rate for the siloDischarge tutorial (WP 3.6d).
 
 Run after ./Allrun (needs numpy and matplotlib; OpenFOAM sourced for the

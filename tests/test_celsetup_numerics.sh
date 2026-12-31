@@ -1,5 +1,5 @@
 #!/bin/bash
-# Author: Sia Zamani, first version 2026-12-03, celFoam 2.3.0 of 2026-12-28
+# Author: Sia Zamani, first version 2026-12-03, celFoam 2.4.0 of 2026-12-31
 #
 # WP GT.2 (decision 0148): the Numerics tab entries (solver switches, remap
 # limiters, gas schemes and linear solvers, fvSchemes, fvSolution) are written

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Author: Sia Zamani, first version 2026-11-14, celFoam 2.3.0 of 2026-12-28
+# Author: Sia Zamani, first version 2026-11-14, celFoam 2.4.0 of 2026-12-31
 """Reference values for the 2D silo benchmark T0 (WP 3.0).
 
 Prints the Janssen and Beverloo numbers tabulated in docs/spec/silo-reference.md.

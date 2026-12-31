@@ -1,6 +1,6 @@
 /*---------------------------------------------------------------------------*\
 Author
-    Sia Zamani, first version 2026-11-26, celFoam 2.3.0 of 2026-12-28
+    Sia Zamani, first version 2026-11-26, celFoam 2.4.0 of 2026-12-31
 
     Temperature in the granular material (WP T.1, decision 0136).
     See heatTransfer.H.

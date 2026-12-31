@@ -1,4 +1,4 @@
-# Author: Sia Zamani, first version 2026-11-20, celFoam 2.3.0 of 2026-12-28
+# Author: Sia Zamani, first version 2026-11-20, celFoam 2.4.0 of 2026-12-31
 """WP G.4 done-when checks: the Couto silo at rest on the wall-aligned wedge
 mesh (fanned trapezoid hopper block, decision 0103) with the free surface.
 
@@ -10,9 +10,10 @@ ramped over 0.1 s with damping 100 1/s, run to 0.5 s.
 1. Mass constant to 1e-10 and nothing through the closed outlet.
 2. Settled: largest speed below 0.05 m/s at 0.5 s.
 3. Interior stress ratio within 0.03 of nu/(1 - nu).
-4. Cylinder wall pressure at GA1 to GA7 within 5 % of circular Janssen with
-   K = nu/(1 - nu) (as tests/hopper/hopper_wedge_checks.py, there within
-   10 % on the cut-cell hopper).
+4. Cylinder wall pressure at GA2 to GA7 within 5 % of circular Janssen with
+   K = nu/(1 - nu), at GA1 within 5 % of a finite element model (as
+   tests/hopper/hopper_wedge_checks.py, there within 10 % on the cut-cell
+   hopper).
 Reported: mean vertical stress at the transition, hopper wall at GA0.
 
     python3 wedge_aligned_checks.py WORKDIR
@@ -68,9 +69,13 @@ def main():
     for name, z in CELLS.items():
         i = int(np.argmin(abs(cyl[:, 0] - z)))
         zc, pc = cyl[i]
-        pj = c["rho"] * G * 2 * R / (4 * mu) * (1 - math.exp(-4 * mu * K * (H - zc) / (2 * R))) / 1e3
+        if name == "GA1":
+            ref, pj = "finite elements", hc.pressure_above_corner(zc)
+        else:
+            ref, pj = "Janssen", c["rho"] * G * 2 * R / (4 * mu) * (
+                1 - math.exp(-4 * mu * K * (H - zc) / (2 * R))) / 1e3
         check(abs(pc / pj - 1) <= 0.05,
-              f"{name} z {zc:.3f} m: {pc:.2f} kPa, Janssen {pj:.2f} ({100 * (pc / pj - 1):+.1f} %)")
+              f"{name} z {zc:.3f} m: {pc:.2f} kPa, {ref} {pj:.2f} ({100 * (pc / pj - 1):+.1f} %)")
     near = hop[np.abs(hop[:, 0] - 0.41) < 1.5 * CELL]
     print(f"  report: hopper wall at z 0.41 m {near[:, 1].mean():.2f} kPa (GA0 8.61 to 9.61)")
     print(f"{len(fails)} failures ({time.perf_counter() - t0:.0f} s)")

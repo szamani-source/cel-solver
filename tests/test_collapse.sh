@@ -1,5 +1,5 @@
 #!/bin/bash
-# Author: Sia Zamani, first version 2026-11-15, celFoam 2.3.0 of 2026-12-28
+# Author: Sia Zamani, first version 2026-11-15, celFoam 2.4.0 of 2026-12-31
 #
 # WP 3.2b: granular column collapse in celFoam's cycle with the face shear cap
 # (rule 8) and rule 9, neither rule 12 nor 13 (decisions 0023, 0024, 0029,

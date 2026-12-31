@@ -209,7 +209,8 @@ fluidisedDamBreak keeps the solver's own `fullBlendVoid`: it is a collapse, not 
   direction (0143). A mesh side as the floor is simpler and always right.
 - **A wall pushes and never pulls.** Material may lift off it, as sand and metal do. A `symmetryPlane` side holds the
   material: it cannot leave, and it slides without friction.
-- Wall adhesion (`adhesion`, STL bodies only) adds to friction for undrained clay (0059), see
+- Wall adhesion (`adhesion`, STL bodies only) adds to friction for undrained clay (0059) where the material presses
+  on the wall, see
   [adhesivePile](solid/adhesivePile/README.md).
 - The bottom row of cells at an open outlet carries a false stress peak. Do not read stresses
   there (0155).
@@ -229,11 +230,17 @@ fluidisedDamBreak keeps the solver's own `fullBlendVoid`: it is a collapse, not 
 ## Time step, output, restart and parallel runs
 
 - celFoam sets its own time step. `deltaT` is only a start value; `maxCo 0.4` is the largest
-  value we tested (0018).
+  value we tested (0018). At 0.4 a discharge rate carries up to 1 % from the step size. To compare
+  two meshes more closely than that, give both the same step: thin cells make it smaller (0214).
 - `writeControl adjustableRunTime` lands exactly on the write times. Every write is a restart
   point.
 - Use `writeFormat binary` for a restart that repeats the run exactly; ascii needs
   `writePrecision 17` (0081).
+- To go on with another number of processors, run `reconstructPar -latestTime`, change
+  `numberOfSubdomains`, then `decomposePar -latestTime`. Up to 2.3.0 the discharged mass was wrong
+  after that, the fields were right (0216).
+- `method scotch` works only where OpenFOAM was built with it, which one built by `install.sh` is not. `simple` and
+  `hierarchical` always work.
 - Each write ends with the file `uniform/celFoamWrite`. If it is missing, the run was killed
   while writing: delete that time folder. The `Allrun` scripts of the setup tool do this
   (0162).
@@ -367,7 +374,7 @@ them.
   times. Use 1e-9 or less only to compare processor counts (0141).
 - **Gas at a free surface** was wrong up to 2.2.3 (decision 0176). The void that a sinking surface
   leaves in its cell filled through the grains, so every sinking bed hung on a false suction: fine
-  sand in a hopper came out 27 % slower than dry instead of 16 %. And a trace of grains in a cell
+  sand in a hopper came out 27 % slower than dry instead of 17 %. And a trace of grains in a cell
   resisted the gas like a full cell, up to 5 % on the floor pressure of 20 rows. Repeat older runs
   with gas and a moving surface; the finer the grains, the larger the change.
 - **To find such an error, take a case whose answer is zero.** A bed of fine sand that falls freely
@@ -546,6 +553,9 @@ and the difference. Never loosen a limit so that a check passes.
 | A run changes when an STL part moves by 1e-9 m | its face lies on a mesh line, or it touches the material in that step; STL coordinates have seven digits | place faces off the mesh lines; for exact comparisons use an OBJ file, which keeps all digits (0190) |
 | Pressure under the inlet rises without end | the silo is full and the inlet goes on pushing | `maxPressure` in `inlets`, a few hundred Pa |
 | One column of cells at the wall in another colour | see [the next section](#the-false-stress-at-silo-walls) | version 2.3.0 or later; sharp corner; wall cells more than half open |
+| The wall stress turns back towards a sharp corner like a fish hook: its peak lies many cells below the corner, and it rises just above the corner; more so the longer the run | the wave damping also moved a steady stress along the wall (up to 2.3.0) | version 2.4.0 or later (0206); finer cells at the corner. A dip just above the corner is real at rest |
+| The force on a slow pile, punch or footing in clay falls by a quarter or more on half the cells | the stress smeared faster than the clay moved (up to 2.3.0) | version 2.4.0 or later (0206) |
+| Adhesion on a wall adds much less than adhesion x area | nothing presses the material on the wall, so it has lifted off; a wall never pulls | look at the stress normal to the wall and at the void beside it; [adhesivePile](solid/adhesivePile/README.md) shows a case with full contact |
 | High stress on a rounded corner | real for that shape | model the real corner |
 | Wall pressure at rest twice too high | filled from the top, or gravity without ramp and damping | start with a full silo and `gravityRamp` |
 | Round silo with a flat floor empties 25 to 50 % faster than measured | a continuum fills the outlet to its edge, real grains leave a ring empty; shear bands are only as wide as the cells; air is left out (0205) | outlet up to 50 grains wide: draw it 1.5 grain diameters smaller; finer grains: calibrate on one measured rate, same cells across the outlet; below 0.5 mm add the gas |
@@ -595,10 +605,59 @@ wedge on the same cells (0203, work package SC.19); use the wedge for round silo
 solved.
 
 **What did not help:** a higher order at the wall alone, velocities at the mesh points
-(`nodalStrain`), a staggered scheme (`lagrangeScheme staggered`), removing the stress jump from
-the velocity (`stressJumpVelocity`, `stressJumpTime`; it cures the cone but makes a false dip
-above the corner), merging fewer cells, and blaming the material law because it has no length
-scale. These settings still exist for study. Leave them at their defaults.
+(`nodalStrain`), a staggered scheme (`lagrangeScheme staggered`), merging fewer cells, and blaming
+the material law because it has no length scale. These settings still exist for study. Leave them at
+their defaults.
+
+**What we judged wrongly:** we first rejected `stressJumpVelocity` and `stressJumpTime` because
+with them the stress dips just above a sharp corner. The dip is real while the silo rests: a finite
+element model has it too (0206). Our reference then was celFoam itself on finer cells, with the
+same fault in it. Compare with a code or a formula that shares nothing with yours.
+
+**Fish hooks: the peak at the corner spreads with time (0206).** The face solver adds a velocity
+from the stress difference of two cells. It damps waves, but at a steady stress step it never
+ends and moves the stress along the wall in every time step: the peak below the corner sinks and
+wanders down, and the stress just above the corner rises. The reach grows with run time and with
+the number of wave crossings of a cell, so small silos and short runs hardly show it; a large silo
+does before the outlet opens. The lasting part now stays out of the strain where it is larger than
+the real speed differences, at rest and in creep (`stressJumpVelocity 0; stressJumpTime 100;
+stressJumpAcross yes; stressJumpShare 0.1`, the defaults). What remains is a spread over two to
+three cells: refine at the corner if its peak matters.
+- How to find such a fault: hold the case still and plot the stress at two times. At rest nothing
+  may change.
+- It is not only silos. The same drift pressed stiff clay against a slow pile and held a cohesive
+  plug less firmly than it should: the force on a pile of 50 mm at 0.1 m/s was 38 % too high on 10 mm
+  cells, and right on 5 mm cells. Wherever the material moves more slowly than the stress difference of two
+  cells over (2 rho c), a few mm/s to cm/s, versions up to 2.3.0 smear the stress.
+- The damping has a second task: a stress that goes up and down from cell to cell exerts no net force on
+  a cell, so nothing else takes it away. The first form of the fix cut the damping there too, and
+  beside a thin sliding band the blocks built up such a stress until they broke (0207, corrected before 2.4.0). Whoever changes
+  the face solver runs `tests/test_corner_creep.sh` and `tests/test_slip_band.sh`: one shows too much
+  damping, the other too little.
+- One fault can hide another. An inlet with `maxPressure` that could only move in, not out, was pumped up by
+  every small wave; the drift leaked that pressure away, so its test passed until the drift was gone (0208).
+- A check that fails after a change is not always about the change. The rising bed of `tests/test_fluidisation.sh` missed its limit because one
+  floor cell gained speed and did not move, a fault as old as the rule (0209). Print the few cells where it starts, then build the smallest case.
+- A memory at a face needs an end (0212). It must turn with a wall that turns, go when the stress is gone, and move on with material that flows. Without
+  that, sand beside a turning box lost density, and very soft sand did not run empty. Run all tests before the long tutorials: five places were found that way.
+- A formula can be the wrong reference. Janssen's pressure does not hold within about 0.15 m above the corner of Couto's silo: the bed sinks into the cone and presses less on
+  the wall there. The old step agreed with the formula because it had spread the dip away. A finite element model with the same strength law settled it.
+- Whatever changes the stress outside the material law must also move the material that belongs to that pressure. `stressExchange` did not, and single
+  cells became 1 to 2 % too light or too dense while stress and flow looked right (0210). `python3 tools/density_check.py CASE` finds
+  such a fault in seconds; run it on every new case.
+- Change the stress before the material law, never after it. What `stressExchange` added at the end of the step left a pull of 0.3 Pa in sand
+  that began to fall. That is too little to see, but it hung on the last digit, and one and two processors then gave rates 2 % apart (0210).
+  To find such a place: run the case twice with gravity changed by 1e-14 and look for the first step and cell where the two differ.
+- Where a rule gives a cell or a ghost cell another stress, give it the density of that stress too. `wallLines` did not, and cells beside
+  sloping STL walls were up to 3 % too light while soft material flowed (0211). To find which rule it is, switch them off one by one.
+- "Round-off" is not an explanation until you know what makes it grow. A still layer differed by 4e-9 between one and two processors, and for a month we
+  blamed the tip of the yield cone. Written step by step, the difference began in one cell: the limiter of the transport step took the last
+  digit of two equal neighbours for a slope and switched off the real gradient (0213). Now the two runs agree to 5e-15.
+- When a result moves a lot after such a change, do not call it a step back before you know the true
+  value: halve the cells with the old and the new version and see which one stays (here the new one).
+- Our first cure cut that part everywhere. It was right at rest, but silos on coarse cells then
+  discharged 6 to 10 % more slowly. A fix is done only when the cases it was not made for still agree
+  with their references.
 
 **What remains:** the last 20 mm above a sharp corner, in the first column only, when the wall
 sits in an unusual place. The error spans about five cells, so it halves with the cell size.
@@ -633,9 +692,9 @@ Check such a claim with another code that uses the same model.
   3 to 5 % faster.
 - Two of the eleven load-cell checks of the Couto silo are outside the measured band with
   Drucker-Prager, four with Mohr-Coulomb.
-- With Mohr-Coulomb the stress peak at a sharp hopper corner is higher and sharper than theory
-  (Couto silo, 12 mm cells: 26 against 22 kPa, and up to 23 against 12 in the first two or three
-  cells above the corner). Drucker-Prager gives 20 to 21, theory 20. The cause is not known.
+- Up to 2.3.0 the Mohr-Coulomb stress peak at a sharp hopper corner was higher than theory and reached the cells above
+  the corner (Couto silo, 12 mm cells: 26 against 22 kPa, and up to 23 against 12 above it). It was the spreading of
+  0206: 2.4.0 gives 22 kPa, and 16 in the first cell above. Drucker-Prager gives 21, theory 20.
 - Footings on sand read too high (0095, 0096). On clay they are 7 % low with 10 cells across
   the footing and right with 20.
 - Shear bands are as thin as the cells: their pattern does not converge.

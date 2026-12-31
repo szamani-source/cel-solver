@@ -40,3 +40,5 @@ does not cover this plug, so a marginal tank can creep below it.
   rate-free scheme it would likely either hold or flow. Treat stop/flow near the
   critical width as uncertain by that margin.
 - Known issue "Cohesive tank creep" now points here.
+- 2026-12-30: part of the creep was the drift of a steady stress (decision 0206). At E 10 MPa and 100 mm the tank
+  now stops (0.3 kg/s/m after 0.8 s, 44 before); at 1 MPa it still creeps.

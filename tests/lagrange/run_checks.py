@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Author: Sia Zamani, first version 2026-11-14, celFoam 2.3.0 of 2026-12-28
+# Author: Sia Zamani, first version 2026-11-14, celFoam 2.4.0 of 2026-12-31
 """WP 2.3 done-when checks for eulerianSolid::lagrangeStep (C++).
 
 Run by tests/test_lagrange_step.sh after celLagrangeStepCheck is built:

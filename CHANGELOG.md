@@ -3,8 +3,38 @@
 All notable changes to celFoam. Versions follow semantic versioning: the major number
 changes when case files stop working unchanged.
 
-## Unreleased
+## 2.4.0 (2026-12-31)
 
+- The stress peak at the corner between cylinder and cone of a silo no longer spreads along the wall
+  with time ("fish hooks" in the wall stress, longest in large silos and long runs; 2.2.3 and 2.3.0
+  have the fault). The lasting part of the face solver's velocity correction stays out of the strain
+  where the material rests or creeps: `stressJumpVelocity 0; stressJumpTime 100;` and the new
+  `stressJumpAcross yes; stressJumpShare 0.1;` are the defaults with the second-order step (decision
+  0206). The part that alternates from cell to cell keeps its damping, else such a stress grows beside thin
+  sliding bands (decision 0207). The memory of that part moves on with flowing material, turns with a wall that turns
+  and ends at a free surface (decision 0212). `stressJumpVelocity 1;` gives the step of 2.3.0. Repeat runs of large silos whose stress near
+  the corner matters.
+- The same change corrects slow motion of cohesive material: the force on a pile pushed slowly into clay was up to 40 %
+  too high on coarse cells, and a tank just below its critical outlet width crept until it broke through. The tutorial
+  `adhesivePile` has a new setup at real size and agrees with Skempton's bearing capacity within 2 %; the rough pile
+  section of `test_rough_pile.sh` is 3 % below the exact solution, 12 % before.
+- An inlet with `maxPressure` keeps the pressure at that limit: material that presses harder goes back into the feed, off the fed
+  mass, where the inlet used to stand still like a wall (decision 0208).
+- The lowest layer of a bed that the gas lifts leaves the floor with the bed. A cell on the floor with a gap over it was taken as
+  lying on the floor: it gained speed and stayed where it was (decision 0209).
+- `stressExchange` moves the material that belongs to the pressure it exchanges. Before, the density of single cells drifted away
+  from what their pressure says, by 1 to 2 % beside the walls of a tank and by 0.07 % per second in a silo at rest (decision 0210).
+- The density of cut cells at STL walls lies on the straight line of their stress (`wallLines`). Before, cells beside sloping walls
+  were up to 1.6 % too dense and 2.9 % too light in soft flowing material; rate and stress were right (decision 0211).
+- The predicted half step of each cycle has the force of the pore gas, as it always had gravity: a bed at rest that gas carries in part
+  no longer shows a speed of 0.07 mm/s that moves nothing (decision 0212).
+- A difference in the last digit between two equal cells no longer switches off the gradient in the other directions in the
+  transport step. A still layer with pore gas agrees to 5e-15 on one and two processors, before to 4e-9 (decision 0213).
+- Three-dimensional meshes with curved lines keep their mass on several processors. A 90 degree sector of a silo lost 8e-5 of it in a
+  second, because the two sides of a processor boundary read the directions of the giving cell differently (decision 0215).
+- A run can go on with another number of processors (`reconstructPar`, `decomposePar`): the discharged, fed and lost mass
+  go on too, and the walls keep their velocity. Before, the discharged mass was up to 40 % wrong (decision 0216).
+- `celSetup` writes the STL shell of a large silo in seconds instead of minutes.
 - The wall rules `wallLines` and `stressExchange` (decisions 0167, 0168) and the stress
   extrapolation at mesh side walls (decision 0061; new switch `wallPatchExtrapolation`) are on by
   default with the second-order step on plane and 3D meshes too, not only on axisymmetric
