@@ -120,7 +120,13 @@ packTree()
         git -C "$1" archive HEAD | tar -xf - -C "$2"
     else
         log "$3: copy of $1"
-        (cd "$1" && tar -cf - --exclude='.git*' --exclude=platforms --exclude=lnInclude \
+        # an installed celFoam: what install.sh put beside the source stays out, above all its
+        # add-ons, which may be private; only --addon packs one (decision 0217)
+        local installed=()
+        [ "$1" != "$src" ] || installed=(--exclude=./addons --exclude=./python --exclude=./bin --exclude=./etc
+            --exclude='./OpenFOAM-*' --exclude=./log.build --exclude='./tests/*.log')
+        (cd "$1" && tar -cf - ${installed[@]+"${installed[@]}"} \
+            --exclude='.git*' --exclude=platforms --exclude=lnInclude \
             --exclude='*/Make/linux64*' --exclude='*.o' --exclude='*.dep' --exclude=thirdparty \
             --exclude=__pycache__ .) | tar -xf - -C "$2"
     fi

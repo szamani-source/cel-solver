@@ -7,6 +7,9 @@ The files are parsed as Python 3.9. A newer Python still accepts one thing that 
 inside the braces of an f-string, the quote of the string itself, a backslash or a comment (PEP 701).
 Those are looked for in the tokens. celFoam 2.2.3 had such a line in the setup tool, which then did
 not start with these versions.
+
+In an installed celFoam the folders that install.sh puts beside the source are left alone: numpy and the
+other packages there are the ones made for the Python of that machine (decision 0217).
 """
 import ast
 import glob
@@ -14,6 +17,8 @@ import io
 import os
 import sys
 import tokenize
+
+from author_stamp import INSTALLED
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 
@@ -53,6 +58,8 @@ def problems(path):
 
 def main(root=ROOT):
     files = glob.glob(f"{root}/**/*.py", recursive=True)
+    top = [os.path.relpath(f, root).split(os.sep)[0] for f in files]
+    files = [f for f, t in zip(files, top) if t not in INSTALLED and not t.startswith("OpenFOAM-")]
     files += [f"{root}/tools/{n}" for n in ("celSetup", "celCheck") if os.path.exists(f"{root}/tools/{n}")]
     bad = 0
     for f in sorted(files):
