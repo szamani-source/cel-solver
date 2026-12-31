@@ -63,7 +63,7 @@ Density and stress over the height, against the compression line and the weight 
 | Settlement of the surface | 75.2 mm | 75.4 mm by hand |
 | Sideways to vertical stress | 0.43 | nu/(1 - nu) = 0.43, uniaxial compression |
 
-Run of 2026-12-30 with 2.4.0.
+Run of 2026-12-31 with 2.4.0.
 
 - If the density is too high near the bottom, gravity came on too fast.
 - The top cells are only partly filled. `plot.py` leaves them out.

@@ -64,7 +64,7 @@ python3 plot.py   # snapshots.png, mass.png, rate.txt (needs numpy, matplotlib)
 - Mass flow: the whole fill moves and the hopper empties completely (no dead zones on
   the 60 deg walls), 3.5 s after opening. The mass falls on a straight line: the rate does not
   depend on how full the hopper is.
-- Steady rate per metre of depth, run of 2026-12-30 with 2.4.0:
+- Steady rate per metre of depth, run of 2026-12-31 with 2.4.0:
 
 | | Rate (kg/s/m) | Against theory |
 | --- | --- | --- |

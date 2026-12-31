@@ -25,7 +25,8 @@ Author
        1D mesh t is the one-sided over the central slope, t_l + t_r = 2, and
        these are exactly the 1D limiters of prototype/lr1d*.py. beta is also
        capped so the value at every swept centroid the cell donates to stays
-       in the neighbour range (never active in 1D). Using the neighbour range
+       in the neighbour range (never active in 1D). A change at round-off
+       level sets no bound (decision 0213). Using the neighbour range
        rather than each face's own difference keeps round-off in one
        direction from switching off the gradient in another.
     4. Donor value at the swept centroid; mass flux dm = dt*phiL*rho_f;
@@ -57,6 +58,12 @@ namespace remapDetail
 // Relative size below which g.d counts as zero (direction normal to the
 // gradient): such faces do not constrain the limiter.
 static const scalar perpTol = 1e-10;
+
+// Extrapolated change, relative to the value, below which it is round-off and
+// does not constrain the limiter either: two equal neighbours that differ in
+// the last digits would switch off the gradient in the other directions,
+// which are real (decision 0213)
+static const scalar roundOff = 1e-12;
 
 // Keep the face masses of a remap (WP F.3, decision 0128): internal faces
 // and coupled patches, out of the owner / local cell
@@ -494,7 +501,12 @@ static vectorField limitedGradient
     auto addFace = [&](const label celli, const vector& d)
     {
         const scalar e = 0.5*(g[celli] & d);
-        if (mag(e) <= 0.5*perpTol*mag(g[celli])*mag(d) || mag(e) < ROOTVSMALL)
+        if
+        (
+            mag(e) <= 0.5*perpTol*mag(g[celli])*mag(d)
+         || mag(e) <= roundOff*mag(q[celli])
+         || mag(e) < ROOTVSMALL
+        )
         {
             // Face (nearly) normal to the gradient, or a vanishing gradient.
             // The absolute test catches a subnormal g, whose relative
@@ -513,7 +525,12 @@ static vectorField limitedGradient
     auto addSwept = [&](const label celli, const vector& x)
     {
         const scalar e = g[celli] & x;
-        if (mag(e) <= perpTol*mag(g[celli])*mag(x) || mag(e) < ROOTVSMALL)
+        if
+        (
+            mag(e) <= perpTol*mag(g[celli])*mag(x)
+         || mag(e) <= roundOff*mag(q[celli])
+         || mag(e) < ROOTVSMALL
+        )
         {
             return;
         }

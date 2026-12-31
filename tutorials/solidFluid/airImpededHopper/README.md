@@ -97,9 +97,9 @@ for bit.
 ![Discharge](discharge.png)
 
 The outlet opens at 0.15 s. Dry, the hopper settles into a steady rate of
-84.9 kg/(m s). Beverloo's rate for a slot in a flat floor is 75.1, the hour-glass theory for a mass-flow hopper
+85.8 kg/(m s). Beverloo's rate for a slot in a flat floor is 75.1, the hour-glass theory for a mass-flow hopper
 gives 105, an upper limit (`tools/silo_reference.py --hopper 30`). With the gas, the 0.2 mm sand flows at
-70.5 kg/(m s), 17 % slower (run of 2026-12-30 with 2.4.0; slightly disturbed copies repeat both rates
+71.4 kg/(m s), 17 % slower (run of 2026-12-31 with 2.4.0; slightly disturbed copies repeat both rates
 within 0.2 %). The formula that Verghese and
 Nedderman (1995) fitted to their experiments with sands, rate / dry rate =
 sqrt(1 - 1.48e-8 m2 / d2), says 21 % slower. `plot.py` prints both.
@@ -122,7 +122,7 @@ pressure gradient over the outlet region holds the grains back.
 | 4 mm (means of 5 runs with 2.3.0) | 80.7 | 80.6 | 1.00 | 1.00 |
 | 1 mm | 84.1 | 83.1 | 0.99 | 0.99 |
 | 0.5 mm | 84.7 | 82.0 | 0.97 | 0.97 |
-| 0.2 mm | 84.9 | 70.5 | 0.83 | 0.79 |
+| 0.2 mm | 85.8 | 71.4 | 0.83 | 0.79 |
 | 0.15 mm | 85.0 | 61.6 | 0.72 | 0.59 |
 | 0.1 mm | 85.1 | 42.8 | 0.50 | 0 |
 

@@ -95,7 +95,7 @@ Silo of 6 m, cone at 25 degrees, 0.15 m cells, at rest; pressure on the wall [kP
   Both tend to the same value and the new step is there on the coarse cells. The clay stands beside the pile without
   touching it, as clay that strong does; the drift had pressed it on, and the page took the false adhesion (1.34 of the
   hand value) for a result. The tutorial now has a pile of 0.5 m in clay of 2 kPa, where the weight keeps the contact:
-  force within 2 % of Skempton's bearing capacity plus weight, adhesion 0.91 of the hand value.
+  force within 2 % of Skempton's bearing capacity plus weight, adhesion 0.94 of the hand value (with 0212).
 - Rough pile section moving through clay (`tests/test_rough_pile.sh`, 10 mm cells): 11.57 c D per metre against 11.94
   (Randolph and Houlsby), 10.47 with version 2.3.0.
 - `tests/test_graded_wall.sh`, part 1, tests an earlier remedy for a one-cell jump at a graded wall (0155) by itself. It now

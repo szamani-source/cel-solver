@@ -41,3 +41,13 @@ Cases without STL walls or bodies stay the same to the last digit, and so do cas
 
 New test `tests/test_wall_density.sh`: the same hopper to 0.5 s on one and two processors, every full cell within 0.5 % (0.2 to 0.3 % found; before 1.0 % too dense and
 1.8 % too light).
+
+## What stays
+
+The last part of the fill, from about 1.1 s after the opening, still has single cells in the moving bed that are up to 1 to 1.5 % too dense or too light. They
+lie in the shear bands inside the bed, not at the walls, and only this hopper with its very soft sand (0.1 MPa) shows them; the discharging tanks stay
+below 0.7 % (0.41, 0.29 and 0.70 % at 0.1, 1 and 10 MPa). Four versions of the solver give the same
+picture from 1.3 to 3 s, so neither this change nor 0206 to 0212 made it: largest surplus 1.56 % with the code of 2.3.0, 1.15 % with this note, 1.27 % with
+0212 and 1.15 % with 0212 and `stressJumpVelocity 1`; mean over the writes 0.75, 0.66, 0.76 and 0.73 %. Mass is conserved and the rate does not depend on it.
+The stress and the density of a cell are carried separately, and in a band where both change from cell to cell the two drift apart. The test
+covers the first 0.5 s, where the wall fault showed.

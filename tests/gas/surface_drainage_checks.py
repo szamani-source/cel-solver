@@ -17,9 +17,9 @@ D  layers whose top cell is 1/2, 3/4 and 1/4 full (10 mm cells, h 25, 27.5
    0.5 and 1. (Before WP F.8i the zero pressure sat on the face above the
    top cell: 15 % to 28 % too slow with a half-filled top cell.)
 P  the 10 mm, h 25 mm layer on 2 processors (cut across the columns): p
-   within 1e-10 of rho_b g h of serial to t = h^2/(2 kappa). Later the solid
-   itself parts serial from parallel by round-off (a cohesionless layer at the
-   Mohr-Coulomb apex, the known F.9 issue), so those writes are reported.
+   within 1e-10 of rho_b g h of serial at every write to t = h^2/kappa.
+   (Before decision 0213 only to half that time: the remap switched a gradient
+   off by the last digit of the density, 1.7e-9 to 3.6e-9.)
 
     python3 surface_drainage_checks.py WORKDIR
 """
@@ -121,10 +121,8 @@ def main():
     w0 = cc.RHO_B * cc.G_ACC * h
     diffs = [np.abs(cc.pc.field(path, t, "p", cc.N) - cc.pc.field(f"{work}/D_{cell}_{h}", t, "p", cc.N)).max() / w0
              for t in writes(path)]
-    report("P 2 processors", max(diffs[:2]) <= 1e-10,
-           f"p within {max(diffs[:2]):.1e} of rho_b g h of serial to h^2/(2 kappa) (<= 1e-10); later "
-           + ", ".join(f"{d:.1e}" for d in diffs[2:]) + " (the unsupported layer is at the Mohr-Coulomb "
-           "apex, where the solid parts by round-off, F.9)")
+    report("P 2 processors", len(diffs) == 4 and max(diffs) <= 1e-10,
+           f"p within {max(diffs):.1e} of rho_b g h of serial at {len(diffs)} writes to h^2/kappa (<= 1e-10)")
     print(f"\ntest_surface_drainage: {'PASS' if all(res) else 'FAIL'} ({sum(res)}/{len(res)}), "
           f"{time.perf_counter() - t_all:.0f} s")
     return 0 if all(res) else 1

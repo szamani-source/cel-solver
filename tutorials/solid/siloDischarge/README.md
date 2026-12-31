@@ -73,8 +73,8 @@ crater opens in the surface: the funnel flow of a tank with a flat floor.
 ![Mass in the tank](mass.png)
 
 After a short start the tank empties at a steady rate (the Beverloo regime, rate
-independent of the fill height): 85.3 kg/s per metre of depth here (C = 1.03;
-run of 2026-12-30 with 2.4.0).
+independent of the fill height): 85.6 kg/s per metre of depth here (C = 1.03;
+run of 2026-12-31 with 2.4.0).
 The tank holds 432.0 kg per metre at opening and 62 % of it at 2.3 s.
 
 ### Rate against stiffness
@@ -83,14 +83,14 @@ The tank holds 432.0 kg per metre at opening and 62 % of it at 2.3 s.
 
 Each point is the mean of three runs that differ only in round-off (bars: the range).
 The tank (blue) gives 94.2 / 94.0 / 86.2 kg/s/m at 0.1 / 1 / 10 MPa (2.3.0; single runs with 2.4.0
-94.7 / 93.3 / 85.3), and runs that differ only in round-off lie within 1 %. The rate of a real bed hardly depends on E. Here it is the same at 0.1 and
+95.9 / 93.5 / 85.6), and runs that differ only in round-off lie within 1 %. The rate of a real bed hardly depends on E. Here it is the same at 0.1 and
 1 MPa and 8 % lower at 10 MPa. At 0.1 MPa the bed is several per cent denser under its own weight, so use a
 soft E to try things out, and at least 1 MPa for a number you report. With 2.2.3 and its flow rules (orange) the
 rate fell by 20 % with the stiffness, and a single 10 MPa run could land anywhere from 52 to 68: the solver
 overestimated the friction inside stiff sand and filled some cells above the outlet too densely (decisions 0181,
 0185, 0191).
 
-Beverloo constant C = rate / (rho sqrt(g) D^1.5) is 1.04 to 1.14, below the 1.45 of
+Beverloo constant C = rate / (rho sqrt(g) D^1.5) is 1.03 to 1.15, below the 1.45 of
 the continuum mu(I) papers (Staron et al. 2014, Zhou et al. 2017, see
 `docs/spec/validation-references.md`). Those used a friction of 0.32 to 0.38 against
 0.70 here, so a slower flow is expected.

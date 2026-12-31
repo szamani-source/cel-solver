@@ -84,11 +84,13 @@ the stream are void, where the material tears apart at its tensile strength.
 
 | Outlet | Discharged in 1 s | Rate over the last 0.2 s |
 | --- | --- | --- |
-| 80 mm | 0.1 % of the fill | 0.4 kg/s/m (0.3 % of Beverloo with C = 1): holds |
-| 100 mm | 0.6 % of the fill | 2.1 kg/s/m (1.2 % of Beverloo with C = 1): creeps, no free flow |
-| 140 mm | 27 % of the fill | 125 kg/s/m (42 % of Beverloo with C = 1): flows |
+| 80 mm | 0.1 % of the fill | 0.3 kg/s/m (0.3 % of Beverloo with C = 1): holds |
+| 100 mm | 0.6 % of the fill | 2.4 kg/s/m (1.3 % of Beverloo with C = 1): creeps, no free flow |
+| 140 mm | 30 % of the fill | 160 kg/s/m (54 % of Beverloo with C = 1): flows |
 
-Run of 2026-12-30 with 2.4.0 (E 10 MPa, 10 mm). On 5 mm cells the 80 mm outlet lets out less than 0.01 % of the
+Run of 2026-12-31 with 2.4.0 (E 10 MPa, 10 mm). Cohesive material falls in lumps, so the rate goes up and down by a fifth
+from one tenth of a second to the next. With the cohesion changed by 0.01 to 0.1 % the 140 mm outlet gave 158 to 179 kg/s/m and
+29 to 32 % of the fill: compare such rates over a longer time or over several runs. On 5 mm cells the 80 mm outlet lets out less than 0.01 % of the
 fill in the second half of that time, so its creep is an effect of the cells. The 100 mm outlet lets out 1.0 %, more than on 10 mm
 cells: so close to the critical width that creep belongs to the case. Version 2.3.0 let 3.7 % (10 mm) and 1.3 %
 (5 mm) of the fill out there. With soft material (E 1 MPa) a tank near its critical width still creeps at about 1 % of Beverloo's rate:

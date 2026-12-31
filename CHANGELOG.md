@@ -28,6 +28,8 @@ changes when case files stop working unchanged.
   were up to 1.6 % too dense and 2.9 % too light in soft flowing material; rate and stress were right (decision 0211).
 - The predicted half step of each cycle has the force of the pore gas, as it always had gravity: a bed at rest that gas carries in part
   no longer shows a speed of 0.07 mm/s that moves nothing (decision 0212).
+- A difference in the last digit between two equal cells no longer switches off the gradient in the other directions in the
+  transport step. Runs on one and several processors part later and less (decision 0213).
 - `celSetup` writes the STL shell of a large silo in seconds instead of minutes.
 - The wall rules `wallLines` and `stressExchange` (decisions 0167, 0168) and the stress
   extrapolation at mesh side walls (decision 0061; new switch `wallPatchExtrapolation`) are on by

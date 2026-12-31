@@ -5,7 +5,7 @@
 # 0052). The T0 tank with STL walls and floor against mesh walls (bands of
 # three runs), and a 60 deg STL hopper run to empty (rate recorded).
 # Builds celVoidCheck and runs tests/stlwalls/stl_silo_checks.py. Takes
-# about 5 minutes.
+# about 12 minutes.
 set -eu
 root="$(cd "$(dirname "$0")/.." && pwd)"
 work="$(mktemp -d)"

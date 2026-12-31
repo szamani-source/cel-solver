@@ -128,7 +128,7 @@ wall law. Chapter: <a href="validation-cylindrical-silo.html">Cylindrical silo v
 <tr><td>8</td><td>Strip footing on sand, \(\varphi = 30^\circ\)</td><td>Martin, \(N_\gamma = 7.65\)</td><td>high, falls with push speed</td><td>known issue</td><td>manual <code>test_sand_footing.sh</code></td></tr>
 <tr><td>9</td><td>Pile section through clay, smooth</td><td>Randolph and Houlsby, 9.14</td><td>9.29 (+1.7 %)</td><td>pass</td><td>CI <code>test_pile.sh</code></td></tr>
 <tr><td>10</td><td>Pile section, rough</td><td>Randolph and Houlsby, 11.94</td><td>11.57 (&minus;3.1 %) at 10 mm</td><td>pass</td><td>CI <code>test_rough_pile.sh</code></td></tr>
-<tr><td>10b</td><td>Flat pile pushed into soft clay, sticky and smooth</td><td>Skempton's bearing capacity and weight; adhesion &times; sides</td><td>force within 2 %, adhesion 0.91 of the hand value</td><td>pass</td><td><a href="tut-adhesivePile.html">adhesivePile</a></td></tr>
+<tr><td>10b</td><td>Flat pile pushed into soft clay, sticky and smooth</td><td>Skempton's bearing capacity and weight; adhesion &times; sides</td><td>force within 2 %, adhesion 0.94 of the hand value</td><td>pass</td><td><a href="tut-adhesivePile.html">adhesivePile</a></td></tr>
 <tr><td>11</td><td>Taylor bar, hex8 bodies (3D quarter)</td><td>Abaqus benchmark: 13.10 mm shortening</td><td>13.14 mm (+0.3 %), widening +4.2 %</td><td>pass</td><td>CI <code>test_taylor_bar.sh</code></td></tr>
 <tr><td>12</td><td>Taylor bar, Eulerian on the wedge</td><td>Abaqus axisymmetric: 13.11 mm</td><td>13.03 mm (&minus;0.6 %); widening of the foot &minus;13 % on 0.2 mm cells, +1.3 % extrapolated</td><td>pass</td><td>CI <code>test_taylor_wedge.sh</code></td></tr>
 <tr><td>13</td><td>Silo fed from the top while it discharges</td><td>unfed rate, mass balance</td><td>outflow within 1.1 %; balance \(4\times10^{-14}\)</td><td>pass</td><td>CI <code>test_fed_silo.sh</code></td></tr>
@@ -194,7 +194,7 @@ quasi-static bearing loads on frictional material as upper estimates.</p>
 (smooth) to 11.94 \(s_u\) (rough) per unit length <a class="cite" href="references.html#ref-randolph1984">Randolph and Houlsby 1984</a>;
 celFoam is within 2 % (smooth) and 4 % (rough, with wall adhesion). A flat pile pushed 1 m into soft clay
 follows the bearing capacity of <a class="cite" href="references.html#ref-skempton1951">Skempton 1951</a> plus the weight of the clay within
-2 %, and the adhesion on its two sides adds 0.91 of what it can (<a href="tut-adhesivePile.html">adhesivePile</a>).</p>
+2 %, and the adhesion on its two sides adds 0.94 of what it can (<a href="tut-adhesivePile.html">adhesivePile</a>).</p>
 <p><strong>Taylor bar.</strong> A copper rod hitting a rigid wall <a class="cite" href="references.html#ref-taylor1948">Taylor 1948</a>,
 against the Abaqus benchmark solution: both the hex8 bodies and the Eulerian wedge get the shortening within
 1 %. The Eulerian wedge smears the thin lip at the impact face (first order in the cell size); use a

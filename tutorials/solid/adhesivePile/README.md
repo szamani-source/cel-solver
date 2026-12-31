@@ -69,12 +69,12 @@ Force on both piles against theory, and their difference against the adhesion on
 
 | Quantity | celFoam | Theory |
 | --- | --- | --- |
-| Force on the smooth pile, 0.4 to 1 m deep | 1 % below to 2 % above | bearing capacity 5 (1 + 0.2 z/B) c B (Skempton 1951) and the weight of the clay in its place, rho g z B |
-| Rough minus smooth, 0.4 to 1 m deep | 0.91 of the hand value, from 0.84 to 0.96 | adhesion x 2 sides x depth |
-| Force at 0.98 m, rough | 19.5 kN/m | 19.5 kN/m |
+| Force on the smooth pile, 0.4 to 1 m deep | within 2 % | bearing capacity 5 (1 + 0.2 z/B) c B (Skempton 1951) and the weight of the clay in its place, rho g z B |
+| Rough minus smooth, 0.4 to 1 m deep | 0.94 of the hand value, from 0.89 to 0.98 | adhesion x 2 sides x depth |
+| Force at 0.98 m, rough | 19.6 kN/m | 19.5 kN/m |
 | Force at 0.98 m, smooth | 15.8 kN/m | 15.6 kN/m |
 
-Run of 2026-12-30 with 2.4.0.
+Run of 2026-12-31 with 2.4.0.
 
 - The difference is a little below the hand value because the uppermost 0.1 to 0.2 m of clay hardly press on the pile.
 - Over the first 0.2 m the clay is still loading up under the foot. The formula is for the full strength.

@@ -24,7 +24,7 @@ round-off history each) and the mean rates are compared.
    floor at y = 0.0125 with a 0.06 m gap over the mesh outlet patch). No
    material leaves while the outlet is closed (mass to 1e-12), tank plus
    discharged constant to 1e-10, and the mean rate against the mean rate of
-   the mesh-wall tank, twice:
+   the mesh-wall tank, three times:
    a. with the recommended rules (decision 0185; those of the tutorials),
       within 3 %: the STL walls, the floor and both edges of the gap cut
       through cells;
@@ -34,7 +34,15 @@ round-off history each) and the mean rates are compared.
       the rate by itself (floor alone +3 %, side walls alone 0 %, cut edges
       -6 to -8 %; decision 0193). Older wall rules too: with the stress
       exchange of decision 0203 these rules slow the mesh-wall tank by 7 %
-      (69.6 to 64.9 kg/s/m) and leave the STL tank as it is.
+      (69.6 to 64.9 kg/s/m) and leave the STL tank as it is. Older step too
+      (stressJumpVelocity 1): see c;
+   c. as b with the default step (decisions 0206, 0212), on 5 mm cells, one
+      run each at maxCo 0.39, within 3 %. On 10 mm cells the default step
+      moves the mesh-wall tank by -1.3 % and the STL tank by +0.8 % (means of
+      four runs), so they differ by 5.3 %, with the older step by 3.0 %. That is
+      an error of the coarse cells: on 5 mm cells all four rates are 75.6 to
+      76.8 kg/s/m, and STL and mesh walls differ by 1.1 %, 0.2 % with the
+      older step.
 2. Hopper (no pass band until Sia agrees one): the same tank with STL hopper
    walls at 60 deg to the horizontal (half angle 30 deg) from the gap edges
    up to the side walls, filled to the same top, runs until it is empty.
@@ -63,8 +71,9 @@ RULES = ("shearCap yes;\nnormalCap yes;\nspreadLayers yes;\nfullBlend yes;\n"
          "fullBlendVoid (0.02 0.2);\nyieldShearJump no;\nslowFlowJump yes;\n")
 MUI = "mu2 0.961813;\nI0 0.279;\nd 0.001;\nrhoS 2650.0;\nflowImpedance yes;\n"
 CO = [0.40, 0.38, 0.36]
-# the wall rules of 2.3.0 on plane meshes, for case b (decision 0203)
+# the wall rules of 2.3.0 on plane meshes, for cases b and c (decision 0203)
 OLD_WALLS = "wallLines no;\nstressExchange 0;\nwallPatchExtrapolation no;\n"
+OLD_STEP = "stressJumpVelocity 1;\n"           # the step of 2.3.0, for case b (0212)
 TOL = 0.05                         # rates, older rules, gap on mesh lines
 TOL_R = 0.03                       # rates, recommended rules, gap edges in cells
 SHIFT = 0.0025                     # moves the gap onto mesh lines
@@ -210,16 +219,22 @@ def check_tank(work):
     print("[1] Flat tank: STL side walls and floor against mesh walls, E = 0.1 MPa, "
           f"maxCo {', '.join(f'{c:g}' for c in CO)}")
     a, _ = compare(work, "a. recommended rules, gap edges inside cells", RULES, 0.0, TOL_R)
-    b, mean = compare(work, "b. older rules, gap edges on mesh lines", OLD_WALLS, SHIFT, TOL)
-    return a and b, mean
+    b, mean = compare(work, "b. older rules, gap edges on mesh lines",
+                      OLD_WALLS + OLD_STEP, SHIFT, TOL)
+    cell, t_dis = oc.CELL, oc.T_DIS
+    oc.CELL = oc.vc.CELL = min(cell, 0.005)
+    c, _ = compare(work, "c. older rules, default step, 5 mm cells", OLD_WALLS, SHIFT,
+                   TOL_R, [0.39], 0.8)
+    oc.CELL, oc.vc.CELL, oc.T_DIS = cell, cell, t_dis
+    return a and b and c, mean
 
 
-def compare(work, title, rules, shift, tol):
+def compare(work, title, rules, shift, tol, cos=CO, t_dis=oc.T_DIS):
     res = {}
     for kind in ("mesh", "stl"):
         res[kind] = []
-        for co in CO:
-            p = make(work, f"{title[0]}_{kind}{co:g}", kind, co, rules=rules, shift=shift)
+        for co in cos:
+            p = make(work, f"{title[0]}_{kind}{co:g}", kind, co, t_dis, rules, shift)
             sec = oc.vc.run(p)
             r = result(p)
             r["sec"] = sec

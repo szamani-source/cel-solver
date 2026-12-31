@@ -28,7 +28,7 @@ Checks, in the wall column of cells:
    horizontal over vertical stress in the row of cells on the floor within
    0.03 of the patch run for line and quarter (0.427; 0.428 and 0.429). The
    onewall run (quarter with wallCornerFaces no, the old single diagonal wall
-   face) is more than 0.1 above it (0.60): the test sees that defect too. It
+   face) is more than 0.1 above it (0.70): the test sees that defect too. It
    takes the step of version 2.3.0 as well: since decision 0206 the stress is
    not spread any more, and the old wall face then does less harm (0.50).
 
