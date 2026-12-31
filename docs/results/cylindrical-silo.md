@@ -4,6 +4,22 @@ WP CS.1, decision 0146, runs of 2026-11-30 and 2026-12-01. Tutorials:
 `tutorials/solid/cylindricalSilo`, `tutorials/solidFluid/cylindricalSilo`,
 `tutorials/solidFluidThermal/cylindricalSilo`.
 
+## Results with celFoam 2.4.0
+
+Runs of 2026-12-31, as shipped. The rates are those of 2.3.0 within 2 %, the stresses at rest within 2 %.
+
+| | Dry, coarse | Dry, fine | Air, 20 C | Air, 70 C |
+| --- | --- | --- | --- | --- |
+| Rate 0.70 to 1.40 s (kg/s) | 1.424 | 1.495 | 1.419 | 1.421 |
+| Beverloo's C (1.054 kg/s at C 0.58) | 0.78 | 0.82 | 0.78 | 0.78 |
+| Rate / dry | 1 | | 0.997 | 0.998 |
+| Crewdson, rate / dry | | | 0.993 | 0.993 |
+| Janssen K fitted at rest (nu/(1 - nu) = 0.429) | 0.431 | 0.432 | 0.431 | 0.431 |
+| Wall stress at the floor at rest (Janssen 1.211 kPa) | 1.219 | 1.198 (1.207) | 1.219 | 1.219 |
+| Largest over rest at the floor, discharge | 1.22 | 1.22 | 1.26 | 1.25 |
+| Heat through the wall against the wall law | | | | 0.993 |
+| Energy balance / thermal energy | | | | 3.7e-9 |
+
 ## Results with celFoam 2.3.0
 
 Runs of 2026-12-26, as shipped (flow rules of decision 0185, final solver with 0191). **These replace everything

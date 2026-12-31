@@ -43,6 +43,7 @@ LIST = re.compile(r'wordList\(\{([^}]*)\}\)')
 STATE = {
     "materialProperties": {
         "charged", "discharged", "lostMass", "bodyMassIn", "nHandOver", "vStar", "time",
+        "processors", "processor",
         "density",   # inlets: written by the template (inlet density)
     },
     "gasProperties": {"Pprev", "dtOld", "pOldOld", "netIn", "voidIn", "liftSince",

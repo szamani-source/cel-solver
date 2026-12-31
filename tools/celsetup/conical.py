@@ -356,7 +356,7 @@ def shell_stl(G, y_top, ext=6.0, seg_len=None, depth=None):
     """The shell polygon extruded across the wedge (beyond both wedge sides,
     decision 0093), or across a plane mesh (beyond both sides), caps by ear
     clipping. Straight parts are cut in steps of 1 % of the silo's radius, 5 mm
-    at least: with 5 mm on a silo of 7 m the ear clipping took minutes."""
+    at least: with 5 mm on a large silo the ear clipping took minutes."""
     seg_len = seg_len or max(0.005, 0.01 * G.R)
     poly = G.shell_polygon(y_top=y_top)
     dense = []

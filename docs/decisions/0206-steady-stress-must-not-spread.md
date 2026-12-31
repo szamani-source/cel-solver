@@ -103,5 +103,5 @@ Silo of 6 m, cone at 25 degrees, 0.15 m cells, at rest; pressure on the wall [kP
   so there is nothing to compare. The limits are the same, and part 3 (default settings, 5 Pa) gives 1.6 Pa.
 - The other tutorials: see their pages.
 
-The setup tool cut the straight walls of its STL shell in steps of 5 mm; on a silo of 7 m the triangles then took
+The setup tool cut the straight walls of its STL shell in steps of 5 mm; on a large silo the triangles then took
 minutes. The step is now 1 % of the radius, 5 mm at least.
