@@ -345,7 +345,7 @@ RUN = [
     E("runTimeModifiable", "no", "", "re-read the dictionaries while running when they "
       "change", ["no", "yes"], "advanced"),
     E("decomposeMethod", "simple", "", "how the mesh is split across the cores: simple "
-      "(slabs along the template's long side), hierarchical, scotch (no coefficients)",
+      "(slabs along the template's long side), hierarchical, scotch (no coefficients; not every OpenFOAM has it)",
       ["simple", "hierarchical", "scotch"], "advanced"),
 ]
 

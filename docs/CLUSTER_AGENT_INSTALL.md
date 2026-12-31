@@ -261,6 +261,8 @@ sbatch job.slurm
 
 - `-- COMMAND` runs that command (a tutorial's `Allrun`). Without it the job runs a case
   already meshed: `decomposePar`, `celFoam -parallel`, `reconstructPar`.
+- The OpenFOAM that `install.sh` builds has no Scotch library. Keep `method simple` or `hierarchical` in
+  `system/decomposeParDict`, as in all tutorials; `method scotch` stops with "without the scotchDecomp library loaded".
 - Other options: `-N` nodes, `--mem`, `--launch mpirun|srun|ssh` (how ranks start; see
   below), `--srun` (same as `--launch srun`: `srun --mpi=pmix`; the plugin can be changed
   with `--srun-mpi`, e.g. `pmi2`, or `none` for the cluster's default), `--sbatch "LINE"`

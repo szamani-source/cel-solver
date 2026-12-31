@@ -246,8 +246,9 @@ def check_parts(work):
     for p in (one, three):
         shutil.copytree(full, p, ignore=shutil.ignore_patterns("processor*", "log.*"))
     set_entry(three, "system/decomposeParDict", "numberOfSubdomains", "3")
+    # three layers instead of two halves; not scotch, which an OpenFOAM built without ThirdParty lacks
     s = open(f"{three}/system/decomposeParDict").read()
-    open(f"{three}/system/decomposeParDict", "w").write(re.sub(r"method\s+\w+;", "method scotch;", s))
+    open(f"{three}/system/decomposeParDict", "w").write(re.sub(r"\bn\s*\([^)]*\)", "n (1 3 1)", s))
     sh(three, ["decomposePar", "-time", "0.4"], "decomposePar")
     run_celfoam(full, 2, "celFoam")
     run_celfoam(one, 1, "celFoam")

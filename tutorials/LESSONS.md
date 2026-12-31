@@ -239,6 +239,8 @@ fluidisedDamBreak keeps the solver's own `fullBlendVoid`: it is a collapse, not 
 - To go on with another number of processors, run `reconstructPar -latestTime`, change
   `numberOfSubdomains`, then `decomposePar -latestTime`. Up to 2.3.0 the discharged mass was wrong
   after that, the fields were right (0216).
+- `method scotch` works only where OpenFOAM was built with it, which one built by `install.sh` is not. `simple` and
+  `hierarchical` always work.
 - Each write ends with the file `uniform/celFoamWrite`. If it is missing, the run was killed
   while writing: delete that time folder. The `Allrun` scripts of the setup tool do this
   (0162).
