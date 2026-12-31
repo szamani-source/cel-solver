@@ -18,7 +18,7 @@ hopper is sharp, as in Couto's silo; up to celFoam 2.2.3 this case had a 50 mm r
   made a layer of high stress of its own (0157, 0165).
 - Drucker-Prager needs `fit plane_strain`; the compression fit halves the flow (0105).
 - `slowflow` removes the numerical damping of slow flow: 136 instead of 115 kg/s, and the wall
-  stress above the corner follows Janssen.
+  stress above the corner lies closer to Janssen.
 
 More: [the false stress at silo walls](../../LESSONS.md#the-false-stress-at-silo-walls), [flow
 rules](../../LESSONS.md#flow-rules).
@@ -111,7 +111,7 @@ Sharp corner, celFoam 2.4.0 on the standard mesh, 2.3.0 on the fine one (pressur
 | GA2 in discharge, mean (max) | 5.81 to 6.45 | 3.98 (4.96) | 4.81 (5.65) | 5.17 (6.10) | 4.82 (5.71) |
 | GA3 in discharge, mean (max) | 4.42 to 5.59 | 3.73 (4.74) | 4.14 (5.00) | 4.13 (4.66) | 4.18 (5.13) |
 | GA4 in discharge, mean (max) | 3.21 to 4.01 | 3.27 (4.00) | 3.56 (4.52) | 3.82 (4.78) | 3.65 (4.88) |
-| GA5 in discharge, mean (max) | 2.88 to 3.72 | 2.61 (3.82) | 2.98 (3.94) | 2.98 (4.03) | 2.97 (4.09) |
+| GA5 in discharge, mean (max) | 2.88 to 3.72 | 2.62 (3.82) | 2.99 (3.94) | 2.98 (4.03) | 2.97 (4.09) |
 | Checks failed (of 11) |  | 4 | 2 | 1 | 3 |
 
 A load cell passes within 15 % of the measured range, at rest and as the mean in
@@ -121,19 +121,17 @@ high; the missing filling explains about a quarter of the difference, decision 0
 discharge (6.17, the limit is 6.21). No material leaves the shell. GA0 at rest no longer depends on
 the mesh: with 2.3.0 the standard mesh read 12.46 because the stress peak at the corner spread (decision 0206).
 
-Against theory, the Drucker-Prager runs lie on Janssen in the upper cylinder and follow
-Walters in the cone, with the peak at the corner (20.1 and 20.7 kPa vertical, theory
-19.7). The Mohr-Coulomb run stays within 15 % of its own Janssen curve down to 0.07 m
-above the corner, but its peak at the corner is higher and sharper: 26.2 kPa in the cone
-and up to 23 kPa in the first cells above the corner, where theory gives about 22 and 12.
-Use Drucker-Prager when the stress right at the corner matters. In the last
-0.35 m above the corner the default rules read up to 30 % above Janssen in vertical
-stress (Drucker-Prager); with the slow-flow options the curve stays within 7 % of it to 0.07 m above the
-corner. The flow follows the same order: 115 kg/s with the default rules, 136 with the
-options, against 110 to 131 from Beverloo and 131 in the Abaqus runs of Ngo et al.
-(2027).
+Against theory, all three runs lie on Janssen in the upper cylinder and follow Walters in the
+cone, with the peak at the corner: 20.8 kPa vertical with `dp` and 20.4 with the slow-flow
+options (theory 19.7), 22.1 with `mc` (theory 21.9). With 2.3.0 the Mohr-Coulomb peak was
+26.2 kPa and up to 23 kPa reached the first cells above the corner: the spreading of
+decision 0206. From 0.07 to 0.35 m above the corner the vertical stress in discharge lies
+above Janssen, by up to 14 % (`mc`), 34 % (`dp`) and 18 % (slow-flow options). At rest it dips
+below Janssen there, and so it does in an independent finite element model (decision 0212):
+the formula knows no corner. The flow is 115 kg/s with the default rules and 136 with the
+options, against 110 to 131 from Beverloo and 131 in the Abaqus runs of Ngo et al. (2027).
 
-![Wall stress against height with silo theory](wall-stress-2.3.0.png)
+![Wall stress against height with silo theory](wall-stress.png)
 
 The fine mesh (4 mm at the walls and in the hopper, `./Allrun dp fine`) passes 10 of the 11 checks. It gives
 122 kg/s, and the highest pressures in discharge at GA0 to GA3 lie inside the measured ranges

@@ -692,9 +692,9 @@ Check such a claim with another code that uses the same model.
   3 to 5 % faster.
 - Two of the eleven load-cell checks of the Couto silo are outside the measured band with
   Drucker-Prager, four with Mohr-Coulomb.
-- With Mohr-Coulomb the stress peak at a sharp hopper corner is higher and sharper than theory
-  (Couto silo, 12 mm cells: 26 against 22 kPa, and up to 23 against 12 in the first two or three
-  cells above the corner). Drucker-Prager gives 20 to 21, theory 20. The cause is not known.
+- Up to 2.3.0 the Mohr-Coulomb stress peak at a sharp hopper corner was higher than theory and reached the cells above
+  the corner (Couto silo, 12 mm cells: 26 against 22 kPa, and up to 23 against 12 above it). It was the spreading of
+  0206: 2.4.0 gives 22 kPa, and 16 in the first cell above. Drucker-Prager gives 21, theory 20.
 - Footings on sand read too high (0095, 0096). On clay they are 7 % low with 10 cells across
   the footing and right with 20.
 - Shear bands are as thin as the cells: their pattern does not converge.
