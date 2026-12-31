@@ -168,7 +168,7 @@ under `~/OpenFOAM`, which are already on the path once OpenFOAM is loaded):
 
 ```bash
 source /usr/lib/openfoam/openfoam2512/etc/bashrc
-./Allwmake                         # libraries, celFoam, celBodyCells
+./Allwmake                         # libraries, celFoam, celBodyCells, celPointTest
 wmake tests/void/voidCheck         # celVoidCheck: the driver for the coutoHopper case
 celFoam -help
 ```

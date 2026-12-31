@@ -1,0 +1,115 @@
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      pointTestDict;
+}
+
+// celPointTest (WP CAL.1, decision 0218): laboratory tests at one material point with
+// the material of constant/materialProperties. Run "celPointTest" in this folder; each
+// test writes postProcessing/celPointTest/<test>.csv and the log prints the closed form
+// each stage should meet.
+//
+// Conventions: stress positive in tension [Pa] (celFoam's), except "pressure" and
+// "initialPressure", which are mean pressures, positive in compression. Strain with
+// engineering shear. The axial direction is z; simple shear is gamma_xy with y the
+// normal direction.
+//
+// A test starts from initialStress (six values xx yy zz xy yz zx) or initialPressure
+// and runs its stages in order; each stage starts where the last ended. Strain entries
+// of a stage are CHANGES over the stage; stress entries are VALUES at its end, reached
+// in equal steps. Stage entries:
+//   type      isotropic | oedometer | triaxial | simpleShear | mixed
+//   steps     number of equal increments (default 100)
+//   duration  stage duration [s] (default 1 s per step); only rate-dependent
+//             materials (mu(I)) feel it
+//   isotropic:   pressure [Pa, compression +] or volumetricStrain
+//   oedometer:   axialStress [Pa] or axialStrain (lateral strains zero)
+//   triaxial:    axialStrain (negative: compression, positive: extension);
+//                drained yes: radial stress held; drained no: constant volume
+//   simpleShear: shearStrain (gamma_xy); drained yes: sigma_yy held and eps_yy free
+//                (constant normal load); drained no: eps_yy = 0 (constant volume)
+//   mixed:       control (six words strain|stress), strain (six changes),
+//                stress (six end values); a component follows one or the other
+
+tolerance   1e-12;      // relative tolerance of the stress-controlled components
+outputDir   "postProcessing/celPointTest";   // where the CSV curves go (from the case)
+
+tests                   // one block per test; the block name names the CSV file
+{
+    triaxial50          // drained triaxial compression at 50 kPa
+    {
+        initialPressure 50e3;   // isotropic start [Pa, compression +]
+        stages
+        {
+            shear { type triaxial; axialStrain -0.10; steps 400; drained yes; }   // 10 % axial
+        }
+    }
+    triaxial100         // the same at 100 kPa, consolidated from 10 kPa first
+    {
+        initialPressure 10e3;   // isotropic start [Pa]
+        stages
+        {
+            consolidate { type isotropic; pressure 100e3; steps 50; }   // to 100 kPa
+            shear { type triaxial; axialStrain -0.10; steps 400; }      // drained (default)
+        }
+    }
+    triaxial200         // the same at 200 kPa
+    {
+        initialPressure 200e3;  // isotropic start [Pa]
+        stages
+        {
+            shear { type triaxial; axialStrain -0.10; steps 400; }   // drained compression
+        }
+    }
+    extension100        // drained triaxial extension at 100 kPa
+    {
+        initialPressure 100e3;  // isotropic start [Pa]
+        stages
+        {
+            shear { type triaxial; axialStrain 0.05; steps 200; }   // positive: extension
+        }
+    }
+    undrained100        // constant-volume triaxial compression
+    {
+        initialPressure 100e3;  // isotropic start [Pa]
+        stages
+        {
+            shear { type triaxial; axialStrain -0.05; steps 200; drained no; }   // constant volume
+        }
+    }
+    oedometer           // stress-controlled oedometer: load, unload, reload
+    {
+        initialPressure 1e3;    // small isotropic start [Pa]
+        stages
+        {
+            load   { type oedometer; axialStress -400e3; steps 200; }   // to 400 kPa
+            unload { type oedometer; axialStress -50e3;  steps 100; }   // back to 50 kPa
+            reload { type oedometer; axialStress -800e3; steps 200; }   // past the first load
+        }
+    }
+    simpleShear100      // drained simple shear (shear box like) at 100 kPa normal stress
+    {
+        initialStress (-43e3 -100e3 -43e3 0 0 0);   // at-rest start, K0 0.43, y normal
+        stages
+        {
+            shear { type simpleShear; shearStrain 0.5; steps 1000; }   // gamma 0.5
+        }
+    }
+    mixedExample        // a mixed stage: the triaxial compression written by component
+    {
+        initialPressure 100e3;  // isotropic start [Pa]
+        stages
+        {
+            shear
+            {
+                type    mixed;                                       // control per component
+                control (stress stress strain strain strain strain); // xx yy zz xy yz zx
+                strain  (0 0 -0.05 0 0 0);                           // changes of strain
+                stress  (-100e3 -100e3 0 0 0 0);                     // end values of stress [Pa]
+                steps   200;                                         // equal increments
+            }
+        }
+    }
+}

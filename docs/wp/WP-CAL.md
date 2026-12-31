@@ -29,3 +29,7 @@ the experiment table, datasets and reasoning: https://claude.ai/artifact/YRmQub5
 
 - 2026-12-31: CAL.0 done. Plan, decision 0217, data format, packages CAL.1 to CAL.10. First wave with no
   dependencies: CAL.1, CAL.2, CAL.5a.
+- 2026-12-31: CAL.1 done (decision 0218). Point driver `celPointDriver` in the kernel, application
+  `celPointTest` (example case `applications/utilities/celPointTest/example`), `tests/test_point_test.sh`.
+  For CAL.3: call `celPointTest -case <dir> [-material file] [-test name]` and read the CSV (columns in the
+  application header); a stress target past the strength stops it with an error (catch it as a failed run).
