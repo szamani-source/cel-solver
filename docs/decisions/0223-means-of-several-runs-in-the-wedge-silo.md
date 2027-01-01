@@ -22,10 +22,10 @@ sequence of slips and another mean rate over the 0.55 s of the window. The same 
 - Against the quarter (5.272 kg/s) the single runs lie between -6.0 % and +0.9 %. The test took one of them, at Courant number 0.4,
   and whether it passed was chance in both versions.
 - The means are 2.1 % below the quarter in 2.4.0 and 1.0 % below with 0222. The difference of the two versions, 1.1 %, is about as
-  large as its own uncertainty (1.2 %): 0222 does not change the rate.
-
-- The 3D quarter hardly scatters: 5.272 kg/s at Courant number 0.4 and 5.274 at 0.35. Its slips at different angles
-  average out, a wedge has one slip for the whole circle. One run of it is enough.
+  large as its own uncertainty (1.2 %): no effect of 0222 on the rate is visible.
+- The 3D quarter scatters less: 5.272, 5.274 and 5.321 kg/s at Courant numbers 0.4, 0.35 and 0.3, that is 0.5 %. A likely reason is that its slips
+  at different angles average out, while a wedge has one slip for the whole circle. One run of it is enough for a limit of 3 %. Against the mean of the three the
+  wedge with 0222 is 1.4 % low.
 
 ## Decision
 
@@ -36,7 +36,7 @@ The wedge on 5 mm cells runs at the six time steps of the table and the test com
 ## Consequences
 
 - No change of the solver.
-- The check is sharper: the mean has an uncertainty of 0.7 %, one run had 2 %. A fault that shifts the rate by 3 % can no longer
+- The check is sharper: the comparison has an uncertainty of 0.9 % (wedge 0.7 %, quarter 0.5 %), before it was 2 %. A fault that shifts the rate by 3 % can no longer
   hide behind a lucky run.
 - The test takes about 3 minutes longer on 4 processors.
 - When two discharge rates are compared, differences below 2 to 3 % between single runs mean nothing. Compare means over several time steps.
