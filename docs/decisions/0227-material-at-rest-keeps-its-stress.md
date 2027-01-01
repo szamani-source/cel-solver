@@ -11,48 +11,59 @@ silo of `test_corner_creep.sh` it is 3 % a second; the test did not look at the 
 
 ## Finding
 
-Restarts from the same state with one term of the scheme switched off at a time. Two terms feed the creep, three quarters of it together:
+Restarts from the same state with one term of the scheme switched off at a time. Two terms feed the creep:
 
 1. The exchange of the stress along the faces (0168). It is a linear filter and keeps three quarters of a peak of one cell, so the bend of
    a steady profile at the corner feeds it in every step.
-2. The part of the lasting correction that alternates from face to face (0207). Beside a wall one face is enough to call it alternating.
+2. The part of the lasting correction that alternates from face to face (0207). It stays in the strain because a zigzag from cell to cell
+   must be damped. Just above a sharp corner the pressure has a dip, just below it a peak. Over these two cells that looks like a zigzag.
 
-The exchange cures an error that motion makes: the waves and the strain of the columns after the outlet opens. At rest nothing makes that
-error, and what it carries away is real stress. The second term is different: it is all that damps a stress which goes up and down from cell
-to cell, and that is needed at rest too. Once a steady step is known after a few crossings (0228) it does little harm at the corner.
+Both cure an error that motion makes: the waves, and the strain beside a band that slides or an outlet that opens. At rest nothing makes that
+error, and what they carry away is real stress. Nothing holds against it: a stress field can drift through an endless number of states that are all in
+balance. Plastic flow, the caps at the faces and the loss of memory with the flow have no part in the drift: with each of them off it stays the same.
+
+But a zigzag that is left over from the loading must go at rest too. On graded cells it is there.
 
 ## Decision
 
-The exchange is multiplied by 0.1 + 0.9 v^2/(v^2 + v0^2) with v0 = `quietSpeed` sqrt(g h), h the distance of the two cells, 0.01 by default. So
-a tenth of it is left at rest. v is the largest speed within three cells (beside a band the stress is even again after three cells), and it is taken from the mean velocities of the
-faces, in which the alternating speeds that cells keep at rest cancel. Without gravity there is no such v0 and the exchange acts as before.
+Both terms get the share m = v^2/(v^2 + v0^2), with v0 = `quietSpeed` sqrt(g h), h the distance of the two cells, 0.01 by default. v is the largest
+speed within three cells (beside a band the stress is even again after three cells), taken from the mean velocities of the
+faces, in which the alternating speeds that cells keep at rest cancel. On 4 mm cells v0 is 2 mm/s, on 100 mm cells 10 mm/s. The cylinder of
+a silo that empties moves ten times as fast: there both act as in 2.4.0. Without gravity there is no v0 and both act as before.
 
-On 4 mm cells v0 is 2 mm/s, on 100 mm cells 10 mm/s. The cylinder of a silo that empties moves ten times as fast.
+At rest
 
-`quietSpeed 0` gives the exchange of 2.4.0.
+- nothing of the alternating part stays in the strain, so all of the lasting correction is taken out;
+- the exchange takes away a true zigzag in full and anything else a tenth as fast, so its share is m + (1 - m) max(z, 0.1). z tells a zigzag from a dip beside a peak: the second difference of the stress along the row turns
+  its sign at the face and again at the next faces on both sides (`eulerianSolid::zigzagShare`). A dip beside a peak turns it once.
+- On a wedge mesh the faces between the cells at the axis and the next column keep all of both. A cell at the axis has a face on one
+  side only. Its velocity at rest is not zero, it alternates with that of the next column, and at the axis it does not cancel: u/r goes
+  into the hoop strain of the cell in every step. In `test_wedge_void.sh` the radial stress in one cell at the axis drifted away from the hoop
+  stress for as long as the tank stood.
 
-On a wedge mesh the faces between the cells at the axis and the next column keep the exchange at rest too. A cell at the axis has a face on one
-side only. Its velocity at rest is not zero, it alternates with that of the next column, and at the axis it does not cancel: u/r goes
-into the hoop strain of the cell in every step. In `test_wedge_void.sh` the radial stress in one cell at the axis drifted away from the hoop
-stress for as long as the tank stood.
+`quietSpeed 0` gives both as in 2.4.0.
 
 ## Results
 
-- `test_stress_exchange.sh`, check 7: of an alternating stress in a box at rest 73 % is left after 40 steps, as the formula says for a tenth of
-  the exchange; with `quietSpeed 0` 4 %.
-- `test_corner_creep.sh`: between 0.75 and 1.5 s the pressure at the corner changes by 1.6 % (limit 2 %), with 0228 alone by 3.5 %. Against the finite elements it is
-  3.0 % low below the corner and 1.0 % low above it.
-- `test_graded_wall.sh`: the jump in the column at a graded wall 3.8 Pa (limit 5 Pa).
-- `test_wedge_void.sh`, a tank at rest without damping: without the rule for the axis the stress changed by 2.8 % of rho g H in 2400 steps (limit
-  2 %), with it by 0.2 % (with no exchange elsewhere at rest).
+| at rest | limit | alternating part stays, a tenth of the exchange | now |
+|---|---|---|---|
+| `test_corner_creep.sh`: change at the corner from 0.75 to 1.5 s | 2 % | 1.6 % | 1.3 % |
+| the same, below the corner against finite elements | 5 % | -3.0 % | -3.7 % |
+| the same, above the corner | 10 % | -1.0 % | +5.4 % |
+| `test_graded_wall.sh`: step in the column at a graded wall | 5 Pa | 3.8 Pa | 0.3 Pa |
+| `test_stl_wall_rest.sh`: STL wall at the floor against mesh wall | 6 % | +8.1 % and growing | +3.8 % and steady |
+| `test_angled_wedge.sh`: 64 mm above the corner against finite elements | 5 % | -7.3 % | -3.3 % |
+| `test_wedge_void.sh`: change of the stress in 2400 steps | 2 % | 0.3 % | @WV |
+
+`test_stress_exchange.sh`, check 7: in a box at rest an alternating stress falls as with `quietSpeed 0`, a step of the stress changes a tenth as fast.
 
 ## Other forms
 
-- Both terms fade out at rest: the corner as good, but on graded cells the vertical stress of a bed at rest goes up and down by 5 % from
-  column to column (`test_graded_wall.sh`: 210 Pa), and in a cell at the axis it drifts although the exchange stays there (2.2 %).
-- Only the alternating part fades out, the exchange stays: the creep stays (3.0 %).
-- No exchange at all at rest: the corner stays best (0.8 %), but in the column at a graded wall the vertical stress is off by 13 Pa or 0.6 %, which the
-  exchange took away before (0168). A lower `quietSpeed` (0.003, 0.001), so that it acts while the bed is loaded: 8 to 11 Pa. A fiftieth of it
-  left at rest: 9 Pa. With a tenth 4 Pa.
-- Only a stress that really alternates is exchanged (the smallest of three differences, as in 0207): worse, it carries the step of the
-  corner to the third row, as 0168 had found for waves.
+- Both terms fade out at rest and nothing is left: the corner as good, but on graded cells the vertical stress of a bed at rest goes up and down by 5 % from
+  column to column (210 Pa).
+- The faces beside the axis keep the exchange but not the alternating part: the stress in a cell there drifts in `test_wedge_void.sh`, 3.6 % in 2400 steps.
+- Only true zigzags are exchanged, without the tenth: 33 Pa are left in the column at a graded wall. One column is no zigzag.
+- Only the alternating part fades out, all of the exchange stays: the creep stays (3.0 %).
+- The alternating part stays at rest too (the table above): the zigzag is gone, but the stress near a corner or a floor drifts for as long as the bed stands.
+- The same rule for the alternating part as for the exchange, so that it asks for two more faces: the STL wall is right, but at the corner it still
+  drifts by 2.8 %.

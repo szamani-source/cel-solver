@@ -547,10 +547,13 @@ class eulerianSolid
 
         //- Material rests where no cell within three cells moves faster than
         //  this times sqrt(g h), h the cell width (materialProperties
-        //  quietSpeed, decision 0227). There the exchange of the stress along
-        //  the faces fades to a tenth: what it cures comes from motion, and at
-        //  rest it carries a steady stress away. Faces beside the axis of a wedge
-        //  mesh keep it. 0: it acts at rest everywhere
+        //  quietSpeed, decision 0227). There nothing of the alternating part of
+        //  the lasting correction stays in the strain, and the exchange of the
+        //  stress along the faces takes away a zigzag, anything else a tenth as
+        //  fast: what they cure comes from motion, and at rest they carry a
+        //  steady stress away. Faces beside the axis of a wedge mesh keep both.
+        //  Faster than 30 times this speed it flows, and there the running
+        //  mean D keeps its long memory (decision 0228). 0: no difference
         scalar quietSpeed_;
 
         //- The largest speed squared within three cells of each cell, from
@@ -615,6 +618,21 @@ class eulerianSolid
         //  neighbour cell, -1 without one
         labelList oppositeOwn_;
         labelList oppositeNei_;
+
+        //- Find oppositeOwn_ and oppositeNei_
+        void markOpposite();
+
+        //- quietSpeed: how far each face belongs to a zigzag along its row, 0
+        //  to 1: L, the second difference of the stress along the row, turns
+        //  its sign at this face and at the next ones on both sides. A dip
+        //  beside a peak turns it once and counts nothing (decision 0227).
+        //  -1 where nothing can be said. area: open face area across gravity
+        tmp<scalarField> zigzagShare
+        (
+            const volSymmTensorField& L,
+            const scalarField& area,
+            const surfaceVectorField& Sfo
+        );
 
         //- linearWalls: gradients of the velocity and of the stress (two
         //  rows of three components) in the open cells at immersed walls,

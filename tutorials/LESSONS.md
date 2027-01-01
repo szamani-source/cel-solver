@@ -642,13 +642,16 @@ stressJumpAcross yes; stressJumpShare 0.1`, the defaults). In 2.4.0 a spread ove
 three cells was left; the two points below remove most of it.
 - Ask how long a filter needs to learn that something lasts. 2.4.0 took 100 wave crossings, however slowly the load came, and in
   that time the old fault went on. Now the memory gets short where the lasting part is large beside the slip between the cells (`stressJumpCatchUp`, 0228).
+  Only where the bed settles or stands: in a hopper that flows the same rule changed the outflow by 3 % for some grain sizes and not for others.
 - A term that cures an error made by motion must rest where nothing moves (`quietSpeed`, 0227). The exchange of the stress between
-  columns carried real stress from the corner to the rows above it for as long as the silo stood. To find it, restart one saved state with one term off
-  at a time: minutes each. A tenth of it stays at rest, for the column at a graded wall. One place needs all of it: the column of cells at the axis of a wedge. The velocities of cells at rest are not
+  columns and the damping of a zigzag carried real stress from the corner to the rows above it for as long as the silo stood. To find it, restart one saved state with one term off
+  at a time: minutes each. One place needs all of the exchange at rest: the column of cells at the axis of a wedge. The velocities of cells at rest are not
   zero but alternate. They cancel at the faces, but not in the hoop strain u/r, and there the stress drifts.
-- What damps a zigzag from cell to cell must never rest. A first version also switched off the part of the velocity correction that
-  alternates (0207). The corner looked right, and all tests of it passed. But in a bed at rest on graded cells the vertical stress went up and down
-  by 5 % from column to column (`test_graded_wall.sh`). After a change of the scheme run every test, not only those of the fault you cure.
+- Two cells do not make a zigzag. A dip just above a corner beside a peak just below it looks like one, and a rule that takes it for one
+  flattens real stress. Ask whether it goes on in the next cells. But a real zigzag must go at rest too: with nothing left to damp it the vertical
+  stress of a bed on graded cells went up and down by 5 % from column to column (`test_graded_wall.sh`).
+- The corner looked right and all tests of it passed, while three tests elsewhere failed. After a change of the scheme run every test, not
+  only those of the fault you cure, and do it before you hand the program on.
 - Two faults can hide each other in a test. Gravity in 0.1 s made the bed of the test silo overshoot and read 10 % high on all of the wall; the smear
   took 10 % away below the corner, where the test looked. Look at the whole wall, not only at the place of interest. Rule for the start:
   `gravityRamp` of at least 4 H/c, or a damping above pi c/H (0229); the mesh check of the setup tool says so.
