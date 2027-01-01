@@ -16,6 +16,8 @@
 #      the file, is built and checked by the same commands, and its tutorials come along
 #   6. the container route of the same bundle, with a stand-in for apptainer: the installer
 #      says so when the image lacks an add-on of the bundle, and only then (decision 0199)
+#   7. a package made from an installed folder instead of a clone holds the source and nothing that
+#      install.sh put beside it, above all no add-on, which may be private (decision 0221)
 # About 4 minutes.
 set -eu
 root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -60,6 +62,20 @@ tar -xzf "$work/out/celfoam-$v-offline-with-addons.tar.gz" -C "$work/cluster"
 b="$work/cluster/celfoam-$v"
 test -x "$b/install.sh" && test -f "$b/OFFLINE.txt"
 test -f "$b/addons/demo-addon/src/doubledStrain.C"
+# 7. from an installed folder: what install.sh puts there, and a build of OpenFOAM, stay out
+i="$work/installed"
+mkdir -p "$i" "$work/out7"
+tar -xzf "$work/out/celfoam-$v-offline.tar.gz" -C "$i" --strip-components=1
+mkdir -p "$i/addons/private/src" "$i/python/numpy" "$i/bin" "$i/etc" "$i/OpenFOAM-v2512/src" "$i/platforms/lib"
+for f in addons/private/src/a.C python/numpy/a.py bin/celfoam etc/celfoam.sh OpenFOAM-v2512/src/a.C log.build tests/test_x.log; do
+    echo x > "$i/$f"
+done
+"$root/tools/make_offline_bundle.sh" --source "$i" --no-openfoam --no-python --out "$work/out7" \
+    > "$work/bundle.log" 2>&1 || { cat "$work/bundle.log"; exit 1; }
+tar -tzf "$work/out7/celfoam-$v-offline.tar.gz" | sort > "$work/list7"
+tar -tzf "$work/out/celfoam-$v-offline.tar.gz" | sort > "$work/list1"
+diff "$work/list1" "$work/list7" || { echo "a package from an installed folder is not the package of the source"; exit 1; }
+rm -rf "$i" "$work/out7"
 grep -q "add-ons: demo-addon" "$b/OFFLINE.txt"
 # the working tree's installer and tools (the bundle holds the last commit)
 cp "$root/install.sh" "$b/install.sh"
