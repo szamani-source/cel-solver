@@ -36,7 +36,10 @@ Description
                                     // optional (WP SC.15): initial s_yy =
                                     //   s_zz per column of cells: mean +
                                     //   slope x +- amplitude, alternating;
-                                    //   plus step where x > stepAt (0)
+                                    //   plus step where x > stepAt (0),
+                                    //   plus curve times the mean of x^2
+                                    //   in column i, w^2 (i^2 + (i + 1)^2)/2;
+                                    //   outOfPlane no: s_yy only
         initK0      0.4286;         // optional: K0 stress of the weight
                                     //   above (g along -y, top at y1)
         tEnd        0.1;            // run to tEnd with dt = tEnd/ceil(...)
@@ -277,8 +280,11 @@ int main(int argc, char *argv[])
                   + (
                         C[celli].x() > sd.getOrDefault<scalar>("stepAt", 0)
                       ? sd.getOrDefault<scalar>("step", 0) : 0
-                    );
-                s[celli] = symmTensor(0, 0, 0, v, 0, v);
+                    )
+                  + sd.getOrDefault<scalar>("curve", 0)*0.5*sqr(w)
+                   *(sqr(scalar(i)) + sqr(scalar(i + 1)));
+                const bool both = sd.getOrDefault<Switch>("outOfPlane", true);
+                s[celli] = symmTensor(0, 0, 0, v, 0, both ? v : 0);
             }
             if (a > 0 && dict.found("layer"))
             {

@@ -93,6 +93,13 @@ the rate counts; two grains are enough for a first look. Before 2.3.0 coarse cel
 far too low (21 kg/s with 25 mm, 0105; 40 % from 6 to 12 cells, 0146). Those numbers came
 from faults that are fixed (0181, 0185, 0191), so do not use them to judge a new run.
 
+**Even rows in the whole cone.** The bed at rest hands its weight from row to row down to the
+outlet. A large closed silo with fine rows at the corner only, and rows taller than a third of the
+outlet radius near the outlet, had a wall pressure 26 % too high in the upper part of the cone and
+30 % too low near the outlet, against a finite element model. With even rows all the way down the
+upper part was 8 to 14 % low, the middle within 4 %, and the last half metre above the closed outlet
+20 % high. So let the rows grow above the corner, not below it.
+
 **Let the mesh follow the walls.** Cells parallel to the hopper wall (blockMesh blocks with
 curved or inclined sides) are better than a straight mesh cut by the wall. Keep one family of
 mesh lines horizontal: the free surface rules work per mesh line, and on a mesh turned by
@@ -169,7 +176,9 @@ silo it discharges about 13 % faster than with mu(I).
 impedance, which has nothing to do with material that is yielding. Without the options the rate
 of a round silo falls from 0.74 to 0.57 to 0.17 (Beverloo C at E = 0.1, 1 and 10 MPa on 10 mm
 cells; measured 0.55 to 0.65); with them it is 0.80, 0.82 and 0.93, and 0.85, 0.86 and 0.90 on 5 mm. The plane hopper of
-wedgeHopper gives 0.60 kg/s without them and 1.1 with them, Abaqus 1.18. **They need `fullBlend yes`.**
+wedgeHopper gives 0.60 kg/s without them and 1.1 with them, Abaqus 1.18. A small conical
+silo in 3D on cubic cells discharges 26 % less than the same silo on a wedge without them, 4.5 % less with them (0232), and the
+stress of the cells at a wall alternates from column to column without them (0226). **They need `fullBlend yes`.**
 With `slowFlowJump` alone a tank became unstable.
 
 **Older case files** (2.2.3 and before) have the first set without the slow-flow options. They
@@ -224,14 +233,19 @@ fluidisedDamBreak keeps the solver's own `fullBlendVoid`: it is a collapse, not 
   stress does not change any more, and in the cylinder it follows Janssen.
 - `damping` ends by itself when the first outlet opens. If there is no outlet, set it to zero
   once you want real motion.
-- A smooth dip in the wall stress just above a hopper before opening is real. An independent
-  finite element model shows it too.
+- A dip in the wall stress just above a sharp corner is real, before and after the opening (0224). The sand beside
+  the wall slides straight down there and presses with the least that yielding sand can: about a third of the vertical
+  stress. An independent finite element model shows it too. In 2.4.0 it also moved up while the silo stood (0227, 0228).
+  The row of cells that holds the corner mixes both sides: judge from the next row on. Its lowest value keeps falling with finer cells, because a sharp corner has no smallest size; the force on the wall
+  settles, so compare that. Janssen's formula knows no corner and does not hold there.
 
 ## Time step, output, restart and parallel runs
 
 - celFoam sets its own time step. `deltaT` is only a start value; `maxCo 0.4` is the largest
   value we tested (0018). At 0.4 a discharge rate carries up to 1 % from the step size. To compare
   two meshes more closely than that, give both the same step: thin cells make it smaller (0214).
+- The flow out of a silo is chaotic. On a wedge with 6 cells across the outlet radius, runs that differ only in the time step scatter by
+  2 % in the rate. To compare two settings more closely, run each at several time steps (`maxCo` 0.2 to 0.4) and compare the means (0223).
 - `writeControl adjustableRunTime` lands exactly on the write times. Every write is a restart
   point.
 - Use `writeFormat binary` for a restart that repeats the run exactly; ascii needs
@@ -510,6 +524,8 @@ the distance from the wall at a few heights.
 3. Density against pressure: `tools/density_check.py CASE`. A full cell that is denser than its pressure says holds
    material that was packed in without resistance. Below 1 % is fine. This one check found the faults behind decisions
    0181, 0187 and 0188; stress and flow rate had looked right.
+   In very soft sand (`E` 0.1 MPa, chosen for a large time step) a single cell may read a little over 1 % for a moment: the sand is
+   compressed by 3 to 8 % there, and density and stress are carried along separately. A fault shows as a patch of cells, or grows with time.
 4. Largest velocity: the same size as the outlet velocity.
 5. Rest state against Janssen.
 6. Flow rate against Beverloo.
@@ -553,7 +569,10 @@ and the difference. Never loosen a limit so that a check passes.
 | A run changes when an STL part moves by 1e-9 m | its face lies on a mesh line, or it touches the material in that step; STL coordinates have seven digits | place faces off the mesh lines; for exact comparisons use an OBJ file, which keeps all digits (0190) |
 | Pressure under the inlet rises without end | the silo is full and the inlet goes on pushing | `maxPressure` in `inlets`, a few hundred Pa |
 | One column of cells at the wall in another colour | see [the next section](#the-false-stress-at-silo-walls) | version 2.3.0 or later; sharp corner; wall cells more than half open |
-| The wall stress turns back towards a sharp corner like a fish hook: its peak lies many cells below the corner, and it rises just above the corner; more so the longer the run | the wave damping also moved a steady stress along the wall (up to 2.3.0) | version 2.4.0 or later (0206); finer cells at the corner. A dip just above the corner is real at rest |
+| The run stops with `sigFpe` in `capShear`, always at the same step | zero divided by zero on a face that yields and carries next to no shear (up to 2.4.0) | a version after 2.4.0 (0225) |
+| The wall stress turns back towards a sharp corner like a fish hook: its peak lies many cells below the corner, and it rises just above the corner; more so the longer the run | the wave damping also moved a steady stress along the wall (up to 2.3.0) | version 2.4.0 or later (0206); finer cells at the corner. A dip just above the corner is real, at rest and while the silo empties (0224) |
+| The dip above the corner sits three or more rows too high and fills slowly while the silo stands | a term against the errors of motion acts at rest too, and a memory of 100 wave crossings (up to 2.4.0) | a version after 2.4.0 (0227, 0228) |
+| The whole wall of a closed silo reads about 10 % more than Janssen or a finite element model | gravity came on faster than the bed can follow | `gravityRamp` of 4 H/c or more (0229) |
 | The force on a slow pile, punch or footing in clay falls by a quarter or more on half the cells | the stress smeared faster than the clay moved (up to 2.3.0) | version 2.4.0 or later (0206) |
 | Adhesion on a wall adds much less than adhesion x area | nothing presses the material on the wall, so it has lifted off; a wall never pulls | look at the stress normal to the wall and at the void beside it; [adhesivePile](solid/adhesivePile/README.md) shows a case with full contact |
 | High stress on a rounded corner | real for that shape | model the real corner |
@@ -621,8 +640,31 @@ wanders down, and the stress just above the corner rises. The reach grows with r
 the number of wave crossings of a cell, so small silos and short runs hardly show it; a large silo
 does before the outlet opens. The lasting part now stays out of the strain where it is larger than
 the real speed differences, at rest and in creep (`stressJumpVelocity 0; stressJumpTime 100;
-stressJumpAcross yes; stressJumpShare 0.1`, the defaults). What remains is a spread over two to
-three cells: refine at the corner if its peak matters.
+stressJumpAcross yes; stressJumpShare 0.1`, the defaults). In 2.4.0 a spread over two to
+three cells was left; the two points below remove most of it.
+- Ask how long a filter needs to learn that something lasts. 2.4.0 took 100 wave crossings, however slowly the load came, and in
+  that time the old fault went on. Now the memory gets short where the lasting part is large beside the slip between the cells (`stressJumpCatchUp`, 0228).
+  Only while the bed settles: in a hopper that flows the same rule changed the outflow by 3 % for some grain sizes and not for others, and in a bed that
+  stands nothing is new to learn (0233, below).
+- A term that cures an error made by motion must rest where nothing moves (`quietSpeed`, 0227). The exchange of the stress between
+  columns and the damping of a zigzag carried real stress from the corner to the rows above it for as long as the silo stood. To find it, restart one saved state with one term off
+  at a time: minutes each. One place needs all of the exchange at rest: the column of cells at the axis of a wedge. The velocities of cells at rest are not
+  zero but alternate. They cancel at the faces, but not in the hoop strain u/r, and there the stress drifts.
+- Two cells do not make a zigzag. A dip just above a corner beside a peak just below it looks like one, and a rule that takes it for one
+  flattens real stress. Ask whether it goes on in the next cells. But a real zigzag must go at rest too: with nothing left to damp it the vertical
+  stress of a bed on graded cells went up and down by 5 % from column to column (`test_graded_wall.sh`).
+- Sand at rest that yields makes small differences grow when nothing damps them. Under the edge of an inlet that pressed on a full box a pattern three to four
+  cells wide grew within half a second, in a symmetric case. What damps it is the long memory of the lasting part: a memory that is always short follows the
+  pattern and leaves it alone (0233). A damping that acts on everything at rest stopped the pattern too, but carried real stress away from a corner (14 % low) and let
+  dry sand run out 2 % faster. A symmetric case whose stress is not symmetric shows such a fault early: compare the left half with the right.
+- A rule that switches when a cell is "full" must give the same on both sides of the switch. A void of 1e-12 of a cell decided between two ways to take the strain that
+  differ on leaning cells, so the last digit of the fill moved the stress by 3 Pa in some steps, and runs on one and two processors drifted apart (0234). One pair
+  of runs that agrees proves little: change the density in its last digit and compare several.
+- The corner looked right and all tests of it passed, while three tests elsewhere failed. After a change of the scheme run every test, not
+  only those of the fault you cure, and do it before you hand the program on.
+- Two faults can hide each other in a test. Gravity in 0.1 s made the bed of the test silo overshoot and read 10 % high on all of the wall; the smear
+  took 10 % away below the corner, where the test looked. Look at the whole wall, not only at the place of interest. Rule for the start:
+  `gravityRamp` of at least 4 H/c, or a damping above pi c/H (0229); the mesh check of the setup tool says so.
 - How to find such a fault: hold the case still and plot the stress at two times. At rest nothing
   may change.
 - It is not only silos. The same drift pressed stiff clay against a slow pile and held a cohesive
@@ -650,6 +692,9 @@ three cells: refine at the corner if its peak matters.
   To find such a place: run the case twice with gravity changed by 1e-14 and look for the first step and cell where the two differ.
 - Where a rule gives a cell or a ghost cell another stress, give it the density of that stress too. `wallLines` did not, and cells beside
   sloping STL walls were up to 3 % too light while soft material flowed (0211). To find which rule it is, switch them off one by one.
+- Look at the axis too. `stressExchange` left out the first two columns beside the axis, because it took the axis for a missing neighbour. In
+  discharge the vertical stress of the axis column then drifted to 1.4 times that of the next one (0222). A rule that counts neighbours or
+  compares face areas needs a check of its own in a wedge: the axis cell has no inner face, and the next cell's outer face is twice the inner one.
 - "Round-off" is not an explanation until you know what makes it grow. A still layer differed by 4e-9 between one and two processors, and for a month we
   blamed the tip of the yield cone. Written step by step, the difference began in one cell: the limiter of the transport step took the last
   digit of two equal neighbours for a slope and switched off the real gradient (0213). Now the two runs agree to 5e-15.

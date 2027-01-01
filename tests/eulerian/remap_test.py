@@ -637,6 +637,31 @@ def case_roundoff(work):
           f"(largest difference {worst:.1e})", worst <= 1e-13)
 
 
+def case_end_row(work):
+    """I. Compression along x between walls of fields that rise along x, with
+    differences of 1e-6 along y. The column at a wall is the end of the range
+    of its neighbours: a neighbour above it that is lower by 1e-6, or not,
+    must not decide about the gradient along x (decision 0231). The density
+    falls at the far wall, so its gradient there passes zero and turns round;
+    about then the 1e-6 counts for more, up to 16 times."""
+    size = 1e-6
+    out = []
+    for name, part in (("clean", 0), ("uneven", 1)):
+        case = make_case(work, "end_row_" + name, (40, 10, 1), periodic=False)
+        x = case["xc"][:, 0]
+        rng = np.random.default_rng(1)
+        f = fill(0.5 * x, 0.5 * x + 1, len(x))
+        f = {k: np.asarray(v) * (1 + part * size * rng.random((len(x),) + (1,) * (np.ndim(v) - 1)))
+             for k, v in f.items()}
+        write_fields(case, f)
+        remap_dict(case, motion="compress", A=0.5, L=1, endTime=0.1, nSteps=16)
+        run(case["path"], "celRemapCheck", log="log.remapCheck")
+        out.append(read_all(case))
+    worst = max(float(np.max(np.abs(out[0][k] - out[1][k])) / np.max(np.abs(out[0][k]))) for k in NCMPT)
+    check(f"I. differences of 1e-6 along a wall change the transport across it by no more than 3e-5 "
+          f"(largest change {worst:.1e})", worst <= 30 * size)
+
+
 def study(work):
     """Largest stable material Courant number (report only)."""
     for dim, n in ((2, 64), (3, 24)):
@@ -666,6 +691,7 @@ def main():
         case_uniform(work)
         case_walls(work)
         case_roundoff(work)
+        case_end_row(work)
         case_square(work)
         case_disc(work)
         case_order(work, "--quick" in args)

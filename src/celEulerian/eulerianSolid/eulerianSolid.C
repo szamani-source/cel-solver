@@ -398,6 +398,14 @@ Foam::eulerianSolid::eulerianSolid(const fvMesh& mesh)
             "stressJumpShare", 0, scalarMinMax::ge(0)
         )
     ),
+    jumpCatchUp_
+    (
+        materialProperties_.getCheckOrDefault<scalar>
+        (
+            "stressJumpCatchUp", 0, scalarMinMax::ge(0)
+        )
+    ),
+    quietSpeed_(0),
     staggered_
     (
         materialProperties_.getOrDefault<word>("lagrangeScheme", "cellCentred")
@@ -592,7 +600,23 @@ Foam::eulerianSolid::eulerianSolid(const fvMesh& mesh)
             materialProperties_.getOrDefault<Switch>("stressJumpAcross", true);
         jumpShare_ =
             materialProperties_.getOrDefault<scalar>("stressJumpShare", 0.1);
+        // The faster memory leaves the error of the waves in the stress along
+        // the faces to the exchange: without it the memory stays as it was
+        // in version 2.4.0 (decision 0228)
+        jumpCatchUp_ = materialProperties_.getOrDefault<scalar>
+        (
+            "stressJumpCatchUp",
+            materialProperties_.getOrDefault<scalar>("stressExchange", 0.05) > 0
+          ? 30 : 0
+        );
     }
+    // Material at rest keeps its stress (decision 0227)
+    quietSpeed_ = materialProperties_.getCheckOrDefault<scalar>
+    (
+        "quietSpeed",
+        secondOrder_ && !staggered_ ? 0.01 : 0,
+        scalarMinMax::ge(0)
+    );
     // Exchange of the stress along the faces (decision 0168), on every mesh
     // (decision 0203). Off by default in the staggered step, where it makes
     // a silo at rest creep, and with pore gas on plane and 3D meshes, where
@@ -941,6 +965,11 @@ Foam::eulerianSolid::eulerianSolid(const fvMesh& mesh)
             << " the faces, " << jumpShare_
             << " of the speed difference of the cells stays"
             << " (decisions 0163, 0206)" << nl;
+        if (jumpCatchUp_ > 0)
+        {
+            Info<< "    its mean catches up by a factor of up to "
+                << 1 + jumpCatchUp_ << " (decision 0228)" << nl;
+        }
     }
 
     if (maxCo_ <= 0)

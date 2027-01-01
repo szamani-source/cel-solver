@@ -30,9 +30,10 @@ Checks:
    weights and 1.5 m/s.
 
 CEL_FED_E sets another stiffness: tests/manual/test_fed_silo_stiff.sh runs 10 MPa, where
-a wrong pressure in the flowing material shows (decision 0173). There the runs last 2 s and
-the window is 1 to 2 s after the opening, because stiff material takes 0.5 to 1 s to reach
-its steady flow.
+a wrong pressure in the flowing material shows (decision 0173). There the runs last 3 s and
+the window is 1 to 3 s after the opening, because stiff material takes 0.5 to 1 s to reach
+its steady flow and its rate then goes up and down by more than the limits from one
+half-second to the next (decision 0226).
 
 Run by tests/test_fed_silo.sh after celVoidCheck is built:
 
@@ -60,8 +61,8 @@ HEADROOM = 10                      # cells of void between fill and lid
 DELTA_W = 20.0
 T_RAMP, DAMPING, T_OPEN = 0.1, 250.0, 0.3
 # At 1 MPa and more the flow builds up for 0.5 to 1 s, at a different moment in every run
-T_DIS = 1.0 if E < 1e6 else 2.0
-WINDOW = (0.35, 1.0) if E < 1e6 else (1.0, 2.0)     # after opening
+T_DIS = 1.0 if E < 1e6 else 3.0
+WINDOW = (0.35, 1.0) if E < 1e6 else (1.0, 3.0)     # after opening
 PEAK_LIMIT = 6.0                   # column weights, check 5
 FALL = math.sqrt(2 * vc.G_ACC * (H + HEADROOM * CELL))
 MAXCO = 0.4

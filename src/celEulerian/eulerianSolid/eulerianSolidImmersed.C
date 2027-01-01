@@ -1180,7 +1180,7 @@ void Foam::eulerianSolid::mixSmallCells()
             const scalar a = r*ga[t]/gm[t];
             // more material than open volume: clipped (its mass stays,
             // compressed)
-            alpha[k] = a >= 1 - 1e-12 ? 1 : max(a, scalar(0));
+            alpha[k] = a >= 1 - 1e-15 ? 1 : max(a, scalar(0));
             if (movingWalls_)
             {
                 squeeze(a, sigma[k]);
@@ -1559,7 +1559,7 @@ void Foam::eulerianSolid::moveImmersedWalls
         // material volume kept; more than the open volume: clipped (its
         // mass stays, compressed, and feels it: decision 0188)
         const scalar a = gmV[celli]/Vo[celli];
-        alpha[celli] = a >= 1 - 1e-12 ? 1 : a;
+        alpha[celli] = a >= 1 - 1e-15 ? 1 : a;
         U[celli] = gp[celli]/mk;
         sigma[celli] = gs[celli]/mk;
         epsP[celli] = ge[celli]/mk;

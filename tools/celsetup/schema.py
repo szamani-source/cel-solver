@@ -126,6 +126,15 @@ MATERIAL = [
       "stays if it is smaller than this times the speed difference of the two cells; at rest "
       "nothing stays (decision 0206; auto: 0.1 where stressJumpVelocity is auto and cut, else 0)",
       level="advanced"),
+    E("stressJumpCatchUp", AUTO, "", "with stressJumpTime: the memory gets shorter by up to 1 plus "
+      "this where the lasting correction is large beside the slip between cells, so a steady stress "
+      "step is known after a few wave crossings and is smeared little meanwhile; not where material "
+      "flows or stands (quietSpeed); 0: as in 2.4.0 (decisions 0228, 0233; auto: 30 where "
+      "stressJumpVelocity is auto and cut and stressExchange is on, else 0)", level="advanced"),
+    E("quietSpeed", AUTO, "", "material rests where nothing within three cells is faster than this times "
+      "sqrt(g h), h the cell width. There the scheme smooths only a zigzag of the stress, anything "
+      "else a tenth as fast, so a silo at rest keeps its stress; 0: as where material moves, as in 2.4.0 "
+      "(decision 0227; auto: 0.01 with the second-order cell-centred scheme, else 0)", level="advanced"),
     E("stressExchange", AUTO, "", "exchange of the stress along the faces between neighbour "
       "cells, as a fraction of the wave speed, 0 to 1: removes stress that alternates from "
       "cell column to cell column (decisions 0168, 0203; auto: 0.05 with the second-order "
@@ -181,7 +190,7 @@ MATERIAL_NUMERICS = ["yieldShearJump", "slowFlowJump", "slowFlowMin", "fullBlend
                      "overfillStress", "looseFall",
                      "wallCornerFaces", "faceStatePosition", "wallLines", "wallPatchExtrapolation", "linearWalls",
                      "stressJumpVelocity", "stressJumpTime", "stressJumpAcross", "stressJumpShare",
-                     "stressExchange",
+                     "stressJumpCatchUp", "quietSpeed", "stressExchange",
                      "nodalStrain",
                      "lagrangeScheme",
                      "hourglass", "bulkViscosityLinear", "bulkViscosityQuadratic", "princetonFr", "princetonR", "princetonS",

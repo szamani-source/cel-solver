@@ -9,12 +9,18 @@ solver. Used for the page "Couto silo" of the manual (docs/manual/validation-cou
     python3 tests/validation/silo/rest_fe.py --columns 25 --steps 2500 --layers 20
     python3 tests/validation/silo/rest_fe.py --columns 25 --steps 7000 --friction 0.28
     python3 tests/validation/silo/rest_fe.py --columns 20 --steps 28000 --law mohrCoulomb
+    python3 tests/validation/silo/rest_fe.py --silo small --columns 25 --steps 7000 --emptying 0.75
 
 `--layers` fills the silo from the outlet up in layers of equal height: a layer has neither weight
 nor stiffness before its turn, and the bed comes to rest before the next one (`--steps` is per
 layer). With 1 the weight comes on in the full silo, as in the tutorial. `--friction` is that of
 the wall. Decision 0204 has the results. `--law mohrCoulomb` takes the exact law instead of the
 Drucker-Prager fit: the two differ where the bed yields just above the corner (decision 0212).
+
+`--emptying MM` then lowers the floor of the outlet by MM millimetres, slowly and on the mesh of
+the start: the stress of a bed that begins to flow, without its waves. It prints the pressure on
+the wall just above the corner for both states. `--silo small` is the silo of 0.2 m radius that
+celFoam empties in a minute (tests/alignment/cut_wall_checks.py). Decision 0224 has the results.
 
 Axisymmetric 4-node elements with one integration point and stiffness hourglass control, small
 strain. The weight is raised slowly and the bed is brought to rest by explicit relaxation (scaled
@@ -24,6 +30,8 @@ outlet floor holds the vertical motion only. Pressures are printed compression p
 """
 import argparse
 import math
+import sys
+from pathlib import Path
 
 import numpy as np
 
@@ -119,7 +127,9 @@ def mesh(columns):
     return x, quads.reshape(-1, 4), nodes, y, wall
 
 
-def solve(columns, steps, layers, friction, law="druckerPrager"):
+def solve(columns, steps, layers, friction, law="druckerPrager", emptying=0.0, at_rest=None):
+    """Distance to the wall, height, volume and stress of the elements. `emptying` [m] lowers the
+    floor of the outlet in another `steps` steps; `at_rest` then receives the stress before that."""
     x, quads, nodes, y, wall = mesh(columns)
     n = len(x)
     r, z = x[quads, 0], x[quads, 1]
@@ -155,8 +165,11 @@ def solve(columns, steps, layers, friction, law="druckerPrager"):
     s = np.zeros((len(quads), 4))            # rr, zz, hoop, rz (tension positive)
     hour = np.zeros((len(quads), 2))
     u, v = np.zeros((n, 2)), np.zeros((n, 2))
-    for step in range(steps * layers):
-        k = step // steps
+    rest = steps * layers
+    for step in range(rest + (steps if emptying else 0)):
+        k = min(step // steps, layers - 1)
+        if step == rest and at_rest is not None:
+            at_rest.append(s.copy())
         load = min(1.0, (step - k * steps + 1) / (0.6 * steps))
         weight = filled[k] + load * parts[k]
         there = layer <= k
@@ -184,23 +197,54 @@ def solve(columns, steps, layers, friction, law="druckerPrager"):
         f[floor[-1]] = 0
         v += (f - DAMPING * abs(f) * np.sign(v)) / mass[:, None]
         v[axis, 0] = 0
-        v[floor, 1] = 0
+        v[floor, 1] = -emptying / steps if step >= rest else 0
         v[floor[-1]] = 0
         u += v
     print(f"out of balance / weight: {abs(f).sum() / weight.sum():.1e}")
     return zc, np.interp(zc, y, wall) - rc, vol, s
 
 
+def above_corner(z, dist, states, h, friction):
+    """Pressure on the wall in the column of elements beside it, from the corner to 25 % of the radius."""
+    sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "tools"))
+    from conical_silo_theory import k_cylinder
+    k = (dist < 1.05 * h) & (z > Y_CORNER) & (z < Y_CORNER + 0.25 * R)
+    order = np.argsort(z[k])
+    pressure = [-s[k][order][:, 0] / 1e3 for s in states]
+    vertical = -states[-1][k][order][:, 1] / 1e3
+    print("pressure on the wall above the corner [kPa]\n  mm    at rest   emptying   emptying / vertical stress")
+    for row in zip((z[k][order] - Y_CORNER) * 1e3, *pressure, pressure[-1] / vertical):
+        print("%4.0f   %7.2f   %8.2f   %6.2f" % row)
+    height, p = (z[k][order] - Y_CORNER) * 1e3, pressure[-1]
+    low = int(np.argmin(p))
+    top = low + int(np.argmax(p[low:]))
+    back = np.interp(0.9 * p[top], p[low:top + 1], height[low:top + 1])
+    print(f"emptying: lowest {p[low]:.2f} kPa at {height[low]:.0f} mm, {p[top]:.2f} kPa above it; "
+          f"90 % of that at {back:.0f} mm above the corner")
+    print(f"least ratio of pressure to vertical stress in yielding sand that slides down the wall: {k_cylinder(PHI, friction):.2f}")
+
+
 def main():
+    global R, R_OUT, H_CYL, Y_CORNER
     parser = argparse.ArgumentParser(description="Couto's silo at rest, finite elements")
     parser.add_argument("--columns", type=int, default=50, help="elements across the radius")
     parser.add_argument("--steps", type=int, default=14000, help="relaxation steps per layer")
     parser.add_argument("--layers", type=int, default=1, help="layers the silo is filled in")
     parser.add_argument("--friction", type=float, default=0.2, help="friction of the wall")
     parser.add_argument("--law", choices=LAWS, default="druckerPrager", help="strength of the bed")
+    parser.add_argument("--silo", choices=("couto", "small"), default="couto", help="small: radius 0.2 m, outlet radius 0.08 m")
+    parser.add_argument("--emptying", type=float, default=0.0, help="lower the outlet floor by this much after the rest [mm]")
     a = parser.parse_args()
-    z, dist, vol, s = solve(a.columns, a.steps, a.layers, a.friction, a.law)
+    if a.silo == "small":
+        R, R_OUT, H_CYL = 0.2, 0.08, 0.45
+        Y_CORNER = (R - R_OUT) / math.tan(ANGLE)
+    at_rest = []
+    z, dist, vol, s = solve(a.columns, a.steps, a.layers, a.friction, a.law, a.emptying / 1e3, at_rest)
     h = R / a.columns
+    if a.emptying:
+        above_corner(z, dist, at_rest + [s], h, a.friction)
+    if a.emptying or a.silo == "small":
+        return
     print(f"corner at {Y_CORNER:.3f} m; vertical stress [kPa]\nheight   next to the wall   section")
     for at in (2.0, 1.5, 1.0, 0.8, 0.7, 0.6, 0.55, 0.52, 0.5, 0.485, 0.465, 0.45, 0.4, 0.3, 0.2):
         row = abs(z - at) < max(0.013, 0.6 * h)

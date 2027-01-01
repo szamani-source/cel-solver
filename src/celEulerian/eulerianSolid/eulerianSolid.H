@@ -536,6 +536,34 @@ class eulerianSolid
         //  cells (materialProperties stressJumpShare, decision 0206)
         scalar jumpShare_;
 
+        //- The running mean D catches up with the correction d faster where D
+        //  is larger than 0.3 times the slip v between two cells, the
+        //  largest within three cells, by the factor
+        //  1 + this*D^2/(D^2 + (0.3 v)^2) (materialProperties
+        //  stressJumpCatchUp, decision 0228). A steady step is then known
+        //  after a few wave crossings instead of stressJumpTime, and moves
+        //  little stress meanwhile. In waves, bands and flow D is the smaller.
+        //  At rest the memory is the long one (decision 0233)
+        scalar jumpCatchUp_;
+
+        //- Material rests where no cell within three cells moves faster than
+        //  this times sqrt(g h), h the cell width (materialProperties
+        //  quietSpeed, decision 0227). There the alternating part of the lasting
+        //  correction leaves the strain, and the exchange of the stress along
+        //  the faces takes away a zigzag, anything else a tenth as fast: what
+        //  they cure comes from motion, and at rest they carry a steady
+        //  stress away. Faces beside the axis of a wedge mesh keep both.
+        //  Faster than 30 times this speed it flows, and there the running
+        //  mean D keeps its long memory (decision 0228). 0: no difference
+        scalar quietSpeed_;
+
+        //- The largest speed squared within three cells of each cell, from
+        //  the mean velocities of its faces. The velocities that the
+        //  correction itself leaves in resting material alternate from cell
+        //  to cell and cancel in that mean. slip: from the differences of the
+        //  velocities of two cells instead (for stressJumpCatchUp)
+        tmp<volScalarField> nearMotion(const bool slip) const;
+
         //- stressJumpTime: running mean of the correction along the faces
         //  and along the immersed walls (one or two per cell)
         autoPtr<surfaceVectorField> jumpMean_;
@@ -547,17 +575,37 @@ class eulerianSolid
         //  0210). Not set without the exchange
         autoPtr<surfaceScalarField> exchangeV_;
 
+        //- Wedge mesh: each cell's radius at the middle of its width, V/|S1 +
+        //  S2| over its two wedge sides. The side areas grow with the
+        //  radius; taken at this radius they compare like those of a plane
+        //  mesh, also next to the axis, where the outer one is twice the
+        //  inner one (decision 0222)
+        autoPtr<volScalarField> midRadius_;
+
+        //- Wedge mesh: the faces between the cells at the axis and the next
+        //  column. They keep the exchange of the stress at rest too (decision
+        //  0227): a cell at the axis has a face on one side only, and what
+        //  its velocity keeps there goes into its hoop strain in every step
+        boolList axisFace_;
+
+        //- Find midRadius_ and axisFace_
+        void markAxis();
+
         //- The correction d without the lasting part, which is updated in
         //  mean over the step dt; tau is the memory [s]. The mean gets no
         //  larger than what the stresses at the face can make (most), and the
         //  material takes it along: crossed is the number of cells that it
-        //  passes in the step (decision 0212)
+        //  passes in the step (decision 0212). near: slip squared of the
+        //  material near the face (decision 0228). settles: share of the faster
+        //  memory, 0 at rest (decision 0233)
         vector fastPart
         (
             const vector& d,
             vector& mean,
             const scalar most,
             const scalar crossed,
+            const scalar near,
+            const scalar settles,
             const scalar dt,
             const scalar tau
         ) const;
@@ -573,6 +621,21 @@ class eulerianSolid
         //  neighbour cell, -1 without one
         labelList oppositeOwn_;
         labelList oppositeNei_;
+
+        //- Find oppositeOwn_ and oppositeNei_
+        void markOpposite();
+
+        //- quietSpeed: how far each face belongs to a zigzag along its row, 0
+        //  to 1: L, the second difference of the stress along the row, turns
+        //  its sign at this face and at the next ones on both sides. A dip
+        //  beside a peak turns it once and counts nothing (decision 0227).
+        //  -1 where nothing can be said. area: open face area across gravity
+        tmp<scalarField> zigzagShare
+        (
+            const volSymmTensorField& L,
+            const scalarField& area,
+            const surfaceVectorField& Sfo
+        );
 
         //- linearWalls: gradients of the velocity and of the stress (two
         //  rows of three components) in the open cells at immersed walls,

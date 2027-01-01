@@ -13,9 +13,14 @@ tests/validation/silo/rest_fe.py for the same silo, which shares no code with th
 is the stress normal to the wall in the wall cells, mean over 1 to 3 cells below and above the
 corner.
 
-1. The default does not change by more than 2 % between 0.5 and 1.5 s after the start;
-2. it lies within 5 % of the finite element model below the corner, and above the corner, where
-   the stress has its dip, it is at most 60 % as far above that model as version 2.3.0;
+Gravity comes on over 0.5 s, a little more than one period of the bed, 4 H/c = 0.39 s (decision
+0229). Until 2.4.0 the test took 0.1 s: the bed then overshot and kept 10 % too much stress on all
+of the wall, which hid that the scheme smeared 10 % away below the corner.
+
+1. The default does not change by more than 2 % between 0.75 and 1.5 s after the start;
+2. it lies within 5 % of the finite element model below the corner and within 10 % above it, where
+   the stress has its dip (decision 0228; version 2.4.0: 16 %); above the corner it is at most 60 % as far above
+   that model as version 2.3.0;
 3. the case with `stressJumpVelocity 1` does change by more (so the check sees the fault);
 4. 3 to 4 m above the corner both runs agree within 3 %;
 5. at the end every cell of the default run is as dense as its pressure says, within 0.05 %
@@ -45,7 +50,7 @@ R, R_OUT, ANGLE, H_CYL = 3.0, 1.5, math.radians(25), 6.0
 RHO, MU, PHI, E = 1500.0, 0.35, 35.0, 10e6
 Y_CORNER = (R - R_OUT) / math.tan(ANGLE)
 CELL = 0.15
-EARLY, LATE = "0.5", "1.5"
+EARLY, LATE = "0.75", "1.5"
 
 CASE = f"""case: case
 template: conicalHopper
@@ -83,6 +88,7 @@ run:
   endTime: {LATE}
   writeInterval: 0.25
   damping: 20
+  gravityRamp: 0.5
   nProcs: 1
 """
 
@@ -169,6 +175,8 @@ def main():
                 f"largest change from {EARLY} to {LATE} s {100 * drift:.1f} % (limit 2 %)")
     ok &= report("below the corner as the finite elements", abs(b[0] / ref[0] - 1) < 0.05,
                  f"{b[0]:.1f} against {ref[0]:.1f} kPa ({100 * (b[0] / ref[0] - 1):+.1f} %, limit 5 %)")
+    ok &= report("above the corner as the finite elements", abs(b[1] / ref[1] - 1) < 0.1,
+                 f"{b[1]:.1f} against {ref[1]:.1f} kPa ({100 * (b[1] / ref[1] - 1):+.1f} %, limit 10 %)")
     ok &= report("above the corner less false stress", b[1] - ref[1] < 0.6 * (d[1] - ref[1]),
                  f"{b[1] - ref[1]:+.1f} kPa, version 2.3.0 {d[1] - ref[1]:+.1f} (limit 60 % of it)")
     ok &= report("the check sees the fault", drift_old > 0.04,

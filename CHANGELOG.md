@@ -5,10 +5,36 @@ changes when case files stop working unchanged.
 
 ## Not released yet
 
+- In axisymmetric cases the vertical stress of the cells on the axis drifted away from the next column during discharge (1.4 times as high
+  in `conicalSilo` at 1 s). The term that holds neighbouring columns together left out the first two; now it reaches the axis (decision 0222).
+  `celfoam test --all` checks it too (word `axis`).
+- Job scripts of `celfoam slurm` drop `SLURM_CPUS_PER_TASK`, `SLURM_TRES_PER_TASK`, `SLURM_MEM_PER_NODE` and `SLURM_MEM_PER_CPU` unless they ask for them. A job submitted
+  from inside another job inherited them, and on two nodes it failed.
 - `tools/make_offline_bundle.sh`, run in an installed celFoam, packed the add-ons of that installation without saying so, and an
   add-on may be private. Now a package made there is the package of the source; only `--addon` packs an add-on (decision 0221).
 - `test_package_text`, `test_python_version` and `test_offline_install` pass in an installed celFoam too. They read the Python
   packages and the add-ons beside the source as if they were files of celFoam. The solver was not concerned (decision 0221).
+- `test_wedge_silo` compares the 3D quarter with the mean of six wedge runs instead of one. A single run scatters by 2 % in the
+  rate, and the limit is 3 % as before (decision 0223).
+- `shearCap` no longer stops a run with a division of zero by zero. It happened on a face that yields and whose shear has faded to
+  next to nothing (below 1e-320 Pa), seen in `coutoHopper` with Drucker-Prager and `flowImpedance`. No result changes (decision 0225).
+- The dip of the wall pressure just above a sharp corner is real while a silo empties too, and not only at rest: an independent finite
+  element model has it. `tests/validation/silo/rest_fe.py` has the options `--emptying` and `--silo small` for the comparison (decision 0224).
+- At a sharp corner of a silo at rest the wall pressure is now close to an independent finite element model. In `test_corner_creep.sh` (150 mm
+  cells) that model gives 73.8 and 22.4 kPa below and above the corner, version 2.4.0 gave 67.1 and 25.9, now 71.6 and 23.7. Two causes: the scheme needed
+  100 wave crossings to learn that a stress step is there to stay and smeared it meanwhile (`stressJumpCatchUp 30` where `stressExchange` is on: a few while the bed settles, decisions 0228 and 0233), and
+  two terms that cure what motion makes (`stressExchange` and the alternating part of the correction) also acted in material at rest, so the rows above the corner filled up slowly.
+  Now the exchange smooths only a true zigzag there and anything else a tenth as fast (`quietSpeed 0.01`, decision 0227). 0 for both settings gives the step of 2.4.0.
+  What stays: a step of the stress is spread over the one or two rows on each side of it,
+  since a face takes the mean stress of its two cells. That shrinks with the cells.
+- The mesh check of the setup tool warns when gravity comes on too fast for the height of the bed, which locks in up to 10 % too much wall
+  pressure, and when an outlet opens before the bed is at rest (decision 0229).
+- The manual checks `test_cut_wall_alignment.sh`, `test_wall_rules_plane_3d.sh` and `test_fed_silo_stiff.sh` compared unequal widths at the wall
+  and a mean over one swing of the outflow; now equal widths and a longer time, with the same limits (decision 0226).
+- Rounding no longer decides whether a face in a falling stream passes shear on, nor about a millionth of the jump at a face on its yield limit:
+  a silo with STL walls gives the same stresses on one and two processors to 2e-12 instead of 1e-6 after 83 steps. 3D runs take 8 % less time (decision 0230).
+- The transport step keeps the gradient across a wall, a floor or a surface where the cells along it differ by a millionth. Such a difference had decided whether the row next to
+  the wall was carried with its gradient or without it, and made runs on one and two processors drift apart (decision 0231).
 - `test_cluster_toolchain` no longer needs the zlib headers for its check of a broken `mpicc` (decision 0221).
 
 ## 2.4.0 (2026-12-31)

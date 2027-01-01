@@ -140,14 +140,34 @@ def columns(path, times, y):
     return -a[k][order, SYY] / 1e3
 
 
+def overlap(centres, low, high, end=math.inf):
+    """Length of each cell that lies between `low` and `high`, from the sorted centres of a line of
+    cells; the last cell ends at `end` at the latest (an STL wall cuts it)."""
+    c = np.asarray(centres)
+    half = np.diff(c) / 2
+    first, last = c - np.r_[half[0], half], c + np.r_[half, half[-1]]
+    return np.clip(np.minimum(np.minimum(last, end), high) - np.maximum(first, low), 0, None)
+
+
 def corner(path, times):
     """Vertical stress just above the corner (4 to 20 mm) in the first 6 mm
-    at the wall, over that of the cylinder at the first of HEIGHTS."""
+    at the wall, over that of the cylinder at the first of HEIGHTS. Each cell
+    counts with its part of that strip, so that every wall is judged on the
+    same width, wherever its columns lie (decision 0226)."""
     a, r = open_cells(path, times)
     y_c = bc.hc.hopper_geometry(dict(bc.hc.COUTO, **SIZE))[1]
-    k = (a[:, Y] > y_c + 0.004) & (a[:, Y] < y_c + 0.020) & (r > SIZE["R"] - 0.006)
-    w = a[k, OPEN]
-    return -(w * a[k, SYY]).sum() / w.sum() / 1e3 / columns(path, times, HEIGHTS[0])[2:5].mean()
+    near = (a[:, Y] > y_c) & (a[:, Y] < y_c + 0.035) & (r > SIZE["R"] - 0.02)
+    a, r = a[near], r[near]
+    order = np.argsort(r)
+    gaps = np.diff(r[order])
+    lines = np.split(order, np.flatnonzero(gaps > 0.4 * gaps.max()) + 1)    # columns of cells
+    total = area = 0.0
+    for k, width in zip(lines, overlap([r[k].mean() for k in lines],
+                                       SIZE["R"] - 0.006, SIZE["R"], SIZE["R"])):
+        k = k[np.argsort(a[k, Y])]
+        part = width * overlap(a[k, Y], y_c + 0.004, y_c + 0.020)
+        total, area = total - (part * a[k, SYY]).sum(), area + part.sum()
+    return total / area / 1e3 / columns(path, times, HEIGHTS[0])[2:5].mean()
 
 
 def history(path):
