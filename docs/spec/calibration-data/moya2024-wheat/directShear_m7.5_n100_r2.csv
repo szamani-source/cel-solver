@@ -1,0 +1,49 @@
+# test: directShear
+# source: Moya et al. (2024) Agronomy 14, 347, Figure 6, 100 kPa-2
+# control: horizontalDisplacement
+# normal: -100000
+# moisture: 0.075
+# replicate: 2
+# accuracy: digitised: trace of the line, +-0.5 kPa and +-0.03 mm; the paper states no instrument accuracy
+# digitised: yes
+# units: horizontalDisplacement m, shearStress Pa
+horizontalDisplacement,shearStress
+0.0005,25645
+0.001,30721
+0.0015,34229
+0.002,37844
+0.0025,41830
+0.003,45497
+0.0035,48102
+0.004,49962
+0.0045,50706
+0.005,50494
+0.0055,51769
+0.006,52885
+0.0065,53231
+0.007,52513
+0.0075,52354
+0.008,51982
+0.0085,51769
+0.009,51503
+0.0095,51344
+0.01,51131
+0.0105,50972
+0.011,51025
+0.0115,51078
+0.012,50839
+0.0125,50706
+0.013,50706
+0.0135,50600
+0.014,50866
+0.0145,51025
+0.015,50972
+0.0155,50706
+0.016,49537
+0.0165,48474
+0.017,48261
+0.0175,47677
+0.018,47092
+0.0185,46454
+0.019,45232
+0.0195,44222

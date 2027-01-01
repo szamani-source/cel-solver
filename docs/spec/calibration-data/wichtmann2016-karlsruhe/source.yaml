@@ -1,0 +1,44 @@
+# Calibration dataset (decision 0222): format in ../README.md, reader tools/celcalib/calibdata.py
+dataset: wichtmann2016-karlsruhe
+material: >
+  Karlsruhe fine sand, subangular quartz, no fines, d50 = 0.14 mm, Cu = 1.5, emin = 0.677, emax = 1.054
+  (at p = 0)
+reference: >
+  Experiments: T. Wichtmann, T. Triantafyllidis (2016). An experimental database for the development,
+  calibration and verification of constitutive models for sand with focus to cyclic loading: part I -
+  tests with monotonic loading and stress cycles. Acta Geotechnica 11, 739-761. Points as plotted in:
+  F.J. Mendez, M.A. Mendez, N. Sciarra, A. Pasculli (2023). Multi-objective analysis of the Sand
+  Hypoplasticity model calibration. arXiv 2303.07234 v1 (Tables 1 and 2, Figures 3 and 6).
+doi: 10.1007/s11440-015-0402-z
+url: https://arxiv.org/abs/2303.07234
+licence: >
+  Measured values with attribution. The arXiv paper is under the arXiv non-exclusive licence; the numbers
+  here are measurements read from its plots, not its text or figures. The full original data are
+  distributed by the authors at soilmodels.com (free login), not copied here.
+retrieved: 2027-01-01, arxiv.org/pdf/2303.07234 (version 1, vector figures)
+tests: >
+  Subset: 12 oedometric compression tests (OE1 to OE12, initial void ratio 1.039 to 0.721) and 8 drained
+  triaxial compression tests, CD1 to CD5 (loose, e0 0.996 to 0.96, confining 50 to 400 kPa) and CD11,
+  CD12, CD14 (medium dense, e0 0.84 to 0.819, 50, 100, 300 kPa). Mendez et al. sub-sampled every curve to
+  15 points between axial strain 0.01 % and its end; the legends say TD for the CD tests.
+files:
+  - pattern: oedometer_OE??.csv
+    source: Figure 6a (OE1-OE6) and 6b (OE7-OE12) of Mendez et al.; e0 and ID0 from their Table 1
+    how: >
+      Marker centres read from the vector drawing in the PDF (tools/celcalib/digitise.py vector_markers):
+      axes from the tick labels matched to the grid lines (straight-line fit residual under 1e-5 of the
+      axis), colours and shapes matched to the legend. Exact to the plotting precision.
+  - pattern: triaxialCompression_CD??.csv
+    source: Figures 6c and 6h (CD1-CD5), 3b and 3c (CD11, CD12, CD14); e0, ID0, p0 from Table 2
+    how: As above; deviator and volume points share their axial strains (checked to 0.02 % strain).
+  - pattern: checks/oedometer_OE??.csv
+    source: Figure 3a of Mendez et al. (OE6, OE8, OE10, OE11, OE12 plotted a second time)
+    how: Second, independent reading of the same tests from another figure; must equal the main files.
+printed:
+  voidRatios: Table 1 e0 per OE test, Table 2 e0, ID0, p0 per CD test (in the file headers)
+  relativeDensity: ID0 = (emax - e0) / (emax - emin) with emin 0.677 and emax 1.054 (Mendez eq. 4)
+  criticalFriction: phi_c = 33.1 deg, Wichtmann and Triantafyllidis' hypoplastic set (Mendez Table 4, C01)
+findings:
+  - >
+    The loose tests CD1 to CD5 end (axial strain 27 %) at a mobilised friction of 32.8 to 34.2 deg,
+    within 1.1 deg of phi_c = 33.1 deg; the medium dense CD11 is still at 38.6 deg (not yet critical).

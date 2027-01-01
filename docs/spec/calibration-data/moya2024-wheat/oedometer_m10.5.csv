@@ -1,0 +1,23 @@
+# test: oedometer
+# source: Moya et al. (2024) Agronomy 14, 347, Table 5 (mean of 3 assays)
+# control: axialStress
+# moisture: 0.105
+# density: 749.2
+# specimen: ring 75 mm diameter, 20 mm high, filled without compaction
+# accuracy: printed to 0.01 kN/m3; balance 0.1 kg (paper, Section 2.2)
+# scatter: column s_specificWeight (standard deviation of 3 assays)
+# units: axialStress Pa, specificWeight N/m3, axialStrain -, bulkDensity kg/m3 (specificWeight / 9.81, g not stated in the paper)
+# note: axialStrain = gamma0/gamma - 1 (constant mass and ring area); steps 0-6 load, 7-11 unload
+axialStress,step,specificWeight,s_specificWeight,axialStrain,bulkDensity
+0,0,7350,0,0.00000,749.2
+-8000,1,7420,20,-0.00943,756.4
+-16000,2,7460,20,-0.01475,760.4
+-32000,3,7520,20,-0.02261,766.6
+-64000,4,7580,20,-0.03034,772.7
+-128000,5,7650,20,-0.03922,779.8
+-256000,6,7750,20,-0.05161,790.0
+-128000,7,7730,20,-0.04916,788.0
+-64000,8,7720,20,-0.04793,787.0
+-32000,9,7700,20,-0.04545,784.9
+-16000,10,7690,10,-0.04421,783.9
+-8000,11,7680,10,-0.04297,782.9
