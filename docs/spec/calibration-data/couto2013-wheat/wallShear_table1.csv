@@ -1,0 +1,16 @@
+# test: wallShear
+# source: Couto, Ruiz and Aguado (2013) Powder Technol. 237, 450, Table 1 (type I assays 1-7)
+# control: assay
+# wall: smooth steel, cylinder 1.0 m diameter
+# unitWeight: 8392
+# accuracy: printed to 0.01; transcribed by hand from the table (docs/spec/hopper-data/couto2013_table1.csv)
+# units: mu and K -, dischargeRate kg/s (screw conveyor, controlled)
+# note: back-calculated in the silo from the wall shear load and the normal pressures at the end of filling, at rest (max and min) and at the highest discharge value; not a shear-tester result
+assay,muFilling,muStaticMax,muStaticMin,muDischarge,KFilling,KStaticMax,KStaticMin,KDischarge,dischargeRate,gate
+1,0.21,0.20,0.18,0.28,0.38,0.37,0.34,0.82,4.82,PI
+2,0.18,0.18,0.15,0.22,0.34,0.34,0.31,0.74,4.86,PI
+3,0.19,0.17,0.15,0.21,0.40,0.36,0.33,0.84,4.77,PII
+4,0.18,0.18,0.15,0.22,0.39,0.35,0.32,0.81,4.74,PII
+5,0.18,0.18,0.15,0.21,0.39,0.35,0.32,0.78,2.13,PIII
+6,0.19,0.19,0.16,0.22,0.40,0.37,0.34,0.83,2.12,PIII
+7,0.17,0.17,0.14,0.19,0.40,0.34,0.31,0.77,0.60,PIV

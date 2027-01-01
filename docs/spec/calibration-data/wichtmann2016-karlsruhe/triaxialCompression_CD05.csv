@@ -1,0 +1,26 @@
+# test: triaxialCompression
+# source: Wichtmann and Triantafyllidis (2016) Acta Geotech. 11, 739, as plotted by Mendez et al. (2023) arXiv 2303.07234, Figure 6c and Figure 6h, CD5
+# control: axialStrain
+# confining: -400000
+# voidRatio0: 0.96
+# relativeDensity0: 0.25
+# drained: yes
+# accuracy: exact: read from the vector drawing of the markers (to 1e-5 of the axes); the original data are sub-sampled to 15 points
+# digitised: yes
+# units: axialStrain - (negative: shortening), deviator Pa (axial minus radial stress, negative in compression), volumeStrain - (positive: dilation)
+axialStrain,deviator,volumeStrain
+-0.00501,-264499,-0.00361
+-0.02358,-565803,-0.01182
+-0.04214,-704048,-0.01623
+-0.06071,-786849,-0.01877
+-0.07928,-842054,-0.02022
+-0.09785,-881990,-0.02094
+-0.11641,-909831,-0.02115
+-0.13498,-928949,-0.02091
+-0.15355,-944798,-0.02047
+-0.17211,-955858,-0.02000
+-0.19068,-963583,-0.01944
+-0.20925,-967390,-0.01887
+-0.22781,-969055,-0.01832
+-0.24638,-967694,-0.01779
+-0.26495,-964315,-0.01731

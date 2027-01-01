@@ -33,6 +33,11 @@ the experiment table, datasets and reasoning: https://claude.ai/artifact/YRmQub5
   `celPointTest` (example case `applications/utilities/celPointTest/example`), `tests/test_point_test.sh`.
   For CAL.3: call `celPointTest -case <dir> [-material file] [-test name]` and read the CSV (columns in the
   application header); a stress target past the strength stops it with an error (catch it as a failed run).
+- 2027-01-01: CAL.2 done (decision 0219). Datasets `moya2024-wheat`, `wichtmann2016-karlsruhe`, `couto2013-wheat`;
+  reader `tools/celcalib/calibdata.py` for CAL.3 (`calibdata.load_all()`); `tests/test_calib_data.sh`. For CAL.6:
+  Moya's Table 4 dilatancy angles are not what their Figure 10 curves give (1 to 5 deg against up to 17 deg); fit
+  psi to the curves. Moya's box size and filling density are not stated. Couto's wall friction (0.17 to 0.21 at
+  filling, 0.19 to 0.28 in discharge) is back-calculated in the silo, not a wall-shear tester value.
 - 2027-01-01: CAL.5a done (decision 0220, PR 129). Templates `shearBox`, `wallShear`, reader `tools/virtual_shear.py`,
   tutorial `solid/directShear`. Coarse box at 25, 50, 100 kPa: slope 0.508 against sin(phi) 0.5 (+1.6 %), wall shear +1.6 %.
   Shear at 10 mm/s or slower, E above 500 times the load, load through a free platen. Open: an extra 0.5 kPa at every load.
