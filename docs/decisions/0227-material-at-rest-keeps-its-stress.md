@@ -50,12 +50,16 @@ At rest
 | `test_corner_creep.sh`: change at the corner from 0.75 to 1.5 s | 2 % | 1.6 % | 1.3 % |
 | the same, below the corner against finite elements | 5 % | -3.0 % | -3.7 % |
 | the same, above the corner | 10 % | -1.0 % | +5.4 % |
-| `test_graded_wall.sh`: step in the column at a graded wall | 5 Pa | 3.8 Pa | 0.3 Pa |
-| `test_stl_wall_rest.sh`: STL wall at the floor against mesh wall | 6 % | +8.1 % and growing | +3.8 % and steady |
-| `test_angled_wedge.sh`: 64 mm above the corner against finite elements | 5 % | -7.3 % | -3.3 % |
+| `test_graded_wall.sh`: step in the column at a graded wall | 5 Pa | 3.8 Pa | 1.9 Pa |
+| `test_stl_wall_rest.sh`: STL wall at the floor against mesh wall | 6 % | +8.1 % and growing | +3.0 and +4.3 %, steady |
+| `test_angled_wedge.sh`: 64 mm above the corner against finite elements | 5 % | -7.3 % | -2.9 % |
 | `test_wedge_void.sh`: change of the stress in 2400 steps | 2 % | 0.3 % | 0.2 % |
 
 `test_stress_exchange.sh`, check 7: in a box at rest an alternating stress falls as with `quietSpeed 0`, a step of the stress changes a tenth as fast.
+
+`test_stl_wall_rest.sh` has a run with a fault built in (no extrapolation of the stress to the wall, 0142) that must creep, to show that the test
+sees it. With the new step that wall stands still too, 0.005 mm/s instead of 0.04: the creep was the lasting correction at work. That run now takes the
+step of 2.4.0 (`quietSpeed 0; stressJumpCatchUp 0`), and so does a new run without the fault beside it, with the limits of the others. No limit has changed.
 
 ## Other forms
 

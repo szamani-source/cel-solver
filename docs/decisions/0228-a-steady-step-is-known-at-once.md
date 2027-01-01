@@ -40,7 +40,7 @@ Silo of `test_corner_creep.sh` at rest, 150 mm cells, gravity in 0.5 s (0229), p
   to 5e-15.
 - The short memory needs 0227 beside it. While the memory was long, little of a steady step had turned into the lasting part. Now all of it has,
   and with it the alternating part of 0207 grows, which took a dip beside a peak for a zigzag and carried real stress away at rest: the
-  stress at the floor beside an STL wall grew to 8 % above that at a mesh wall (`test_stl_wall_rest.sh`, limit 6 %). Without that part at rest it is 3.8 % and steady.
+  stress at the floor beside an STL wall grew to 8 % above that at a mesh wall (`test_stl_wall_rest.sh`, limit 6 %). Without that part at rest it is 3 to 4 % and steady.
 - What is left is the first row above the corner. The mean velocity of two cells at a face sees a step over two cells where a
   finite element sees it over one.
 
