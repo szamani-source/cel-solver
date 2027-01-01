@@ -644,7 +644,8 @@ stressJumpAcross yes; stressJumpShare 0.1`, the defaults). In 2.4.0 a spread ove
 three cells was left; the two points below remove most of it.
 - Ask how long a filter needs to learn that something lasts. 2.4.0 took 100 wave crossings, however slowly the load came, and in
   that time the old fault went on. Now the memory gets short where the lasting part is large beside the slip between the cells (`stressJumpCatchUp`, 0228).
-  Only where the bed settles or stands: in a hopper that flows the same rule changed the outflow by 3 % for some grain sizes and not for others.
+  Only while the bed settles: in a hopper that flows the same rule changed the outflow by 3 % for some grain sizes and not for others, and in a bed that
+  stands nothing is new to learn (0233, below).
 - A term that cures an error made by motion must rest where nothing moves (`quietSpeed`, 0227). The exchange of the stress between
   columns and the damping of a zigzag carried real stress from the corner to the rows above it for as long as the silo stood. To find it, restart one saved state with one term off
   at a time: minutes each. One place needs all of the exchange at rest: the column of cells at the axis of a wedge. The velocities of cells at rest are not
@@ -653,8 +654,12 @@ three cells was left; the two points below remove most of it.
   flattens real stress. Ask whether it goes on in the next cells. But a real zigzag must go at rest too: with nothing left to damp it the vertical
   stress of a bed on graded cells went up and down by 5 % from column to column (`test_graded_wall.sh`).
 - Sand at rest that yields makes small differences grow when nothing damps them. Under the edge of an inlet that pressed on a full box a pattern three to four
-  cells wide grew within half a second, in a symmetric case. A fifth of the old damping stops it (0233). A symmetric case whose stress is not symmetric
-  shows such a fault early: compare the left half with the right.
+  cells wide grew within half a second, in a symmetric case. What damps it is the long memory of the lasting part: a memory that is always short follows the
+  pattern and leaves it alone (0233). A damping that acts on everything at rest stopped the pattern too, but carried real stress away from a corner (14 % low) and let
+  dry sand run out 2 % faster. A symmetric case whose stress is not symmetric shows such a fault early: compare the left half with the right.
+- A rule that switches when a cell is "full" must give the same on both sides of the switch. A void of 1e-12 of a cell decided between two ways to take the strain that
+  differ on leaning cells, so the last digit of the fill moved the stress by 3 Pa in some steps, and runs on one and two processors drifted apart (0234). One pair
+  of runs that agrees proves little: change the density in its last digit and compare several.
 - The corner looked right and all tests of it passed, while three tests elsewhere failed. After a change of the scheme run every test, not
   only those of the fault you cure, and do it before you hand the program on.
 - Two faults can hide each other in a test. Gravity in 0.1 s made the bed of the test silo overshoot and read 10 % high on all of the wall; the smear

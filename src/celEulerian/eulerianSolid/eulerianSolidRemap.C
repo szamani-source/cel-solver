@@ -1755,7 +1755,7 @@ void Foam::eulerianSolid::remapFreeSurface(const scalar dt)
         a = min(max(a, scalar(0)), scalar(1));
         if
         (
-            a >= 1 - 1e-12
+            a >= 1 - 1e-15          // rounding (decision 0234)
          || (
                 flowImpedance_
              && !fullBlend_

@@ -1161,7 +1161,10 @@ inline tensor hughesWinget(const tensor& dW)
 
 //- Volume fraction thresholds (decision 0021 rule 1)
 static const scalar alphaEmpty = 1e-12;
-static const scalar alphaFull = 1 - 1e-12;
+//  A cell with less void than 1e-9 follows the rules of a full one, but keeps
+//  its void (decision 0234): until 2.4.0 a gap below 1e-12 was dropped and
+//  switched the rules, and there the last digit of the fill decided the step
+static const scalar alphaFull = 1 - 1e-9;
 
 //- Loose falling material (decision 0173): a cell with more void than
 //  looseVoid is not part of a solid block; one with less than looseEdge of
@@ -2227,17 +2230,20 @@ Foam::vector Foam::eulerianSolid::fastPart
     const scalar most,
     const scalar crossed,
     const scalar near,
+    const scalar settles,
     const scalar dt,
     const scalar tau
 ) const
 {
     // The mean catches up faster where it is large beside 0.3 times the slip
     // of the material: what lasts there is a steady stress. What a sliding
-    // band leaves beside it is an eighth of its slip (decision 0228)
+    // band leaves beside it is an eighth of its slip (decision 0228). Only
+    // while the material settles: once it stands the steady stress is known,
+    // and the long memory damps a stress pattern that would grow (0233)
     const vector gap(d - mean);
     const scalar faster =
         1
-      + jumpCatchUp_*magSqr(mean)
+      + settles*jumpCatchUp_*magSqr(mean)
        /max(magSqr(mean) + sqr(0.3)*near, VSMALL);
     mean += min(faster*dt/(dt + tau), scalar(1))*gap;
     mean /= 1 + crossed;
@@ -3374,13 +3380,43 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
     // (fastPart, decision 0228). Material that flows needs its long memory, so
     // its speed v counts as slip, by v^4/w^2: w is 30 times the speed below
     // which it rests, that of a fall over 0.045 of a cell. A bed that settles
-    // is slower, and there only the slip counts
+    // is slower, and there only the slip counts. Material that rests has its
+    // long memory too: settlingAt below
     auto slipping = [&]
     (
         const scalar slip, const scalar vP, const scalar vN, const scalar width
     ) -> scalar
     {
         return slip + sqr(max(vP, vN))/(sqr(30*quietSpeed_)*mag(g)*width);
+    };
+    // Share of the faster memory: 1 while the material settles, 0 at rest.
+    // There nothing is left to learn, and a short memory would take the damping
+    // from a stress that grows slowly over three or four cells where the
+    // material yields (decision 0233)
+    auto settlingAt = [&](const label facei) -> scalar
+    {
+        return rest
+          ? moving
+            (
+                tnear()[own[facei]], tnear()[nei[facei]],
+                1/mesh.deltaCoeffs()[facei]
+            )
+          : 1;
+    };
+    auto settlingAcross = [&](const label patchi, const label i) -> scalar
+    {
+        return rest
+          ? moving
+            (
+                tnear()[mesh.boundary()[patchi].faceCells()[i]],
+                nearNbr[patchi][i],
+                1/mesh.deltaCoeffs().boundaryField()[patchi][i]
+            )
+          : 1;
+    };
+    auto settlingBeside = [&](const label P, const scalar width) -> scalar
+    {
+        return rest ? moving(tnear()[P], 0, width) : 1;
     };
     auto slippingAt = [&](const label facei) -> scalar
     {
@@ -4137,23 +4173,14 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
         talt = alternatingJump(Sfo);
         if (rest)
         {
-            // At rest a dip beside a peak looks the same and lasts: only a
-            // fifth of it stays in the strain, but for the faces beside the
-            // axis of a wedge, that keep all (decision 0227). With none of it a
-            // stress that alternates over three or four cells grows slowly in
-            // material at rest that yields (decision 0233)
+            // At rest a dip beside a peak looks the same and lasts: nothing
+            // of it may stay in the strain, but for the faces beside the axis
+            // of a wedge (decision 0227)
             vectorField& alt = talt.ref();
-            auto left = [&]
-            (
-                const scalar vP, const scalar vN, const scalar width
-            ) -> scalar
-            {
-                return max(moving(vP, vN, width), scalar(0.2));
-            };
             forAll(own, facei)
             {
                 if (wedge_ && axisFace_[facei]) continue;
-                alt[facei] *= left
+                alt[facei] *= moving
                 (
                     tnear()[own[facei]], tnear()[nei[facei]],
                     1/mesh.deltaCoeffs()[facei]
@@ -4166,7 +4193,7 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
                 forAll(pp, i)
                 {
                     if (wedge_ && axisFace_[pp.start() + i]) continue;
-                    alt[pp.start() + i] *= left
+                    alt[pp.start() + i] *= moving
                     (
                         tnear()[pp.faceCells()[i]], nearNbr[patchi][i],
                         1/mesh.deltaCoeffs().boundaryField()[patchi][i]
@@ -4399,7 +4426,7 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
                             dAlong, jumpMean_()[facei],
                             pressed(n, sO()[facei], zs[P], sN()[facei], zs[N]),
                             0.5*dt*mag(U_[P] + U_[N])*deltaCoeffs[facei],
-                            slippingAt(facei), dt,
+                            slippingAt(facei), settlingAt(facei), dt,
                             crossings
                             (
                                 0.5*(zp[P] + zp[N]), 1/deltaCoeffs[facei]
@@ -4437,7 +4464,7 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
                 jumpAcross_ ? d : d - (d & n)*n, jumpMean_()[facei],
                 pressed(n, sO()[facei], zs[P], sN()[facei], zs[N]),
                 0.5*dt*mag(U_[P] + U_[N])*deltaCoeffs[facei],
-                slippingAt(facei), dt,
+                slippingAt(facei), settlingAt(facei), dt,
                 crossings(0.5*(zp[P] + zp[N]), 1/deltaCoeffs[facei])
             );
         }
@@ -4709,6 +4736,7 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
                                     0.5*dt*mag(U_[fc[i]] + UNbr[i])
                                    *deltaCoeffs.boundaryField()[patchi][i],
                                     slippingAcross(patchi, i),
+                                    settlingAcross(patchi, i),
                                     dt,
                                     crossings
                                     (
@@ -4750,6 +4778,7 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
                         0.5*dt*mag(U_[fc[i]] + UNbr[i])
                        *deltaCoeffs.boundaryField()[patchi][i],
                         slippingAcross(patchi, i),
+                        settlingAcross(patchi, i),
                         dt,
                         crossings
                         (
@@ -4953,6 +4982,10 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
                         pressed(n, pso[i], zs[P], Zero, 0),
                         dt*mag(U_[P])*deltaCoeffs.boundaryField()[patchi][i],
                         slippingBeside
+                        (
+                            P, 1/deltaCoeffs.boundaryField()[patchi][i]
+                        ),
+                        settlingBeside
                         (
                             P, 1/deltaCoeffs.boundaryField()[patchi][i]
                         ),
@@ -5421,7 +5454,8 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
                     (
                         -slip, mean, pressed(n, sA, zs[celli], Zero, 0),
                         dt*mag(U_[celli])*mA/mesh.V()[celli],
-                        slippingBeside(celli, mesh.V()[celli]/mA), dt,
+                        slippingBeside(celli, mesh.V()[celli]/mA),
+                        settlingBeside(celli, mesh.V()[celli]/mA), dt,
                         crossings(zp[celli], mesh.V()[celli]/mA)
                     ));
                 }
@@ -5653,8 +5687,10 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
             const Vector<label>& geomD = mesh.geometricD();
             static const direction diag[3] =
                 {symmTensor::XX, symmTensor::YY, symmTensor::ZZ};
-            bool same = full;
-            scalar matV = full ? 1 : a;     // material volume / V
+            const bool whole = a >= 1;      // no void at all
+            bool same = whole;
+            bool opens = false;             // a full cell opens void
+            scalar matV = a;                // material volume / V
             matV += matX;
             vector rs(Zero), dms(Zero);     // strain of the cell, material
             voidRot = !lineRot_.empty() && lineRot_[celli] != tensor::I;
@@ -5707,12 +5743,12 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
                     // limit is held at it by its yield surface; there the
                     // rule would only switch on round-off around zero
                     const scalar dmT =
-                        full
+                        whole
                       ? r
                       : tensileStrength_ >= GREAT
                       ? max(r, -a*max(scalar(0), sF.component(diag[d]))/M)
                       : scalar(0);
-                    dm = full ? r : dmT + min(scalar(0), r - dmT + (1 - a));
+                    dm = whole ? r : dmT + min(scalar(0), r - dmT + (1 - a));
                 }
                 else
                 {
@@ -5726,6 +5762,7 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
                       ? GREAT
                       : a*max(scalar(0), sT - sF.component(diag[d]))/M;
                     dm = min(r*layer, cap);
+                    opens = opens || dm != r;
                 }
                 if (dm != r)
                 {
@@ -5778,10 +5815,16 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
                     voidDmMax[nVoidAxes] = max(dm, r + (1 - a));
                     ++nVoidAxes;
                 }
-                dE.component(diag[d]) = dm/(a + 0.5*dm);
+                // A full cell that only closes the rest of its void keeps the
+                // strain of the full scheme less what the void takes, so that
+                // nothing jumps when the void is gone (decision 0234)
+                dE.component(diag[d]) =
+                    full && !opens
+                  ? dE.component(diag[d]) + (dm - r)
+                  : dm/(a + 0.5*dm);
             }
             voidA = a;
-            voidMatV = matV - (full ? 1 : a);
+            voidMatV = matV - a;
             if (!same)
             {
                 dEps = voidRot ? transform(voidR.T(), dE) : dE;

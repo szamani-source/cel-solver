@@ -1,6 +1,6 @@
 # 0228: A steady stress step is known after a few crossings
 
-Date: 2027-01-01. Status: accepted. Completes 0163 and 0206.
+Date: 2027-01-01. Status: accepted, completed by 0233 (only while the bed settles). Completes 0163 and 0206.
 
 ## Context
 
@@ -24,6 +24,8 @@ Where material flows the long memory stays. There a step has stood long enough t
 The speed V of the material adds V^4/w^2 to v^2, with w = 30 `quietSpeed` sqrt(g h), by default 0.3 sqrt(g h), the speed after a fall over 0.045 of a cell:
 82 mm/s on 7.5 mm cells, 0.36 m/s on 150 mm cells. A bed that settles is far slower. V is the largest speed within three cells, as in 0227.
 
+Once the bed stands the memory is long again (0233).
+
 `stressJumpCatchUp 0` gives the step of 2.4.0. It is the default where `stressExchange` is 0, see below.
 
 ## Results
@@ -34,7 +36,8 @@ Silo of `test_corner_creep.sh` at rest, 150 mm cells, gravity in 0.5 s (0229), p
 |---|---|---|---|
 | finite elements | 73.8 | 22.4 | 14.4 |
 | version 2.4.0 | 67.1 | 25.9 | 13.8 |
-| now (with 0233) | 70.9 | 23.3 | 13.8 |
+| this decision alone | 71.1 | 23.6 | 13.8 |
+| now (with 0233) | 71.6 | 23.7 | 13.8 |
 
 - All checks of `test_lagrange_step.sh` pass with the same limits: order 2.0 to 2.3, no growth along the diagonals in 2D and 3D, 1, 2 and 4 processors the same
   to 5e-15.

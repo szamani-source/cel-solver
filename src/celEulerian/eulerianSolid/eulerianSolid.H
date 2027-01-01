@@ -542,16 +542,17 @@ class eulerianSolid
         //  1 + this*D^2/(D^2 + (0.3 v)^2) (materialProperties
         //  stressJumpCatchUp, decision 0228). A steady step is then known
         //  after a few wave crossings instead of stressJumpTime, and moves
-        //  little stress meanwhile. In waves, bands and flow D is the smaller
+        //  little stress meanwhile. In waves, bands and flow D is the smaller.
+        //  At rest the memory is the long one (decision 0233)
         scalar jumpCatchUp_;
 
         //- Material rests where no cell within three cells moves faster than
         //  this times sqrt(g h), h the cell width (materialProperties
-        //  quietSpeed, decision 0227). There a fifth of the alternating part of
-        //  the lasting correction stays in the strain, and the exchange of the
-        //  stress along the faces takes away a zigzag, anything else a tenth as
-        //  fast: what they cure comes from motion, and at rest they carry a
-        //  steady stress away. Faces beside the axis of a wedge mesh keep both.
+        //  quietSpeed, decision 0227). There the alternating part of the lasting
+        //  correction leaves the strain, and the exchange of the stress along
+        //  the faces takes away a zigzag, anything else a tenth as fast: what
+        //  they cure comes from motion, and at rest they carry a steady
+        //  stress away. Faces beside the axis of a wedge mesh keep both.
         //  Faster than 30 times this speed it flows, and there the running
         //  mean D keeps its long memory (decision 0228). 0: no difference
         scalar quietSpeed_;
@@ -595,7 +596,8 @@ class eulerianSolid
         //  larger than what the stresses at the face can make (most), and the
         //  material takes it along: crossed is the number of cells that it
         //  passes in the step (decision 0212). near: slip squared of the
-        //  material near the face (decision 0228)
+        //  material near the face (decision 0228). settles: share of the faster
+        //  memory, 0 at rest (decision 0233)
         vector fastPart
         (
             const vector& d,
@@ -603,6 +605,7 @@ class eulerianSolid
             const scalar most,
             const scalar crossed,
             const scalar near,
+            const scalar settles,
             const scalar dt,
             const scalar tau
         ) const;
