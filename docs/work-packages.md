@@ -477,3 +477,25 @@ defaults, a navigator map. Brief: `docs/wp/WP-GT.md`.
 | GT.3 | Run & output tab: full controlDict, decomposition | written controlDict and decomposeParDict carry each edited entry (in `tests/test_celsetup_numerics.sh`) | Done 2026-12-03 |
 | GT.4 | Remaining keys: bodies, expert switches | `tests/test_celsetup_coverage.sh` passes (146 of 146); `tests/test_celsetup_bodies.sh` | Done 2026-12-03 |
 | GT.5 | Manual, screenshots, merge, v2.1 | `tests/test_manual.sh` passes, PR merged | manual and screenshots done 2026-12-03; merge when CI is green |
+
+## Material calibration from experiments (CAL series, decision 0217)
+
+Sia (2026-12-31): give data from common characterisation experiments and run celFoam systematically until the
+material entries reproduce them. Two layers of virtual test (point driver `celPointTest` for uniform tests,
+coarse celFoam cases for tests with boundaries), stages of 1 to 3 entries, discharge as validation only.
+Brief: `docs/wp/WP-CAL.md`. Plan doc: https://claude.ai/artifact/YRmQub5hKggLwodd9gkMmE
+
+| WP | Title | Done when (test written first) | Depends on | Wave | ETA |
+| --- | --- | --- | --- | --- | --- |
+| CAL.0 | Plan into the repository | This table, `docs/wp/WP-CAL.md`, decision 0217, `docs/spec/calibration-data/README.md` | none | 0 | Done 2026-12-31 |
+| CAL.1 | Point driver `celPointTest` | `tests/test_point_test.sh`: Mohr-Coulomb and Drucker-Prager triaxial peaks match closed form to 1e-6 at 3 confining stresses; elastic K0 = nu/(1 - nu); cap loading on the lambda* line; dilatancy slope from psi; same curves as `prototype/constitutive/driver.py` to round-off | none | 1 | 1 to 2 sessions |
+| CAL.2 | Data format and reference datasets | `tests/test_calib_data.sh`: every dataset loads and carries source, figure and accuracy; digitised Moya 2024 wheat (shear, vertical, oedometer curves), a Karlsruhe subset and Couto wall friction reproduce the paper's printed values within 2 % | none | 1 | 1 to 2 sessions |
+| CAL.5a | celFoam shear box and wall-shear tests | `tests/test_virtual_shear.sh`: coarse shear box at 3 normal loads gives a friction within 5 % of the point driver's plane-strain prediction; wall shear returns the input wall friction within 2 %; setup-tool templates `shearBox`, `wallShear` | none | 1 | 2 sessions |
+| CAL.3 | Calibration engine `celCalibrate` (`tools/celcalib/`, `celfoam calibrate`) | `tests/test_calibrate_twin.sh`: synthetic oedometer plus triaxial with 2 % noise; E, nu, phi, psi, capLambda recovered within 2 % and inside the reported bands; identifiability flags an entry the data cannot see; an interrupted study resumes to the same answer | CAL.1, CAL.2 format | 2 | 2 to 3 sessions |
+| CAL.5b | Heap and shear-cell virtual tests | `tests/test_virtual_heap.sh`: lifted-cylinder repose angle and run-out on 2 coarse meshes, reported against phi and the collapse scaling; shear-cell yield locus within 5 % of the point driver | CAL.5a | 2 | 1 to 2 sessions |
+| CAL.8 | Gas and heat calibration | Twin tests for particle size and drag law from pressure drop (Ergun) and bed conductivity (Zehner-Schluender); the correct drag law wins by J | CAL.3 | 3 | 1 session |
+| CAL.4 | Sand calibration, stages 1 to 4 | Karlsruhe sand fitted with both models; held-out tests reported as validation; compared with Mendez et al. 2023; closed-form checks in the report | CAL.1 to CAL.3 | 3 | 1 to 2 sessions |
+| CAL.6 | Wheat chain into the Couto silo | Moya wheat fitted (point driver, then celFoam shear box for psi); frozen set into the Couto silo on 12 mm, 4 mm only if 12 mm passes; wall pressures against Couto Table 1, Janssen and Beverloo, with band-corner runs | CAL.3, CAL.5a | 3 | 2 sessions |
+| CAL.9 | GUI tab, command, cluster runs | `tests/test_celsetup_calibrate.sh`: Calibrate tab loads a CSV, runs a twin study, writes the material to a case; `celfoam calibrate` writes a SLURM job array; offline bundle includes it | CAL.3 | 3 | 1 to 2 sessions |
+| CAL.7 | Flow entries (optional) | mu2 and I0 from published chute data on a coarse periodic chute; nonlocal entries only if Sia reopens that work | CAL.3 | 4 | 1 to 2 sessions |
+| CAL.10 | Tutorials, manual chapter, release 2.5.0 | Seven tutorials in `tutorials/calibration/` run in `celfoam test --all`; a manual page per tutorial passes the checker; release notes | all above | 4 | 2 sessions |
