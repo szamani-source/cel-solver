@@ -17,8 +17,9 @@ a sharp corner is real while a silo empties too (0224, independent finite elemen
 WP SC.23 (2027-01-01): at rest the dip above a sharp corner crept upwards and filled slowly; where nothing moves only a true zigzag of the stress is smoothed now (0227), a steady
 stress step is known after a few wave crossings (0228), and the setup tool checks the start of gravity (0229). The manual checks of STL walls compare
 equal widths, the stiff fed silo is averaged over 2 s (0226). WP SC.24: one and two processors agree to rounding in a silo with STL
-walls, 3D runs take 8 % less time (0230), and the row next to a wall keeps its gradient where the cells along it differ by a millionth (0231). Known issues: of the manual checks, one of three STL walls reads 17 % more than a fitted wall above the corner
-(limit 15 %, `test_cut_wall_alignment.sh`), and the matched feed of the stiff silo fills it by 6 % (limit 3 %, `test_fed_silo_stiff.sh`), because
+walls, 3D runs take 8 % less time (0230), and the row next to a wall keeps its gradient where the cells along it differ by a millionth (0231). Known issues: of the manual checks, the usual STL wall of the
+flat-sided silo reads 15.2 % less than a fitted wall above the corner while it empties (limit 15 %, `test_wall_rules_plane_3d.sh plane`; the check runs without
+the slow-flow rules of the silo cases, with them 9 %, decision 0226), and the matched feed of the stiff silo fills it by 6 % (limit 3 %, `test_fed_silo_stiff.sh`), because
 the flow needs a second to build up while the feed is there at once.
 
 ## Work packages

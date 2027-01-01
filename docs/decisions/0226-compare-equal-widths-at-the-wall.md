@@ -24,9 +24,41 @@ All limits are unchanged.
 
 ## Results
 
-- `test_cut_wall_alignment.sh`: all checks pass but one. The stress above the corner is 2 % above and 8 % below the fitted wall for a wall on a
-  mesh line and the usual one, and 17 % above it (limit 15 %) for a wall whose cells are 48 % open
-  and so merged with their neighbours. Cells more than half open avoid that (`tutorials/LESSONS.md`, Walls).
+- `test_cut_wall_alignment.sh`: with the final form of decisions 0227 and 0228 all checks pass. While the silo empties, the stress above the corner is 1 %
+  above the fitted wall for a wall on a mesh line, 10 % below for the usual one and 13 % above (limit 15 %) for a wall whose cells are 48 % open and so
+  merged with their neighbours. That last wall was 17 % above before the final form. Cells more than half open are still the better choice
+  (`tutorials/LESSONS.md`, Walls).
 - The stiff fed silo passes four of its five checks. The fifth, the mass in the tank with a matched feed within 3 % of that at the opening, gives 6 %. The flow
   takes a second to build up (47, 65, 69 and 76 kg/s per metre in its first four quarters), the feed of 81 is there at once: 3.8 % collects in that second, and 2.1 % in
   the two that follow. Neither window changes that. Limit and check stay as they are; the result is an open point.
+
+## The flat-sided silo and the damping of flowing material (added after WP SC.24)
+
+`test_wall_rules_plane_3d.sh plane` passes all its checks but one: while the silo empties, the strip at the usual STL wall (2 mm inside its
+cells) reads 15.2 % below the strip at the mesh wall, limit 15 %. Nothing that decisions 0206 to 0229 added causes it. The saved state at 0.08 s after
+the opening was continued for 20 ms with one rule changed at a time; the settings of the
+lasting stress jump, the stress exchange and the wall lines move the strip by 3 % at most, the face solver of 2.3.0 by 9 %, and the two columns stay uneven.
+`yieldShearJump no` (decision 0137) evens them out. The table has the means over 81 to 100 ms:
+
+| 8 to 18 mm above the corner, vertical stress by column from the wall [kPa] | 1 | 2 | 3 | 4 | 5 |
+| --- | --- | --- | --- | --- | --- |
+| mesh wall, rules of the check | 3.27 | 2.69 | 3.04 | 3.14 | 3.35 |
+| mesh wall, rules of the silo cases | 2.86 | 3.15 | 3.55 | 3.68 | 3.71 |
+| usual STL wall, rules of the check | 2.83 | 2.62 | 2.86 | 3.15 | 3.35 |
+| usual STL wall, rules of the silo cases | 2.46 | 2.80 | 3.01 | 3.42 | 3.60 |
+
+The face solver damps differences of speed with the elastic impedance, also between cells that yield. That adds a numerical shear stress, and
+the shear stress goes up and down from column to column: 370, 410, 300, 500 and 710 Pa at 13 mm above the corner, against 260, 440, 720, 1040 and
+1210 Pa without the damping. The vertical stress follows, too high in the first column and too low in the second. An independent finite element
+solution of the round silo of the same size has the lowest stress at the wall and a steady rise inward, as the runs without the damping have. The
+fall speed of the first three columns there is the same within 1 % in both.
+
+The check uses the solver's plain rules. Every silo case that the setup tool writes, and every silo tutorial, leaves the damping out between flowing cells
+(`yieldShearJump no`, `slowFlowJump yes`, `fullBlendVoid (0.02 0.2)`; decision 0185). The four walls, continued from
+the saved state at the opening with these rules, pass all checks but one. Over the last 20 ms the strip is 2 % above the mesh wall for the wall on a mesh line, 5 % above it for the one
+with cells 48 % open, and 9 % below for the usual one; the discharged mass agrees within 0.2 %. The one failure is the wall with cells 48 % open at a
+single instant, 50 ms after the opening: 19 % above. To run it so:
+
+    CEL_WALL_RULES="yieldShearJump no; slowFlowJump yes; fullBlendVoid (0.02 0.2);" tests/manual/test_wall_rules_plane_3d.sh plane
+
+The check, its rules and its limits stay as they are, so it goes on reporting the 15.2 %.
