@@ -25,8 +25,9 @@ along each column, so without the exchange nothing changes.
    column has changed as its mean stress says, rho = rho0 exp(p/K), within 1 %
    of the largest change; the total mass is kept to 1e-12.
 7. Run 1 with gravity 9.81 m/s2 and the momentum equation off, so the material
-   stands still for good (decision 0227): every column keeps its stress. With
-   `quietSpeed 0` it is exchanged as in run 1 (version 2.4.0).
+   stands still for good (decision 0227): the alternation falls as with a tenth
+   of the exchange, (1 - 0.4 A c dt/dx)^N, within 1 %. With `quietSpeed 0` it is
+   exchanged as in run 1 (version 2.4.0), within 5 %.
 
     python3 exchange_checks.py WORKDIR
 """
@@ -128,11 +129,14 @@ def main():
                     f"limit 1 %); mass kept to {dm:.0e} (limit 1e-12)")
     (_, still), (_, moved) = (case(work, n, on + e, AMP, 0.0, g9=9.81, control="solveMomentum no;\n")
                               for n, e in (("still", ""), ("still240", "quietSpeed 0;\n")))
-    d = np.abs(still - MEAN - sign * AMP).max() / AMP
+    got = ((still - MEAN) * sign)[:, inner] / AMP
+    rest = (1 - 0.4 * A * c * dt / vc.CELL) ** STEPS
+    d = np.abs(got / rest - 1).max()
     left = (((moved - MEAN) * sign)[:, inner] / AMP).mean()
-    ok &= vc.report("rest", d < 1e-6 and abs(left / want_left - 1) < 0.05,
-                    f"7 at rest under gravity unchanged to {d:.0e} (limit 1e-6); with quietSpeed 0 "
-                    f"{left:.4f} of the start is left, formula {want_left:.4f} (limit 5 %)")
+    ok &= vc.report("rest", d < 0.01 and abs(left / want_left - 1) < 0.05,
+                    f"7 at rest under gravity {got.mean():.4f} of the start is left, formula for a tenth of the "
+                    f"exchange {rest:.4f} (largest difference {100 * d:.2f} %, limit 1 %); with quietSpeed 0 "
+                    f"{left:.4f}, formula {want_left:.4f} (limit 5 %)")
     print(f"Stress exchange checks: {'ALL PASS' if ok else 'FAILED'}")
     sys.exit(0 if ok else 1)
 

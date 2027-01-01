@@ -600,8 +600,15 @@ Foam::eulerianSolid::eulerianSolid(const fvMesh& mesh)
             materialProperties_.getOrDefault<Switch>("stressJumpAcross", true);
         jumpShare_ =
             materialProperties_.getOrDefault<scalar>("stressJumpShare", 0.1);
-        jumpCatchUp_ =
-            materialProperties_.getOrDefault<scalar>("stressJumpCatchUp", 30);
+        // The faster memory leaves the error of the waves in the stress along
+        // the faces to the exchange: without it the memory stays as it was
+        // in version 2.4.0 (decision 0228)
+        jumpCatchUp_ = materialProperties_.getOrDefault<scalar>
+        (
+            "stressJumpCatchUp",
+            materialProperties_.getOrDefault<scalar>("stressExchange", 0.05) > 0
+          ? 30 : 0
+        );
     }
     // Material at rest keeps its stress (decision 0227)
     quietSpeed_ = materialProperties_.getCheckOrDefault<scalar>

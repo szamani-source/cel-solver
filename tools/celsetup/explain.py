@@ -70,7 +70,7 @@ MATERIAL = {
     "stressJumpAcross": "cut the lasting part of that correction across the faces too (0206)",
     "stressJumpShare": "how much of it stays where material flows, against the speed difference of the cells (0206)",
     "stressJumpCatchUp": "a steady stress step is known up to 1 + this times faster (0228)",
-    "quietSpeed": "slower than this times sqrt(g h) counts as rest: nothing smooths the stress there (0227)",
+    "quietSpeed": "slower than this times sqrt(g h) counts as rest: a tenth of stressExchange there (0227)",
     "nodalStrain": "strain from velocities at the mesh points, experimental (0156)",
     "lagrangeScheme": "cellCentred is the validated scheme (0156)",
     "overfillStress": "an overfilled cell pushes the excess out: fluidised dam break, not for a silo (0133)",

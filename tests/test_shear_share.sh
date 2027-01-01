@@ -9,6 +9,10 @@
 #   2. a face that yields and carries next to no shear (down to 5e-324 Pa) takes nothing of the jump.
 #      Up to 2.4.0 this was 0/0 and stopped the solver ("sigFpe", found on the Couto silo with
 #      Drucker-Prager and flowImpedance)
+#   3. the share found by iteration (normal jump, and shear in 3D) is the one of 60 halvings, in fewer than 10 calls
+#      on average. Up to 2.4.0 it took 20 halvings
+#   4. a face that lies on its limit with the whole jump, but for the last digit, keeps it to 1e-13 (decision 0230).
+#      Up to 2.4.0 it lost 1e-6 of it
 # Takes a few seconds after the build.
 set -eu
 root="$(cd "$(dirname "$0")/.." && pwd)"

@@ -20,15 +20,20 @@ changes when case files stop working unchanged.
   next to nothing (below 1e-320 Pa), seen in `coutoHopper` with Drucker-Prager and `flowImpedance`. No result changes (decision 0225).
 - The dip of the wall pressure just above a sharp corner is real while a silo empties too, and not only at rest: an independent finite
   element model has it. `tests/validation/silo/rest_fe.py` has the options `--emptying` and `--silo small` for the comparison (decision 0224).
-- At a sharp corner of a silo at rest the wall pressure is now right from the second row of cells on. In `test_corner_creep.sh` (150 mm
-  cells) the finite elements give 73.8 and 22.4 kPa below and above the corner, version 2.4.0 gave 67.1 and 25.9, now 71.9 and 23.4. Two causes: the scheme needed
-  100 wave crossings to learn that a stress step is there to stay and smeared it meanwhile (`stressJumpCatchUp 30`, decision 0228), and
-  two terms that cure what motion makes also acted in material at rest, so the rows above the corner filled up slowly (`quietSpeed 0.01`,
-  decision 0227). 0 for both gives the step of 2.4.0.
+- At a sharp corner of a silo at rest the wall pressure is now close to an independent finite element model. In `test_corner_creep.sh` (150 mm
+  cells) that model gives 73.8 and 22.4 kPa below and above the corner, version 2.4.0 gave 67.1 and 25.9, now 71.5 and 22.2. Two causes: the scheme needed
+  100 wave crossings to learn that a stress step is there to stay and smeared it meanwhile (`stressJumpCatchUp 30` where `stressExchange` is on, decision 0228), and
+  a term that cures what motion makes (`stressExchange`) also acted in material at rest, so the rows above the corner filled up slowly (`quietSpeed 0.01`:
+  a tenth of it is left at rest, all of it beside the axis of a wedge, decision 0227). 0 for both gives the step of 2.4.0. What stays: a step of the stress is spread over the one or two rows on each side of it,
+  since a face takes the mean stress of its two cells. That shrinks with the cells.
 - The mesh check of the setup tool warns when gravity comes on too fast for the height of the bed, which locks in up to 10 % too much wall
   pressure, and when an outlet opens before the bed is at rest (decision 0229).
 - The manual checks `test_cut_wall_alignment.sh`, `test_wall_rules_plane_3d.sh` and `test_fed_silo_stiff.sh` compared unequal widths at the wall
   and a mean over one swing of the outflow; now equal widths and a longer time, with the same limits (decision 0226).
+- Rounding no longer decides whether a face in a falling stream passes shear on, nor about a millionth of the jump at a face on its yield limit:
+  a silo with STL walls gives the same stresses on one and two processors to 2e-12 instead of 1e-6 after 83 steps. 3D runs take 8 % less time (decision 0230).
+- The transport step keeps the gradient across a wall, a floor or a surface where the cells along it differ by a millionth. Such a difference had decided whether the row next to
+  the wall was carried with its gradient or without it, and made runs on one and two processors drift apart (decision 0231).
 - `test_cluster_toolchain` no longer needs the zlib headers for its check of a broken `mpicc` (decision 0221).
 
 ## 2.4.0 (2026-12-31)

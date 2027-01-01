@@ -548,9 +548,9 @@ class eulerianSolid
         //- Material rests where no cell within three cells moves faster than
         //  this times sqrt(g h), h the cell width (materialProperties
         //  quietSpeed, decision 0227). There the exchange of the stress along
-        //  the faces and the alternating part of the correction fade out: what
-        //  they cure comes from motion, and at rest they only carry a steady
-        //  stress away. 0: they act at rest too
+        //  the faces fades to a tenth: what it cures comes from motion, and at
+        //  rest it carries a steady stress away. Faces beside the axis of a wedge
+        //  mesh keep it. 0: it acts at rest everywhere
         scalar quietSpeed_;
 
         //- The largest speed squared within three cells of each cell, from
@@ -571,9 +571,21 @@ class eulerianSolid
         //  0210). Not set without the exchange
         autoPtr<surfaceScalarField> exchangeV_;
 
-        //- Wedge mesh: each cell's radius at the middle of its width, for
-        //  the exchange next to the axis (decision 0222)
+        //- Wedge mesh: each cell's radius at the middle of its width, V/|S1 +
+        //  S2| over its two wedge sides. The side areas grow with the
+        //  radius; taken at this radius they compare like those of a plane
+        //  mesh, also next to the axis, where the outer one is twice the
+        //  inner one (decision 0222)
         autoPtr<volScalarField> midRadius_;
+
+        //- Wedge mesh: the faces between the cells at the axis and the next
+        //  column. They keep the exchange of the stress at rest too (decision
+        //  0227): a cell at the axis has a face on one side only, and what
+        //  its velocity keeps there goes into its hoop strain in every step
+        boolList axisFace_;
+
+        //- Find midRadius_ and axisFace_
+        void markAxis();
 
         //- The correction d without the lasting part, which is updated in
         //  mean over the step dt; tau is the memory [s]. The mean gets no

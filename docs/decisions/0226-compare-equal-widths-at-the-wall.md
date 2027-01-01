@@ -21,3 +21,12 @@ four failed with 2.4.0 (16 to 21 % at the corner, limit 15 %; feed against outfl
 2. With E of 1 MPa and more the silo runs for 3 s, and the mean is over 1 to 3 s.
 
 All limits are unchanged.
+
+## Results
+
+- `test_cut_wall_alignment.sh`: all checks pass but one. The stress above the corner is 2 % above and 8 % below the fitted wall for a wall on a
+  mesh line and the usual one, and 17 % above it (limit 15 %) for a wall whose cells are 48 % open
+  and so merged with their neighbours. Cells more than half open avoid that (`tutorials/LESSONS.md`, Walls).
+- The stiff fed silo passes four of its five checks. The fifth, the mass in the tank with a matched feed within 3 % of that at the opening, gives 6 %. The flow
+  takes a second to build up (47, 65, 69 and 76 kg/s per metre in its first four quarters), the feed of 81 is there at once: 3.8 % collects in that second, and 2.1 % in
+  the two that follow. Neither window changes that. Limit and check stay as they are; the result is an open point.

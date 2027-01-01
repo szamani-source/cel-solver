@@ -93,6 +93,13 @@ the rate counts; two grains are enough for a first look. Before 2.3.0 coarse cel
 far too low (21 kg/s with 25 mm, 0105; 40 % from 6 to 12 cells, 0146). Those numbers came
 from faults that are fixed (0181, 0185, 0191), so do not use them to judge a new run.
 
+**Even rows in the whole cone.** The bed at rest hands its weight from row to row down to the
+outlet. A large closed silo with fine rows at the corner only, and rows taller than a third of the
+outlet radius near the outlet, had a wall pressure 26 % too high in the upper part of the cone and
+30 % too low near the outlet, against a finite element model. With even rows all the way down the
+upper part was 8 to 14 % low, the middle within 4 %, and the last half metre above the closed outlet
+20 % high. So let the rows grow above the corner, not below it.
+
 **Let the mesh follow the walls.** Cells parallel to the hopper wall (blockMesh blocks with
 curved or inclined sides) are better than a straight mesh cut by the wall. Keep one family of
 mesh lines horizontal: the free surface rules work per mesh line, and on a mesh turned by
@@ -515,6 +522,8 @@ the distance from the wall at a few heights.
 3. Density against pressure: `tools/density_check.py CASE`. A full cell that is denser than its pressure says holds
    material that was packed in without resistance. Below 1 % is fine. This one check found the faults behind decisions
    0181, 0187 and 0188; stress and flow rate had looked right.
+   In very soft sand (`E` 0.1 MPa, chosen for a large time step) a single cell may read a little over 1 % for a moment: the sand is
+   compressed by 3 to 8 % there, and density and stress are carried along separately. A fault shows as a patch of cells, or grows with time.
 4. Largest velocity: the same size as the outlet velocity.
 5. Rest state against Janssen.
 6. Flow rate against Beverloo.
@@ -560,7 +569,7 @@ and the difference. Never loosen a limit so that a check passes.
 | One column of cells at the wall in another colour | see [the next section](#the-false-stress-at-silo-walls) | version 2.3.0 or later; sharp corner; wall cells more than half open |
 | The run stops with `sigFpe` in `capShear`, always at the same step | zero divided by zero on a face that yields and carries next to no shear (up to 2.4.0) | a version after 2.4.0 (0225) |
 | The wall stress turns back towards a sharp corner like a fish hook: its peak lies many cells below the corner, and it rises just above the corner; more so the longer the run | the wave damping also moved a steady stress along the wall (up to 2.3.0) | version 2.4.0 or later (0206); finer cells at the corner. A dip just above the corner is real, at rest and while the silo empties (0224) |
-| The dip above the corner sits three or more rows too high and fills slowly while the silo stands | two terms against the errors of motion act at rest too, and a memory of 100 wave crossings (up to 2.4.0) | a version after 2.4.0 (0227, 0228) |
+| The dip above the corner sits three or more rows too high and fills slowly while the silo stands | a term against the errors of motion acts at rest too, and a memory of 100 wave crossings (up to 2.4.0) | a version after 2.4.0 (0227, 0228) |
 | The whole wall of a closed silo reads about 10 % more than Janssen or a finite element model | gravity came on faster than the bed can follow | `gravityRamp` of 4 H/c or more (0229) |
 | The force on a slow pile, punch or footing in clay falls by a quarter or more on half the cells | the stress smeared faster than the clay moved (up to 2.3.0) | version 2.4.0 or later (0206) |
 | Adhesion on a wall adds much less than adhesion x area | nothing presses the material on the wall, so it has lifted off; a wall never pulls | look at the stress normal to the wall and at the void beside it; [adhesivePile](solid/adhesivePile/README.md) shows a case with full contact |
@@ -633,8 +642,13 @@ stressJumpAcross yes; stressJumpShare 0.1`, the defaults). In 2.4.0 a spread ove
 three cells was left; the two points below remove most of it.
 - Ask how long a filter needs to learn that something lasts. 2.4.0 took 100 wave crossings, however slowly the load came, and in
   that time the old fault went on. Now the memory gets short where the lasting part is large beside the slip between the cells (`stressJumpCatchUp`, 0228).
-- A term that cures an error made by motion must rest where nothing moves (`quietSpeed`, 0227). Two such terms carried real stress from the
-  corner to the rows above it for as long as the silo stood. To find them, restart one saved state with one term off at a time: minutes each.
+- A term that cures an error made by motion must rest where nothing moves (`quietSpeed`, 0227). The exchange of the stress between
+  columns carried real stress from the corner to the rows above it for as long as the silo stood. To find it, restart one saved state with one term off
+  at a time: minutes each. A tenth of it stays at rest, for the column at a graded wall. One place needs all of it: the column of cells at the axis of a wedge. The velocities of cells at rest are not
+  zero but alternate. They cancel at the faces, but not in the hoop strain u/r, and there the stress drifts.
+- What damps a zigzag from cell to cell must never rest. A first version also switched off the part of the velocity correction that
+  alternates (0207). The corner looked right, and all tests of it passed. But in a bed at rest on graded cells the vertical stress went up and down
+  by 5 % from column to column (`test_graded_wall.sh`). After a change of the scheme run every test, not only those of the fault you cure.
 - Two faults can hide each other in a test. Gravity in 0.1 s made the bed of the test silo overshoot and read 10 % high on all of the wall; the smear
   took 10 % away below the corner, where the test looked. Look at the whole wall, not only at the place of interest. Rule for the start:
   `gravityRamp` of at least 4 H/c, or a damping above pi c/H (0229); the mesh check of the setup tool says so.
