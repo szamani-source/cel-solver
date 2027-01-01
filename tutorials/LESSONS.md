@@ -145,6 +145,12 @@ phi 31.63 degrees here (0159).
 | `capLambda`, `capP0` | Compaction. Needed only if the packing changes, as in fluidisedDamBreak, or if the filling history matters (0113, 0124). [compactionColumn](solid/compactionColumn/README.md) shows it; no silo tutorial uses it |
 | `nonlocalA` | Nonlocal friction. Off: it left a notch in the wall stress and did not reduce the mesh dependence (0144) |
 
+**Check a material in a virtual lab test.** [directShear](solid/directShear/README.md) runs a
+shear box at three loads and a wall shear test (0220). In plane strain a box returns sin(phi)
+with psi 0 and tan(phi) with psi = phi (Davis), never tan(phi) for both. Take the slope of the
+tau-sigma line through the loads; shear at 10 mm/s or slower (20 mm/s read 5 to 7 % high), keep
+E above 500 times the load, and load through a free platen, not a load patch.
+
 Sources for material values belong in the input file as a comment. Never invent a parameter
 to make a curve fit.
 

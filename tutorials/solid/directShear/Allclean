@@ -1,0 +1,4 @@
+#!/bin/sh
+# Author: Sia Zamani, first version 2027-01-01, celFoam 2.4.0 of 2026-12-31
+cd "${0%/*}" || exit
+rm -rf sb25 sb50 sb100 ws15 log.setup.*   # the PNG is kept: README shows it

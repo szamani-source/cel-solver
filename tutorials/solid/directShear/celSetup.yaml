@@ -1,0 +1,33 @@
+# directShear: a virtual direct shear box (WP CAL.5a, decision 0220).
+# ./Allrun writes three cases from this file, at 25, 50 and 100 kPa, and the wall shear test of
+# wallShear.yaml. Open it in the setup GUI (celSetup --gui, Open...) or write one case with:
+#   celSetup celSetup.yaml case
+case: case
+template: shearBox        # a split box; `celfoam setup --describe shearBox` lists its keys
+
+geometry:
+  width: 0.06             # m, a 60 mm box as in the lab (ASTM D3080)
+  height: 0.02            # m of sample; the split plane sits near half height
+  normalStress: 50000     # Pa on the platen; Allrun sets 25, 50 and 100 kPa
+  shearSpeed: 0.01        # m/s of the upper frame: slow, faster adds to the strength
+  shearStart: 0.02        # s: the sample settles under its load first, then the frame moves
+
+mesh:
+  cellSize: 0.002         # m: coarse, 10 rows over the height
+
+material:
+  model: mohrCoulomb      # the strength the test should return
+  rho: 1600               # kg/m^3
+  E: 5e7                  # Pa: stiff beside the load, so the box shears before it squeezes
+  nu: 0.3                 # Poisson's ratio
+  phi: 30                 # deg, friction angle
+  c: 0                    # Pa, no cohesion
+  psi: 0                  # deg, no dilation: tau/sigma on the split plane = sin(phi) = 0.5
+  rules: none             # the granular flow rules are for silo flow, not a lab test
+
+run:
+  endTime: 0.18           # s: 1.6 mm of travel, 8 % of the height
+  writeInterval: 0.02     # s between fields
+  gravity: 0              # off: the normal load is 30 to 120 times the weight
+  gravityRamp: 0          # s, nothing to ramp
+  damping: 200            # 1/s while the sample settles; dampingEnd stops it when shearing starts

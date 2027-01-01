@@ -1,0 +1,34 @@
+# directShear, wall shear: the sample slides on a wall plate (wall friction test, Jenike type).
+# ./Allrun writes it into ws15/ next to the shear box cases.
+case: ws15
+template: wallShear       # sample in a frame on a plate; `celfoam setup --describe wallShear`
+
+geometry:
+  width: 0.06             # m
+  height: 0.02            # m of sample
+  normalStress: 50000     # Pa on the platen
+  shearSpeed: 0.01        # m/s of the frame
+  shearStart: 0.02        # s of settling under the load first
+
+walls:
+  friction: 15            # deg: the wall friction the test should return, below phi
+
+mesh:
+  cellSize: 0.002         # m
+
+material:
+  model: mohrCoulomb      # same material as the shear box
+  rho: 1600               # kg/m^3
+  E: 5e7                  # Pa
+  nu: 0.3                 # Poisson's ratio
+  phi: 30                 # deg
+  c: 0                    # Pa
+  psi: 0                  # deg
+  rules: none             # no granular flow rules
+
+run:
+  endTime: 0.18           # s
+  writeInterval: 0.02     # s
+  gravity: 0              # off
+  gravityRamp: 0          # s
+  damping: 200            # 1/s until shearing starts

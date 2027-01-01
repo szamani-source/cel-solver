@@ -403,7 +403,8 @@ void Foam::eulerianSolid::staggeredNodes
 
     // Velocities, planes and walls
     const bool damp =
-        damping_ > 0 && mesh.time().value() >= dampingStart_ - SMALL;
+        damping_ > 0 && mesh.time().value() >= dampingStart_ - SMALL
+     && mesh.time().value() < dampingEnd_ - SMALL;
     forAll(Up_, p)
     {
         if (mp[p] <= 0)

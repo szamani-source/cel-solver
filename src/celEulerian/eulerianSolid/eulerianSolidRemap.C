@@ -1098,6 +1098,18 @@ void Foam::eulerianSolid::remapFreeSurface(const scalar dt)
     const vectorField& Sf = mesh.Sf().primitiveField();
     const scalarField& magSf = mesh.magSf().primitiveField();
     const scalarField& dc = mesh.deltaCoeffs().primitiveField();
+
+    // Loaded patches (decision 0220): the load keeps the material against
+    // the patch. Material it presses in comes with the state of the cell
+    // beside the patch; without this the compression opened void under the
+    // load, the void took the strain and the load never reached the sample
+    boolList followLoad(bm.size(), false);
+    forAll(bm, patchi)
+    {
+        followLoad[patchi] =
+            !bm[patchi].coupled()
+         && loadPressure(bm[patchi].name(), mesh.time().value()) != 0;
+    }
     const label nCells = mesh.nCells();
 
     auto lim = [&](const word& field)
@@ -1407,6 +1419,14 @@ void Foam::eulerianSolid::remapFreeSurface(const scalar dt)
                 // all fresh material
                 vp[i] = dt*mag(pPhi[i]);
             }
+            else if (followLoad[patchi])
+            {
+                // Pressed in under a load (decision 0220): as much material
+                // as the cell beside the patch holds
+                vp[i] =
+                    dt*mag(pPhi[i])
+                   *min(max(alphaL_[fc[i]], scalar(0)), scalar(1));
+            }
             // inflow through other boundary faces: nothing outside
         }
     }
@@ -1617,6 +1637,20 @@ void Foam::eulerianSolid::remapFreeSurface(const scalar dt)
                 vOut[fc[i]] -= v;
                 continue;
             }
+            if (!local && followLoad[patchi])
+            {
+                // Pressed in under a load (decision 0220): material of the
+                // cell beside the patch; remapMassWeighted gives it the
+                // cell's own values (it skips non-coupled patches)
+                const scalar v = vfPatch[patchi][i];
+                if (v <= 0) continue;
+                const scalar dm = v*rhoM[fc[i]];
+                charged_ += dm;
+                dmPatch[patchi][i] = -dm;
+                dmOut[fc[i]] -= dm;
+                vOut[fc[i]] -= v;
+                continue;
+            }
             const scalar v =
                 vfPatch[patchi][i]
                *(local ? scale[fc[i]] : (p.coupled() ? scaleNbr[patchi][i] : 0));
@@ -1778,9 +1812,10 @@ void Foam::eulerianSolid::remapFreeSurface(const scalar dt)
     alpha_.correctBoundaryConditions();
 
     // dmPatch for non-coupled patches stays zero except at open inlets
-    // (WP 3.7a): remapMassWeighted skips them, and the boundary donor value
-    // is the cell's own (first order); inlet faces bring the inlet values:
-    // velocity -speed n, stress -p I, no plastic history
+    // (WP 3.7a) and loaded patches (decision 0220): remapMassWeighted skips
+    // them, and the boundary donor value is the cell's own (first order);
+    // inlet faces bring the inlet values: velocity -speed n, stress -p I, no
+    // plastic history
     List<vectorField> UIn(bm.size());
     List<symmTensorField> sIn(bm.size()), eIn(bm.size());
     List<scalarField> qIn(bm.size());

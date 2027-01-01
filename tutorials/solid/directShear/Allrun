@@ -1,0 +1,37 @@
+#!/bin/sh
+# Author: Sia Zamani, first version 2027-01-01, celFoam 2.4.0 of 2026-12-31
+#
+#
+# directShear: virtual direct shear box and wall shear test
+# celSetup writes four cases: the shear box at 25, 50 and 100 kPa (sb25, sb50, sb100) from
+# celSetup.yaml and the wall shear test (ws15) from wallShear.yaml. They run side by side, then
+# tools/virtual_shear.py prints tau/sigma of each against the Mohr-Coulomb closed form.
+#   ./Allrun            # four runs of about 3 minutes, side by side
+#   ./Allrun 0.03       # a short check: 0.03 s simulated (settling and the start of shearing)
+# Then: python3 plot.py   (needs matplotlib)
+cd "${0%/*}" || exit
+tools=../../../tools
+# an installed copy (celfoam tutorials) runs the installed tools
+[ -d "$tools" ] || tools="$CELFOAM_DIR/tools"
+tEnd="${1:-0.18}"
+
+for c in sb25 sb50 sb100 ws15; do
+    [ -d "$c" ] && continue
+    if [ "$c" = ws15 ]; then
+        cp wallShear.yaml "$c.yaml"
+    else
+        # the three shear box cases differ in the normal stress only
+        sed "s/^\( *normalStress:\)[^#]*/\1 ${c#sb}000 /" celSetup.yaml > "$c.yaml"
+    fi
+    python3 "$tools/celSetup" "$c.yaml" "$c" > "log.setup.$c" || { cat "log.setup.$c"; exit 1; }
+    rm -f "$c.yaml"
+    sed -i "s/^\(endTime  *\)[^;]*;/\1$tEnd;/" "$c/system/controlDict"
+done
+for c in sb25 sb50 sb100 ws15; do
+    (cd "$c" && ./Allrun > /dev/null 2>&1) &
+done
+wait
+for c in sb25 sb50 sb100 ws15; do
+    tail -n 3 "$c/log.celFoam"
+    python3 "$tools/virtual_shear.py" "$c" --csv "$c/shear.csv"
+done

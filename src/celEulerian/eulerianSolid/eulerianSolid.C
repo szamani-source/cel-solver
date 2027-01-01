@@ -230,6 +230,10 @@ Foam::eulerianSolid::eulerianSolid(const fvMesh& mesh)
     (
         mesh.time().controlDict().getOrDefault<scalar>("dampingStart", 0)
     ),
+    dampingEnd_
+    (
+        mesh.time().controlDict().getOrDefault<scalar>("dampingEnd", VGREAT)
+    ),
     wallFriction_(readWalls(mesh, materialProperties_)),
     vStar_
     (
@@ -1015,7 +1019,12 @@ Foam::eulerianSolid::eulerianSolid(const fvMesh& mesh)
     if (damping_ > 0)
     {
         Info<< "Velocity damping " << damping_ << " 1/s from t = "
-            << dampingStart_ << " s" << nl;
+            << dampingStart_ << " s";
+        if (dampingEnd_ < VGREAT)
+        {
+            Info<< " to t = " << dampingEnd_ << " s";
+        }
+        Info<< nl;
     }
     forAllConstIters(wallFriction_, iter)
     {
