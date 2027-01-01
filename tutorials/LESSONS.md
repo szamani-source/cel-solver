@@ -224,8 +224,11 @@ fluidisedDamBreak keeps the solver's own `fullBlendVoid`: it is a collapse, not 
   stress does not change any more, and in the cylinder it follows Janssen.
 - `damping` ends by itself when the first outlet opens. If there is no outlet, set it to zero
   once you want real motion.
-- A smooth dip in the wall stress just above a hopper before opening is real. An independent
-  finite element model shows it too.
+- A dip in the wall stress just above a sharp corner is real, before and after the opening (0224). The sand beside
+  the wall slides straight down there and presses with the least that yielding sand can: about a third of the vertical
+  stress. An independent finite element model shows it too. On coarse cells the dip sits too high above the
+  corner. Its lowest value keeps falling with finer cells, because a sharp corner has no smallest size; the force on the wall
+  settles, so compare that. Janssen's formula knows no corner and does not hold there.
 
 ## Time step, output, restart and parallel runs
 
@@ -555,7 +558,8 @@ and the difference. Never loosen a limit so that a check passes.
 | A run changes when an STL part moves by 1e-9 m | its face lies on a mesh line, or it touches the material in that step; STL coordinates have seven digits | place faces off the mesh lines; for exact comparisons use an OBJ file, which keeps all digits (0190) |
 | Pressure under the inlet rises without end | the silo is full and the inlet goes on pushing | `maxPressure` in `inlets`, a few hundred Pa |
 | One column of cells at the wall in another colour | see [the next section](#the-false-stress-at-silo-walls) | version 2.3.0 or later; sharp corner; wall cells more than half open |
-| The wall stress turns back towards a sharp corner like a fish hook: its peak lies many cells below the corner, and it rises just above the corner; more so the longer the run | the wave damping also moved a steady stress along the wall (up to 2.3.0) | version 2.4.0 or later (0206); finer cells at the corner. A dip just above the corner is real at rest |
+| The run stops with `sigFpe` in `capShear`, always at the same step | zero divided by zero on a face that yields and carries next to no shear (up to 2.4.0) | a version after 2.4.0 (0225). Until then restart from the last saved time with `maxCo 0.39`: another time step usually passes the spot |
+| The wall stress turns back towards a sharp corner like a fish hook: its peak lies many cells below the corner, and it rises just above the corner; more so the longer the run | the wave damping also moved a steady stress along the wall (up to 2.3.0) | version 2.4.0 or later (0206); finer cells at the corner. A dip just above the corner is real, at rest and while the silo empties (0224) |
 | The force on a slow pile, punch or footing in clay falls by a quarter or more on half the cells | the stress smeared faster than the clay moved (up to 2.3.0) | version 2.4.0 or later (0206) |
 | Adhesion on a wall adds much less than adhesion x area | nothing presses the material on the wall, so it has lifted off; a wall never pulls | look at the stress normal to the wall and at the void beside it; [adhesivePile](solid/adhesivePile/README.md) shows a case with full contact |
 | High stress on a rounded corner | real for that shape | model the real corner |

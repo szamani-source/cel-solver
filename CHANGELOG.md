@@ -16,6 +16,10 @@ changes when case files stop working unchanged.
   packages and the add-ons beside the source as if they were files of celFoam. The solver was not concerned (decision 0221).
 - `test_wedge_silo` compares the 3D quarter with the mean of six wedge runs instead of one. A single run scatters by 2 % in the
   rate, and the limit is 3 % as before (decision 0223).
+- `shearCap` no longer stops a run with a division of zero by zero. It happened on a face that yields and whose shear has faded to
+  next to nothing (below 1e-320 Pa), seen in `coutoHopper` with Drucker-Prager and `flowImpedance`. No result changes (decision 0225).
+- The dip of the wall pressure just above a sharp corner is real while a silo empties too, and not only at rest: an independent finite
+  element model has it. `tests/validation/silo/rest_fe.py` has the options `--emptying` and `--silo small` for the comparison (decision 0224).
 - `test_cluster_toolchain` no longer needs the zlib headers for its check of a broken `mpicc` (decision 0221).
 
 ## 2.4.0 (2026-12-31)

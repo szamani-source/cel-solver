@@ -73,6 +73,7 @@ Author
 #include "PstreamBuffers.H"
 #include "calculatedFvPatchFields.H"
 #include "equilibriumJump.H"
+#include "shearShare.H"
 #include "surfaceInterpolate.H"
 
 #include "transform.H"
@@ -2082,10 +2083,7 @@ inline bool capShear
         {
             return false;
         }
-        const scalar bn = b/j2;
-        const scalar dn = d2/j2;
-        const scalar D = Foam::sqrt(sqr(bn) + dn);
-        lo = min(b > 0 ? dn/(bn + D) : D - bn, scalar(1));
+        lo = eulerianDetail::shearShare(b, j2, d2);
     }
     else
     {
