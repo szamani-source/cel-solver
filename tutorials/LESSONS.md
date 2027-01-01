@@ -652,6 +652,9 @@ three cells was left; the two points below remove most of it.
 - Two cells do not make a zigzag. A dip just above a corner beside a peak just below it looks like one, and a rule that takes it for one
   flattens real stress. Ask whether it goes on in the next cells. But a real zigzag must go at rest too: with nothing left to damp it the vertical
   stress of a bed on graded cells went up and down by 5 % from column to column (`test_graded_wall.sh`).
+- Sand at rest that yields makes small differences grow when nothing damps them. Under the edge of an inlet that pressed on a full box a pattern three to four
+  cells wide grew within half a second, in a symmetric case. A fifth of the old damping stops it (0233). A symmetric case whose stress is not symmetric
+  shows such a fault early: compare the left half with the right.
 - The corner looked right and all tests of it passed, while three tests elsewhere failed. After a change of the scheme run every test, not
   only those of the fault you cure, and do it before you hand the program on.
 - Two faults can hide each other in a test. Gravity in 0.1 s made the bed of the test silo overshoot and read 10 % high on all of the wall; the smear

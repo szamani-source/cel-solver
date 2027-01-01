@@ -133,7 +133,7 @@ MATERIAL = [
     E("quietSpeed", AUTO, "", "material rests where nothing within three cells is faster than this times "
       "sqrt(g h), h the cell width. There the scheme smooths only a zigzag of the stress, anything "
       "else a tenth as fast, so a silo at rest keeps its stress; 0: as where material moves, as in 2.4.0 "
-      "(decision 0227; auto: 0.01 with the second-order cell-centred scheme, else 0)", level="advanced"),
+      "(decisions 0227, 0233; auto: 0.01 with the second-order cell-centred scheme, else 0)", level="advanced"),
     E("stressExchange", AUTO, "", "exchange of the stress along the faces between neighbour "
       "cells, as a fraction of the wave speed, 0 to 1: removes stress that alternates from "
       "cell column to cell column (decisions 0168, 0203; auto: 0.05 with the second-order "

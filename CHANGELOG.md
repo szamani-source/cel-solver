@@ -21,10 +21,10 @@ changes when case files stop working unchanged.
 - The dip of the wall pressure just above a sharp corner is real while a silo empties too, and not only at rest: an independent finite
   element model has it. `tests/validation/silo/rest_fe.py` has the options `--emptying` and `--silo small` for the comparison (decision 0224).
 - At a sharp corner of a silo at rest the wall pressure is now close to an independent finite element model. In `test_corner_creep.sh` (150 mm
-  cells) that model gives 73.8 and 22.4 kPa below and above the corner, version 2.4.0 gave 67.1 and 25.9, now 71.1 and 23.6. Two causes: the scheme needed
+  cells) that model gives 73.8 and 22.4 kPa below and above the corner, version 2.4.0 gave 67.1 and 25.9, now 70.9 and 23.3. Two causes: the scheme needed
   100 wave crossings to learn that a stress step is there to stay and smeared it meanwhile (`stressJumpCatchUp 30` where `stressExchange` is on, decision 0228), and
   two terms that cure what motion makes (`stressExchange` and the alternating part of the correction) also acted in material at rest, so the rows above the corner filled up slowly.
-  Now they smooth only a true zigzag there, anything else a tenth as fast (`quietSpeed 0.01`, decision 0227). 0 for both settings gives the step of 2.4.0.
+  Now the exchange smooths only a true zigzag there and anything else a tenth as fast, and a fifth of the alternating part stays (`quietSpeed 0.01`, decisions 0227 and 0233). 0 for both settings gives the step of 2.4.0.
   What stays: a step of the stress is spread over the one or two rows on each side of it,
   since a face takes the mean stress of its two cells. That shrinks with the cells.
 - The mesh check of the setup tool warns when gravity comes on too fast for the height of the bed, which locks in up to 10 % too much wall

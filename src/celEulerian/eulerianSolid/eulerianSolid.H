@@ -547,7 +547,7 @@ class eulerianSolid
 
         //- Material rests where no cell within three cells moves faster than
         //  this times sqrt(g h), h the cell width (materialProperties
-        //  quietSpeed, decision 0227). There nothing of the alternating part of
+        //  quietSpeed, decision 0227). There a fifth of the alternating part of
         //  the lasting correction stays in the strain, and the exchange of the
         //  stress along the faces takes away a zigzag, anything else a tenth as
         //  fast: what they cure comes from motion, and at rest they carry a

@@ -34,7 +34,7 @@ Silo of `test_corner_creep.sh` at rest, 150 mm cells, gravity in 0.5 s (0229), p
 |---|---|---|---|
 | finite elements | 73.8 | 22.4 | 14.4 |
 | version 2.4.0 | 67.1 | 25.9 | 13.8 |
-| now | 71.1 | 23.6 | 13.8 |
+| now (with 0233) | 70.9 | 23.3 | 13.8 |
 
 - All checks of `test_lagrange_step.sh` pass with the same limits: order 2.0 to 2.3, no growth along the diagonals in 2D and 3D, 1, 2 and 4 processors the same
   to 5e-15.

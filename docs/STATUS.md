@@ -14,7 +14,7 @@ Since the release: WP SC.21, the exchange of the stress along the faces reaches 
 installed copy (0221); `celfoam slurm` drops the sizes of an enclosing job. 2.4.0 is installed and tested on Sia's cluster, natively and with
 Apptainer (2026-12-31): all capabilities pass. The wedge silo test compares means of six runs, because one scatters by 2 % (0223). WP SC.22: the dip of the wall pressure just above
 a sharp corner is real while a silo empties too (0224, independent finite element model); `shearCap` no longer divides zero by zero (0225).
-WP SC.23 (2027-01-01): at rest the dip above a sharp corner crept upwards and filled slowly; where nothing moves only a true zigzag of the stress is smoothed now (0227), a steady
+WP SC.23 (2027-01-01): at rest the dip above a sharp corner crept upwards and filled slowly; where nothing moves only a true zigzag of the stress is smoothed now (0227, and a fifth of the alternating part of the velocity correction stays: 0233), a steady
 stress step is known after a few wave crossings (0228), and the setup tool checks the start of gravity (0229). The manual checks of STL walls compare
 equal widths, the stiff fed silo is averaged over 2 s (0226). WP SC.24: one and two processors agree to rounding in a silo with STL
 walls, 3D runs take 8 % less time (0230), and the row next to a wall keeps its gradient where the cells along it differ by a millionth (0231). Known issues: of the manual checks, the usual STL wall of the

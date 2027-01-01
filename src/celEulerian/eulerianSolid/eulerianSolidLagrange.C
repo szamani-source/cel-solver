@@ -4137,14 +4137,23 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
         talt = alternatingJump(Sfo);
         if (rest)
         {
-            // At rest a dip beside a peak looks the same and lasts: nothing
-            // of it may stay in the strain, but for the faces beside the axis
-            // of a wedge (decision 0227)
+            // At rest a dip beside a peak looks the same and lasts: only a
+            // fifth of it stays in the strain, but for the faces beside the
+            // axis of a wedge, that keep all (decision 0227). With none of it a
+            // stress that alternates over three or four cells grows slowly in
+            // material at rest that yields (decision 0233)
             vectorField& alt = talt.ref();
+            auto left = [&]
+            (
+                const scalar vP, const scalar vN, const scalar width
+            ) -> scalar
+            {
+                return max(moving(vP, vN, width), scalar(0.2));
+            };
             forAll(own, facei)
             {
                 if (wedge_ && axisFace_[facei]) continue;
-                alt[facei] *= moving
+                alt[facei] *= left
                 (
                     tnear()[own[facei]], tnear()[nei[facei]],
                     1/mesh.deltaCoeffs()[facei]
@@ -4157,7 +4166,7 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
                 forAll(pp, i)
                 {
                     if (wedge_ && axisFace_[pp.start() + i]) continue;
-                    alt[pp.start() + i] *= moving
+                    alt[pp.start() + i] *= left
                     (
                         tnear()[pp.faceCells()[i]], nearNbr[patchi][i],
                         1/mesh.deltaCoeffs().boundaryField()[patchi][i]

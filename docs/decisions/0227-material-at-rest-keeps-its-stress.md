@@ -1,6 +1,6 @@
 # 0227: Material at rest keeps its stress
 
-Date: 2027-01-01. Status: accepted. Completes 0168 and 0207.
+Date: 2027-01-01. Status: accepted, changed by 0233. Completes 0168 and 0207.
 
 ## Context
 
@@ -33,7 +33,7 @@ a silo that empties moves ten times as fast: there both act as in 2.4.0. Without
 
 At rest
 
-- nothing of the alternating part stays in the strain, so all of the lasting correction is taken out;
+- nothing of the alternating part stays in the strain, so all of the lasting correction is taken out (since 0233 a fifth stays);
 - the exchange takes away a true zigzag in full and anything else a tenth as fast, so its share is m + (1 - m) max(z, 0.1). z tells a zigzag from a dip beside a peak: the second difference of the stress along the row turns
   its sign at the face and again at the next faces on both sides (`eulerianSolid::zigzagShare`). A dip beside a peak turns it once.
 - On a wedge mesh the faces between the cells at the axis and the next column keep all of both. A cell at the axis has a face on one
