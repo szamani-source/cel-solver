@@ -7,6 +7,7 @@ kernel/celMohrCoulomb.C
 kernel/celMuI.C
 kernel/celNonlocal.C
 kernel/celCap.C
+kernel/celPointDriver.C
 
 constitutiveModel/constitutiveModel.C
 constitutiveModel/constitutiveModelNew.C

@@ -18,3 +18,4 @@ wmake libso src/celThermal
 wmake applications/solvers/celFoam
 wmake applications/utilities/celBodyCells
 wmake applications/utilities/celDragTable
+wmake applications/utilities/celPointTest

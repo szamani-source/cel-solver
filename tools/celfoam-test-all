@@ -27,6 +27,7 @@ materials: von Mises, Mohr-Coulomb, Drucker-Prager | constitutive_cpp
 materials: strength that hardens and softens | cohesion_curve
 materials: compaction cap | cap
 materials: mu(I) friction | mu_i
+materials: lab tests at one point (celPointTest) | point_test
 silo: discharge through an outlet | outlet
 silo: solid inlet, falling stream, landing, choke feed | silo_inlet
 silo: round silo on a wedge | wedge

@@ -16,6 +16,17 @@ then ported to C++ with the same tests (WP 2.2, 2.5a, 2.5b).
 | Drucker-Prager | Sand and granular bulk, smooth cone | E, nu, friction angle, cohesion, dilation angle | Triaxial compression peak strength, non-associated flow volume change | 1.4, 2.5a |
 | Mohr-Coulomb | Sand and granular bulk, standard soil parameters | E, nu, phi, c, psi, tension cut-off | Triaxial compression and extension strengths, corner and apex return | 1.4, 2.5b; optional tension cut-off sigma_t (Python and C++) 2.5c, decision 0015 |
 
+## Lab tests at one point: `celPointTest` (WP CAL.1, decision 0218)
+
+`celPointTest` runs the material of a case (`constant/materialProperties`, the same entries and the same C++
+kernel as celFoam) along laboratory paths and writes one CSV curve per test to `postProcessing/celPointTest/`:
+isotropic compression, oedometer (strain or stress controlled), drained or undrained triaxial compression and
+extension, drained (constant normal stress) or constant-volume simple shear, and any mixed strain/stress
+control. Tests are lists of stages (consolidate, then shear; load, unload, reload). Beside each stage the log
+prints the closed form the result should meet. Every entry of the tests file is explained in
+`applications/utilities/celPointTest/example/system/pointTestDict`; run `celPointTest` in that folder.
+Checked by `tests/test_point_test.sh`. It is the virtual lab of the calibration series (decision 0217).
+
 ## Points that matter for granular material
 
 - **Non-associated flow.** Dilation angle psi is separate from friction angle phi;
