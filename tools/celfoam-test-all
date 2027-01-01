@@ -30,6 +30,7 @@ materials: mu(I) friction | mu_i
 silo: discharge through an outlet | outlet
 silo: solid inlet, falling stream, landing, choke feed | silo_inlet
 silo: round silo on a wedge | wedge
+silo: the stress of the cells on the axis of a wedge | axis
 silo: wall-aligned, angled cells | angled_cells
 walls: STL file on angled cells | angled_stl
 walls: the stress at a sharp corner stays in place | corner_creep

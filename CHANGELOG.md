@@ -7,6 +7,7 @@ changes when case files stop working unchanged.
 
 - In axisymmetric cases the vertical stress of the cells on the axis drifted away from the next column during discharge (1.4 times as high
   in `conicalSilo` at 1 s). The term that holds neighbouring columns together left out the first two; now it reaches the axis (decision 0222).
+  `celfoam test --all` checks it too (word `axis`).
 - Job scripts of `celfoam slurm` drop `SLURM_CPUS_PER_TASK`, `SLURM_TRES_PER_TASK`, `SLURM_MEM_PER_NODE` and `SLURM_MEM_PER_CPU` unless they ask for them. A job submitted
   from inside another job inherited them, and on two nodes it failed.
 - `tools/make_offline_bundle.sh`, run in an installed celFoam, packed the add-ons of that installation without saying so, and an
