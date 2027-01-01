@@ -536,6 +536,30 @@ class eulerianSolid
         //  cells (materialProperties stressJumpShare, decision 0206)
         scalar jumpShare_;
 
+        //- The running mean D catches up with the correction d faster where D
+        //  is larger than 0.3 times the slip v between two cells, the
+        //  largest within three cells, by the factor
+        //  1 + this*D^2/(D^2 + (0.3 v)^2) (materialProperties
+        //  stressJumpCatchUp, decision 0228). A steady step is then known
+        //  after a few wave crossings instead of stressJumpTime, and moves
+        //  little stress meanwhile. In waves, bands and flow D is the smaller
+        scalar jumpCatchUp_;
+
+        //- Material rests where no cell within three cells moves faster than
+        //  this times sqrt(g h), h the cell width (materialProperties
+        //  quietSpeed, decision 0227). There the exchange of the stress along
+        //  the faces and the alternating part of the correction fade out: what
+        //  they cure comes from motion, and at rest they only carry a steady
+        //  stress away. 0: they act at rest too
+        scalar quietSpeed_;
+
+        //- The largest speed squared within three cells of each cell, from
+        //  the mean velocities of its faces. The velocities that the
+        //  correction itself leaves in resting material alternate from cell
+        //  to cell and cancel in that mean. slip: from the differences of the
+        //  velocities of two cells instead (for stressJumpCatchUp)
+        tmp<volScalarField> nearMotion(const bool slip) const;
+
         //- stressJumpTime: running mean of the correction along the faces
         //  and along the immersed walls (one or two per cell)
         autoPtr<surfaceVectorField> jumpMean_;
@@ -555,13 +579,15 @@ class eulerianSolid
         //  mean over the step dt; tau is the memory [s]. The mean gets no
         //  larger than what the stresses at the face can make (most), and the
         //  material takes it along: crossed is the number of cells that it
-        //  passes in the step (decision 0212)
+        //  passes in the step (decision 0212). near: slip squared of the
+        //  material near the face (decision 0228)
         vector fastPart
         (
             const vector& d,
             vector& mean,
             const scalar most,
             const scalar crossed,
+            const scalar near,
             const scalar dt,
             const scalar tau
         ) const;

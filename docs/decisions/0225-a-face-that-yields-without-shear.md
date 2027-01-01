@@ -4,8 +4,8 @@ Date: 2027-01-01. Status: accepted. Follow-up of 0182. Work package SC.22.
 
 ## Context
 
-A user's run of `coutoHopper` with Drucker-Prager and `flowImpedance` stopped with a division of zero by zero ("sigFpe") in the routine behind
-`shearCap`, at the same step on any number of processors.
+The pressure check of Couto's silo with Drucker-Prager, `tests/manual/test_hopper_pressure.sh dp`, stopped on a user's cluster with a division of
+zero by zero ("sigFpe") in the routine behind `shearCap`: at 1.50 s on four processors and at 1.24 s on two, each time at the same step.
 
 ## Finding
 

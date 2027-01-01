@@ -345,10 +345,22 @@ def wall_groups(a, r, y, h):
     return mean(lo), mean(hi), mean(i), 100 * s[w].std() / s[w].mean(), int(lo.sum()), int(hi.sum())
 
 
-def corner3(a, r, ref):
-    k = (a[:, Y] > Y_CORNER + 0.004) & (a[:, Y] < Y_CORNER + 0.020) & (r > C["R"] - 0.006)
-    w = a[k, OPEN]
-    return -(w * a[k, SYY]).sum() / w.sum() / 1e3 / ref
+def corner3(a, r, ref, h, solid):
+    """cut_wall_checks.corner on cubic cells of size h: each cell counts with its part of the
+    strip, 4 to 20 mm above the corner and 6 mm wide. `solid`: cells of the quarter, else the
+    wedge, whose cells lie along the radius (decision 0226)."""
+    k = (abs(a[:, Y] - Y_CORNER - 0.012) < 0.03) & (r > C["R"] - 0.006 - h)
+    a, r = a[k], r[k]
+    rows, row = np.unique(np.round(a[:, Y], 5), return_inverse=True)
+    part = cw.overlap(rows, Y_CORNER + 0.004, Y_CORNER + 0.020)[row]
+    o = ((np.arange(40) + 0.5) / 40 - 0.5) * h          # points across a cell
+    if solid:
+        z = np.sqrt(np.maximum(r**2 - a[:, X]**2, 0))
+        points = np.hypot(a[:, X, None, None] + o[:, None], z[:, None, None] + o).reshape(len(r), -1)
+    else:
+        points = r[:, None] + o
+    part = part * ((points > C["R"] - 0.006) & (points < C["R"])).mean(1)
+    return -(part * a[:, SYY]).sum() / part.sum() / 1e3 / ref
 
 
 def quarter(work, h, nprocs=4):
@@ -385,8 +397,8 @@ def quarter(work, h, nprocs=4):
                             "%.2f, inside %.2f"
                             % (when, y, nlo, lo, nhi, hi, ref, " and ".join("%+.0f %%" % (100 * q) for q in d),
                                100 * cw.LIM_COLUMNS, rms, whi if not math.isnan(whi) else wlo, wref))
-        cq = corner3(aq, rq, wall_groups(aq, rq, cw.HEIGHTS[0], h)[2])
-        cwd = corner3(aw, rw, wall_groups(aw, rw, cw.HEIGHTS[0], h)[2])
+        cq = corner3(aq, rq, wall_groups(aq, rq, cw.HEIGHTS[0], h)[2], h, True)
+        cwd = corner3(aw, rw, wall_groups(aw, rw, cw.HEIGHTS[0], h)[2], h, False)
         ok &= vc.report("quarter: wall above the corner as the wedge", abs(cq / cwd - 1) < cw.LIM_CORNER,
                         "%s: stress above the corner over that of the cylinder %.3f against %.3f "
                         "(%+.0f %%, limit %.0f %%)" % (when, cq, cwd, 100 * (cq / cwd - 1), 100 * cw.LIM_CORNER))

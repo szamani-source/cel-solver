@@ -24,6 +24,9 @@ along each column, so without the exchange nothing changes.
 6. Run 1: material goes with the stress (decision 0210). The density of every
    column has changed as its mean stress says, rho = rho0 exp(p/K), within 1 %
    of the largest change; the total mass is kept to 1e-12.
+7. Run 1 with gravity 9.81 m/s2 and the momentum equation off, so the material
+   stands still for good (decision 0227): every column keeps its stress. With
+   `quietSpeed 0` it is exchanged as in run 1 (version 2.4.0).
 
     python3 exchange_checks.py WORKDIR
 """
@@ -49,14 +52,16 @@ RHO, SXX, SYY, SZZ = 3, 6, 7, 9
 TINY = 1e-9                                 # relative
 
 
-def case(work, name, extra, amplitude, slope, n=1, step=0.0):
+def case(work, name, extra, amplitude, slope, n=1, step=0.0, g9=1e-12, control=""):
     p = vc.make_case(f"{work}/{name}", NX, NY, vc.ELASTIC + extra,
                      {"fill": [0, 0, NX * vc.CELL, NY * vc.CELL], "U0": [0, 0, 0],
                       "nSteps": STEPS}, nProcs=n)
+    with open(f"{p}/system/controlDict", "a") as f:
+        f.write(control)
     with open(f"{p}/constant/g") as f:
         g = f.read()
     with open(f"{p}/constant/g", "w") as f:
-        f.write(re.sub(r"value.*", "value (0 -1e-12 0);", g))
+        f.write(re.sub(r"value.*", f"value (0 {-g9!r} 0);", g))
     with open(f"{p}/system/voidCheckDict", "a") as f:
         f.write(f"stressColumns {{ width {vc.CELL!r}; mean {MEAN!r}; slope {slope!r}; "
                 f"amplitude {amplitude!r}; step {step!r}; stepAt {NX // 2 * vc.CELL!r}; }}\n")
@@ -85,7 +90,7 @@ def main():
     h, s = case(work, "alternation", on, AMP, 0.0)
     c = math.sqrt(vc.E * (1 - vc.NU) / ((1 + vc.NU) * (1 - 2 * vc.NU)) / vc.RHO)
     dt = h[-1, T] / STEPS
-    want = (1 - 4 * A * c * dt / vc.CELL) ** STEPS
+    want = want_left = (1 - 4 * A * c * dt / vc.CELL) ** STEPS
     got = ((s - MEAN) * sign)[:, inner] / AMP
     err = np.abs(got / want - 1).max()
     ok &= vc.report("decay", err < 0.01,
@@ -121,6 +126,13 @@ def main():
                     f"6 density follows the stress: change of up to {100 * np.abs(got).max():.4f} %, "
                     f"formula {100 * np.abs(want).max():.4f} % (largest difference {100 * d:.2f} %, "
                     f"limit 1 %); mass kept to {dm:.0e} (limit 1e-12)")
+    (_, still), (_, moved) = (case(work, n, on + e, AMP, 0.0, g9=9.81, control="solveMomentum no;\n")
+                              for n, e in (("still", ""), ("still240", "quietSpeed 0;\n")))
+    d = np.abs(still - MEAN - sign * AMP).max() / AMP
+    left = (((moved - MEAN) * sign)[:, inner] / AMP).mean()
+    ok &= vc.report("rest", d < 1e-6 and abs(left / want_left - 1) < 0.05,
+                    f"7 at rest under gravity unchanged to {d:.0e} (limit 1e-6); with quietSpeed 0 "
+                    f"{left:.4f} of the start is left, formula {want_left:.4f} (limit 5 %)")
     print(f"Stress exchange checks: {'ALL PASS' if ok else 'FAILED'}")
     sys.exit(0 if ok else 1)
 

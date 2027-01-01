@@ -226,8 +226,8 @@ fluidisedDamBreak keeps the solver's own `fullBlendVoid`: it is a collapse, not 
   once you want real motion.
 - A dip in the wall stress just above a sharp corner is real, before and after the opening (0224). The sand beside
   the wall slides straight down there and presses with the least that yielding sand can: about a third of the vertical
-  stress. An independent finite element model shows it too. On coarse cells the dip sits too high above the
-  corner. Its lowest value keeps falling with finer cells, because a sharp corner has no smallest size; the force on the wall
+  stress. An independent finite element model shows it too. In 2.4.0 it also moved up while the silo stood (0227, 0228).
+  The row of cells that holds the corner mixes both sides: judge from the next row on. Its lowest value keeps falling with finer cells, because a sharp corner has no smallest size; the force on the wall
   settles, so compare that. Janssen's formula knows no corner and does not hold there.
 
 ## Time step, output, restart and parallel runs
@@ -558,8 +558,10 @@ and the difference. Never loosen a limit so that a check passes.
 | A run changes when an STL part moves by 1e-9 m | its face lies on a mesh line, or it touches the material in that step; STL coordinates have seven digits | place faces off the mesh lines; for exact comparisons use an OBJ file, which keeps all digits (0190) |
 | Pressure under the inlet rises without end | the silo is full and the inlet goes on pushing | `maxPressure` in `inlets`, a few hundred Pa |
 | One column of cells at the wall in another colour | see [the next section](#the-false-stress-at-silo-walls) | version 2.3.0 or later; sharp corner; wall cells more than half open |
-| The run stops with `sigFpe` in `capShear`, always at the same step | zero divided by zero on a face that yields and carries next to no shear (up to 2.4.0) | a version after 2.4.0 (0225). Until then restart from the last saved time with `maxCo 0.39`: another time step usually passes the spot |
+| The run stops with `sigFpe` in `capShear`, always at the same step | zero divided by zero on a face that yields and carries next to no shear (up to 2.4.0) | a version after 2.4.0 (0225) |
 | The wall stress turns back towards a sharp corner like a fish hook: its peak lies many cells below the corner, and it rises just above the corner; more so the longer the run | the wave damping also moved a steady stress along the wall (up to 2.3.0) | version 2.4.0 or later (0206); finer cells at the corner. A dip just above the corner is real, at rest and while the silo empties (0224) |
+| The dip above the corner sits three or more rows too high and fills slowly while the silo stands | two terms against the errors of motion act at rest too, and a memory of 100 wave crossings (up to 2.4.0) | a version after 2.4.0 (0227, 0228) |
+| The whole wall of a closed silo reads about 10 % more than Janssen or a finite element model | gravity came on faster than the bed can follow | `gravityRamp` of 4 H/c or more (0229) |
 | The force on a slow pile, punch or footing in clay falls by a quarter or more on half the cells | the stress smeared faster than the clay moved (up to 2.3.0) | version 2.4.0 or later (0206) |
 | Adhesion on a wall adds much less than adhesion x area | nothing presses the material on the wall, so it has lifted off; a wall never pulls | look at the stress normal to the wall and at the void beside it; [adhesivePile](solid/adhesivePile/README.md) shows a case with full contact |
 | High stress on a rounded corner | real for that shape | model the real corner |
@@ -627,8 +629,15 @@ wanders down, and the stress just above the corner rises. The reach grows with r
 the number of wave crossings of a cell, so small silos and short runs hardly show it; a large silo
 does before the outlet opens. The lasting part now stays out of the strain where it is larger than
 the real speed differences, at rest and in creep (`stressJumpVelocity 0; stressJumpTime 100;
-stressJumpAcross yes; stressJumpShare 0.1`, the defaults). What remains is a spread over two to
-three cells: refine at the corner if its peak matters.
+stressJumpAcross yes; stressJumpShare 0.1`, the defaults). In 2.4.0 a spread over two to
+three cells was left; the two points below remove most of it.
+- Ask how long a filter needs to learn that something lasts. 2.4.0 took 100 wave crossings, however slowly the load came, and in
+  that time the old fault went on. Now the memory gets short where the lasting part is large beside the slip between the cells (`stressJumpCatchUp`, 0228).
+- A term that cures an error made by motion must rest where nothing moves (`quietSpeed`, 0227). Two such terms carried real stress from the
+  corner to the rows above it for as long as the silo stood. To find them, restart one saved state with one term off at a time: minutes each.
+- Two faults can hide each other in a test. Gravity in 0.1 s made the bed of the test silo overshoot and read 10 % high on all of the wall; the smear
+  took 10 % away below the corner, where the test looked. Look at the whole wall, not only at the place of interest. Rule for the start:
+  `gravityRamp` of at least 4 H/c, or a damping above pi c/H (0229); the mesh check of the setup tool says so.
 - How to find such a fault: hold the case still and plot the stress at two times. At rest nothing
   may change.
 - It is not only silos. The same drift pressed stiff clay against a slow pile and held a cohesive

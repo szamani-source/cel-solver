@@ -360,11 +360,44 @@ def run_check(case):
           + ", ".join((f"{h:.1f} h" if h >= 1 else f"{h * 60:.0f} min") + f" on {n}"
                       for n, h in hours.items())
           + " cores (rough, from the Couto runs)")
+    settling(check, case, mp, cd, meta)
     if meta.get("mass"):
         res["mass"] = meta["mass"]
     if meta.get("solids"):
         res["solids"] = meta["solids"]
     return res, m
+
+
+def settling(check, case, mp, cd, meta):
+    """Does gravity come on gently enough, and is the bed at rest when the outlet opens (decision 0229)?"""
+    H, E, rho = meta.get("fillTop"), _f(mp, "E"), _f(mp, "rho")
+    ramp, damping = _f(cd, "gravityRamp", 0.0), _f(cd, "damping", 0.0)
+    if not (H and E and rho and ramp):
+        return
+    nu = _f(mp, "nu", 0.3)
+    c = math.sqrt(E * (1 - nu) / ((1 + nu) * (1 - 2 * nu)) / rho)
+    period, critical = 4 * H / c, math.pi * c / H
+    what = f"a bed of {H:g} m swings with a period of {period:.2f} s (4 H/c, c {c:.0f} m/s)"
+    if ramp < 0.9 * period and damping < 0.9 * critical:
+        check("start of gravity", "WARN",
+              f"{what}; gravityRamp {ramp:g} s with damping {damping:g} 1/s lets it overshoot and keep up to "
+              f"10 % too much wall pressure: gravityRamp {1.25 * period:.2g} s, or damping {critical:.2g} 1/s")
+        return
+    omega = critical / 2
+    if damping > critical:
+        tau = (damping + math.sqrt(damping**2 - critical**2)) / (2 * omega**2)
+    else:
+        tau = 2 / damping if damping > 0 else math.inf
+    rest = ramp + 3 * tau
+    path = f"{case}/constant/materialProperties"
+    opens = [float(t) for t in re.findall(r"openTime\s+([-+.\deE]+)", open(path).read())] if os.path.exists(path) else []
+    if opens and min(opens) < rest and min(opens) > 0:
+        check("start of gravity", "WARN",
+              f"{what}; with damping {damping:g} 1/s it needs about {rest:.2g} s to come to rest, and an outlet opens at "
+              f"{min(opens):g} s: open later, or damping near {critical:.2g} 1/s")
+    else:
+        check("start of gravity", "PASS", f"{what}; gravityRamp {ramp:g} s, damping {damping:g} 1/s"
+              + (f": at rest after about {rest:.2g} s" if math.isfinite(rest) else ""))
 
 
 def report(res):

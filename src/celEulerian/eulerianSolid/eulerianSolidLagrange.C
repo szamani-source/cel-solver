@@ -2234,11 +2234,20 @@ Foam::vector Foam::eulerianSolid::fastPart
     vector& mean,
     const scalar most,
     const scalar crossed,
+    const scalar near,
     const scalar dt,
     const scalar tau
 ) const
 {
-    mean += dt/(dt + tau)*(d - mean);
+    // The mean catches up faster where it is large beside 0.3 times the slip
+    // of the material: what lasts there is a steady stress. What a sliding
+    // band leaves beside it is an eighth of its slip (decision 0228)
+    const vector gap(d - mean);
+    const scalar faster =
+        1
+      + jumpCatchUp_*magSqr(mean)
+       /max(magSqr(mean) + sqr(0.3)*near, VSMALL);
+    mean += min(faster*dt/(dt + tau), scalar(1))*gap;
     mean /= 1 + crossed;
     const scalar limit = max(mag(d), most);
     if (magSqr(mean) > sqr(limit))
@@ -2393,6 +2402,87 @@ Foam::tmp<Foam::vectorField> Foam::eulerianSolid::alternatingJump
         alt[facei] = part(facei, n, ownN[i], ownT[i], neiN[i], neiT[i]);
     });
     return talt;
+}
+
+
+Foam::tmp<Foam::volScalarField> Foam::eulerianSolid::nearMotion
+(
+    const bool slip
+) const
+{
+    const fvMesh& mesh = mesh_;
+    const labelUList& own = mesh.owner();
+    const labelUList& nei = mesh.neighbour();
+
+    auto tv = lagrangeStepDetail::workField<scalar>
+    (
+        mesh, slip ? "nearSlipSqr" : "nearSpeedSqr", sqr(dimVelocity)
+    );
+    volScalarField& v = tv.ref();
+    auto motion = [&](const vector& a, const vector& b) -> scalar
+    {
+        return slip ? magSqr(a - b) : 0.25*magSqr(a + b);
+    };
+    forAll(own, facei)
+    {
+        const label P = own[facei];
+        const label N = nei[facei];
+        if (alpha_[P] <= SMALL || alpha_[N] <= SMALL) continue;
+        const scalar m = motion(U_[P], U_[N]);
+        v[P] = max(v[P], m);
+        v[N] = max(v[N], m);
+    }
+    forAll(mesh.boundary(), patchi)
+    {
+        const fvPatch& pp = mesh.boundary()[patchi];
+        if (!pp.coupled()) continue;
+        const labelUList& fc = pp.faceCells();
+        const vectorField Un
+        (
+            U_.boundaryField()[patchi].patchNeighbourField()
+        );
+        const scalarField an
+        (
+            alpha_.boundaryField()[patchi].patchNeighbourField()
+        );
+        forAll(fc, i)
+        {
+            if (alpha_[fc[i]] <= SMALL || an[i] <= SMALL) continue;
+            v[fc[i]] = max(v[fc[i]], motion(U_[fc[i]], Un[i]));
+        }
+    }
+    v.correctBoundaryConditions();
+
+    // The stress beside a sliding band is even again after three cells
+    // (decision 0207)
+    for (label layer = 0; layer < 3; ++layer)
+    {
+        scalarField most(v.primitiveField());
+        forAll(own, facei)
+        {
+            const label P = own[facei];
+            const label N = nei[facei];
+            most[P] = max(most[P], v[N]);
+            most[N] = max(most[N], v[P]);
+        }
+        forAll(mesh.boundary(), patchi)
+        {
+            const fvPatch& pp = mesh.boundary()[patchi];
+            if (!pp.coupled()) continue;
+            const labelUList& fc = pp.faceCells();
+            const scalarField vn
+            (
+                v.boundaryField()[patchi].patchNeighbourField()
+            );
+            forAll(fc, i)
+            {
+                most[fc[i]] = max(most[fc[i]], vn[i]);
+            }
+        }
+        v.primitiveFieldRef() = most;
+        v.correctBoundaryConditions();
+    }
+    return tv;
 }
 
 
@@ -3065,6 +3155,49 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
     // out of the owner, per time; decision 0210). It moves with the remap, so
     // mass, momentum, heat and history go with it; it does not strain, and it
     // takes the stress of the cell it enters
+    //
+    // Both terms cure what motion makes: the exchange the error that the
+    // waves leave, the alternating part of the correction the one beside a
+    // sliding band. At rest a steady stress that bends within a cell or two, as
+    // at a hopper corner, feeds them for good and they carry it away in every
+    // step. So they fade out where nothing near moves (decision 0227).
+    // Without gravity, or with next to none, there is no such speed: the
+    // smallest one that counts is 1e-9 of the wave speed
+    const bool rest = quietSpeed_ > 0 && magSqr(g) > 0;
+    tmp<volScalarField> tnear, tslip;
+    List<scalarField> nearNbr(mesh.boundary().size());
+    List<scalarField> slipNbr(mesh.boundary().size());
+    auto motion = [&]
+    (
+        const bool slip, tmp<volScalarField>& tv, List<scalarField>& nbr
+    )
+    {
+        tv = nearMotion(slip);
+        forAll(nbr, patchi)
+        {
+            if (mesh.boundary()[patchi].coupled())
+            {
+                nbr[patchi] =
+                    tv().boundaryField()[patchi].patchNeighbourField();
+            }
+        }
+    };
+    if (rest)
+    {
+        motion(false, tnear, nearNbr);
+    }
+    if (jumpMean_)
+    {
+        motion(true, tslip, slipNbr);
+    }
+    auto moving = [&]
+    (
+        const scalar vP, const scalar vN, const scalar width
+    ) -> scalar
+    {
+        const scalar v = max(vP, vN) + 1e-18*M/rho0_;
+        return v/(v + sqr(quietSpeed_)*mag(g)*width);
+    };
     symmTensorField dSexchange;
     exchangeV_.reset(nullptr);
     const bool rows =
@@ -3245,10 +3378,14 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
             const vector& S = Sfo[facei];
             const scalar a = sideArea(S, filled(P) && filled(N));
             if (a <= 0) continue;
-            const symmTensor q
-            (
-                exchange(L[P] - L[N], S, a)
-            );
+            symmTensor q(exchange(L[P] - L[N], S, a));
+            if (rest)
+            {
+                q *= moving
+                (
+                    tnear()[P], tnear()[N], 1/mesh.deltaCoeffs()[facei]
+                );
+            }
             dSexchange[P] += q/Vo[P];
             dSexchange[N] -= q/Vo[N];
             exchangeV_()[facei] = tr(q)/(3*K*dt);
@@ -3267,10 +3404,15 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
                 const label P = fc[i];
                 const scalar a = pa[patchi][i];
                 if (a <= 0) continue;
-                const symmTensor q
-                (
-                    exchange(L[P] - Ln[i], pS[i], a)
-                );
+                symmTensor q(exchange(L[P] - Ln[i], pS[i], a));
+                if (rest)
+                {
+                    q *= moving
+                    (
+                        tnear()[P], nearNbr[patchi][i],
+                        1/mesh.deltaCoeffs().boundaryField()[patchi][i]
+                    );
+                }
                 dSexchange[P] += q/Vo[P];
                 exchangeV_().boundaryFieldRef()[patchi][i] =
                     tr(q)/(3*K*dt);
@@ -3773,6 +3915,32 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
     if (partJump && jumpMean_)
     {
         talt = alternatingJump(Sfo);
+        if (rest)
+        {
+            // At rest it does not stay (decision 0227)
+            vectorField& alt = talt.ref();
+            const volScalarField& v = tnear();
+            forAll(own, facei)
+            {
+                alt[facei] *= moving
+                (
+                    v[own[facei]], v[nei[facei]], 1/mesh.deltaCoeffs()[facei]
+                );
+            }
+            forAll(mesh.boundary(), patchi)
+            {
+                const fvPatch& pp = mesh.boundary()[patchi];
+                if (!pp.coupled()) continue;
+                const labelUList& fc = pp.faceCells();
+                const scalarField& vn = nearNbr[patchi];
+                const scalarField& dc =
+                    mesh.deltaCoeffs().boundaryField()[patchi];
+                forAll(fc, i)
+                {
+                    alt[pp.start() + i] *= moving(v[fc[i]], vn[i], 1/dc[i]);
+                }
+            }
+        }
     }
     auto withShare = [&]
     (
@@ -3997,7 +4165,8 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
                         (
                             dAlong, jumpMean_()[facei],
                             pressed(n, sO()[facei], zs[P], sN()[facei], zs[N]),
-                            0.5*dt*mag(U_[P] + U_[N])*deltaCoeffs[facei], dt,
+                            0.5*dt*mag(U_[P] + U_[N])*deltaCoeffs[facei],
+                            max(tslip()[P], tslip()[N]), dt,
                             crossings
                             (
                                 0.5*(zp[P] + zp[N]), 1/deltaCoeffs[facei]
@@ -4034,7 +4203,8 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
             (
                 jumpAcross_ ? d : d - (d & n)*n, jumpMean_()[facei],
                 pressed(n, sO()[facei], zs[P], sN()[facei], zs[N]),
-                0.5*dt*mag(U_[P] + U_[N])*deltaCoeffs[facei], dt,
+                0.5*dt*mag(U_[P] + U_[N])*deltaCoeffs[facei],
+                max(tslip()[P], tslip()[N]), dt,
                 crossings(0.5*(zp[P] + zp[N]), 1/deltaCoeffs[facei])
             );
         }
@@ -4305,6 +4475,7 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
                                     ),
                                     0.5*dt*mag(U_[fc[i]] + UNbr[i])
                                    *deltaCoeffs.boundaryField()[patchi][i],
+                                    max(tslip()[fc[i]], slipNbr[patchi][i]),
                                     dt,
                                     crossings
                                     (
@@ -4345,6 +4516,7 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
                         pressed(n, pso[i], zs[fc[i]], psn[i], zsn[i]),
                         0.5*dt*mag(U_[fc[i]] + UNbr[i])
                        *deltaCoeffs.boundaryField()[patchi][i],
+                        max(tslip()[fc[i]], slipNbr[patchi][i]),
                         dt,
                         crossings
                         (
@@ -4547,7 +4719,7 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
                         vt - vtL, jumpMean_().boundaryFieldRef()[patchi][i],
                         pressed(n, pso[i], zs[P], Zero, 0),
                         dt*mag(U_[P])*deltaCoeffs.boundaryField()[patchi][i],
-                        dt,
+                        tslip()[P], dt,
                         crossings
                         (
                             zp[P], 1/deltaCoeffs.boundaryField()[patchi][i]
@@ -5011,7 +5183,8 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
                     T[celli] += A*(v + slip + fastPart
                     (
                         -slip, mean, pressed(n, sA, zs[celli], Zero, 0),
-                        dt*mag(U_[celli])*mA/mesh.V()[celli], dt,
+                        dt*mag(U_[celli])*mA/mesh.V()[celli],
+                        tslip()[celli], dt,
                         crossings(zp[celli], mesh.V()[celli]/mA)
                     ));
                 }
