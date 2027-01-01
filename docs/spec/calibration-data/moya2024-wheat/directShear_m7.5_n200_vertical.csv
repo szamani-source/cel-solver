@@ -1,0 +1,46 @@
+# test: directShear
+# source: Moya et al. (2024) Agronomy 14, 347, Figure 10b, 200 kPa
+# control: horizontalDisplacement
+# normal: -200000
+# moisture: 0.075
+# accuracy: digitised: trace of the line, +-0.005 mm; the paper states no instrument accuracy
+# digitised: yes
+# units: horizontalDisplacement m, verticalDisplacement m (positive up: dilation)
+# note: first point (0, 0) is the origin of the plot, not a reading
+horizontalDisplacement,verticalDisplacement
+0,0
+0.0015,-0.0001201
+0.002,-0.0001403
+0.0025,-0.0001546
+0.003,-0.0001546
+0.0035,-0.0001409
+0.004,-0.0001412
+0.0045,-0.0001241
+0.005,-0.0001089
+0.0055,-7.752e-05
+0.006,-7.573e-05
+0.0065,-6.229e-05
+0.007,-4.526e-05
+0.0075,-3.63e-05
+0.008,-2.106e-05
+0.0085,-1.658e-05
+0.009,-1.165e-05
+0.0095,-1.255e-05
+0.01,5.825e-06
+0.0105,5.825e-06
+0.011,8.514e-06
+0.0115,2.016e-05
+0.012,1.21e-05
+0.0125,1.389e-05
+0.013,8.514e-06
+0.0135,2.24e-06
+0.014,-1.344e-05
+0.0145,-1.972e-05
+0.015,-1.389e-05
+0.0155,-4.257e-05
+0.0165,-5.78e-05
+0.017,-6.497e-05
+0.0175,-9.589e-05
+0.018,-0.0001089
+0.0185,-0.0001214
+0.019,-0.0001286

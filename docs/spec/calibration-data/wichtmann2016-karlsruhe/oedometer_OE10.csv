@@ -1,0 +1,25 @@
+# test: oedometer
+# source: Wichtmann and Triantafyllidis (2016) Acta Geotech. 11, 739, as plotted by Mendez et al. (2023) arXiv 2303.07234, Figure 6b, OE10
+# control: axialStress
+# voidRatio0: 0.777
+# relativeDensity0: 0.73
+# accuracy: exact: read from the vector drawing of the markers (to 1e-5 of the axes); the original data are sub-sampled to 15 points
+# digitised: yes
+# units: axialStress Pa, voidRatio -
+# checked: checks/oedometer_OE10.csv
+axialStress,voidRatio
+-10007.2,0.76963
+-38370.2,0.76441
+-66734.7,0.76217
+-95097.6,0.76075
+-123461,0.75968
+-151824,0.75875
+-180187,0.75796
+-208551,0.75725
+-236914,0.75660
+-265277,0.75600
+-293640,0.75544
+-322003,0.75491
+-350367,0.75441
+-378730,0.75391
+-407093,0.75342

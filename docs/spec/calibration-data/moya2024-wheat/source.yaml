@@ -1,0 +1,62 @@
+# Calibration dataset (decision 0219): format in ../README.md, reader tools/celcalib/calibdata.py
+dataset: moya2024-wheat
+material: wheat grain (variety not stated), five moisture contents 7.5 to 15.5 % dry basis
+reference: >
+  M. Moya, D. Sanchez, J.A. Romero, J.R. Villar-Garcia (2024). Influence of moisture content on some
+  mechanical properties of wheat. Agronomy 14(2), 347.
+doi: 10.3390/agronomy14020347
+url: https://www.mdpi.com/2073-4395/14/2/347
+licence: CC BY 4.0 (open access; figures and tables may be reused with attribution)
+retrieved: >
+  2027-01-01, PDF and figure images from mdpi-res.com (agronomy-14-00347.pdf, -g005.png, -g006.png,
+  -g010.png, 2448 to 4350 pixels wide)
+tests: >
+  Direct shear (UNE-EN ISO 17892-10) at normal stresses 10, 20, 50, 100, 200, 300 kPa, 0.4 mm/min, 20 mm
+  travel, two replicates per stress; box size and filling density not stated (device of their ref. 23).
+  Oedometer (UNE-EN ISO 17892-5, abbreviated), ring 75 mm diameter and 20 mm high, 8 to 256 kPa and back,
+  next step when the settlement stays under 0.1 mm for three readings, three assays per condition.
+files:
+  - pattern: directShear_m*_n*_r?.csv
+    source: Figure 5 (15.5 %) and Figure 6 (7.5 %), shear stress against horizontal displacement
+    how: >
+      Traced by colour in the PNG (tools/celcalib/build_datasets.py, settings MOYA_SHEAR): axes from the
+      grid lines and tick marks, one pixel column at a time from the right end, sampled every 0.5 mm.
+      Checked by eye on an overlay of the samples on the figure. 15.5 % at 10 kPa replicate 1 is hidden
+      under replicate 2 except for its last 4 mm, so that file is short.
+  - pattern: directShear_m*_n*_vertical.csv
+    source: Figure 10a (13.4 %) and Figure 10b (7.5 %), vertical against horizontal displacement
+    how: Traced by colour as above (settings MOYA_VERTICAL), one test per normal stress, every 0.5 mm.
+  - pattern: oedometer_m*.csv
+    source: Table 5, apparent specific weight (mean and standard deviation of three assays)
+    how: >
+      Copied from the text of the PDF (not digitised). axialStrain = gamma0/gamma - 1 with constant mass
+      and ring area; bulkDensity = gamma / 9.81 (g not stated in the paper).
+printed:
+  # values in the paper's text and tables that the curves must reproduce (tests/test_calib_data.sh)
+  peak300_m7.5: 136 kPa at 300 kPa, 7.5 %, highest of the two replicates (Section 3.2.1)
+  peak300_m15.5: 175 kPa at 300 kPa, 15.5 % (Section 3.2.1)
+  table2: >
+    Mohr-Coulomb fit of the peaks over 10 to 300 kPa: 7.5 % phi 22.9 +- 0.6 deg, c 10.98 +- 1.82 kPa;
+    10.0 % 24.9 +- 0.5, 10.37 +- 1.59; 10.5 % 24.6 +- 0.6, 12.50 +- 1.88; 13.4 % 24.8 +- 0.3, 9.62 +- 1.01;
+    15.5 % 28.6 +- 0.5, 6.47 +- 1.88
+  table3: >
+    Fits over 10-50 and 100-300 kPa, phi low, phi high, c low, c high: 7.5 % 28.2 +- 2.2, 21.2 +- 1.1,
+    6.81 +- 1.56, 18.98 +- 4.88; 10.0 % 29.0 +- 0.7, 23.1 +- 0.8, 6.66 +- 0.53, 19.11 +- 3.76;
+    10.5 % 22.9 +- 4.0, 23.9 +- 1.4, 12.83 +- 2.61, 15.88 +- 6.26; 13.4 % 29.0 +- 0.4, 23.7 +- 0.4,
+    6.37 +- 0.26, 15.18 +- 1.81; 15.5 % 29.2 +- 1.7, 29.3 +- 1.4, 6.71 +- 1.20, 2.74 +- 7.06
+  table4: >
+    Dilatancy angle (deg) at 10, 20, 50, 100, 200, 300 kPa: 7.5 % 14.2, 11.6, 6.5, 3.6, 7.0, 2.8;
+    10.0 % 17.0, 15.9, 8.0, 5.5, 2.1, 4.7; 10.5 % 14.8, 13.4, 7.3, 5.9, 0.1, 1.2; 13.4 % 15.3, 13.2,
+    8.2, 3.6, 8.3, 0.8; 15.5 % 12.4, 8.5, 8.5, 7.4, 3.9, 0.8 (standard deviations 0.0 to 5.7 deg)
+  oedometerGain: >
+    Specific weight gain 0 to 256 kPa about 9 % (13.4 %), 6 % (15.5 %), 5 % (10.0 and 10.5 %), 3 % (7.5 %)
+    (Section 3.3)
+findings:
+  - >
+    The peaks of the digitised curves reproduce Table 2 and the high-stress fits of Table 3 to within 1 %
+    in phi and within the paper's scatter in c. The low-stress fit (10 to 50 kPa) at 7.5 % gives 26 deg
+    against 28.2 +- 2.2: inside the scatter, but this fit leans on two small loads.
+  - >
+    Table 4 cannot be rebuilt from Figure 10 with tan(psi) = d(vertical)/d(horizontal): the steepest
+    slope of the curves gives 1 to 5 deg, Table 4 gives up to 17 deg; the paper does not say how psi was
+    taken. Fit psi to the curves (CAL.6) and keep Table 4 as the paper's own summary.
