@@ -29,7 +29,7 @@ the experiment table, datasets and reasoning: https://claude.ai/artifact/YRmQub5
 
 - 2026-12-31: CAL.0 done. Plan, decision 0217, data format, packages CAL.1 to CAL.10. First wave with no
   dependencies: CAL.1, CAL.2, CAL.5a.
-- 2027-01-01: CAL.2 done (decision 0222). Datasets `moya2024-wheat`, `wichtmann2016-karlsruhe`, `couto2013-wheat`;
+- 2027-01-01: CAL.2 done (decision 0219). Datasets `moya2024-wheat`, `wichtmann2016-karlsruhe`, `couto2013-wheat`;
   reader `tools/celcalib/calibdata.py` for CAL.3 (`calibdata.load_all()`); `tests/test_calib_data.sh`. For CAL.6:
   Moya's Table 4 dilatancy angles are not what their Figure 10 curves give (1 to 5 deg against up to 17 deg); fit
   psi to the curves. Moya's box size and filling density are not stated. Couto's wall friction (0.17 to 0.21 at

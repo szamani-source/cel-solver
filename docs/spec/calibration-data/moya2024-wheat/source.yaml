@@ -1,4 +1,4 @@
-# Calibration dataset (decision 0222): format in ../README.md, reader tools/celcalib/calibdata.py
+# Calibration dataset (decision 0219): format in ../README.md, reader tools/celcalib/calibdata.py
 dataset: moya2024-wheat
 material: wheat grain (variety not stated), five moisture contents 7.5 to 15.5 % dry basis
 reference: >

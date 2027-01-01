@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Author: Sia Zamani, first version 2027-01-01, celFoam 2.4.0 of 2026-12-31
-"""digitise: read measured curves off published figures (CAL.2, decision 0222).
+"""digitise: read measured curves off published figures (CAL.2, decision 0219).
 
 Two readers, both reproducible from the downloaded figure file and the settings in build_datasets.py:
 

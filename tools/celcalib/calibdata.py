@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Author: Sia Zamani, first version 2027-01-01, celFoam 2.4.0 of 2026-12-31
-"""calibdata: read and check the measured curves of docs/spec/calibration-data (CAL.2, decision 0222).
+"""calibdata: read and check the measured curves of docs/spec/calibration-data (CAL.2, decision 0219).
 
     python3 tools/celcalib/calibdata.py            check every dataset, print one line per dataset
     python3 tools/celcalib/calibdata.py --list     also list every curve

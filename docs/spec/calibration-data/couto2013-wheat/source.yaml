@@ -1,4 +1,4 @@
-# Calibration dataset (decision 0222): format in ../README.md, reader tools/celcalib/calibdata.py
+# Calibration dataset (decision 0219): format in ../README.md, reader tools/celcalib/calibdata.py
 dataset: couto2013-wheat
 material: wheat, unit weight 8.392 kN/m3 (type II assays)
 reference: >

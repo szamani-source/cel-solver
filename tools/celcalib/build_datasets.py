@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Author: Sia Zamani, first version 2027-01-01, celFoam 2.4.0 of 2026-12-31
-"""build_datasets: write the calibration datasets of CAL.2 from the published figures (decision 0222).
+"""build_datasets: write the calibration datasets of CAL.2 from the published figures (decision 0219).
 
     python3 tools/celcalib/build_datasets.py --papers DIR [--only moya|karlsruhe|couto]
 

@@ -1,4 +1,4 @@
-# Calibration dataset (decision 0222): format in ../README.md, reader tools/celcalib/calibdata.py
+# Calibration dataset (decision 0219): format in ../README.md, reader tools/celcalib/calibdata.py
 dataset: wichtmann2016-karlsruhe
 material: >
   Karlsruhe fine sand, subangular quartz, no fines, d50 = 0.14 mm, Cu = 1.5, emin = 0.677, emax = 1.054

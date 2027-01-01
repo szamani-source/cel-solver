@@ -47,7 +47,7 @@ prints, which `tests/calibdata/printed_values.py` compares the curves with) and 
   are read where a test needs them.
 - Angles, where a file holds one, in degrees with the unit in the column name.
 
-## Sources (CAL.2, decision 0222)
+## Sources (CAL.2, decision 0219)
 
 | Dataset | Material | Curves | How | Reference |
 | --- | --- | --- | --- | --- |

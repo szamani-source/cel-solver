@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Author: Sia Zamani, first version 2027-01-01, celFoam 2.4.0 of 2026-12-31
-"""The calibration datasets reproduce the numbers their papers print (WP CAL.2, decision 0222).
+"""The calibration datasets reproduce the numbers their papers print (WP CAL.2, decision 0219).
 
 Run by tests/test_calib_data.sh. One line per check, PASS or FAIL, then INFO lines that are reported but
 not judged. Python standard library only. Tolerances: 2 % on a printed value (the "done when" of CAL.2),

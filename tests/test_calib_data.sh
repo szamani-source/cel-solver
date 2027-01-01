@@ -1,7 +1,7 @@
 #!/bin/bash
 # Author: Sia Zamani, first version 2027-01-01, celFoam 2.4.0 of 2026-12-31
 #
-# WP CAL.2 (decision 0222): the calibration datasets load, carry their source, figure or table and accuracy,
+# WP CAL.2 (decision 0219): the calibration datasets load, carry their source, figure or table and accuracy,
 # and reproduce the numbers their papers print. 1. The reader accepts every dataset and 2. refuses broken
 # files. 3. Moya 2024 wheat, the Karlsruhe subset and Couto wall friction against the printed values (2 %, or
 # the paper's own standard deviation for a fitted value). Python standard library only; a few seconds.
