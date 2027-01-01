@@ -1,0 +1,25 @@
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      materialProperties;
+}
+
+// The material of a celFoam case: celPointTest reads the same file and the same
+// entries (see tutorials/solid/smokeBox/constant/materialProperties for every model
+// and option). Placeholder sand: cohesionless Mohr-Coulomb.
+
+type    mohrCoulomb;    // linearElastic | vonMises | druckerPrager | mohrCoulomb
+rho     1600;           // kg/m^3; not used at a point, kept so the file runs in celFoam too
+E       20e6;           // Young's modulus [Pa]
+nu      0.3;            // Poisson's ratio; elastic K0 = nu/(1 - nu) = 0.43
+phi     33;             // friction angle [deg]
+c       0;              // cohesion [Pa]
+psi     3;              // dilation angle [deg]
+
+// Optional compaction cap (WP K.1): uncomment to see oedometer loading follow
+// eps_v = -capLambda ln(p) above the cap pressure (decision 0113).
+// The cap acts only below p = K capLambda (833 kPa here); celPointTest warns above it.
+//   capLambda 0.05;    // modified compression index lambda* [-]
+//   capP0     1e3;     // smallest cap pressure [Pa]

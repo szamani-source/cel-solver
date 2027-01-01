@@ -43,7 +43,7 @@
 #      the prefix (--build-openfoam); stops with a pointer to INSTALL.md otherwise
 #   2. copies this source tree to the prefix (default /opt/celfoam-<version> as root,
 #      ~/celfoam-<version> otherwise)
-#   3. builds the libraries, celFoam, celBodyCells and celVoidCheck into <prefix>/platforms,
+#   3. builds the libraries, celFoam, celBodyCells, celPointTest and celVoidCheck into <prefix>/platforms,
 #      then the add-ons in <prefix>/addons
 #   4. writes <prefix>/etc/celfoam.sh (the environment, with the modules to load) and
 #      <prefix>/bin/celfoam (the command), links `celfoam` into /usr/local/bin (root) or
@@ -613,7 +613,7 @@ $SUDO bash -c "
 " > "$buildLog" 2>&1 || { tail -40 "$buildLog"; die "build failed (full log $buildLog)"; }
 $SUDO cp "$buildLog" "$prefix/log.build"
 rm -f "$buildLog"
-for b in celFoam celBodyCells celVoidCheck; do
+for b in celFoam celBodyCells celVoidCheck celPointTest; do
     [ -x "$prefix/platforms/bin/$b" ] || die "build did not produce $b (see $prefix/log.build)"
 done
 for a in "$prefix"/addons/*/Allwmake; do
