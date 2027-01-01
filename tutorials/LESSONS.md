@@ -176,7 +176,9 @@ silo it discharges about 13 % faster than with mu(I).
 impedance, which has nothing to do with material that is yielding. Without the options the rate
 of a round silo falls from 0.74 to 0.57 to 0.17 (Beverloo C at E = 0.1, 1 and 10 MPa on 10 mm
 cells; measured 0.55 to 0.65); with them it is 0.80, 0.82 and 0.93, and 0.85, 0.86 and 0.90 on 5 mm. The plane hopper of
-wedgeHopper gives 0.60 kg/s without them and 1.1 with them, Abaqus 1.18. **They need `fullBlend yes`.**
+wedgeHopper gives 0.60 kg/s without them and 1.1 with them, Abaqus 1.18. A small conical
+silo in 3D on cubic cells discharges 26 % less than the same silo on a wedge without them, 4.5 % less with them (0232), and the
+stress of the cells at a wall alternates from column to column without them (0226). **They need `fullBlend yes`.**
 With `slowFlowJump` alone a tank became unstable.
 
 **Older case files** (2.2.3 and before) have the first set without the slow-flow options. They

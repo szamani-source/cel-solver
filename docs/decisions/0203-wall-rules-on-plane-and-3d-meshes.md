@@ -105,7 +105,8 @@ The 3D quarter discharges 26 % less mass than the wedge on the same cells by 0.1
 7.2 against 11.4 kg/s from 0.08 s, Beverloo about 14.5 kg/s), with and without the rules. The flux through
 the cone is 7 kg/s while the stream below the outlet moves at the speed of 13.4 kg/s, so the 3D flow in the
 cone is slower, not the outlet count. The test therefore compares the 3D discharge with the run without the
-rules, not with the wedge, and prints the wedge for information. Work package SC.19.
+rules, not with the wedge, and prints the wedge for information. Work package SC.19. The cause is found in decision 0232:
+the flow rules of this check; with those of the silo cases the gap is 4.5 %.
 
 ## Consequences
 

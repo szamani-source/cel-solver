@@ -238,7 +238,7 @@ anything that cannot be undone outside this repository.
 
 Material calibration from experiments (Sia 2026-12-31, decision 0217, CAL series): CAL.0 done (plan, brief `docs/wp/WP-CAL.md`, data format `docs/spec/calibration-data/README.md`). CAL.1 done (decision 0218): `celPointTest` (application) and `celPointDriver` (kernel), example case `applications/utilities/celPointTest/example`; strengths, K0, cap line, dilatancy and steady simple shear against closed forms, same curves as the Python driver to 3e-12. First wave, no dependencies, in parallel: CAL.1 point driver `celPointTest`, CAL.2 reference datasets, CAL.5a celFoam shear box and wall-shear tests. Then CAL.3 engine, CAL.4/6/8/9, CAL.7 optional, CAL.10 tutorials and release 2.5.0. Table: `docs/work-packages.md`, CAL section.
 
-WP SC.19: the 3D silo on cubic cells cut by an STL cone discharges 26 % less than the axisymmetric wedge on the same cells (decision 0203); find why the flow in the 3D cone is slower. WP SC.18 (decision 0203) is in PR 122; Sia chose the rules on for plane meshes too (2026-12-28).
+WP SC.19: why a 3D silo on cubic cells discharged 26 % less than the wedge on the same cells is found (decision 0232): the elastic damping of flowing material. With the rules of the silo cases the gap is 4.5 %; the goal is 3 %. WP SC.18 (decision 0203) is in PR 122; Sia chose the rules on for plane meshes too (2026-12-28).
 
 Cluster (decisions 0151 to 0154): Sia's acceptance run of 2.2.3 on the cluster (brief section 6): fresh native and Apptainer installs, full suites, 2-node jobs for both routes, gmsh in a compute job.
 

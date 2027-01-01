@@ -27,7 +27,8 @@ All limits are unchanged.
 - `test_cut_wall_alignment.sh`: with the final form of decisions 0227 and 0228 all checks pass. While the silo empties, the stress above the corner is 1 %
   above the fitted wall for a wall on a mesh line, 10 % below for the usual one and 13 % above (limit 15 %) for a wall whose cells are 48 % open and so
   merged with their neighbours. That last wall was 17 % above before the final form. Cells more than half open are still the better choice
-  (`tutorials/LESSONS.md`, Walls).
+  (`tutorials/LESSONS.md`, Walls). Continued from the opening with the rules of the silo cases (below), all checks pass too: +2, -6 and +12 %, the discharged mass within
+  0.2 %.
 - The stiff fed silo passes four of its five checks. The fifth, the mass in the tank with a matched feed within 3 % of that at the opening, gives 6 %. The flow
   takes a second to build up (47, 65, 69 and 76 kg/s per metre in its first four quarters), the feed of 81 is there at once: 3.8 % collects in that second, and 2.1 % in
   the two that follow. Neither window changes that. Limit and check stay as they are; the result is an open point.
@@ -53,8 +54,8 @@ the shear stress goes up and down from column to column: 370, 410, 300, 500 and 
 solution of the round silo of the same size has the lowest stress at the wall and a steady rise inward, as the runs without the damping have. The
 fall speed of the first three columns there is the same within 1 % in both.
 
-The check uses the solver's plain rules. Every silo case that the setup tool writes, and every silo tutorial, leaves the damping out between flowing cells
-(`yieldShearJump no`, `slowFlowJump yes`, `fullBlendVoid (0.02 0.2)`; decision 0185). The four walls, continued from
+The check uses the solver's plain rules. The setup tool with its default `rules: recommended`, and the silo tutorials (`coutoHopper` with its option `slowflow`), leave the
+damping out between flowing cells (`yieldShearJump no`, `slowFlowJump yes`, `fullBlendVoid (0.02 0.2)`; decision 0185). The four walls, continued from
 the saved state at the opening with these rules, pass all checks but one. Over the last 20 ms the strip is 2 % above the mesh wall for the wall on a mesh line, 5 % above it for the one
 with cells 48 % open, and 9 % below for the usual one; the discharged mass agrees within 0.2 %. The one failure is the wall with cells 48 % open at a
 single instant, 50 ms after the opening: 19 % above. To run it so:
