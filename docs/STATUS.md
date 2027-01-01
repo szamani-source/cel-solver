@@ -10,6 +10,10 @@ Release 2.4.0 (2026-12-31, pull request 125): the wall stress at a hopper corner
 rules on plane and 3D meshes (0203). All tutorials were run again with it. What changed and which runs of older versions to
 repeat: `docs/release-notes/v2.4.0.md`. Before it: 2.3.0 (2026-12-28, pull request 121).
 
+Since the release: WP SC.21, the exchange of the stress along the faces reaches the axis of a wedge (decision 0222); the packaging tests in an
+installed copy (0221); `celfoam slurm` drops the sizes of an enclosing job. 2.4.0 is installed and tested on Sia's cluster, natively and with
+Apptainer (2026-12-31): all capabilities pass.
+
 ## Work packages
 
 | WP | Title | State | Notes |
@@ -401,6 +405,8 @@ mesh, as Abaqus CEL). Order:
 
 ## Known issues
 
+- In 2.3.0 and 2.4.0 the vertical stress of the cells on the axis of an axisymmetric case is too high during discharge, up to 1.4 times that of the next column
+  in `conicalSilo` at 1 s (Sia's cluster, 2026-12-31). Corrected after 2.4.0 (decision 0222). Read the second column instead.
 - In an installed 2.4.0 the tests `test_package_text`, `test_python_version` and `test_offline_install` fail (Sia's cluster, 2026-12-31). They
   concern the package, not the solver; corrected after the release (decision 0221).
 - Wall cells just above a sharp hopper corner (decision 0168, 2026-12-25): with the STL wall where the tutorials and the setup tool put it (wall cells just over half open) the vertical stress is the same on 4 mm and 2 mm cells (3.12 and 3.09 kPa 6 to 10 mm above the corner, small silo) and within 3 % of 1 mm cells. With other wall positions (mesh-boundary wall, STL on a mesh line, wall cells under half open) the first column of cells of the last five rows above the corner reads up to 25 % high; the excess halves with the cell size. Compare stresses during discharge as means over at least 15 ms: waves move them by a third up and down.

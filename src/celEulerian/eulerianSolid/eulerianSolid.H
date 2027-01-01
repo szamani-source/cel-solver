@@ -547,6 +547,10 @@ class eulerianSolid
         //  0210). Not set without the exchange
         autoPtr<surfaceScalarField> exchangeV_;
 
+        //- Wedge mesh: each cell's radius at the middle of its width, for
+        //  the exchange next to the axis (decision 0222)
+        autoPtr<volScalarField> midRadius_;
+
         //- The correction d without the lasting part, which is updated in
         //  mean over the step dt; tau is the memory [s]. The mean gets no
         //  larger than what the stresses at the face can make (most), and the

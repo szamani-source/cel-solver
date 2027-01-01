@@ -199,6 +199,13 @@ SLURM_SUBMIT_DIR="$work/case" SLURM_NTASKS=1 SLURM_JOB_ID=1 SLURM_JOB_NODELIST=l
     bash ./e.slurm > e.out 2>&1 || { cat e.out; fail "job script with module reset"; }
 unset -f module
 grep -qx "module reset" calls || fail "module reset not called in the job"
+# submitted from inside another job: that job's sizes do not reach the command, those asked for do
+inner() { SLURM_CPUS_PER_TASK=7 SLURM_TRES_PER_TASK=cpu:7 SLURM_MEM_PER_NODE=7 SLURM_SUBMIT_DIR="$work/case" \
+    SLURM_NTASKS=1 SLURM_JOB_ID=1 SLURM_JOB_NODELIST=local bash ./h.slurm | grep -c "^SLURM_.*7$" || true; }
+bash "$slurm" "$work/cf" -n 80 -N 2 --no-reset -o h.slurm -- env > /dev/null
+[ "$(inner)" = 0 ] || fail "the job keeps SLURM_CPUS_PER_TASK, SLURM_TRES_PER_TASK or SLURM_MEM_PER_NODE of another job"
+bash "$slurm" "$work/cf" -n 80 --no-reset --mem 7 --sbatch "--cpus-per-task=7" -o h.slurm -- env > /dev/null
+[ "$(inner)" = 2 ] || fail "the job drops the sizes that it asks for itself"
 # Apptainer route
 # several nodes: the ssh launcher by default (decision 0154), srun on request, never
 # a bare mpirun; --launch ssh is refused on the native route

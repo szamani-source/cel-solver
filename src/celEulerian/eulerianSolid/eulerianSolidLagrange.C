@@ -3098,8 +3098,39 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
             return Vo[c] > 0 && (!fs || alpha_[c] >= alphaFull);
         };
 
+        // Wedge mesh (decision 0222): a cell's radius at the middle of its
+        // width, V/|S1 + S2| over its two wedge sides. The side areas grow
+        // with the radius; taken at the cell's own radius they compare like
+        // those of a plane mesh, also next to the axis, where the outer one
+        // is twice the inner one
+        if (wedge_ && !midRadius_)
+        {
+            midRadius_.reset
+            (
+                workField<scalar>(mesh, "midRadius", dimLength).ptr()
+            );
+            vectorField Sw(mesh.nCells(), Zero);
+            forAll(mesh.boundary(), patchi)
+            {
+                const fvPatch& p = mesh.boundary()[patchi];
+                if (!isA<wedgeFvPatch>(p)) continue;
+                forAll(p, i)
+                {
+                    Sw[p.faceCells()[i]] += p.Sf()[i];
+                }
+            }
+            forAll(Sw, celli)
+            {
+                midRadius_()[celli] =
+                    mesh.V()[celli]/max(mag(Sw[celli]), VSMALL);
+            }
+            midRadius_().correctBoundaryConditions();
+        }
+
         // Second difference of the stress along the row, dN - dP, in each
-        // cell; zero where the neighbour on one side is missing (wall, void)
+        // cell; zero where the neighbour on one side is missing (wall, void).
+        // The axis is not a missing neighbour: no stress passes it, as across
+        // a mirror, and the axis cell has no face there
         tmp<volSymmTensorField> tL
         (
             workField<symmTensor>(mesh, "rowDifference", dimPressure)
@@ -3107,17 +3138,33 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
         volSymmTensorField& L = tL.ref();
         scalarField side(mesh.nCells(), Zero), side2(mesh.nCells(), Zero);
         vectorField sum(mesh.nCells(), Zero);
+        boolList atAxis(mesh.nCells(), false);
+        // rN: middle radius of the cell across the face
         auto addL = [&]
         (
             const label c, const vector& S, const scalar a, const vector& dx,
-            const symmTensor& ds
+            const symmTensor& ds, const scalar rF, const scalar rN
         )
         {
-            side[c] += a;
-            side2[c] += sqr(a);
-            sum[c] += a*S/mag(S);
+            scalar ac = a, l = mag(dx);
+            if (wedge_)
+            {
+                // Distance between the middles of the two widths: a parabola
+                // about the axis then has the same second difference in all
+                // cells and is left alone
+                const scalar rC = midRadius_()[c];
+                ac *= rC/max(rF, VSMALL);
+                l = sqrt
+                (
+                    max(sqr(l) - sqr(dx[wedgeR_]), scalar(0)) + sqr(rN - rC)
+                );
+                atAxis[c] = atAxis[c] || rF > 1.98*rC;
+            }
+            side[c] += ac;
+            side2[c] += sqr(ac);
+            sum[c] += ac*S/mag(S);
             L[c] +=
-                (a/mag(dx))*(ds - hydrostaticJump(rho_[c], dx, g, c));
+                (a/l)*(ds - hydrostaticJump(rho_[c], dx, g, c));
         };
         // Exchange through a face, positive into the owner. The wave speed is
         // that of the reference density: with the cells' own density, which
@@ -3141,8 +3188,9 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
             if (a <= 0) continue;
             const vector dx(mesh.C()[N] - mesh.C()[P]);
             const symmTensor ds(sref[N] - sref[P]);
-            addL(P, S, a, dx, ds);
-            addL(N, -S, a, -dx, -ds);
+            const scalar rF = wedge_ ? mag(mesh.Cf()[facei][wedgeR_]) : 1;
+            addL(P, S, a, dx, ds, rF, wedge_ ? midRadius_()[N] : 1);
+            addL(N, -S, a, -dx, -ds, rF, wedge_ ? midRadius_()[P] : 1);
         }
         PtrList<scalarField> pa(mesh.boundary().size());
         forAll(mesh.boundary(), patchi)
@@ -3156,6 +3204,12 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
                 sref.boundaryField()[patchi].patchNeighbourField()
             );
             const vectorField dx(pp.delta());
+            const scalarField rN
+            (
+                wedge_
+              ? midRadius_().boundaryField()[patchi].patchNeighbourField()
+              : tmp<scalarField>::New(pp.size(), scalar(1))
+            );
             pa.set(patchi, new scalarField(pp.size(), Zero));
             forAll(fc, i)
             {
@@ -3164,7 +3218,14 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
                     pS[i],
                     filled(fc[i]) && (!fs || aNbr[patchi][i] >= alphaFull)
                 );
-                if (a > 0) addL(fc[i], pS[i], a, dx[i], sn[i] - sref[fc[i]]);
+                if (a > 0)
+                {
+                    addL
+                    (
+                        fc[i], pS[i], a, dx[i], sn[i] - sref[fc[i]],
+                        wedge_ ? mag(pp.Cf()[i][wedgeR_]) : 1, rN[i]
+                    );
+                }
             }
         }
         forAll(side, celli)
@@ -3173,7 +3234,8 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
             // areas balance. Differences per length to differences per cell:
             // times the cell's width V/A
             const scalar A = side2[celli]/max(side[celli], VSMALL);
-            const bool both = A > 0 && mag(sum[celli]) < 0.5*A;
+            const bool both =
+                A > 0 && (mag(sum[celli]) < 0.5*A || atAxis[celli]);
             L[celli] *= both ? Vo[celli]/sqr(A) : 0;
         }
         L.correctBoundaryConditions();

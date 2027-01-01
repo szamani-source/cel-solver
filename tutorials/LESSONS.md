@@ -650,6 +650,9 @@ three cells: refine at the corner if its peak matters.
   To find such a place: run the case twice with gravity changed by 1e-14 and look for the first step and cell where the two differ.
 - Where a rule gives a cell or a ghost cell another stress, give it the density of that stress too. `wallLines` did not, and cells beside
   sloping STL walls were up to 3 % too light while soft material flowed (0211). To find which rule it is, switch them off one by one.
+- Look at the axis too. `stressExchange` left out the first two columns beside the axis, because it took the axis for a missing neighbour. In
+  discharge the vertical stress of the axis column then drifted to 1.4 times that of the next one (0222). A rule that counts neighbours or
+  compares face areas needs a check of its own in a wedge: the axis cell has no inner face, and the next cell's outer face is twice the inner one.
 - "Round-off" is not an explanation until you know what makes it grow. A still layer differed by 4e-9 between one and two processors, and for a month we
   blamed the tip of the yield cone. Written step by step, the difference began in one cell: the limiter of the transport step took the last
   digit of two equal neighbours for a slope and switched off the real gradient (0213). Now the two runs agree to 5e-15.
