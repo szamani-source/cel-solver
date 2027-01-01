@@ -29,6 +29,10 @@ the experiment table, datasets and reasoning: https://claude.ai/artifact/YRmQub5
 
 - 2026-12-31: CAL.0 done. Plan, decision 0217, data format, packages CAL.1 to CAL.10. First wave with no
   dependencies: CAL.1, CAL.2, CAL.5a.
+- 2026-12-31: CAL.1 done (decision 0218). Point driver `celPointDriver` in the kernel, application
+  `celPointTest` (example case `applications/utilities/celPointTest/example`), `tests/test_point_test.sh`.
+  For CAL.3: call `celPointTest -case <dir> [-material file] [-test name]` and read the CSV (columns in the
+  application header); a stress target past the strength stops it with an error (catch it as a failed run).
 - 2027-01-01: CAL.5a done (decision 0220, PR 129). Templates `shearBox`, `wallShear`, reader `tools/virtual_shear.py`,
   tutorial `solid/directShear`. Coarse box at 25, 50, 100 kPa: slope 0.508 against sin(phi) 0.5 (+1.6 %), wall shear +1.6 %.
   Shear at 10 mm/s or slower, E above 500 times the load, load through a free platen. Open: an extra 0.5 kPa at every load.

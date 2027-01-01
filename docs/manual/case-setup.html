@@ -599,6 +599,55 @@ runs on from the first start, decision 0146). The restarted run matches the cont
 bit for bit with <code>writeFormat binary;</code> (or <code>writePrecision 17;</code>). A free body cannot restart
 yet.</p>
 
+<h2 id="point-test">Lab tests at one point: system/pointTestDict (celPointTest)</h2>
+<p><code>celPointTest</code> (WP CAL.1, decision 0218) runs the material of a case, the same
+<code>constant/materialProperties</code> and the same C++ material code as celFoam, along laboratory
+paths at one material point: isotropic compression, oedometer, drained or undrained triaxial
+compression and extension, drained or constant-volume simple shear, and any mix of strain and stress
+control. No mesh is needed. Each test writes <code>postProcessing/celPointTest/&lt;test&gt;.csv</code>
+(columns <code>step stage time</code>, the six strains with engineering shear, the six stresses, then
+<code>p q eps_v epsPEq pc</code>), and the log prints beside each stage the closed form it should meet:
+Mohr-Coulomb or Drucker-Prager triaxial strength, elastic K<sub>0</sub> = &nu;/(1 &minus; &nu;), the
+slope of the compaction cap, the steady simple-shear ratio of Davis (1968). It is the virtual lab of the
+calibration series (decision 0217). The example case with every entry explained is
+<code>applications/utilities/celPointTest/example</code>. Command line:
+<code>celPointTest [-case dir] [-dict file] [-material file] [-test name]</code>: <code>-dict</code> another
+tests file, <code>-material</code> another material file (otherwise a <code>material</code> block of the tests
+file, else <code>constant/materialProperties</code>), <code>-test</code> only one test.</p>
+<pre><code>tests
+{
+    triaxial100
+    {
+        initialPressure 10e3;
+        stages
+        {
+            consolidate { type isotropic; pressure 100e3; steps 50; }
+            shear       { type triaxial; axialStrain -0.10; steps 400; drained yes; }
+        }
+    }
+}</code></pre>
+<table>
+<thead><tr><th>Keyword</th><th>Default</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>tests</code></td><td>required</td><td>One block per test; the block name names the CSV file</td></tr>
+<tr><td><code>tolerance</code></td><td>1e-12</td><td>Relative tolerance of the stress-controlled components (of the largest stress)</td></tr>
+<tr><td><code>outputDir</code></td><td><code>postProcessing/celPointTest</code></td><td>Folder of the CSV curves, from the case</td></tr>
+<tr><td><code>initialStress</code></td><td></td><td>Start stress, six values xx yy zz xy yz zx, Pa, tension positive</td></tr>
+<tr><td><code>initialPressure</code></td><td>0</td><td>Isotropic start, Pa, compression positive (if no <code>initialStress</code>)</td></tr>
+<tr><td><code>stages</code></td><td>required</td><td>The stages of the test, in order; each starts where the last ended</td></tr>
+<tr><td><code>type</code></td><td>required</td><td><code>isotropic</code>, <code>oedometer</code>, <code>triaxial</code>, <code>simpleShear</code> or <code>mixed</code></td></tr>
+<tr><td><code>steps</code></td><td>100</td><td>Number of equal increments of the stage</td></tr>
+<tr><td><code>duration</code></td><td>1 s per step</td><td>Duration of the stage, s; only rate-dependent materials (mu(I)) feel it</td></tr>
+<tr><td><code>drained</code></td><td><code>yes</code></td><td>Triaxial: radial stress held (<code>no</code>: constant volume). Simple shear: normal stress held, normal strain free (<code>no</code>: constant volume)</td></tr>
+<tr><td><code>pressure</code>, <code>volumetricStrain</code></td><td>one of them</td><td>Isotropic stage: end pressure (Pa, compression positive) or change of volumetric strain</td></tr>
+<tr><td><code>axialStress</code>, <code>axialStrain</code></td><td>one of them</td><td>Oedometer stage: end value of sigma<sub>zz</sub> (Pa, tension positive) or change of eps<sub>zz</sub>, lateral strains zero. Triaxial stage: <code>axialStrain</code>, negative for compression, positive for extension</td></tr>
+<tr><td><code>shearStrain</code></td><td>required</td><td>Simple shear stage: change of gamma<sub>xy</sub> (y is the normal direction)</td></tr>
+<tr><td><code>control</code>, <code>strain</code>, <code>stress</code></td><td>required</td><td>Mixed stage: per component (xx yy zz xy yz zx) the word <code>strain</code> or <code>stress</code>, the strain changes and the stress end values</td></tr>
+</tbody>
+</table>
+<p>A stress target the material cannot carry stops <code>celPointTest</code> with an error. The compaction cap
+acts only below p = K <code>capLambda</code> (decision 0113); <code>celPointTest</code> warns past it.</p>
+
 <h2 id="output">Output</h2>
 <table>
 <thead><tr><th>Output</th><th>Where</th></tr></thead>
