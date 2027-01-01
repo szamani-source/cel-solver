@@ -53,7 +53,7 @@ At rest
 | `test_graded_wall.sh`: step in the column at a graded wall | 5 Pa | 3.8 Pa | 0.3 Pa |
 | `test_stl_wall_rest.sh`: STL wall at the floor against mesh wall | 6 % | +8.1 % and growing | +3.8 % and steady |
 | `test_angled_wedge.sh`: 64 mm above the corner against finite elements | 5 % | -7.3 % | -3.3 % |
-| `test_wedge_void.sh`: change of the stress in 2400 steps | 2 % | 0.3 % | @WV |
+| `test_wedge_void.sh`: change of the stress in 2400 steps | 2 % | 0.3 % | 0.2 % |
 
 `test_stress_exchange.sh`, check 7: in a box at rest an alternating stress falls as with `quietSpeed 0`, a step of the stress changes a tenth as fast.
 
