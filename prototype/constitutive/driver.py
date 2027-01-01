@@ -47,7 +47,7 @@ def mixed_step(model, params, sigma, history, deps_given, strain_ctrl, sig_targe
     raise RuntimeError("mixed control did not converge, residual %.3g Pa" % np.max(np.abs(r)))
 
 
-def run_path(model, params, sigma0, n_steps, deps_step, strain_ctrl, sig_target):
+def run_path(model, params, sigma0, n_steps, deps_step, strain_ctrl, sig_target, tol=1e-9):
     """Apply n_steps equal increments. Returns dict with arrays eps (total strain) and
     sigma, shape (n_steps + 1, 6), and the list of history dicts."""
     sigma = np.array(sigma0, dtype=float)
@@ -56,7 +56,8 @@ def run_path(model, params, sigma0, n_steps, deps_step, strain_ctrl, sig_target)
     out_eps, out_sig, out_h = [eps.copy()], [sigma.copy()], [history]
     for _ in range(n_steps):
         sigma, history, deps = mixed_step(model, params, sigma, history, deps_step,
-                                          np.asarray(strain_ctrl), np.asarray(sig_target, float))
+                                          np.asarray(strain_ctrl), np.asarray(sig_target, float),
+                                          tol=tol)
         eps = eps + deps
         out_eps.append(eps.copy())
         out_sig.append(sigma.copy())
@@ -64,15 +65,15 @@ def run_path(model, params, sigma0, n_steps, deps_step, strain_ctrl, sig_target)
     return {"eps": np.array(out_eps), "sigma": np.array(out_sig), "history": out_h}
 
 
-def uniaxial_strain(model, params, eps_zz, n_steps, sigma0=None):
+def uniaxial_strain(model, params, eps_zz, n_steps, sigma0=None, tol=1e-9):
     """Oedometric loading: eps_zz prescribed, all other strains zero."""
     s0 = np.zeros(6) if sigma0 is None else sigma0
     d = np.zeros(6)
     d[2] = eps_zz / n_steps
-    return run_path(model, params, s0, n_steps, d, [True] * 6, np.zeros(6))
+    return run_path(model, params, s0, n_steps, d, [True] * 6, np.zeros(6), tol)
 
 
-def triaxial(model, params, p_conf, eps_axial, n_steps, extension=False):
+def triaxial(model, params, p_conf, eps_axial, n_steps, extension=False, tol=1e-9):
     """Conventional triaxial test from an isotropic state -p_conf (p_conf > 0 is
     compression). Radial stresses stay at -p_conf; axial strain eps_axial (zz) is applied
     in n_steps. Compression: eps_axial < 0. Extension: eps_axial > 0."""
@@ -83,10 +84,10 @@ def triaxial(model, params, p_conf, eps_axial, n_steps, extension=False):
     d[2] = eps_axial / n_steps
     ctrl = [False, False, True, True, True, True]
     target = s0.copy()
-    return run_path(model, params, s0, n_steps, d, ctrl, target)
+    return run_path(model, params, s0, n_steps, d, ctrl, target, tol)
 
 
-def simple_shear(model, params, sigma_n, gamma, n_steps):
+def simple_shear(model, params, sigma_n, gamma, n_steps, tol=1e-9):
     """Simple shear in the x-y plane at constant normal stress sigma_yy = -sigma_n,
     from an isotropic state. gamma_xy is applied; eps_xx = eps_zz = 0 (plane strain);
     eps_yy (dilatancy) is free."""
@@ -94,7 +95,7 @@ def simple_shear(model, params, sigma_n, gamma, n_steps):
     d = np.zeros(6)
     d[3] = gamma / n_steps
     ctrl = [True, False, True, True, True, True]
-    return run_path(model, params, s0, n_steps, d, ctrl, s0.copy())
+    return run_path(model, params, s0, n_steps, d, ctrl, s0.copy(), tol)
 
 
 if __name__ == "__main__":
