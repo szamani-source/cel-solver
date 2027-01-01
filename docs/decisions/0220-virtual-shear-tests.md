@@ -23,7 +23,7 @@ coarse box at three loads gives the friction of the point driver's plane-strain 
   +6.5 %, 10 mm/s +2.1 %, 5 mm/s +1.4 %; 1 mm cells at 20 mm/s +5.3 %. Soft material (E/sigma
   100) reads low at the high load (-6 %): the sample is still loading up, as the point driver
   shows along a thick simple-shear path.
-- A small extra shear stress does not grow with the load (0.5 kPa here): the low load reads
+- A small extra shear stress does not grow with the load (0.5 to 0.6 kPa here): the low load reads
   7 % high, the slope of the line is right. Source not found yet.
 
 ## Decision

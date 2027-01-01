@@ -105,6 +105,15 @@ fi
 
 q() { printf '%q ' "$@"; }
 
+# sbatch hands the submitting shell's variables to the job. From inside another job these are
+# that job's sizes, and mpirun or srun would start the ranks with them (a job on 2 nodes then
+# fails). What this script asks for itself SLURM sets anew, so that stays
+drop="SLURM_TRES_PER_TASK"
+asks() { printf '%s\n' "${extra[@]}" | grep -q -E -- "$1"; }
+asks '^(--cpus-per-task|-c)' || drop="$drop SLURM_CPUS_PER_TASK"
+asks '^--tres-per-task' && drop="${drop#SLURM_TRES_PER_TASK}"
+[ -n "$mem" ] || asks '^--mem' || drop="$drop SLURM_MEM_PER_NODE SLURM_MEM_PER_CPU"
+
 {
     echo "#!/bin/bash -l"
     echo "# celFoam job for $PWD, written by celfoam slurm. Submit with: sbatch $out"
@@ -119,6 +128,7 @@ q() { printf '%q ' "$@"; }
     echo "#SBATCH --output=slurm-%j.out"
     echo
     echo "set -e"
+    [ -z "$drop" ] || echo "unset $drop    # sizes of another job, if this one was submitted from inside it"
     echo "cd \"\$SLURM_SUBMIT_DIR\""
     echo "$envLine"
     echo "export CEL_NPROCS=\"\$SLURM_NTASKS\""

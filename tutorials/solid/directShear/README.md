@@ -15,7 +15,7 @@ files, templates `shearBox` and `wallShear`.
   (`tools/virtual_shear.py`). A lab reports tan of a "friction angle" from the same line: for
   phi = 30 and psi = 0 that angle is 26.6 deg.
 - Report the friction as the slope of the tau-sigma line through all loads, as a lab does. One load
-  alone carries a small extra stress that does not grow with the load (0.5 kPa here).
+  alone carries a small extra stress that does not grow with the load (0.5 to 0.6 kPa here).
 - The normal load comes from a free rigid platen with a force (`force` in `constant/rigidBodies`)
   and guided sideways with the frame (`guide`). A surface load patch on a free surface is not a
   good platen: material can pass through it.
@@ -71,15 +71,15 @@ Right: shear against normal stress at the end of the test, with the fitted line 
 
 | Quantity | celFoam | Theory |
 | --- | --- | --- |
-| Shear box, slope of the tau-sigma line | 0.508 (+1.6 %) | sin(phi) = 0.5 (Davis 1968; point driver the same) |
-| Intercept of the line | 0.48 kPa (1 % of the mean load) | 0 (c = 0) |
-| Shear box, tau/sigma at 25, 50, 100 kPa | 0.535, 0.512, 0.514 | 0.5 |
-| Wall shear, tau/sigma | 0.272 (+1.6 %) | tan(15 deg) = 0.268 |
+| Shear box, slope of the tau-sigma line | 0.513 (+2.6 %) | sin(phi) = 0.5 (Davis 1968; point driver the same) |
+| Intercept of the line | 0.64 kPa (1.1 % of the mean load) | 0 (c = 0) |
+| Shear box, tau/sigma at 25, 50, 100 kPa | 0.536, 0.528, 0.519 | 0.5 |
+| Wall shear, tau/sigma | 0.270 (+0.8 %) | tan(15 deg) = 0.268 |
 
-Run of 2026-12-31 with 2.4.0. `tests/test_virtual_shear.sh` runs these four cases and checks the
+Run of 2027-01-01 with 2.4.0 and WP SC.21 to SC.24. `tests/test_virtual_shear.sh` runs these four cases and checks the
 slope within 5 %, the wall friction within 2 %, every load within 8 % and the mass.
 
-- The low load reads 7 % high: the extra 0.5 kPa does not grow with the load. Its source is not
+- The low load reads 7 % high: the extra 0.6 kPa does not grow with the load. Its source is not
   pinned down yet (frame edges sweeping the sample is the first suspect).
 - The peak before the end is the frame accelerating the sample; a material with no softening has
   no real peak.

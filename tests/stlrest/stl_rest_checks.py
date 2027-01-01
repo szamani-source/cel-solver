@@ -5,25 +5,32 @@ walls, wherever the STL wall cuts the mesh.
 
 Silo R = 0.1 m, filled to 0.6 m, outlet closed, Couto material, wall friction
 0.2, 6.25 mm columns, 5 mm rows; gravity ramp 0.1 s, damping 100 1/s, 0.3 s.
-Five runs side by side (one core each):
+Six runs side by side (one core each):
 
   patch    mesh-patch wall and floor (the reference, decision 0061)
   line     STL wall on a mesh line (R = 0.1)
   quarter  STL wall a quarter cell into a column (R = 0.1015625): the wall
            cell is a small cell mixed with its neighbour
-  off      as line with wallStressExtrapolation no (the old behaviour)
+  line24   as line with the step of version 2.4.0 (quietSpeed 0,
+           stressJumpCatchUp 0)
+  off      as line24 with wallStressExtrapolation no (the old behaviour)
   onewall  as quarter with wallCornerFaces no (the old behaviour) and the step
            of version 2.3.0 (stressJumpVelocity 1)
 
 Checks, in the wall column of cells:
 1. At rest: mean downward speed between 0.2 and 0.5 m below 0.01 mm/s in
-   patch, line and quarter (0.002 to 0.005; 0.042 without the extrapolation).
+   patch, line, quarter and line24 (0.000 to 0.003; 0.042 without the
+   extrapolation).
 2. Wall normal stress from 5 to 45 mm above the floor within 6 % of the patch
-   run for line and quarter (about 9 % above it without the extrapolation).
+   run for line, quarter and line24 (about 9 % above it without the
+   extrapolation).
    The row the floor cuts is left out: with the wall a quarter cell in, the
    corner cell is a group of several small cells that gets no slope
    (decision 0142) and reads 48 % high in that one cell.
-3. The off run still creeps (above 0.03 mm/s): the test sees the defect.
+3. The off run still creeps (above 0.03 mm/s): the test sees the defect. It
+   and line24 take the step of version 2.4.0: since decision 0227 the scheme
+   moves no stress at rest, and the wall without the extrapolation stands still
+   too (0.005 mm/s).
 4. Decision 0143 (corner cells take one wall face per wall direction): the
    horizontal over vertical stress in the row of cells on the floor within
    0.03 of the patch run for line and quarter (0.427; 0.428 and 0.429). The
@@ -45,11 +52,13 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 THETA = math.radians(2.5)
 T_END = 0.3
+STEP_24 = "quietSpeed 0;\\nstressJumpCatchUp 0;\\n"
 RUNS = {
     "patch": dict(FLAT_R="0.1", FLAT_WALL="patch"),
     "line": dict(FLAT_R="0.1"),
     "quarter": dict(FLAT_R="0.1015625"),
-    "off": dict(FLAT_R="0.1", FLAT_RULES_EXTRA="wallStressExtrapolation no;\\n"),
+    "line24": dict(FLAT_R="0.1", FLAT_RULES_EXTRA=STEP_24),
+    "off": dict(FLAT_R="0.1", FLAT_RULES_EXTRA=STEP_24 + "wallStressExtrapolation no;\\n"),
     "onewall": dict(FLAT_R="0.1015625", FLAT_RULES_EXTRA="wallCornerFaces no;\\nstressJumpVelocity 1;\\n"),
 }
 
@@ -92,11 +101,11 @@ def main(work):
     for n, (creep, sn, k) in res.items():
         print(f"{n:8s} creep {creep:7.4f} mm/s   wall stress at the floor {sn:6.3f} kPa"
               f"   ({100*(sn/ref - 1):+5.1f} % of patch)   floor row stress ratio {k:.3f}")
-    for n in ("patch", "line", "quarter"):
+    for n in ("patch", "line", "quarter", "line24"):
         if abs(res[n][0]) > 0.01:
             print(f"FAIL: {n} wall column creeps at {res[n][0]:.4f} mm/s (limit 0.01)")
             fail = True
-    for n in ("line", "quarter"):
+    for n in ("line", "quarter", "line24"):
         if abs(res[n][1]/ref - 1) > 0.06:
             print(f"FAIL: {n} wall stress at the floor {res[n][1]:.3f} kPa, patch {ref:.3f} (limit 6 %)")
             fail = True

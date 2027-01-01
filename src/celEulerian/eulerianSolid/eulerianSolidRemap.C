@@ -26,7 +26,8 @@ Author
        these are exactly the 1D limiters of prototype/lr1d*.py. beta is also
        capped so the value at every swept centroid the cell donates to stays
        in the neighbour range (never active in 1D). A change at round-off
-       level sets no bound (decision 0213). Using the neighbour range
+       level sets no bound (decision 0213), one below 1e-3 of the largest
+       of the cell a wider one (decision 0231). Using the neighbour range
        rather than each face's own difference keeps round-off in one
        direction from switching off the gradient in another.
     4. Donor value at the swept centroid; mass flux dm = dt*phiL*rho_f;
@@ -64,6 +65,13 @@ static const scalar perpTol = 1e-10;
 // the last digits would switch off the gradient in the other directions,
 // which are real (decision 0213)
 static const scalar roundOff = 1e-12;
+
+// An extrapolated change smaller than this part of the largest one of the cell
+// may leave the range of the neighbours by what it falls short of that part. A
+// row of cells at a floor or a surface is the end of the range: there a
+// difference of 1e-6 along the row, towards a neighbour that is equal or
+// beyond, took the real gradient across the row away (decision 0231)
+static const scalar sideways = 1e-3;
 
 // Keep the face masses of a remap (WP F.3, decision 0128): internal faces
 // and coupled patches, out of the owner / local cell
@@ -487,11 +495,33 @@ static vectorField limitedGradient
         }
     }
 
+    // Largest extrapolated change of each cell, to the midpoints below
+    scalarField eMax(nCells, Zero);
+    forAll(own, facei)
+    {
+        const vector& d = geo.dInt[facei];
+        const label P = own[facei];
+        const label N = nei[facei];
+        eMax[P] = max(eMax[P], mag(0.5*(g[P] & d)));
+        eMax[N] = max(eMax[N], mag(0.5*(g[N] & d)));
+    }
+    forAll(bm, patchi)
+    {
+        if (!bm[patchi].coupled()) continue;
+        const labelUList& fc = bm[patchi].faceCells();
+        const vectorField& dp = geo.dPatch[patchi];
+        forAll(fc, i)
+        {
+            eMax[fc[i]] = max(eMax[fc[i]], mag(0.5*(g[fc[i]] & dp[i])));
+        }
+    }
+
     // Allowed fraction r = (bound)/(g.x) of an extrapolation g.x, x the
     // offset from the cell's Lagrangian centroid
     auto ratio = [&](const label celli, const scalar e) -> scalar
     {
-        return e > 0 ? dMax[celli]/e : dMin[celli]/e;
+        const scalar slack = max(sideways*eMax[celli] - mag(e), scalar(0));
+        return ((e > 0 ? dMax[celli] : -dMin[celli]) + slack)/mag(e);
     };
 
     // Face ratios at the midpoints between Lagrangian centroids (in 1D on a
@@ -516,7 +546,10 @@ static vectorField limitedGradient
         }
         const scalar r = ratio(celli, e);
         rMin[celli] = min(rMin[celli], r);
-        rMax[celli] = max(rMax[celli], r);
+        if (mag(e) > sideways*eMax[celli])
+        {
+            rMax[celli] = max(rMax[celli], r);
+        }
     };
 
     // Extra cap: the value at each swept centroid this cell donates to stays
@@ -1756,7 +1789,7 @@ void Foam::eulerianSolid::remapFreeSurface(const scalar dt)
         a = min(max(a, scalar(0)), scalar(1));
         if
         (
-            a >= 1 - 1e-12
+            a >= 1 - 1e-15          // rounding (decision 0234)
          || (
                 flowImpedance_
              && !fullBlend_

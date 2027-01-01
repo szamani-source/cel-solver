@@ -91,15 +91,15 @@ Right: shear against normal stress at the end of the test, with the fitted line 
 <table>
 <thead><tr><th>Quantity</th><th>celFoam</th><th>Theory</th></tr></thead>
 <tbody>
-<tr><td>Shear box, slope of the \(\tau\)-\(\sigma\) line</td><td class="pass">0.508 (+1.6 %)</td><td class="num">\(\sin\varphi = 0.5\)</td></tr>
-<tr><td>Intercept of the line</td><td class="num">0.48 kPa</td><td class="num">0</td></tr>
-<tr><td>Shear box, \(\tau/\sigma\) at 25, 50, 100 kPa</td><td class="num">0.535, 0.512, 0.514</td><td class="num">0.5</td></tr>
-<tr><td>Wall shear, \(\tau/\sigma\)</td><td class="pass">0.272 (+1.6 %)</td><td class="num">\(\tan 15^\circ = 0.268\)</td></tr>
+<tr><td>Shear box, slope of the \(\tau\)-\(\sigma\) line</td><td class="pass">0.513 (+2.6 %)</td><td class="num">\(\sin\varphi = 0.5\)</td></tr>
+<tr><td>Intercept of the line</td><td class="num">0.64 kPa</td><td class="num">0</td></tr>
+<tr><td>Shear box, \(\tau/\sigma\) at 25, 50, 100 kPa</td><td class="num">0.536, 0.528, 0.519</td><td class="num">0.5</td></tr>
+<tr><td>Wall shear, \(\tau/\sigma\)</td><td class="pass">0.270 (+0.8 %)</td><td class="num">\(\tan 15^\circ = 0.268\)</td></tr>
 </tbody>
 </table>
-<p>Run of 2026-12-31 with 2.4.0.</p>
+<p>Run of 2027-01-01 with 2.4.0 and WP SC.21 to SC.24.</p>
 <ul>
-<li>The low load reads 7 % high: an extra 0.5 kPa that does not grow with the load. Its source is not pinned down yet.</li>
+<li>The low load reads 7 % high: an extra 0.6 kPa that does not grow with the load. Its source is not pinned down yet.</li>
 <li>The peak before the end is the frame accelerating the sample; a material with no softening has no real peak.</li>
 </ul>
 
