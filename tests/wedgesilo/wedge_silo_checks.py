@@ -33,7 +33,9 @@ Checks:
    For the square, side a: C = pi W / (4 rho sqrt(g)
    (a - k d)^2.5). The equal-area circle of check 3 reads the square 6 to 7 %
    low by construction; with D_h the wedge and the quarter agree within 3 %
-   (5 mm cells).
+   (5 mm cells). The wedge's C in checks 3 and 4 is the mean of six runs that
+   differ in the time step (FINE_CO): the flow is chaotic and one run scatters
+   by 2 % (decision 0223).
 5. Sector of the wedge's own cells: a 90 degree sector of the tank in 3D,
    round outlet and wall, six wedges of 15 degrees side by side between two
    symmetry planes, against one such wedge, both with the recommended rules
@@ -74,6 +76,7 @@ WINDOW = (0.90, 0.70)
 THETA = 2.5                                   # wedge half angle [deg]
 K_BEV, D_GRAIN = 1.5, 0.001
 C_BAND = (0.45, 0.75)
+FINE_CO = (0.4, 0.38, 0.35, 0.3, 0.25, 0.2)   # the runs of the wedge on 5 mm cells (check 4)
 MATERIAL = (f"type mohrCoulomb;\nE {E!r};\nnu {NU!r};\nphi {PHI!r};\nc 0;\npsi 0;\n"
             "sigmaT 0;\nmu2 0.961813;\nI0 0.279;\nd 0.001;\nrhoS 2650;\n"
             "shearCap yes;\nspreadLayers yes;\nflowImpedance yes;\nnormalCap yes;\n")
@@ -321,28 +324,34 @@ def analyse(path, scale):
 
 
 def fine_pair(work):
-    """C of the wedge, C of the quarter by its area and by D_h, on 5 mm cells.
+    """C of the wedge (every run), C of the quarter by its area and by D_h, on 5 mm cells.
     The runs end once the tank mass is below the window of the rate."""
     global CELL, T_DIS, MATERIAL
     keep = CELL, T_DIS, MATERIAL
     CELL, T_DIS, MATERIAL = 0.005, 1.1, MATERIAL + RULES
     try:
-        w, q = wedge_case(work, "wedge5mm"), quarter_case(work, "quarter5mm")
+        wedges = [wedge_case(work, f"wedge5mm_{co}", co) for co in FINE_CO]
+        q = quarter_case(work, "quarter5mm")
     finally:
         CELL, T_DIS, MATERIAL = keep
     n = 4 if (os.cpu_count() or 1) >= 4 else 2
     cs.write(f"{q}/system/decomposeParDict",
              cs.HEADER.format(cls="dictionary", obj="decomposeParDict")
              + f"numberOfSubdomains {n};\nmethod simple;\ncoeffs {{ n (2 1 {n // 2}); }}\n")
-    with ThreadPoolExecutor(2) as pool:
-        fw, fq = pool.submit(vc.run, w), pool.submit(vc.run, q, n)
-        sec = fw.result(), fq.result()
-    a, b = analyse(w, 180.0 / THETA), analyse(q, 4.0)
-    for name, r, s in (("Wedge", a, sec[0]), ("Quarter", b, sec[1])):
-        print(f"{name}, 5 mm: {s:.0f} s; W = {r['W']:.4f} kg/s over t {r['win'][0]:.2f} to "
-              f"{r['win'][1]:.2f} s; end {r['end']:.3f}; tank plus discharged {r['cons']:.1e}")
-    return (beverloo_C(a["W"], 2 * R_OUT),
-            beverloo_C(b["W"], 2 * (2 * Q_OUT) / math.sqrt(math.pi)),
+    sec = vc.run(q, n)
+    b = analyse(q, 4.0)
+    print(f"Quarter, 5 mm: {sec:.0f} s; W = {b['W']:.4f} kg/s over t {b['win'][0]:.2f} to "
+          f"{b['win'][1]:.2f} s; end {b['end']:.3f}; tank plus discharged {b['cons']:.1e}")
+    with ThreadPoolExecutor(n) as pool:
+        sec = list(pool.map(vc.run, wedges))
+    C = []
+    for co, p, t in zip(FINE_CO, wedges, sec):
+        a = analyse(p, 180.0 / THETA)
+        C.append(beverloo_C(a["W"], 2 * R_OUT))
+        print(f"Wedge, 5 mm, Courant number {co}: {t:.0f} s; W = {a['W']:.4f} kg/s over t "
+              f"{a['win'][0]:.2f} to {a['win'][1]:.2f} s; end {a['end']:.3f}; tank plus "
+              f"discharged {a['cons']:.1e}")
+    return (np.array(C), beverloo_C(b["W"], 2 * (2 * Q_OUT) / math.sqrt(math.pi)),
             beverloo_C_square(b["W"], 2 * Q_OUT))
 
 
@@ -381,7 +390,10 @@ def main():
     print(f"10 mm, 3 cells across the outlet, not checked: wedge against quarter "
           f"{100 * (C / Cq - 1):+.1f} %, by D_h {100 * (C / Cqh - 1):+.1f} % (C_q = {Cqh:.3f})")
 
-    C, Cq, Cqh = fine_pair(work)
+    runs, Cq, Cqh = fine_pair(work)
+    C, err = runs.mean(), runs.std(ddof=1) / math.sqrt(len(runs))
+    print(f"Wedge, 5 mm: C = {C:.3f}, mean of {len(runs)} runs; one run scatters by "
+          f"{100 * runs.std(ddof=1) / C:.1f} %, the mean by {100 * err / C:.1f} %")
     gap = abs(C - Cq) / Cq
     check(gap <= 0.10, f"5 mm: wedge C = {C:.3f} within 10 % of the quarter's {Cq:.3f} "
           f"({100 * (C / Cq - 1):+.1f} %)")

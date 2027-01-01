@@ -14,6 +14,8 @@ changes when case files stop working unchanged.
   add-on may be private. Now a package made there is the package of the source; only `--addon` packs an add-on (decision 0221).
 - `test_package_text`, `test_python_version` and `test_offline_install` pass in an installed celFoam too. They read the Python
   packages and the add-ons beside the source as if they were files of celFoam. The solver was not concerned (decision 0221).
+- `test_wedge_silo` compares the 3D quarter with the mean of six wedge runs instead of one. A single run scatters by 2 % in the
+  rate, and the limit is 3 % as before (decision 0223).
 - `test_cluster_toolchain` no longer needs the zlib headers for its check of a broken `mpicc` (decision 0221).
 
 ## 2.4.0 (2026-12-31)

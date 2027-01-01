@@ -12,7 +12,7 @@ repeat: `docs/release-notes/v2.4.0.md`. Before it: 2.3.0 (2026-12-28, pull reque
 
 Since the release: WP SC.21, the exchange of the stress along the faces reaches the axis of a wedge (decision 0222); the packaging tests in an
 installed copy (0221); `celfoam slurm` drops the sizes of an enclosing job. 2.4.0 is installed and tested on Sia's cluster, natively and with
-Apptainer (2026-12-31): all capabilities pass.
+Apptainer (2026-12-31): all capabilities pass. The wedge silo test compares means of six runs, because one scatters by 2 % (0223).
 
 ## Work packages
 

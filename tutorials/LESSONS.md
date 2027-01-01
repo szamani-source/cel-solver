@@ -232,6 +232,8 @@ fluidisedDamBreak keeps the solver's own `fullBlendVoid`: it is a collapse, not 
 - celFoam sets its own time step. `deltaT` is only a start value; `maxCo 0.4` is the largest
   value we tested (0018). At 0.4 a discharge rate carries up to 1 % from the step size. To compare
   two meshes more closely than that, give both the same step: thin cells make it smaller (0214).
+- The flow out of a silo is chaotic. On a wedge with 6 cells across the outlet radius, runs that differ only in the time step scatter by
+  2 % in the rate. To compare two settings more closely, run each at several time steps (`maxCo` 0.2 to 0.4) and compare the means (0223).
 - `writeControl adjustableRunTime` lands exactly on the write times. Every write is a restart
   point.
 - Use `writeFormat binary` for a restart that repeats the run exactly; ascii needs
