@@ -36,7 +36,7 @@ All earlier limits stay. The soft runs in CI (`test_fed_silo.sh`, 0.1 MPa) do no
 
 ## Results
 
-`tests/manual/test_fed_silo_stiff.sh` at 10 MPa, all six checks pass with their limits as they were:
+`tests/manual/test_fed_silo_stiff.sh` at 10 MPa, all six checks pass, and the limits of the first five are as they were:
 
 | Check | Result | Limit | Before |
 | --- | --- | --- | --- |

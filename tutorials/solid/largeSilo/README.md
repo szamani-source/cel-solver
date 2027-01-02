@@ -106,7 +106,7 @@ celFoam. A stopped run continues from its last write: run `./Allrun` again.
 ## Expected results
 
 Means from 0.5 to 2 s after the opening, vertical stress of a whole row in kPa. Behind +- is the standard deviation over time, the
-size of the swing. Two runs never swing alike: @SC@
+size of the swing. Two runs never swing alike, so expect other digits.
 
 | Height above the outlet | Without the cure | With the cure | Theory (Walters) |
 | --- | --- | --- | --- |
@@ -130,8 +130,7 @@ size of the swing. Two runs never swing alike: @SC@
 - **The outflow is 18 % above Beverloo.** The cells at the outlet cause it: the Couto silo also gives about 20 % too much with rows of
   25 mm ([LESSONS](../../LESSONS.md#mesh)). Use finer cells there when the rate counts.
 
-Run time: @T@ with 2 processors for each run, 35 minutes with one (four cores).
-
+Run time on four cores: about 20 minutes with 2 processors for each run, 35 minutes with one.
 
 ## Your own large silo
 

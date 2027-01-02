@@ -20,7 +20,7 @@
 <dt>Category</dt><dd><span class="tag">Solid only</span></dd>
 <dt>Folder</dt><dd><code>tutorials/solid/largeSilo</code></dd>
 <dt>Shows</dt><dd>Cells, wall shell, ramp of gravity and damping of a large silo; <code>loosening</code> with <code>slowFlowMin</code>; how to read a stress that swings</dd>
-<dt>Run time</dt><dd>@T@</dd>
+<dt>Run time</dt><dd>about 20 minutes for both on four cores</dd>
 <dt>Checked by</dt><dd>a finite element model at rest, Walters and Beverloo; long check <code>tests/manual/test_hopper_swings.sh</code></dd>
 </dl>
 
@@ -71,7 +71,7 @@ python3 plot.py      # swings.png, wall-stress.png, snapshots.png and table.txt
 <p>A stopped run continues from its last write: run <code>./Allrun</code> again.</p>
 
 <h2 id="results">Results</h2>
-<p>Means from 0.5 to 2 s after the opening, vertical stress of a whole row in kPa. Behind &plusmn; is the standard deviation over time, the size of the swing. Two runs never swing alike: @SC@</p>
+<p>Means from 0.5 to 2 s after the opening, vertical stress of a whole row in kPa. Behind &plusmn; is the standard deviation over time, the size of the swing. Two runs never swing alike, so expect other digits.</p>
 <table>
 <thead><tr><th>Height above the outlet</th><th>Without the cure</th><th>With the cure</th><th>Theory (Walters)</th></tr></thead>
 <tbody>
