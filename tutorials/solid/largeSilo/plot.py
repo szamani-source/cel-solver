@@ -6,7 +6,7 @@ Run after ./Allrun (needs numpy and matplotlib; OpenFOAM sourced for the cell ce
     python3 plot.py
 
 Writes swings.png (vertical stress of two levels of the hopper over time, mean and swing over
-the height), wall-stress.png (stress normal to the wall, with Janssen and Walters),
+the height), wall-stress.png (stress normal to the wall, with Janssen, Walters and Jenike),
 snapshots.png and table.txt.
 """
 
@@ -125,6 +125,8 @@ def main():
     runs = {n: Run(n) for n in RUNS}
     silo = ConicalSilo(R=R, Rout=R_OUT, angle=BETA, Hcyl=H_CYL, rho=RHO, mu=MU, phi=PHI, model="dp")
     yt, section, _, normal = silo.stresses(runs["case"].rate, 0.0)
+    yj = np.linspace(0.0, 0.55 * H, 50)                 # the radial stress field holds in the lower half of the cone
+    jenike, _, jenike_wall = silo.radial(yj)
 
     fig, ax = plt.subplots(1, 3, figsize=(13.5, 4.6), facecolor=SURFACE)
     for a, z in zip(ax, LEVELS):
@@ -133,6 +135,7 @@ def main():
             k = run.t > -0.2
             a.plot(run.t[k], run.syy[k, run.level(z)], color=RUNS[n][1], lw=1.8, label=RUNS[n][0])
         a.axhline(np.interp(z, yt, section) / 1e3, color=THEORY, lw=1.4, ls=(0, (4, 2)), label="theory (Walters)")
+        a.axhline(np.interp(z, yj, jenike) / 1e3, color=THEORY, lw=1.6, ls=(0, (1, 1.5)), label="theory (Jenike)")
         a.set_ylim(0)
     a = ax[2]
     axes(a, f"Mean and swing from {SKIP:g} s on", "Vertical stress [kPa]", "Height above the outlet [m]")
@@ -142,6 +145,7 @@ def main():
         a.fill_betweenx(run.rows[k], (mean - dev)[k], (mean + dev)[k], color=RUNS[n][1], alpha=0.25, lw=0)
         a.plot(mean[k], run.rows[k], color=RUNS[n][1], lw=1.8)
     a.plot(section / 1e3, yt, color=THEORY, lw=1.4, ls=(0, (4, 2)))
+    a.plot(jenike / 1e3, yj, color=THEORY, lw=1.6, ls=(0, (1, 1.5)))
     a.set_xlim(0, 1.15 * np.nanmax([(r.swings()[0] + r.swings()[1])[r.rows < H].max() for r in runs.values()]))
     a.set_ylim(0, H)
     ax[0].legend(frameon=False, fontsize=9, loc="upper right")
@@ -163,6 +167,8 @@ def main():
         k = yt > H if a is ax[0] else yt > -1           # Walters holds for sand that flows
         a.plot(normal[k] / 1e3, yt[k], color=THEORY, lw=1.4, ls=(0, (4, 2)),
                label="theory (Janssen)" if a is ax[0] else "theory (Janssen, Walters)")
+        if a is ax[1]:
+            a.plot(jenike_wall / 1e3, yj, color=THEORY, lw=1.6, ls=(0, (1, 1.5)), label="theory (Jenike)")
         a.set_xlim(0)
         a.set_ylim(0, H + H_CYL)
     for a in ax:
@@ -180,6 +186,8 @@ def main():
                       + f"{100 * np.median(dev[k] / mean[k]):12.0f} % {run.rate:12.0f}\n")
         out.write("Walters   " + "".join(f"{np.interp(z, yt, section) / 1e3:8.1f}      " for z in TABLE)
                   + f"{silo.beverloo():27.0f} (Beverloo, C 0.58)\n")
+        out.write("Jenike    " + "".join(f"{np.interp(z, yj, jenike) / 1e3:8.1f}      " if z < yj[-1] else f"{'-':>8}      "
+                                         for z in TABLE) + "\n")
     print(open(f"{TUT}/table.txt").read())
 
     fig, ax = plt.subplots(1, 2, figsize=(9, 9), facecolor=SURFACE, sharey=True)
