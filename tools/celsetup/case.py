@@ -163,7 +163,7 @@ def foam_dict(name, body):
 
 def changed(v, default):
     """v as written (bool, int, float or word) when it differs from the solver's
-    default, else None."""
+    default, else None. A default written as 0 takes whole numbers only, 0.0 any number."""
     v, default = schema._word(v), schema._word(default)
     if str(default) in ("yes", "no"):
         return None if str(v) == str(default) else v in (True, "yes")
@@ -174,7 +174,11 @@ def changed(v, default):
             raise ValueError(f"{v!r} is not a number")
         if f == float(default):
             return None
-        return int(f) if isinstance(default, int) else f
+        if not isinstance(default, int):
+            return f
+        if f != int(f):         # never cut a fraction off without a word
+            raise ValueError(f"{v!r} is not a whole number")
+        return int(f)
     return None if str(v).strip() == str(default) else str(v).strip()
 
 

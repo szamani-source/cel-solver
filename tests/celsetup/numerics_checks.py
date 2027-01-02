@@ -93,7 +93,7 @@ def main():
     # 2. edited
     ed = copy.deepcopy(air)
     ed["material"].update(yieldShearJump="no", slowFlowJump="yes", slowFlowMin=0.05,
-                          fullBlendVoid="(0.02 0.2)",
+                          loosening=0.01, fullBlendVoid="(0.02 0.2)",
                           overfillStress="yes", wallCornerFaces="no", limiterU="superbee",
                           limiterEpsP="minmod", restRelaxTime=0.05, restRelaxSpeed=0.02,
                           princetonFr=50.0, princetonR=3, princetonMax=0.62,
@@ -110,7 +110,7 @@ def main():
     case.write_case(case.resolve(ed), c)
     m = foamdict.read(f"{c}/constant/materialProperties")
     wm = {"yieldShearJump": "no", "slowFlowJump": "yes", "slowFlowMin": "0.05",
-          "fullBlendVoid": "(0.02 0.2)",
+          "loosening": "0.01", "fullBlendVoid": "(0.02 0.2)",
           "overfillStress": "yes", "wallCornerFaces": "no", "princetonFr": "50.0",
           "princetonR": "3.0", "princetonMax": "0.62", "phi0": "0.6", "phiC": "0.58",
           "bPhi": "0.1", "KDil": "1.0"}
@@ -186,6 +186,9 @@ def main():
     bad = copy.deepcopy(air)
     bad["gas"]["nCorr"] = "two"
     raises(bad, ["two", "number"], "a word for a number")
+    bad = copy.deepcopy(air)
+    bad["gas"]["nCorr"] = 2.5
+    raises(bad, ["2.5", "whole number"], "a fraction for a whole number (not cut to 2)")
 
     print("FAILED: " + "; ".join(fails) if fails else "ALL PASS")
     return 1 if fails else 0

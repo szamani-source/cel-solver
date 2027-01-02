@@ -85,7 +85,7 @@ MATERIAL = [
       "recommended and fullBlend, else no)", ["auto", "yes", "no"], "advanced"),
     E("slowFlowMin", 0.01, "", "smallest scale factor of slowFlowJump, in (0, 1]",
       level="advanced"),
-    E("loosening", 0, "", "the material gets less dense by up to this share before it separates, 0 to "
+    E("loosening", 0.0, "", "the material gets less dense by up to this share before it separates, 0 to "
       "0.05; 0.01 with slowFlowMin 0.1 calms the stress in the hopper of a large silo (decision 0236)",
       level="advanced"),
     E("fullBlendVoid", AUTO, "", "void fraction range over which fullBlend blends, as "

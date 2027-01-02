@@ -547,6 +547,11 @@ the distance from the wall at a few heights.
 7. Wall stress during flow against theory, averaged.
 8. The same on a finer mesh.
 
+**Check that a setting reached the solver** before you judge what it does: its value in the dictionary of the case, and its
+line in the log (`Material gets looser by up to 1 %` for `loosening`). The first runs of `largeSilo` had
+`loosening 0` in the case although the input file said 0.01. They were calmer than the run without the cure, because the second setting
+worked, so nothing looked wrong.
+
 A check without any reference: turn mesh, gravity, walls and bodies by 30 degrees, set `secondOrder no;` and compare.
 Until rounding has grown (a few hundred steps in flowing sand) both runs must agree (`tests/test_turned_mesh.sh`, 0190).
 
