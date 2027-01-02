@@ -106,7 +106,8 @@ celFoam. A stopped run continues from its last write: run `./Allrun` again.
 ## Expected results
 
 Means from 0.5 to 2 s after the opening, vertical stress of a whole row in kPa. Behind +- is the standard deviation over time, the
-size of the swing. Two runs never swing alike, so expect other digits.
+size of the swing. Two runs never swing alike. A second pair, on two processors each, gave median swings of 33 % and 13 %,
+outflows of 299 and 300 kg/s, and means up to 1.3 kPa from these without the cure and up to 0.4 kPa with it.
 
 | Height above the outlet | Without the cure | With the cure | Theory (Walters) |
 | --- | --- | --- | --- |
@@ -126,11 +127,11 @@ size of the swing. Two runs never swing alike, so expect other digits.
 ![Stress on the wall at rest and while the silo empties](wall-stress.png)
 
 - **While it empties** the wall stress follows Janssen in the cylinder and Walters in the cone. The mean vertical stress in the cone
-  stays 1 to 3 kPa above Walters. We have no explanation for that yet.
+  stays 1 to 4 kPa above Walters. We have no explanation for that yet.
 - **The outflow is 18 % above Beverloo.** The cells at the outlet cause it: the Couto silo also gives about 20 % too much with rows of
   25 mm ([LESSONS](../../LESSONS.md#mesh)). Use finer cells there when the rate counts.
 
-Run time on four cores: about 20 minutes with 2 processors for each run, 35 minutes with one.
+Run time on four cores: about 25 minutes with 2 processors for each run, 35 minutes with one.
 
 ## Your own large silo
 

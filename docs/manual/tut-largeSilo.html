@@ -20,7 +20,7 @@
 <dt>Category</dt><dd><span class="tag">Solid only</span></dd>
 <dt>Folder</dt><dd><code>tutorials/solid/largeSilo</code></dd>
 <dt>Shows</dt><dd>Cells, wall shell, ramp of gravity and damping of a large silo; <code>loosening</code> with <code>slowFlowMin</code>; how to read a stress that swings</dd>
-<dt>Run time</dt><dd>about 20 minutes for both on four cores</dd>
+<dt>Run time</dt><dd>about 25 minutes for both on four cores</dd>
 <dt>Checked by</dt><dd>a finite element model at rest, Walters and Beverloo; long check <code>tests/manual/test_hopper_swings.sh</code></dd>
 </dl>
 
@@ -71,7 +71,7 @@ python3 plot.py      # swings.png, wall-stress.png, snapshots.png and table.txt
 <p>A stopped run continues from its last write: run <code>./Allrun</code> again.</p>
 
 <h2 id="results">Results</h2>
-<p>Means from 0.5 to 2 s after the opening, vertical stress of a whole row in kPa. Behind &plusmn; is the standard deviation over time, the size of the swing. Two runs never swing alike, so expect other digits.</p>
+<p>Means from 0.5 to 2 s after the opening, vertical stress of a whole row in kPa. Behind &plusmn; is the standard deviation over time, the size of the swing. Two runs never swing alike. A second pair, on two processors each, gave median swings of 33 % and 13 %, outflows of 299 and 300 kg/s, and means up to 1.3 kPa from these without the cure and up to 0.4 kPa with it.</p>
 <table>
 <thead><tr><th>Height above the outlet</th><th>Without the cure</th><th>With the cure</th><th>Theory (Walters)</th></tr></thead>
 <tbody>
@@ -101,7 +101,7 @@ python3 plot.py      # swings.png, wall-stress.png, snapshots.png and table.txt
 <ul>
 <li>The cure halves the swings in the cone and leaves the outflow as it is. Above 3 m both runs are equal.</li>
 <li>At rest the wall stress is within 3 % of the finite element model from the outlet to a height of 10 m. Within half a metre of the corner it is up to 20 % off, because the jump there is spread over the cells beside it.</li>
-<li>While the silo empties, the wall stress follows Janssen in the cylinder and Walters in the cone. The mean vertical stress in the cone stays 1 to 3 kPa above Walters. We have no explanation for that yet.</li>
+<li>While the silo empties, the wall stress follows Janssen in the cylinder and Walters in the cone. The mean vertical stress in the cone stays 1 to 4 kPa above Walters. We have no explanation for that yet.</li>
 <li>The outflow is 18 % above Beverloo because of the 25 mm cells at the outlet. Use finer cells there when the rate counts.</li>
 <li>Compare means over a second or more, never one moment.</li>
 </ul>
