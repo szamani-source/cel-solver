@@ -302,6 +302,14 @@ class eulerianSolid
         Switch slowFlowJump_;
         scalar slowFlowMin_;
 
+        //- Material that loosens (decision 0236): materialProperties loosening
+        //  (default 0). A cell whose void is below this fraction is full, as
+        //  long as its density stays above (1 - loosening) of the density of
+        //  the packed material: granular material that gives way gets a
+        //  little less dense before it separates. Without it every trace of
+        //  void keeps all stress out of the cell until it has closed
+        scalar loosening_;
+
         //- WP 3.6h (decision 0049): materialProperties fullBlend yes (with
         //  freeSurface). Instead of the nearly-full snap (decisions 0044,
         //  0045), cells with void between 1e-4 and 1e-2 blend the full and

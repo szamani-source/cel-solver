@@ -555,6 +555,7 @@ and the difference. Never loosen a limit so that a check passes.
 | Flow rate far too low | coarse outlet cells; `fit` is not `plane_strain`; `normalCap` missing; default damping with stiff grains | 3 to 5 mm outlet cells; check the set of flow rules; compare two values of E |
 | Flow stops though the outlet is open | cohesion or an outlet below the critical width: this can be real | compare with Jenike's width; run with `c 0` |
 | Single cells at 20 m/s or more | partly filled cells | `fullBlend yes` |
+| Stress in the hopper of a large silo swings by half its mean and more while it empties | cells with a trace of void carry nothing until the gap closes: the sand falls and hits | `loosening 0.01; slowFlowMin 0.1;` (0236), and compare averages over a second or more |
 | Run blows up while settling | tiny cells; an STL that is not closed or overlaps another; wall on a mesh line | `celCheck`, `surfaceCheck`; move the wall by half a cell |
 | Material behind the wall | STL not closed, or it ends inside the mesh; an inlet wider than the silo | `surfaceCheck`; extend the STL past the mesh; end the inlet inside the wall |
 | Material hangs in the air or packs under the inlet | settling damping holds the feed, or versions before 2.3.0 | version 2.3.0 or later; `dampingStart` only after the fill (0172) |

@@ -1757,6 +1757,16 @@ void Foam::eulerianSolid::remapFreeSurface(const scalar dt)
         (
             a >= 1 - 1e-15          // rounding (decision 0234)
          || (
+                // Loosened, not separated (decision 0236): the void becomes
+                // lower density. The mass is unchanged
+                loosening_ > 0
+             && a >= 1 - loosening_
+             && mNew[celli]
+             >= (1 - loosening_)*rho0_*Vt[celli]
+               *(1 + max(-tr(sigma_[celli])/3, scalar(0))/Kbulk)
+               *(dilatant ? Foam::exp(-tr(epsP_[celli])) : scalar(1))
+            )
+         || (
                 flowImpedance_
              && !fullBlend_
              && a >= 1 - nearlyFull

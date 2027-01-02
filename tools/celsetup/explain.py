@@ -59,6 +59,7 @@ MATERIAL = {
     },
     "slowFlowJump": "normal damping scaled down to the flow speed (0138); needs yieldShearJump no",
     "slowFlowMin": "smallest factor of slowFlowJump",
+    "loosening": "the material may get this much less dense before it opens a gap: calmer hopper (0236)",
     "linearWalls": "speed and stress on straight lines up to inclined walls (0158)",
     "wallLines": "stress of the cells at an STL wall on a straight line (0167)",
     "wallPatchExtrapolation": "stress at a mesh side wall extrapolated from the cell (0061, 0203)",

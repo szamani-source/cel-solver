@@ -85,6 +85,9 @@ MATERIAL = [
       "recommended and fullBlend, else no)", ["auto", "yes", "no"], "advanced"),
     E("slowFlowMin", 0.01, "", "smallest scale factor of slowFlowJump, in (0, 1]",
       level="advanced"),
+    E("loosening", 0, "", "the material gets less dense by up to this share before it separates, 0 to "
+      "0.05; 0.01 with slowFlowMin 0.1 calms the stress in the hopper of a large silo (decision 0236)",
+      level="advanced"),
     E("fullBlendVoid", AUTO, "", "void fraction range over which fullBlend blends, as "
       "'(0.0001 0.01)'; (0.02 0.2) keeps loosened cells above an outlet at second order "
       "(decision 0160; auto: (0.02 0.2) with rules: recommended and fullBlend, else the solver's "
@@ -186,7 +189,8 @@ MATERIAL = [
 
 # Material entries of the Numerics tab: written only when they differ from the
 # solver's default (key -> materialProperties keyword or sub-dictionary)
-MATERIAL_NUMERICS = ["yieldShearJump", "slowFlowJump", "slowFlowMin", "fullBlendVoid",
+MATERIAL_NUMERICS = ["yieldShearJump", "slowFlowJump", "slowFlowMin", "loosening",
+                     "fullBlendVoid",
                      "overfillStress", "looseFall",
                      "wallCornerFaces", "faceStatePosition", "wallLines", "wallPatchExtrapolation", "linearWalls",
                      "stressJumpVelocity", "stressJumpTime", "stressJumpAcross", "stressJumpShare",

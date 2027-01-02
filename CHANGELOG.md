@@ -5,6 +5,9 @@ changes when case files stop working unchanged.
 
 ## Not released yet
 
+- New setting `loosening` (materialProperties, default 0: nothing changes). In the hopper of a large silo the stress swings by half its mean and more while it
+  empties, because a cell with a trace of void carries no stress until the gap has closed. With `loosening 0.01` and `slowFlowMin 0.1` the sand gets up to 1 % less dense before
+  it separates, and the swings fall to about half, with the same outflow (decision 0236, `test_loosening.sh`, long check `tests/manual/test_hopper_swings.sh`).
 - `test_wedge_silo` compares the round silo with its 3D quarter over most of the emptying, 98 to 64 % full, instead of 90 to 70 % (decision 0235). Same limits; one run
   scatters less over the longer part. No change of the solver.
 - In axisymmetric cases the vertical stress of the cells on the axis drifted away from the next column during discharge (1.4 times as high

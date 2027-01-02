@@ -20,7 +20,7 @@ equal widths, the stiff fed silo is averaged over 2 s (0226). WP SC.24: one and 
 walls, 3D runs take 8 % less time (0230), and the row next to a wall keeps its gradient where the cells along it differ by a millionth (0231). Known issues: of the manual checks, the usual STL wall of the
 flat-sided silo reads 15.2 % less than a fitted wall above the corner while it empties (limit 15 %, `test_wall_rules_plane_3d.sh plane`; the check runs without
 the slow-flow rules of the silo cases, with them 9 %, decision 0226), and the matched feed of the stiff silo fills it by 4 to 7 % from run to run, in 2.4.0 as now (limit 3 %, `test_fed_silo_stiff.sh`,
-decision 0226), because a full tank flows more slowly than a half empty one; the cause is the next package, SC.26, and the next version waits for it.
+decision 0226), because the check feeds a full tank with the outflow of a half empty one. WP SC.26, in work: the stress in the hopper of a large silo swings while it empties, because cells with tiny voids carry nothing; the setting `loosening` (decision 0236) calms it. SC.27: the stiff fed silo, waits for a choice of Sia, and the next version waits for it.
 
 ## Work packages
 
