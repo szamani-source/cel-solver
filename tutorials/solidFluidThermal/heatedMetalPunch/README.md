@@ -64,12 +64,12 @@ Pressure on the punch against Prandtl's formula, and where the work of the punch
 | Quantity | celFoam | Compare with |
 | --- | --- | --- |
 | Pressure at 0.2 to 0.6 mm | 3.09 yield stresses | 2.97 (Prandtl, (2 + pi)/sqrt(3)); more later, as the metal hardens |
-| Work of the punch | 10.36 J |  |
-| Heat in the metal | 8.25 J, 80 % of the work | at most 90 %; the rest is elastic energy and numerical damping |
-| Hottest cell | +46.7 K at a plastic strain of 0.92 | +49.8 K by hand from its strain, before heat flows away |
+| Work of the punch | 10.39 J |  |
+| Heat in the metal | 8.37 J, 81 % of the work | at most 90 %; the rest is elastic energy and numerical damping |
+| Hottest cell | +51.5 K at a plastic strain of 0.99 | +54.7 K by hand from its strain, before heat flows away |
 | Energy balance | closed to 1e-9 J |  |
 
-Run of 2026-12-31 with 2.4.0.
+Run of 2027-01-02 with 2.5.0.
 
 - The heat must stay below `plasticHeating` times the work. If it is above, the time step or
   the cells are too large.

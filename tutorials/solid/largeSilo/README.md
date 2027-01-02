@@ -70,6 +70,7 @@ outflow stays the same. More is not better: in another large silo 0.3 calmed the
 differ. It is not part of `rules: recommended`, so write the line yourself. It works in every version since 2.0.
 
 **What it does not do.** The swings get smaller, they do not vanish. Real silos pulsate too. Compare means over a second or more.
+In a larger silo than this one the line calmed only the lowest part of the cone, and the mean above it stayed too high.
 
 Full account, with what was tried and rejected: decision 0236.
 
@@ -101,15 +102,15 @@ Means from 0.5 to 2 s after the opening, vertical stress of a whole row in kPa. 
 size of the swing. Two runs never swing alike. A second pair, on two processors each, gave median swings of 33 % and 13 %,
 outflows of 299 and 300 kg/s, and means up to 1.3 kPa from these without the cure and up to 0.4 kPa with it.
 
-| Height above the outlet | Without the cure | With the cure | Theory (Walters) |
-| --- | --- | --- | --- |
-| 0.5 m | 3.4 +- 1.9 | 3.6 +- 0.8 | 2.6 |
-| 1.0 m | 6.6 +- 2.8 | 6.3 +- 1.0 | 4.2 |
-| 1.5 m | 10.2 +- 3.1 | 7.7 +- 1.3 | 6.0 |
-| 2.0 m | 11.9 +- 3.4 | 10.3 +- 1.8 | 8.6 |
-| 3.0 m | 23.8 +- 2.4 | 24.2 +- 2.1 | 21.0 |
-| Swing, median of the cone | 31 % of the mean | 16 % | |
-| Outflow | 299 kg/s | 298 kg/s | 252 (Beverloo, C 0.58) |
+| Height above the outlet | Without the cure | With the cure | Theory (Jenike) | Theory (Walters) |
+| --- | --- | --- | --- | --- |
+| 0.5 m | 3.4 +- 1.9 | 3.6 +- 0.8 | 4.2 | 2.6 |
+| 1.0 m | 6.6 +- 2.8 | 6.3 +- 1.0 | 6.4 | 4.2 |
+| 1.5 m | 10.2 +- 3.1 | 7.7 +- 1.3 | 8.6 | 6.0 |
+| 2.0 m | 11.9 +- 3.4 | 10.3 +- 1.8 | 10.9 | 8.6 |
+| 3.0 m | 23.8 +- 2.4 | 24.2 +- 2.1 | does not hold here | 21.0 |
+| Swing, median of the cone | 31 % of the mean | 16 % | | |
+| Outflow | 299 kg/s | 298 kg/s | | 252 (Beverloo, C 0.58) |
 
 - **The cure halves the swings and leaves the outflow as it is.** Above 3 m both runs are equal: there the sand hardly swings.
 - **At rest the wall stress is that of an independent finite element model**, within 3 % from the outlet to a height of 10 m. Half a metre
@@ -118,8 +119,10 @@ outflows of 299 and 300 kg/s, and means up to 1.3 kPa from these without the cur
 
 ![Stress on the wall at rest and while the silo empties](wall-stress.png)
 
-- **While it empties** the wall stress follows Janssen in the cylinder and Walters in the cone. The mean vertical stress in the cone
-  stays 1 to 4 kPa above Walters. We have no explanation for that yet.
+- **While it empties** the wall stress follows Janssen in the cylinder and Walters in the cone. The mean vertical stress in the lower
+  half of the cone is that of Jenike's radial stress field, within 14 % at 0.5 m and within 11 % above it. That theory solves the equilibrium of the
+  flowing cone in full. Walters looks at whole slices and has to guess how the stress spreads over the width. Here that guess puts twice the mean stress at the wall, the full
+  solution 1.5 times, so Walters gives too low a mean (decision 0240).
 - **The outflow is 18 % above Beverloo.** The cells at the outlet cause it: the Couto silo also gives about 20 % too much with rows of
   25 mm ([LESSONS](../../LESSONS.md#mesh)). Use finer cells there when the rate counts.
 
@@ -131,7 +134,7 @@ Run time on four cores: about 25 minutes with 2 processors for each run, 35 minu
 2. Set the cells: 8 or more across the outlet radius, rows that grow slowly upwards. `celCheck case` names the cell that sets the
    time step.
 3. Set `gravityRamp` to the value that `celCheck` prints or more, and open the outlet after about twice that.
-4. Let it empty for 2 s or more, and take means. Compare the mean in the cylinder with Janssen, in the cone with Walters, and the outflow with
+4. Let it empty for 2 s or more, and take means. Compare the mean in the cylinder with Janssen, in the lower half of the cone with Jenike, above it with Walters, and the outflow with
    Beverloo (`tools/conical_silo_theory.py`). `plot.py` does all three: change the numbers at its head.
 5. Repeat on finer cells before you use a number.
 
@@ -140,4 +143,5 @@ Run time on four cores: about 25 minutes with 2 processors for each run, 35 minu
 - S. Ding, J.M. Rotter, J.Y. Ooi, G. Enstad, D. Xu (2013). Normal pressures and frictional tractions on shallow conical hopper walls
   after concentric filling: predictions and experiments. Chemical Engineering Science 89, 264-272,
   doi:10.1016/j.ces.2012.11.028. Values used: bulk density, friction angle, wall friction.
-- R.M. Nedderman (1992). Statics and Kinematics of Granular Materials. Cambridge University Press (Janssen, Walters, Beverloo).
+- A.W. Jenike (1964). Storage and Flow of Solids. Bulletin 123, Utah Engineering Experiment Station (radial stress field).
+- R.M. Nedderman (1992). Statics and Kinematics of Granular Materials. Cambridge University Press (Janssen, Walters, Beverloo; radial stress field in chapter 7).

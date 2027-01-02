@@ -69,14 +69,14 @@ celFoam. A stopped run continues from its last write: run `./Allrun` again.
 
 ## Expected results
 
-Two runs of 2026-12-31 with 2.4.0 on the shipped settings, on four processors and on one (pictures). The speeds are
-those of one moment, and there the two runs differ by 5 %; the mass flow, a mean over 1.4 s, by 0.1 %:
+Two runs of 2026-12-31 with 2.4.0 on the shipped settings, on four processors and on one (pictures), and one of 2027-01-02
+with 2.5.0. The speeds are those of one moment, and there the runs differ by up to 11 %; the mass flow, a mean over 1.4 s, by 0.1 %:
 
 |  | celFoam, 7 mm | Abaqus, 7 mm |
 | --- | --- | --- |
-| Peak speed 80 mm above the outlet, m/s | 0.61 to 0.64 | 0.613 |
-| Peak speed 120 mm above the outlet, m/s | 0.45 to 0.48 | 0.406 |
-| Mass flow of the full bin, 1.4 to 2.8 s after opening, kg/s | 8.82 | 8.1 to 9.4 |
+| Peak speed 80 mm above the outlet, m/s | 0.60 to 0.64 | 0.613 |
+| Peak speed 120 mm above the outlet, m/s | 0.43 to 0.48 | 0.406 |
+| Mass flow of the full bin, 1.4 to 2.8 s after opening, kg/s | 8.81 | 8.1 to 9.4 |
 
 ![Speed across the bin at two heights](speed.png)
 
@@ -96,6 +96,6 @@ Beverloo's law for a slot gives rho sqrt(g) D^1.5 = 12.0 kg/s times a constant C
 0.142 m, no grain size). celFoam gives C = 0.74, the paper 0.67 to 0.78. Published continuum runs
 with less friction give 1.4 to 1.55 (`docs/spec/silo-reference.md`), and C falls with the friction.
 
-**Stiffness.** With the paper's 10.674 MPa (`./Allrun 10.674`, about 1.8 h on 4 cores) the flow is 5 % lower: 8.4 kg/s,
-with peak speeds of 0.59 and 0.42 m/s at the two heights, 4 % below and 3 % above the paper. Up to version 2.2.3 it was
+**Stiffness.** With the paper's 10.674 MPa (`./Allrun 10.674`, about 1.8 h on 4 cores) the flow is 6 % lower: 8.3 kg/s,
+with peak speeds of 0.58 and 0.41 m/s at the two heights, 6 % below the paper and equal to it. Up to version 2.2.3 it was
 about 15 % lower: the solver overestimated the friction inside stiff material (decision 0191).

@@ -451,6 +451,8 @@ against Janssen (Nedderman), Beverloo and other comparisons. Results:
 | SC.28 | The long checks of `tests/manual` run on the server, all on one state of the code (decision 0238). Added 2027-01-02 | The workflow `long-checks` runs on a pull request and prints the verdict and the time of every check |
 | SC.29 | Tutorial for a large silo, `tutorials/solid/largeSilo`, with the cure for swinging stress explained in its README. Asked for by Sia, 2027-01-02 | `tests/test_solid_tutorials.sh` runs it; its README compares both runs with Walters and Beverloo |
 | SC.30 | Two parallel runs at a time on one workstation keep their speed (decision 0239). Found by running the tutorial of SC.29 as a user does, 2027-01-02 | `tests/test_celsetup_run.sh` checks what `Allrun` tells `mpirun` on a workstation and in a job |
+| SC.31 | STL walls against mesh walls with the rules of the silo cases (decision 0241, chosen by Sia). Split from SC.27, 2027-01-02 | `tests/manual/test_cut_wall_alignment.sh` passes, all limits as they were |
+| SC.32 | Why the mean stress in the cone of a large silo lies above Walters: theory of the flowing cone after Jenike (decision 0240). Found in SC.29, 2027-01-02 | `tests/test_conical_silo_theory.sh` checks the field; the README of `largeSilo` compares with it |
 
 ## Case-setup GUI for version 2 (UI series, decision 0147)
 

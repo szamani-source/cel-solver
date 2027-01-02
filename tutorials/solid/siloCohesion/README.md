@@ -86,11 +86,11 @@ the stream are void, where the material tears apart at its tensile strength.
 | --- | --- | --- |
 | 80 mm | 0.1 % of the fill | 0.3 kg/s/m (0.3 % of Beverloo with C = 1): holds |
 | 100 mm | 0.6 % of the fill | 2.4 kg/s/m (1.3 % of Beverloo with C = 1): creeps, no free flow |
-| 140 mm | 30 % of the fill | 160 kg/s/m (54 % of Beverloo with C = 1): flows |
+| 140 mm | 27 % of the fill | 144 kg/s/m (49 % of Beverloo with C = 1): flows |
 
-Run of 2026-12-31 with 2.4.0 (E 10 MPa, 10 mm). Cohesive material falls in lumps, so the rate goes up and down by a fifth
+Run of 2027-01-02 with 2.5.0 (E 10 MPa, 10 mm). Cohesive material falls in lumps, so the rate goes up and down by a fifth
 from one tenth of a second to the next. Runs that differ in the last digits, or by 0.01 to 0.1 % in the cohesion, gave 130 to 179 kg/s/m with the 140 mm outlet and
-29 to 32 % of the fill: compare such rates over a longer time or over several runs. On 5 mm cells the 80 mm outlet lets out 0.03 % of the fill
+27 to 32 % of the fill: compare such rates over a longer time or over several runs. On 5 mm cells the 80 mm outlet lets out 0.03 % of the fill
 and then nothing, so its creep is an effect of the cells. With 100 mm on 5 mm cells a dome 65 to 85 mm high comes loose above the outlet, falls
 out within a second of the opening (3.6 and 4.5 % of the fill in two runs), and the arch above it holds the rest. That is the
 picture behind Jenike's formula; so close to the critical width the fine cells are needed to see it. With soft material (E 1 MPa) a tank near its critical width still creeps at about 1 % of Beverloo's rate:

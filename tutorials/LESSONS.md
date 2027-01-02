@@ -519,6 +519,7 @@ simulations beside each other hide.
 | --- | --- | --- |
 | Wall stress in a cylinder | Janssen | `tools/conical_silo_theory.py`, `tools/silo_reference.py` |
 | Wall stress in a cone | Walters, Nedderman | `tools/conical_silo_theory.py` |
+| Mean stress in the lower half of a flowing cone | Jenike's radial stress field | `tools/conical_silo_theory.py --radial` |
 | Flow rate | Beverloo. Its constant is uncertain, so it gives a range: 110 to 131 kg/s for the Couto silo | READMEs of the silo tutorials |
 | Force on a footing | Prandtl, 2 + pi | [stripFooting](solid/stripFooting/README.md) |
 | Gas and temperature | Ergun, Terzaghi, Wen and Yu, Schumann, Graetz | `tools/gas_reference.py`, `tools/thermal_reference.py` |
