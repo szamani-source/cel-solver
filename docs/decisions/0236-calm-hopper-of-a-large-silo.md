@@ -41,7 +41,8 @@ was put down to the new setting. Each of the two had been run alone only once, a
 So the gaps follow from the waves, not the other way round. The setting was taken out again before any release.
 
 Also tried and rejected: a bulk viscosity (calms, but slows a 0.4 m tank by 30 % and a conical silo by 19 %), the same from the true volume rate (does not calm), damping of the part of the velocity that
-changes in time (slows the start), friction that depends on speed, other wall friction, stiffer sand.
+changes in time (slows the start), friction that depends on speed, other wall friction, stiffer sand, the full
+elastic damping up to 5 % of the local pressure (changes nothing), a viscoelastic part of the stress (unstable beside gaps).
 
 ## Decision
 
