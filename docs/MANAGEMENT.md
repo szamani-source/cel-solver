@@ -53,6 +53,10 @@ Run every tutorial in full and compare what it reports with its page: the workfl
 test had shown (decisions 0175 to 0185): a tutorial whose number moves without a known reason is a fault
 until it is explained.
 
+Run all long checks of `tests/manual` too, on the same solver sources: the workflow `long-checks` runs them in a
+few hours, and `tests/manual/test_gas_scaling.sh` on a machine with four idle cores (decision 0238). Nothing goes out
+while one of them is still running.
+
 ## What Sia does
 
 - Answers items under "Waiting on Sia" in `docs/STATUS.md`.

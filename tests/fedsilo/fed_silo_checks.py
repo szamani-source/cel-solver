@@ -32,8 +32,15 @@ Checks:
 CEL_FED_E sets another stiffness: tests/manual/test_fed_silo_stiff.sh runs 10 MPa, where
 a wrong pressure in the flowing material shows (decision 0173). There the runs last 3 s and
 the window is 1 to 3 s after the opening, because stiff material takes 0.5 to 1 s to reach
-its steady flow and its rate then goes up and down by more than the limits from one
-half-second to the next (decision 0226).
+its steady flow (decision 0226). From 1 MPa on (decision 0237):
+- the runs have the rules of every silo case of the setup tool (`fullBlend yes`,
+  `fullBlendVoid (0.02 0.2)`, `yieldShearJump no`, `slowFlowJump yes`). The rules of the soft runs damp flowing
+  material as if it were elastic, and the outflow of a stiff tank rises as it empties.
+  One more run, "plain", keeps the rules of the soft runs; checks 1, 4 and 5 hold for it too;
+- R is the outflow at the depth of the fed tank: the run without a feed starts 0.75 m deep,
+  and R is its mean outflow while it passes 0.63 to 0.57 m;
+6. the outflow does not depend on the depth: in that run the mean at 0.5 m and at 0.3 m
+   differ by at most 10 %. Without `slowFlowJump` they differ by 23 %.
 
 Run by tests/test_fed_silo.sh after celVoidCheck is built:
 
@@ -68,6 +75,14 @@ FALL = math.sqrt(2 * vc.G_ACC * (H + HEADROOM * CELL))
 MAXCO = 0.4
 RULES = ("mu2 0.961813;\nI0 0.279;\nd 0.001;\nrhoS 2650;\nshearCap yes;\n"
          "spreadLayers yes;\nflowImpedance yes;\nnormalCap yes;\n")
+STIFF = E >= 1e6
+# rules of every silo case of the setup tool (decisions 0185, 0237)
+SILO_RULES = ("fullBlend yes;\nfullBlendVoid (0.02 0.2);\nyieldShearJump no;\nslowFlowJump yes;\n"
+              if STIFF else "")
+DEEP = dict(H=0.75, t_dis=5.6)     # run without a feed: fill [m], time after the opening [s]
+# depths of the material between which its outflow is taken [m]: of the fed tank, 0.5 m, 0.3 m
+LEVELS = dict(full=(0.63, 0.57), high=(0.53, 0.47), low=(0.33, 0.27))
+DEPTH_LIMIT = 0.10                 # change of the outflow from 0.5 to 0.3 m, check 6
 # history columns (voidCheck)
 STEP, T, MASS, SMAX, SEMPTY, UMAX, OUT, FED = 0, 1, 2, 7, 8, 9, 14, 22
 
@@ -110,14 +125,14 @@ def block_mesh(path, nx, ny):
              + "\n".join(blocks) + "\n);\nboundary\n(\n" + "\n".join(pt) + "\n);\n")
 
 
-def setup(work, name, feed):
+def setup(work, name, feed, H=H, t_dis=T_DIS, rules=RULES + SILO_RULES):
     """feed: mass rate per metre of depth [kg/s/m] (0: inlet never opens)."""
     nx = int(round(W / CELL))
     ny = int(math.ceil(H / CELL - 1e-9)) + HEADROOM
     path = f"{work}/{name}"
     material = (f"type mohrCoulomb;\nE {E!r};\nnu {NU!r};\nphi {PHI!r};\nc 0;\npsi 0;\n"
-                "sigmaT 0;\n" + RULES)
-    check = dict(fill=[0.0, 0.0, W, H], U0=[0.0, 0.0, 0.0], tEnd=T_OPEN + T_DIS,
+                "sigmaT 0;\n" + rules)
+    check = dict(fill=[0.0, 0.0, W, H], U0=[0.0, 0.0, 0.0], tEnd=T_OPEN + t_dis,
                  maxCo=MAXCO, writeTimes=[T_OPEN])
     vc.make_case(path, nx, ny, material, check)
     block_mesh(path, nx, ny)
@@ -143,8 +158,15 @@ def rate(t, y):
     return np.polyfit(t[sel], y[sel], 1)[0]
 
 
-def run_case(work, name, feed):
-    path = setup(work, name, feed)
+def rate_between(r, levels):
+    """Mean outflow of run r while the depth of its material falls through `levels`."""
+    depth = r["m"] / (RHO * W)
+    i, j = (int(np.searchsorted(-depth, -y)) for y in levels)
+    return (r["out"][j] - r["out"][i]) / (r["t"][j] - r["t"][i])
+
+
+def run_case(work, name, feed, **deep):
+    path = setup(work, name, feed, **deep)
     sec = vc.run(path)
     h = np.loadtxt(f"{path}/history.dat")
     # per metre of depth (the mesh is one cell, CELL, thick)
@@ -155,7 +177,7 @@ def run_case(work, name, feed):
     bal = np.abs((m - fed + out) / m0 - 1.0).max()
     i_open = int(np.where(closed)[0][-1])
     sel = (t >= T_OPEN + WINDOW[0]) & (t <= T_OPEN + WINDOW[1])
-    return dict(name=name, feed=feed, sec=sec, steps=int(h[-1, STEP]), t=t, m=m,
+    return dict(name=name, feed=feed, sec=sec, steps=int(h[-1, STEP]), t=t, m=m, out=out,
                 before=before, bal=bal, r_out=rate(t, out), r_tank=rate(t, m),
                 m_open=m[i_open], dm_win=np.abs(m[sel] / m[i_open] - 1.0).max(),
                 peak=h[~closed, SMAX].max() / (RHO * vc.G_ACC * H),
@@ -166,17 +188,21 @@ def run_case(work, name, feed):
 def main():
     work = sys.argv[1]
     t_all = time.perf_counter()
-    ref = run_case(work, "unfed", 0.0)
-    R = float(ref["r_out"])
+    ref = run_case(work, "unfed", 0.0, **(DEEP if STIFF else {}))
+    R = float(rate_between(ref, LEVELS["full"]) if STIFF else ref["r_out"])
+    cases = [("half", 0.5 * R, {}), ("matched", R, {})]
+    if STIFF:
+        cases.append(("plain", R, dict(rules=RULES)))
     with ThreadPoolExecutor(2) as pool:
-        half, full = pool.map(lambda c: run_case(work, *c), [("half", 0.5 * R), ("matched", R)])
-    runs = (ref, half, full)
+        half, full, *plain = pool.map(lambda c: run_case(work, c[0], c[1], **c[2]), cases)
+    runs = (ref, half, full, *plain)
 
     print(f"T0 tank W = {W} m, H = {H} m, outlet D = {D} m, 10 mm cells, Mohr-Coulomb "
           f"phi {PHI:g}, E = {E / 1e6:g} MPa, T0 rule set;")
     print(f"lid {HEADROOM * CELL:g} m above the fill, inlet D wide in its middle; outlet "
           f"opens and feed starts at {T_OPEN} s; rates over {WINDOW[0]} to {WINDOW[1]} s "
-          "after opening (kg/s/m)")
+          "after opening (kg/s/m)" + (f"; the run without a feed starts {DEEP['H']} m deep, and the "
+                                      f"feed is its rate at {H} m, {R:.1f}" if STIFF else ""))
     for r in runs:
         print(f"  {r['name']:8s} feed {r['feed']:6.2f}: out {r['r_out']:6.2f}, tank "
               f"{r['r_tank']:+7.2f}; fed {r['fed_end']:.2f}, discharged {r['out_end']:.2f} "
@@ -205,6 +231,11 @@ def main():
     report("5 no bursts", peak <= PEAK_LIMIT and fast <= FALL,
            f"largest stress {peak:.1f} weights of the column (<= {PEAK_LIMIT:g}), largest "
            f"speed {fast:.2f} m/s (<= {FALL:.1f})")
+    if STIFF:
+        hi, lo = (rate_between(ref, LEVELS[k]) for k in ("high", "low"))
+        report("6 rate independent of the depth", abs(lo / hi - 1.0) <= DEPTH_LIMIT,
+               f"{hi:.1f} kg/s/m at 50 cm and {lo:.1f} at 30 cm, {100 * (lo / hi - 1):+.1f} % "
+               f"(within {100 * DEPTH_LIMIT:.0f} %)")
     ok = all(res)
     print(f"\nFed silo checks: {'ALL PASS' if ok else 'FAILED'} "
           f"({time.perf_counter() - t_all:.0f} s)")

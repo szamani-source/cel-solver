@@ -83,7 +83,8 @@ MATERIAL = [
     E("slowFlowJump", AUTO, "", "with yieldShearJump no: scale the normal damping between "
       "yielding cells by the flow's Mach number (decision 0138; auto: yes with rules: "
       "recommended and fullBlend, else no)", ["auto", "yes", "no"], "advanced"),
-    E("slowFlowMin", 0.01, "", "smallest scale factor of slowFlowJump, in (0, 1]",
+    E("slowFlowMin", 0.01, "", "smallest scale factor of slowFlowJump, in (0, 1]; 0.1 calms the stress "
+      "in the hopper of a large silo (decision 0236)",
       level="advanced"),
     E("fullBlendVoid", AUTO, "", "void fraction range over which fullBlend blends, as "
       "'(0.0001 0.01)'; (0.02 0.2) keeps loosened cells above an outlet at second order "

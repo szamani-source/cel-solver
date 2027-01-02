@@ -125,6 +125,7 @@ setup adhesivePile 0.002 && ok_log "$work/adhesivePile/smooth" "adhesivePile, sm
 setup compactionColumn 0.02
 setup importedMesh 0.01
 setup coutoHopperFed 0.005
+setup largeSilo 0.002 && ok_log "$work/largeSilo/usual" "largeSilo, without the cure" 0.002
 
 # clusterRun: a job that is stopped by the clock, and one that goes on to the end
 setup clusterRun 0.01

@@ -1,6 +1,6 @@
 # 0226: Compare walls over equal widths, and a stiff fed silo over a longer time
 
-Date: 2027-01-01. Status: accepted.
+Date: 2027-01-01. Status: accepted. The stiff fed silo: continued in 0237.
 
 ## Context
 

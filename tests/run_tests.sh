@@ -12,6 +12,8 @@ shard="${CELFOAM_TEST_SHARD:-1/1}"; si="${shard%/*}"; sn="${shard#*/}"; k=0
 # CELFOAM_TEST_RESULTS=N also prints the last N lines of every test that passes: the numbers
 # behind docs/manual/validation.html
 results="${CELFOAM_TEST_RESULTS:-0}"
+# a test may start several parallel runs at a time: not all on the first cores (decision 0239)
+export OMPI_MCA_hwloc_base_binding_policy=none PRTE_MCA_hwloc_default_binding_policy=none
 for t in "$root"/tests/test_*.sh; do
     k=$((k + 1))
     [ $(( (k - si) % sn )) -eq 0 ] || continue

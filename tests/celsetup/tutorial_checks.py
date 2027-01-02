@@ -10,6 +10,7 @@ the tutorial as a setup-tool input. For each one, through the GUI server:
 - the case's material, gas and temperature dictionaries carry every entry
   of the tutorial's own (numbers to 1e-6); entries the setup tool adds must
   be the solver's defaults, or are listed below with the reason;
+- every number of its material block stands in the case as it was given;
 - checkMesh: Mesh OK; celFoam runs 20 stable steps to End.
 Four tutorials are not setup-tool cases (EXCEPTIONS, with the reason);
 every other folder under tutorials/ must have its input file, so a new
@@ -142,6 +143,14 @@ def compare(t, c):
                     if ok_all else "; ".join(notes))
 
 
+def as_given(config, c):
+    """Numbers of the input file's material that are not in the case as they were given."""
+    m = foamdict.read(os.path.join(c, "constant", "materialProperties"))
+    num = {k: v for k, v in config["material"].items()
+           if isinstance(v, (int, float)) and not isinstance(v, bool) and k in m}
+    return len(num), {k: (v, m[k]) for k, v in num.items() if not foamdict.same(str(v), m[k])}
+
+
 def main(work, only):
     s = socket.socket()
     s.bind(("127.0.0.1", 0))
@@ -191,6 +200,8 @@ def main(work, only):
             check(same, f"{t}: saved and reopened, same settings; {r['summary']}")
             ok, note = compare(t, c)
             check(ok, f"{t}: dictionaries: {note}")
+            n, bad = as_given(o["config"], c)
+            check(not bad, f"{t}: {n} numbers of its material written as given {bad or ''}")
             subprocess.run(["checkMesh"], cwd=c, stdout=open(f"{c}/log.checkMesh", "w"),
                            stderr=subprocess.STDOUT)
             rc, log = run_steps(c, 20)

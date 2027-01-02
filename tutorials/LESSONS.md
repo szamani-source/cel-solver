@@ -40,6 +40,7 @@ the same comments as the tutorials.
 | --- | --- |
 | Is the installation sound? | [smokeBox](solid/smokeBox/README.md) (seconds) |
 | Conical silo, wall pressure and flow | [conicalSilo](solid/conicalSilo/README.md); against measured pressures: [coutoHopper](solid/coutoHopper/README.md) |
+| Large silo (a diameter of some metres) | [largeSilo](solid/largeSilo/README.md): cells, ramp of gravity, and the cure for stress that swings in the hopper |
 | Flat-bottomed silo or bin | [cylindricalSilo](solid/cylindricalSilo/README.md); with standing zones and softening strength: [flatBottomedBin](solid/flatBottomedBin/README.md) |
 | Plane tank with a slot | [siloDischarge](solid/siloDischarge/README.md), written by the setup tool: [setupPlaneTank](solid/setupPlaneTank/README.md) |
 | Plane wedge hopper | [wedgeHopper](solid/wedgeHopper/README.md) |
@@ -98,7 +99,9 @@ outlet. A large closed silo with fine rows at the corner only, and rows taller t
 outlet radius near the outlet, had a wall pressure 26 % too high in the upper part of the cone and
 30 % too low near the outlet, against a finite element model. With even rows all the way down the
 upper part was 8 to 14 % low, the middle within 4 %, and the last half metre above the closed outlet
-20 % high. So let the rows grow above the corner, not below it.
+20 % high. So let the rows grow above the corner, not below it. Rows that start at an eighth of the outlet
+radius and grow slowly to the corner do as well: in [largeSilo](solid/largeSilo/README.md) (25 to 80 mm) the wall
+pressure at rest is within 3 % of a finite element model, except within half a metre of the corner.
 
 **Let the mesh follow the walls.** Cells parallel to the hopper wall (blockMesh blocks with
 curved or inclined sides) are better than a straight mesh cut by the wall. Keep one family of
@@ -108,6 +111,12 @@ mesh lines horizontal: the free surface rules work per mesh line, and on a mesh 
 **Put the STL wall inside the mesh, with cells outside it.** Our silos use a 20 mm STL shell
 with about three rows of cells behind it (0107). The rows behind the wall show any leak: the
 mass there must stay zero.
+
+**Keep that shell thin, also in a large silo.** In a mesh of the setup tool one mesh line follows the middle of the
+shell. With the usual 20 mm the wall stays beside that line, in the same column of cells from the outlet to
+the top. With a shell of 150 mm the wall of a large cone crossed three columns at a slant, and the wall pressure
+at rest had a dip of a tenth at each crossing. Keep `bufferCell` at half the thickness or less, then the
+first column outside the wall lies inside the shell.
 
 **Where the wall passes through a cell matters:**
 
@@ -538,6 +547,11 @@ the distance from the wall at a few heights.
 7. Wall stress during flow against theory, averaged.
 8. The same on a finer mesh.
 
+**Test every setting alone, and check that it reached the solver**: its value in the dictionary of the case, and its line in the log.
+We first calmed the hopper of a large silo with two settings together and explained the effect by the new one. Run alone, the old one
+did all of the work and the new one nothing, and it was taken out again (0236). It came to light because the setup tool had written the
+new one as 0, and the runs were just as calm.
+
 A check without any reference: turn mesh, gravity, walls and bodies by 30 degrees, set `secondOrder no;` and compare.
 Until rounding has grown (a few hundred steps in flowing sand) both runs must agree (`tests/test_turned_mesh.sh`, 0190).
 
@@ -561,7 +575,10 @@ and the difference. Never loosen a limit so that a check passes.
 | Flow rate far too low | coarse outlet cells; `fit` is not `plane_strain`; `normalCap` missing; default damping with stiff grains | 3 to 5 mm outlet cells; check the set of flow rules; compare two values of E |
 | Flow stops though the outlet is open | cohesion or an outlet below the critical width: this can be real | compare with Jenike's width; run with `c 0` |
 | Single cells at 20 m/s or more | partly filled cells | `fullBlend yes` |
+| The outflow of a stiff tank rises as it empties, or a tank fed with its own outflow fills up | elastic damping between flowing cells: the case has no slow-flow options | the whole [set for silos](#flow-rules), above all `slowFlowJump yes` with `fullBlend yes` (0237) |
+| Stress in the hopper of a large silo swings by half its mean and more while it empties | the silo rules leave a hundredth of the normal damping between flowing cells, so pressure waves hardly fade | `slowFlowMin 0.1` (0236), and compare averages over a second or more |
 | Run blows up while settling | tiny cells; an STL that is not closed or overlaps another; wall on a mesh line | `celCheck`, `surfaceCheck`; move the wall by half a cell |
+| Two parallel runs at a time on one computer, each many times slower than alone | Open MPI tied both to the same cores | `export OMPI_MCA_hwloc_base_binding_policy=none` before `mpirun`, not in a cluster job; cases written since 2.5 have it (0239) |
 | Material behind the wall | STL not closed, or it ends inside the mesh; an inlet wider than the silo | `surfaceCheck`; extend the STL past the mesh; end the inlet inside the wall |
 | Material hangs in the air or packs under the inlet | settling damping holds the feed, or versions before 2.3.0 | version 2.3.0 or later; `dampingStart` only after the fill (0172) |
 | The falling stream has gaps or does not speed up | thin streams were treated as solid slabs before 2.3.0 | version 2.3.0 or later (`looseFall`, 0173); compare with U = sqrt(v^2 + 2 g h), alpha = v/U |

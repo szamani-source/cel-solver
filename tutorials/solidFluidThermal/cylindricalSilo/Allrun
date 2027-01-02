@@ -53,7 +53,7 @@ then
         runApplication decomposePar
     fi
     # append to the log when continuing
-    mpirun --oversubscribe -np "$nProcs" celFoam -parallel >> log.celFoam 2>&1
+    mpirun --oversubscribe --bind-to none -np "$nProcs" celFoam -parallel >> log.celFoam 2>&1
     runApplication -o reconstructPar -newTimes
 else
     if [ ! -d 0 ]

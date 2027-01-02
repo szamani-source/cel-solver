@@ -1,0 +1,54 @@
+# largeSilo: a large silo on a cone that empties with calm stresses, as an input of the setup tool.
+# Open it in the setup GUI (celSetup --gui, Open...) or write the case with:
+#   celSetup celSetup.yaml case
+case: case
+# cylinder or bin on a hopper; `celfoam setup --describe conicalHopper` lists its keys
+template: conicalHopper
+
+geometry:
+  diameter: 4.0           # m, inner diameter of the cylinder
+  cylinderHeight: 8.0     # m, above the hopper
+  hopperAngle: 25.0       # deg, hopper wall from the vertical
+  outletDiameter: 0.4     # m
+  fillHeight: top         # m above the outlet, or top
+
+walls:
+  # m, STL shell, as thin as in a small silo. A mesh line runs in the middle of the shell. In a thick shell the wall
+  # crosses the columns of the cone at a slant, and the wall stress gets wavy
+  thickness: 0.02
+  filletTransition: 0.002 # m: a sharp cylinder-hopper corner (decision 0157)
+  filletOutlet: 0.015     # m, rounded outlet edge
+  spout: 0.02             # m, short vertical lip below the outlet
+  # wall friction as a coefficient (sand on stainless steel, Ding et al. 2013); the tool writes the angle, 21.8 deg
+  frictionCoefficient: 0.40
+
+mesh:
+  preset: standard        # its cells are made for a silo 1 m wide: every size below is set by hand
+  outletCell: 0.025       # m, height of the rows at the outlet
+  hopperTopCell: 0.08     # m, rows at the top of the cone
+  topCell: 0.20           # m, rows in the upper cylinder
+  columns: 12             # cells across the radius, at the outlet as in the cylinder
+  growthLength: 1.5       # m over which the rows grow above the corner
+  bufferCell: 0.007       # m, cells outside the wall; at most half the shell, so that the first one lies inside the shell
+
+material:
+  model: druckerPrager    # smooth cone, matched to Mohr-Coulomb in plane strain (0105)
+  rho: 1370               # kg/m^3, dry sand of Ding, Rotter, Ooi, Enstad and Xu (2013)
+  # Pa; the stiffness sets the time step. At 10 MPa the bed presses together by a few cm under its own weight
+  E: 10e6
+  nu: 0.3                 # Poisson's ratio; 0.3 gives the at-rest stress ratio K = 0.43
+  phi: 36                 # deg, internal friction of that sand
+  psi: 1.0                # deg, low for a discharge (0109)
+  d: 0.001                # m, grain size, for the mu(I) law; not given for that sand, so a usual value
+  rules: recommended      # the whole set for silos (decision 0185)
+  # The cure for swinging stress in the hopper of a large silo (decision 0236): at least a tenth of the elastic
+  # damping between flowing cells stays (default 0.01), so that pressure waves fade
+  slowFlowMin: 0.1
+
+run:
+  gravityRamp: 0.5        # s: 4 H/c, one swing of the whole bed; a shorter ramp hits it (0229)
+  damping: 25             # 1/s, until the outlet opens; lower than for a small silo, whose waves are faster
+  openTime: 1.0           # s
+  endTime: 3.0            # s
+  writeInterval: 0.05     # s
+  nProcs: 2               # processors

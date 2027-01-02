@@ -163,7 +163,7 @@ def foam_dict(name, body):
 
 def changed(v, default):
     """v as written (bool, int, float or word) when it differs from the solver's
-    default, else None."""
+    default, else None. A default written as 0 takes whole numbers only, 0.0 any number."""
     v, default = schema._word(v), schema._word(default)
     if str(default) in ("yes", "no"):
         return None if str(v) == str(default) else v in (True, "yes")
@@ -174,7 +174,11 @@ def changed(v, default):
             raise ValueError(f"{v!r} is not a number")
         if f == float(default):
             return None
-        return int(f) if isinstance(default, int) else f
+        if not isinstance(default, int):
+            return f
+        if f != int(f):         # never cut a fraction off without a word
+            raise ValueError(f"{v!r} is not a whole number")
+        return int(f)
     return None if str(v).strip() == str(default) else str(v).strip()
 
 
@@ -603,10 +607,14 @@ mirror() {
 
 # A laptop with 2 cores and 4 threads: Open MPI 4 and 5 count the cores and refuse a third
 # process. Allowed here, as OpenFOAM's own scripts do; not inside a cluster job, where a
-# refusal shows that the job asked for too few tasks.
+# refusal shows that the job asked for too few tasks. Open MPI also ties each process to one core and
+# starts at the first core for every run: two runs at a time share the same cores and are
+# twenty times slower. So the system places the processes here.
 if [ -z "$SLURM_JOB_ID$PBS_JOBID$LSB_JOBID" ]; then
     export OMPI_MCA_rmaps_base_oversubscribe=1
     export PRTE_MCA_rmaps_default_mapping_policy=:oversubscribe
+    export OMPI_MCA_hwloc_base_binding_policy=none
+    export PRTE_MCA_hwloc_default_binding_policy=none
 fi
 
 solve() {

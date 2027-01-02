@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>largeSilo · celFoam manual</title>
+<link rel="stylesheet" href="assets/katex/katex.min.css">
+<link rel="stylesheet" href="assets/manual.css">
+<script defer src="assets/katex/katex.min.js"></script>
+<script defer src="assets/katex/contrib/auto-render.min.js"></script>
+<script defer src="assets/manual.js"></script>
+</head>
+<body>
+<main>
+
+<h1>largeSilo: a large silo that empties with calm stresses</h1>
+<p class="lead">A silo 4 m wide and 12 m high on a steep cone. In a silo of this size the stress in the cone swings several times a second between almost nothing and twice its mean, unless two settings calm it. The silo runs twice, with them and without them.</p>
+
+<dl class="facts">
+<dt>Category</dt><dd><span class="tag">Solid only</span></dd>
+<dt>Folder</dt><dd><code>tutorials/solid/largeSilo</code></dd>
+<dt>Shows</dt><dd>Cells, wall shell, ramp of gravity and damping of a large silo; <code>slowFlowMin</code>; how to read a stress that swings</dd>
+<dt>Run time</dt><dd>about 25 minutes for both on four cores</dd>
+<dt>Checked by</dt><dd>a finite element model at rest, Walters and Beverloo; long check <code>tests/manual/test_hopper_swings.sh</code></dd>
+</dl>
+
+<!-- setup-sketch:begin -->
+<figure class="setup-sketch" id="setup-sketch">
+<div class="sk-scroll"><svg class="sk" viewBox="-44 -9 589 455" width="589" height="455" style="--skw: 589px" role="img" aria-label="Large silo on a cone, wedge model"><defs><pattern id="sk-hatchp" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" class="sk-hatchline"/></pattern><marker id="sk-ah-load" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-load"/></marker><marker id="sk-ah-flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-flow"/></marker><marker id="sk-ah-feed" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-feed"/></marker><marker id="sk-ah-heat" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-heat"/></marker><marker id="sk-ah-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-g"/></marker><marker id="sk-ah-dim" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-dim"/></marker></defs><polygon class="sk-mat" points="227.7,406.0 170.0,282.3 170.0,26.0 298.2,26.0 298.2,282.3 240.5,406.0"/><polyline class="sk-axis" points="234.1,412.4 234.1,19.6"/><polygon class="sk-hatch" points="170.0,26.0 170.0,282.3 163.0,282.3 163.0,26.0"/><polygon class="sk-hatch" points="170.0,282.3 227.7,406.0 221.3,409.0 163.7,285.3"/><polyline class="sk-wall" points="170.0,26.0 170.0,282.3 227.7,406.0"/><polygon class="sk-hatch" points="240.5,406.0 298.2,282.3 304.5,285.3 246.8,409.0"/><polygon class="sk-hatch" points="298.2,282.3 298.2,26.0 305.2,26.0 305.2,282.3"/><polyline class="sk-wall" points="240.5,406.0 298.2,282.3 298.2,26.0"/><polyline class="sk-shut" points="227.7,406.0 240.5,406.0"/><polyline class="sk-lead" points="272.5,338.7 358.2,352.7 358.2,352.7"/><circle class="sk-dot" cx="272.5" cy="338.7" r="2.2"/><text class="sk-label" x="362.2" y="357.2" text-anchor="start"><tspan x="362.2" dy="0">cone 25° to the vertical</tspan></text><polyline class="sk-lead" points="298.2,282.3 358.2,282.3 358.2,282.3"/><circle class="sk-dot" cx="298.2" cy="282.3" r="2.2"/><text class="sk-label" x="362.2" y="286.8" text-anchor="start"><tspan x="362.2" dy="0">sharp corner</tspan></text><polyline class="sk-lead" points="298.2,101.6 358.2,101.6 358.2,101.6"/><circle class="sk-dot" cx="298.2" cy="101.6" r="2.2"/><text class="sk-label" x="362.2" y="98.6" text-anchor="start"><tspan x="362.2" dy="0">walls: friction</tspan><tspan x="362.2" dy="15">coefficient 0.40</tspan></text><polyline class="sk-lead" points="234.1,406.0 158.0,422.0 158.0,422.0"/><circle class="sk-dot" cx="234.1" cy="406.0" r="2.2"/><text class="sk-label" x="154.0" y="419.0" text-anchor="end"><tspan x="154.0" dy="0">outlet 0.4 m:</tspan><tspan x="154.0" dy="15">opens at 1.0 s</tspan></text><polyline class="sk-lead" points="234.1,60.0 158.0,60.0 158.0,60.0"/><circle class="sk-dot" cx="234.1" cy="60.0" r="2.2"/><text class="sk-label" x="154.0" y="64.5" text-anchor="end"><tspan x="154.0" dy="0">axis: wedge (axisymmetric)</tspan></text><polyline class="sk-lead" points="170.0,181.7 158.0,181.7 158.0,181.7"/><circle class="sk-dot" cx="170.0" cy="181.7" r="2.2"/><text class="sk-label" x="154.0" y="171.2" text-anchor="end"><tspan x="154.0" dy="0">dry sand, ρ = 1370 kg/m³</tspan><tspan x="154.0" dy="15">φ = 36°, ψ = 1°, c = 0</tspan><tspan x="154.0" dy="15">E = 10 MPa</tspan></text><line class="sk-dim" x1="170.0" y1="16.0" x2="298.2" y2="16.0" marker-start="url(#sk-ah-dim)" marker-end="url(#sk-ah-dim)"/><text class="sk-dimtext" x="234.1" y="7.0" text-anchor="middle">4.0 m</text><line class="sk-dim" x1="332.2" y1="282.3" x2="332.2" y2="26.0" marker-start="url(#sk-ah-dim)" marker-end="url(#sk-ah-dim)"/><text class="sk-dimtext" x="323.2" y="154.2" text-anchor="middle" transform="rotate(-90 323.2 154.2)">8.0 m</text><line class="sk-g" x1="358.2" y1="32.0" x2="358.2" y2="62.0" marker-end="url(#sk-ah-g)"/><text class="sk-label sk-it" x="367.2" y="52.0" text-anchor="start"><tspan x="367.2" dy="0">g</tspan></text></svg></div>
+<figcaption><strong>Case setup.</strong> Section through the axis; the solver meshes a 1-cell wedge and an STL shell follows the wall. Starts full, and gravity comes on over 0.5 s. <span class="sk-legend"><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><rect class="sk-mat" x="1" y="2" width="20" height="11"/></svg>granular material</span><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><line class="sk-axis" x1="1" y1="8" x2="21" y2="8"/></svg>symmetry plane or axis</span><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><rect class="sk-hatch" x="1" y="7" width="20" height="6"/><line class="sk-wall" x1="1" y1="7" x2="21" y2="7"/></svg>wall (friction as listed)</span><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><line class="sk-shut" x1="1" y1="8" x2="21" y2="8"/></svg>outlet: wall until it opens</span></span></figcaption>
+</figure>
+<!-- setup-sketch:end -->
+
+<h2 id="problem">Problem</h2>
+<p>A cylinder 4 m wide and 8 m high stands on a cone at 25&deg; to the vertical with an outlet of 0.4 m. It starts full of dry sand. Gravity comes on over 0.5 s with the outlet closed. The outlet opens at 1.0 s, and the silo empties for 2 s. The silo is an example, not a built one. The sand is that of <a class="cite" href="references.html#ref-ding2013">Ding et al. (2013)</a>.</p>
+
+<h2 id="setup">Case setup</h2>
+<table>
+<thead><tr><th>Item</th><th>Value</th></tr></thead>
+<tbody>
+<tr><td>Geometry</td><td>template <code>conicalHopper</code> of <code>celfoam setup</code>: cylinder 4.0 m, cone 25&deg;, outlet 0.4 m, sharp corner</td></tr>
+<tr><td>Material</td><td>dry sand: bulk density 1370 kg/m&sup3;, friction angle 36&deg;, E 10 MPa, nu 0.3, dilation 1&deg;, no cohesion; Drucker-Prager cone matched in plane strain</td></tr>
+<tr><td>Walls</td><td>friction coefficient 0.40 (sand on stainless steel)</td></tr>
+<tr><td>Mesh</td><td>1,952 cells on a 5&deg; wedge: rows of 25 mm at the outlet, 80 mm at the top of the cone, 200 mm in the cylinder, 12 columns</td></tr>
+<tr><td>Run</td><td>outlet opens at 1.0 s, end 3.0 s, writes every 0.05 s</td></tr>
+</tbody>
+</table>
+
+<h2 id="modelling">Modelling approach</h2>
+<ul>
+<li><strong>Why the stress swings.</strong> Between flowing cells the silo rules take away nearly all of the elastic damping (<code>slowFlowJump</code>, down to a hundredth), because in full it holds slow sand back (decision 0138). In a large bed a pressure wave then hardly fades. The waves pull the sand apart here and there: at any moment one cell in seven of the cone holds a gap, most of them less than a thousandth of the cell. Such a cell carries nothing until the gap has closed, so the sand above it falls and hits, and the hit sends the next wave. The hits also lift the mean stress.</li>
+<li><strong>The cure.</strong> <code>slowFlowMin 0.1</code> keeps a tenth of the elastic damping between flowing cells. The waves fade, and the outflow stays the same (decision 0236).</li>
+<li><strong>When to use it.</strong> For a silo some metres wide or high, or where the stress in a hopper swings so much that means over a second differ. It is not part of <code>rules: recommended</code>.</li>
+<li><strong>Cells.</strong> Twelve columns, and rows that grow slowly from 25 mm at the outlet. Cells of one grain are out of reach in a silo of this size, so <code>celCheck</code> reports FAIL for the outlet and the walls, and the outflow is an estimate.</li>
+<li><strong>Wall shell.</strong> 20 mm as in a small silo. A mesh line follows its middle, so the wall stays in one column of cells from the outlet to the top. In a shell of 150 mm the wall crosses three columns at a slant, and the wall stress at rest gets a dip of a tenth at each crossing.</li>
+<li><strong>Start.</strong> Gravity ramps in over 4 H/c, the time of one swing of the whole bed; a shorter ramp hits it (decision 0229).</li>
+</ul>
+
+<h2 id="numerics">Numerics</h2>
+<ul>
+<li>Explicit Lagrange step plus remap, <code>maxCo 0.4</code>.</li>
+<li><code>rules: recommended</code>: mu(I) friction with <code>flowImpedance</code>, <code>shearCap</code>, <code>normalCap</code>, <code>spreadLayers</code>, <code>fullBlend</code> and the slow-flow options (decision 0185).</li>
+<li>Gravity ramps in over 0.5 s, and the velocity is damped with 25 s<sup>&minus;1</sup> until the outlet opens.</li>
+</ul>
+
+<h2 id="run">Running the case</h2>
+<pre><code>./Allrun             # both runs side by side, 2 processors each
+./Allrun 3 1         # on one processor each
+python3 plot.py      # swings.png, wall-stress.png, snapshots.png and table.txt
+./Allclean</code></pre>
+<p>A stopped run continues from its last write: run <code>./Allrun</code> again.</p>
+
+<h2 id="results">Results</h2>
+<p>Means from 0.5 to 2 s after the opening, vertical stress of a whole row in kPa. Behind &plusmn; is the standard deviation over time, the size of the swing. Two runs never swing alike. A second pair, on two processors each, gave median swings of 33 % and 13 %, outflows of 299 and 300 kg/s, and means up to 1.3 kPa from these without the cure and up to 0.4 kPa with it.</p>
+<table>
+<thead><tr><th>Height above the outlet</th><th>Without the cure</th><th>With the cure</th><th>Theory (Walters)</th></tr></thead>
+<tbody>
+<tr><td>0.5 m</td><td>3.4 &plusmn; 1.9</td><td>3.6 &plusmn; 0.8</td><td>2.6</td></tr>
+<tr><td>1.0 m</td><td>6.6 &plusmn; 2.8</td><td>6.3 &plusmn; 1.0</td><td>4.2</td></tr>
+<tr><td>1.5 m</td><td>10.2 &plusmn; 3.1</td><td>7.7 &plusmn; 1.3</td><td>6.0</td></tr>
+<tr><td>2.0 m</td><td>11.9 &plusmn; 3.4</td><td>10.3 &plusmn; 1.8</td><td>8.6</td></tr>
+<tr><td>3.0 m</td><td>23.8 &plusmn; 2.4</td><td>24.2 &plusmn; 2.1</td><td>21.0</td></tr>
+<tr><td>Swing, median of the cone</td><td>31 % of the mean</td><td>16 %</td><td></td></tr>
+<tr><td>Outflow</td><td>299 kg/s</td><td>298 kg/s</td><td>252 (Beverloo, C 0.58)</td></tr>
+</tbody>
+</table>
+<figure>
+<img src="figures/tutorials/solid/largeSilo/swings.png" alt="Vertical stress 1 and 2 m above the outlet over time, and mean and swing over the height, with and without the cure">
+<figcaption>Vertical stress of two rows of the cone over time, and the mean and the swing of every row, with and without the cure.</figcaption>
+</figure>
+<figure>
+<img src="figures/tutorials/solid/largeSilo/wall-stress.png" alt="Stress normal to the wall at rest and while the silo empties">
+<figcaption>Stress normal to the wall. Left: at rest, with an independent finite element model (<code>tests/validation/silo/rest_fe.py --silo large</code>). Right: mean while the silo empties, with theory.</figcaption>
+</figure>
+<figure>
+<img src="figures/tutorials/solid/largeSilo/snapshots.png" alt="Vertical stress in the silo 2 s after the opening, with and without the cure">
+<figcaption>Vertical stress 2 s after the opening. Without the cure the waves in the cone are stronger.</figcaption>
+</figure>
+
+<h2 id="summary">Summary</h2>
+<ul>
+<li>The cure halves the swings in the cone and leaves the outflow as it is. Above 3 m both runs are equal.</li>
+<li>At rest the wall stress is within 3 % of the finite element model from the outlet to a height of 10 m. Within half a metre of the corner it is up to 20 % off, because the jump there is spread over the cells beside it.</li>
+<li>While the silo empties, the wall stress follows Janssen in the cylinder and Walters in the cone. The mean vertical stress in the cone stays 1 to 4 kPa above Walters. We have no explanation for that yet.</li>
+<li>The outflow is 18 % above Beverloo because of the 25 mm cells at the outlet. Use finer cells there when the rate counts.</li>
+<li>Compare means over a second or more, never one moment.</li>
+</ul>
+
+</main>
+</body>
+</html>

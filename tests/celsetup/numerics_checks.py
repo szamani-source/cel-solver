@@ -186,6 +186,9 @@ def main():
     bad = copy.deepcopy(air)
     bad["gas"]["nCorr"] = "two"
     raises(bad, ["two", "number"], "a word for a number")
+    bad = copy.deepcopy(air)
+    bad["gas"]["nCorr"] = 2.5
+    raises(bad, ["2.5", "whole number"], "a fraction for a whole number (not cut to 2)")
 
     print("FAILED: " + "; ".join(fails) if fails else "ALL PASS")
     return 1 if fails else 0

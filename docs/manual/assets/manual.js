@@ -37,6 +37,7 @@ var NAV = [
         ["tut-coutoHopper.html", "coutoHopper"],
         ["tut-coutoHopperFed.html", "coutoHopperFed"],
         ["tut-conicalSilo.html", "conicalSilo"],
+        ["tut-largeSilo.html", "largeSilo"],
         ["tut-flatBottomedBin.html", "flatBottomedBin"],
         ["tut-wedgeHopper.html", "wedgeHopper"],
         ["tut-setupPlaneTank.html", "setupPlaneTank"],
