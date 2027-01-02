@@ -49,3 +49,9 @@ The same effect probably drives the discharge rate's dependence on E (decision 0
 - The sand footing done-when (decision 0057) stays failing; A.5 closes as a finding.
 - The experiment patch is not in the repository; the table above records the effect of
   each term.
+
+## Added 2027-01-02: with the flow rules of the silo cases
+
+The rules that came later (`yieldShearJump no`, `slowFlowJump yes`, `fullBlendVoid (0.02 0.2)`; decisions 0137, 0138, 0185) take out most of the elastic
+damping between yielding cells. The same footing (psi 30, 10 mm cells, 0.01 m/s) then reads N_gamma 12.6 to 14.7 at s 0.005 to 0.05 B in place of 20 to 22 with the plain rules;
+exact 7.653. So about half of the excess is this damping. The check keeps its rules and its limit and goes on failing, in 2.5.0 (20.0 to 20.5) as in 2.4.0 (20.0 to 20.6).
