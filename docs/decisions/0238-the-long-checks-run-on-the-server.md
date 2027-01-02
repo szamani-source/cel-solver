@@ -9,7 +9,7 @@ A patch of 2.4.0 went out while one of them was still running, and that one fail
 
 ## Decision
 
-New workflow `long-checks` (`.github/workflows/long-checks.yml`), started by hand like `tutorials`. It runs the long checks on a dozen machines at once, in a few hours, and prints the verdict and the
+New server workflow `long-checks`, started by hand like `tutorials`. It runs the long checks on a dozen machines at once, in a few hours, and prints the verdict and the
 time of each. The two parts of `test_wall_rules_plane_3d.sh` run twice, with the plain rules and with those of the silo cases (0226, 0232). Two are left out: `test_setup_time.sh` times an installation from nothing, and `test_gas_scaling.sh` needs four idle cores, so it runs on a machine of one's own.
 
 A release or a patch needs, on exactly the same solver sources: the suite, `tutorials`, `long-checks` and `test_gas_scaling.sh` (`docs/MANAGEMENT.md`).
