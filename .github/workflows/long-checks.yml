@@ -1,0 +1,74 @@
+name: long-checks
+
+# The long checks of tests/manual, which the suite (ci.yml) leaves out because of their run time: all of
+# them on one state of the code, before a release or a patch goes out (decision 0238). Start it by hand
+# (Actions, long-checks, Run workflow); it also runs when this file changes.
+# Left out: test_setup_time.sh (times an installation from nothing) and test_gas_scaling.sh (needs four
+# idle cores, a shared machine has two with two threads each); run that one on a machine of your own.
+on:
+  workflow_dispatch:
+  push:
+    paths: [.github/workflows/long-checks.yml]
+
+concurrency:
+  group: long-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  run:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      matrix:
+        # the runs of one entry go one after the other
+        include:
+          - {name: cut_wall_alignment, runs: "cut_wall_alignment"}
+          - {name: wall_rules_plane, runs: "wall_rules_plane_3d plane"}
+          - {name: wall_rules_quarter, runs: "wall_rules_plane_3d quarter"}
+          # the same two with the rules of the silo cases (decisions 0185, 0226, 0232)
+          - {name: wall_rules_plane silo rules, runs: "wall_rules_plane_3d plane", rules: "yieldShearJump no; slowFlowJump yes; fullBlendVoid (0.02 0.2);"}
+          - {name: wall_rules_quarter silo rules, runs: "wall_rules_plane_3d quarter", rules: "yieldShearJump no; slowFlowJump yes; fullBlendVoid (0.02 0.2);"}
+          - {name: fed_silo_stiff, runs: "fed_silo_stiff"}
+          - {name: collapse_convergence, runs: "collapse_convergence"}
+          - {name: hopper_pressure, runs: "hopper_pressure"}
+          - {name: rounding_layer and hopper_swings, runs: "rounding_layer; hopper_swings"}
+          - {name: footings and pile, runs: "footing_fine; rough_pile_fine; sand_footing"}
+          - {name: discharge, runs: "discharge_scatter; discharge_stiffness; cohesion; inclined_layer"}
+          - {name: collapse, runs: "collapse_mui; shear_band; fluidised_collapse; lift_sensitivity; scaling"}
+    container:
+      image: opencfd/openfoam-dev:2512
+      options: --user root
+    env:
+      OMPI_ALLOW_RUN_AS_ROOT: 1
+      OMPI_ALLOW_RUN_AS_ROOT_CONFIRM: 1
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Python with numpy and matplotlib
+        run: |
+          grep -rl openfoam /etc/apt/sources.list.d/ 2>/dev/null | xargs -r rm -f
+          apt-get update -qq && apt-get install -y -qq python3 python3-numpy python3-matplotlib
+
+      - name: Build
+        shell: bash
+        run: |
+          source /usr/lib/openfoam/openfoam2512/etc/bashrc || true
+          ./Allwmake > build.log 2>&1 || { tail -n 40 build.log; exit 1; }
+
+      - name: Run
+        shell: bash
+        env:
+          RUNS: ${{ matrix.runs }}
+          CEL_WALL_RULES: ${{ matrix.rules }}
+        run: |
+          source /usr/lib/openfoam/openfoam2512/etc/bashrc || true
+          bad=0
+          while read -r t args; do
+              echo "== test_$t $args"; s=$SECONDS
+              # shellcheck disable=SC2086
+              if bash "tests/manual/test_$t.sh" $args 2>&1 < /dev/null; then r=PASSED; else r=FAILED; bad=1; fi
+              echo "== test_$t $args: $r, $((SECONDS - s)) s"
+          done < <(echo "$RUNS" | tr ';' '\n' | sed 's/^ *//')
+          exit $bad
