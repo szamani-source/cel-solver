@@ -326,6 +326,9 @@ RUN = [
     E("gravityRamp", 0.1, "s", "gravity grows from zero over this time, no shock at the start"),
     E("damping", 100.0, "1/s", "velocity damping while settling; switched off when the outlet opens"),
     E("dampingStart", 0.0, "s", "damping acts from this time", level="advanced"),
+    E("dampingEnd", AUTO, "s", "damping stops at this time (a lab test settles under its load, "
+      "then shears freely); auto: never, the lab-test templates: when shearing starts",
+      level="advanced"),
     E("nProcs", 1, "", "processor cores for the run (a few thousand cells per core or more)"),
     E("gravity", 9.81, "m/s^2", "gravity, along -y", level="advanced"),
     E("restartAttempts", 5, "", "Allrun restarts celFoam from its last write this many times "

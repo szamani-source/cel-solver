@@ -239,6 +239,8 @@ Foam::rigidBody::rigidBody
     moving_(dict.found("velocity") || dict.found("omega")),
     mass_(dict.getOrDefault<scalar>("mass", 0)),
     inertia0_(dict.getOrDefault<symmTensor>("inertia", symmTensor::zero)),
+    guide_(dict.getOrDefault<vector>("guide", Zero)),
+    force_(functionOrZero("force", dict)),
     v_(Zero),
     w_(Zero),
     c_(c0_),
@@ -311,6 +313,21 @@ Foam::rigidBody::rigidBody
             << "Body " << name_ << ": mass " << mass_ << " must be positive"
             << exit(FatalIOError);
     }
+    for (direction d = 0; d < vector::nComponents; ++d)
+    {
+        if (guide_[d] != 0 && guide_[d] != 1)
+        {
+            FatalIOErrorInFunction(dict)
+                << "Body " << name_ << ": guide takes 0 or 1 per component, got "
+                << guide_ << exit(FatalIOError);
+        }
+    }
+    if ((dict.found("guide") || dict.found("force")) && mass_ <= 0)
+    {
+        FatalIOErrorInFunction(dict)
+            << "Body " << name_ << ": guide and force are for free bodies "
+            << "(give a mass)" << exit(FatalIOError);
+    }
     if (mass_ > 0)
     {
         // Free body (WP 4.3d): velocity and omega are initial values
@@ -327,7 +344,14 @@ Foam::rigidBody::rigidBody
 
 Foam::vector Foam::rigidBody::velocity(const scalar t) const
 {
-    return free() ? v_ : velocity_->value(t);
+    if (!free())
+    {
+        return velocity_->value(t);
+    }
+    // Guided components (decision 0220) follow the given velocity
+    return
+        cmptMultiply(guide_, velocity_->value(t))
+      + cmptMultiply(vector::one - guide_, v_);
 }
 
 
@@ -349,6 +373,7 @@ void Foam::rigidBody::accelerate
         return;
     }
     v_ += dt*F/mass_;
+    v_ = velocity(time_);       // guided components (decision 0220)
     if (mag(inertia0_) > VSMALL)
     {
         // Inertia in the current pose; Euler's equations in the lab frame
@@ -592,8 +617,11 @@ void Foam::rigidBody::moveTo(const scalar t)
     }
     if (free())
     {
-        // Free body (WP 4.3d): the current velocity over the step
-        c_ += (t - time_)*v_;
+        // Free body (WP 4.3d): the current velocity over the step; guided
+        // components (decision 0220) the exact integral of their velocity
+        c_ +=
+            cmptMultiply(guide_, velocity_->integrate(time_, t))
+          + cmptMultiply(vector::one - guide_, (t - time_)*v_);
         R_ = rodrigues((t - time_)*w_) & R_;
     }
     else

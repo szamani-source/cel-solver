@@ -11,9 +11,10 @@ import subprocess
 
 import numpy as np
 
-from . import box, conical, explain, flat, foam, schema, usermesh
+from . import box, conical, explain, flat, foam, schema, shearbox, usermesh, wallshear
 
-TEMPLATES = {"conicalHopper": conical, "flatBottom": flat, "box": box, "userMesh": usermesh}
+TEMPLATES = {"conicalHopper": conical, "flatBottom": flat, "box": box, "userMesh": usermesh,
+             "shearBox": shearbox, "wallShear": wallshear}
 TOOLS = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
@@ -401,6 +402,15 @@ MESH_STEP = {
 }
 
 
+def damping_end(run, b):
+    """controlDict dampingEnd (decision 0220): given, else the template's
+    (lab tests: when shearing starts), else not written (never)."""
+    v = run.get("dampingEnd", schema.AUTO)
+    if v in (schema.AUTO, None, ""):
+        v = b.get("dampingEnd")
+    return "" if v is None else f"dampingEnd      {float(v)!r};\n"
+
+
 def write_case(cfg, out_dir, src="celSetup"):
     """Write every file of the case. Returns the template's build result."""
     t = TEMPLATES[cfg["template"]]
@@ -489,7 +499,7 @@ maxCo           {float(run['maxCo'])!r};
 gravityRamp     {float(run['gravityRamp'])!r};
 damping         {float(run['damping'])!r};
 dampingStart    {float(run['dampingStart'])!r};
-secondOrder     {yesno(run.get('secondOrder', 'yes'))};
+{damping_end(run, b)}secondOrder     {yesno(run.get('secondOrder', 'yes'))};
 solveMomentum   {yesno(run.get('solveMomentum', 'yes'))};
 """ + b.get("controlExtra", ""))
     sch = cfg.get("schemes") or schema.apply_defaults({}, "schemes", schema.SCHEMES)

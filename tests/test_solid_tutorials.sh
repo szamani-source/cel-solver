@@ -15,6 +15,7 @@
 #     the first steps on their full meshes; so do the later ones, and clusterRun is
 #     stopped by its job script and goes on to the end. stripFooting runs the case of
 #     tests/test_footing.sh, so it is not run again here.
+#     directShear runs the cases of tests/test_virtual_shear.sh, so it is not run here either.
 set -u
 root="$(cd "$(dirname "$0")/.." && pwd)"
 tut="$root/tutorials/solid"

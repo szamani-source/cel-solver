@@ -28,6 +28,7 @@ Start with `smokeBox` (seconds), then `siloDischarge`.
 | `fallingBlock` | A free steel block falls into sand, tips over and comes to rest | 90 s | `tests/test_free_body.sh`, its weight |
 | `deformablePad` | A soft finite element pad pressed into sand: both sides deform | 3 min | `tests/test_soft_push.sh`, elastic column |
 | `adhesivePile` | A pile pushed into clay that sticks to it, beside a smooth one (wall adhesion) | 10 min (two runs) | `tests/test_rough_pile.sh`, shaft force |
+| `directShear` | Virtual direct shear box at three loads and a wall shear test: the friction of material and wall from lab tests (calibration) | 3 min, four runs side by side | `tests/test_virtual_shear.sh`, sin(phi), tan of wall friction |
 | `clusterRun` | A job for SLURM: MPI on several processors, stop at the time limit, restart | 1 min on 2 to 4 cores | `tests/test_cluster_install.sh`, same result as without a stop |
 | `rigidBodyMotion` | Prescribed rigid-body kinematics: a fixed wall, a pushed and a spinning cube | seconds | `tests/test_rigid_body.sh` |
 
