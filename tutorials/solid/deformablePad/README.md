@@ -65,13 +65,13 @@ force.
 | Quantity | celFoam | Compare with |
 | --- | --- | --- |
 | Shortening of the pad | 0.91 of the column, from 0.88 to 0.93 | elastic column in plane strain, F h (1 - nu^2)/(E A) |
-| Largest shortening | 5 mm of 100 mm, at 61 N |  |
+| Largest shortening | 4.7 mm of 100 mm, at 57 N |  |
 
-Run of 2026-12-31 with 2.4.0.
+Run of 2027-01-02 with 2.5.0.
 
 - The pad is a little stiffer than the column because friction holds its foot and its sides
   carry no load.
-- The force swings with a period of 10 mm of travel, one cell, from 42 to 61 N in the last third. This comes
+- The force swings with a period of 10 mm of travel, one cell, from 37 to 57 N in the second half. This comes
   from the foot passing through the cells. Average over one cell of travel, as `plot.py`
   does, or use smaller cells.
 
