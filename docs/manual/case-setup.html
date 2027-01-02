@@ -65,6 +65,8 @@ automatically when the first outlet opens. 100 to 250 1/s settles the tutorial s
 the start on the material placed there, and never on material that comes in through an
 <a href="#inlets">inlet</a>. With a time given (the end of a fill), it acts on all material from then
 on.</td></tr>
+<tr><td><code>dampingEnd</code></td><td>never</td><td>Time at which <code>damping</code> stops. A lab test settles under its load with damping and then
+shears without it (<a href="tut-directShear.html">directShear</a>, decision 0220).</td></tr>
 <tr><td><code>solveMomentum</code></td><td>yes</td><td><code>no</code> holds the velocity field fixed (prescribed motion). Only for kinematic tests of
 the remap and the stress update.</td></tr>
 <tr><td><code>secondOrder</code></td><td>yes</td><td><code>no</code> uses first-order face states in the Lagrange step. Only for tests.</td></tr>
@@ -523,6 +525,8 @@ OBJ, ...) in <code>constant/triSurface</code>, given in its position at time zer
 <tr><td><code>friction</code></td><td>0</td><td>friction angle between the material and the body, degrees</td></tr>
 <tr><td><code>adhesion</code></td><td>0</td><td>shear strength of the contact at zero pressure, Pa (a rough wall in clay: the undrained strength)</td></tr>
 <tr><td><code>mass</code></td><td>0 (not free)</td><td>makes the body free: its motion follows from the material's force and gravity</td></tr>
+<tr><td><code>force</code></td><td>zero</td><td>external force on a free body, N (Function1 of time, like <code>velocity</code>): the dead load of a platen in <a href="tut-directShear.html">directShear</a></td></tr>
+<tr><td><code>guide</code></td><td><code>(0 0 0)</code></td><td>free body only: components set to 1 follow <code>velocity</code> instead of the forces (a platen carried sideways by its frame, free to move down: <code>(1 0 1)</code>)</td></tr>
 <tr><td><code>inertia</code></td><td>none</td><td>rotational inertia of a free body (symmetric tensor <code>(xx xy xz yy yz zz)</code>)</td></tr>
 <tr><td><code>deformable</code></td><td>none</td><td>a deformable body instead of a rigid surface (below)</td></tr>
 </tbody>

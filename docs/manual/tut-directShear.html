@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>directShear · celFoam manual</title>
+<link rel="stylesheet" href="assets/katex/katex.min.css">
+<link rel="stylesheet" href="assets/manual.css">
+<script defer src="assets/katex/katex.min.js"></script>
+<script defer src="assets/katex/contrib/auto-render.min.js"></script>
+<script defer src="assets/manual.js"></script>
+</head>
+<body>
+<main>
+
+<h1>directShear: virtual direct shear box and wall shear test</h1>
+<p class="lead">Two laboratory tests run as celFoam cases: a direct shear box at three normal loads and a wall shear test.
+They are the virtual tests of material calibration: run them with your material and compare with the lab, or check that a
+set of material values gives the friction you mean.</p>
+
+<dl class="facts">
+<dt>Category</dt><dd><span class="tag">Solid only</span></dd>
+<dt>Folder</dt><dd><code>tutorials/solid/directShear</code></dd>
+<dt>Shows</dt><dd>Setup-tool templates <code>shearBox</code> and <code>wallShear</code>; a free platen with a force and a guided motion; damping that stops when shearing starts (<code>dampingEnd</code>)</dd>
+<dt>Run time</dt><dd>about 3 min, four runs side by side</dd>
+<dt>Checked by</dt><dd><code>tests/test_virtual_shear.sh</code>, the plane-strain strength of Mohr-Coulomb (Davis) and the input wall friction</dd>
+</dl>
+
+<!-- setup-sketch:begin -->
+<figure class="setup-sketch" id="setup-sketch">
+<div class="sk-scroll"><svg class="sk" viewBox="-134 9 936 230" width="936" height="230" style="--skw: 936px" role="img" aria-label="Virtual direct shear box"><defs><pattern id="sk-hatchp" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" class="sk-hatchline"/></pattern><marker id="sk-ah-load" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-load"/></marker><marker id="sk-ah-flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-flow"/></marker><marker id="sk-ah-feed" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-feed"/></marker><marker id="sk-ah-heat" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-heat"/></marker><marker id="sk-ah-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-g"/></marker><marker id="sk-ah-dim" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="sk-head-dim"/></marker></defs><polygon class="sk-mat" points="185.0,201.0 535.0,201.0 535.0,84.3 185.0,84.3"/><polygon class="sk-hatch" points="185.0,139.7 185.0,201.0 178.0,201.0 178.0,139.7"/><polygon class="sk-hatch" points="185.0,201.0 535.0,201.0 535.0,208.0 185.0,208.0"/><polygon class="sk-hatch" points="535.0,201.0 535.0,139.7 542.0,139.7 542.0,201.0"/><polyline class="sk-wall" points="185.0,139.7 185.0,201.0 535.0,201.0 535.0,139.7"/><polygon class="sk-body" points="161.7,139.7 185.0,139.7 185.0,37.7 161.7,37.7"/><polygon class="sk-body" points="535.0,139.7 558.3,139.7 558.3,37.7 535.0,37.7"/><polygon class="sk-body" points="185.0,84.3 535.0,84.3 535.0,37.7 185.0,37.7"/><line class="sk-load" x1="282.2" y1="17.2" x2="282.2" y2="33.2" marker-end="url(#sk-ah-load)"/><line class="sk-load" x1="360.0" y1="17.2" x2="360.0" y2="33.2" marker-end="url(#sk-ah-load)"/><line class="sk-load" x1="437.8" y1="17.2" x2="437.8" y2="33.2" marker-end="url(#sk-ah-load)"/><line class="sk-load" x1="564.2" y1="72.7" x2="590.2" y2="72.7" marker-end="url(#sk-ah-load)"/><polyline class="sk-lead" points="535.0,55.2 630.0,55.2 630.0,55.2"/><circle class="sk-dot" cx="535.0" cy="55.2" r="2.2"/><text class="sk-label" x="634.0" y="52.2" text-anchor="start"><tspan x="634.0" dy="0">upper frame and platen</tspan><tspan x="634.0" dy="15">move at 10 mm/s</tspan></text><polyline class="sk-lead" points="185.0,49.3 90.0,49.3 90.0,49.3"/><circle class="sk-dot" cx="185.0" cy="49.3" r="2.2"/><text class="sk-label" x="86.0" y="46.3" text-anchor="end"><tspan x="86.0" dy="0">platen: free body,</tspan><tspan x="86.0" dy="15">normal stress 25, 50, 100 kPa</tspan></text><polyline class="sk-lead" points="185.0,177.7 90.0,177.7 90.0,177.7"/><circle class="sk-dot" cx="185.0" cy="177.7" r="2.2"/><text class="sk-label" x="86.0" y="174.7" text-anchor="end"><tspan x="86.0" dy="0">lower box fixed,</tspan><tspan x="86.0" dy="15">smooth walls</tspan></text><polyline class="sk-lead" points="535.0,166.0 630.0,166.0 630.0,166.0"/><circle class="sk-dot" cx="535.0" cy="166.0" r="2.2"/><text class="sk-label" x="634.0" y="163.0" text-anchor="start"><tspan x="634.0" dy="0">Mohr-Coulomb</tspan><tspan x="634.0" dy="15">φ = 30°, ψ = 0, c = 0</tspan></text><line class="sk-dim" x1="185.0" y1="231.0" x2="535.0" y2="231.0" marker-start="url(#sk-ah-dim)" marker-end="url(#sk-ah-dim)"/><text class="sk-dimtext" x="360.0" y="222.0" text-anchor="middle">60 mm</text><line class="sk-dim" x1="561.0" y1="201.0" x2="561.0" y2="84.3" marker-start="url(#sk-ah-dim)" marker-end="url(#sk-ah-dim)"/><text class="sk-dimtext" x="552.0" y="142.7" text-anchor="middle" transform="rotate(-90 552.0 142.7)">20 mm</text></svg></div>
+<figcaption><strong>Case setup.</strong> Plane strain, 2 mm cells; no gravity. The wall shear test is the same frame on a plate with 15° wall friction. <span class="sk-legend"><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><rect class="sk-mat" x="1" y="2" width="20" height="11"/></svg>granular material</span><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><rect class="sk-hatch" x="1" y="7" width="20" height="6"/><line class="sk-wall" x1="1" y1="7" x2="21" y2="7"/></svg>wall (friction as listed)</span><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><rect class="sk-body" x="1" y="2" width="20" height="11"/></svg>rigid body</span><span class="sk-key"><svg width="22" height="15" aria-hidden="true"><line class="sk-load" x1="1" y1="8" x2="15" y2="8"/><path class="sk-head-load" d="M14,4 L21,8 L14,12 z"/></svg>load or prescribed motion</span></span></figcaption>
+</figure>
+<!-- setup-sketch:end -->
+
+<h2 id="problem">Problem</h2>
+<p>A 60 mm box holds 20 mm of a Mohr-Coulomb material (\(\varphi = 30^\circ\), \(\psi = 0\), \(c = 0\)). A rigid platen
+presses it with 25, 50 or 100 kPa; after 0.02 s of settling the upper frame and the platen move sideways at 10 mm/s,
+1.6 mm in all, while the lower box stays. The shear stress on the split plane over the normal stress is the friction the
+test returns. In the wall shear test the same frame slides the sample over a plate with 15&deg; wall friction.</p>
+
+<h2 id="setup">Case setup</h2>
+<table>
+<thead><tr><th>Item</th><th>Value</th></tr></thead>
+<tbody>
+<tr><td>Box</td><td>60 mm wide, 20 mm of sample, split 10.5 mm up; upper frame moves at 10 mm/s after 0.02 s</td></tr>
+<tr><td>Load</td><td>rigid platen, a free body with the normal force: 25, 50 and 100 kPa (<code>sb25</code>, <code>sb50</code>, <code>sb100</code>)</td></tr>
+<tr><td>Wall shear</td><td>the same frame on a plate with 15&deg; wall friction, 50 kPa (<code>ws15</code>, from <code>wallShear.yaml</code>)</td></tr>
+<tr><td>Material</td><td>Mohr-Coulomb, phi 30, psi 0, c 0, E 50 MPa, nu 0.3, rho 1600 kg/m<sup>3</sup>; no gravity</td></tr>
+<tr><td>Walls</td><td>box and frames smooth, platen rough</td></tr>
+<tr><td>Mesh</td><td>2 mm cells, 10 rows over the sample, one cell deep</td></tr>
+</tbody>
+</table>
+
+<h2 id="modelling">Modelling approach</h2>
+<ul>
+<li>In plane strain a Mohr-Coulomb material gives on the split plane
+\(\tau/\sigma = \sin\varphi\cos\psi/(1-\sin\varphi\sin\psi)\) (<a class="cite" href="references.html#ref-davis1968">Davis 1968</a>):
+\(\sin\varphi\) with no dilation, \(\tan\varphi\) with \(\psi=\varphi\). <code>tools/virtual_shear.py</code> prints the
+right one; the wall shear test returns the smaller of \(\tan\delta_w\) and that value.</li>
+<li>Report the friction as the slope of the \(\tau\)-\(\sigma\) line through all loads, as a lab does.</li>
+<li>The normal load comes from a free rigid platen with a force (<code>force</code> in <code>constant/rigidBodies</code>),
+guided sideways with the frame (<code>guide</code>). A surface load patch on a free surface lets material pass
+through it.</li>
+<li>Damping settles the sample under its load and stops when shearing starts (<code>dampingEnd</code>).</li>
+</ul>
+
+<h2 id="numerics">Numerics</h2>
+<ul>
+<li>Frames and platen are rigid STL bodies that cut the cells; the shear force is the sum of the forces of the material on
+them (<code>postProcessing/bodyForces.dat</code>).</li>
+<li>The platen face sits 52 % up a cell row, not on a mesh line: a wall face on a mesh line pumps stress.</li>
+<li>Shear slowly: at 20 mm/s the box reads 5 to 7 % high, at 10 mm/s 2 %, at 5 mm/s 1.4 % (50 kPa); halving the cells
+changed less. Keep \(E/\sigma\) above 500, or the box reads low at the high load.</li>
+<li>The curves step where a frame edge crosses a cell face; the value is the mean over the last third of the travel.</li>
+</ul>
+
+<h2 id="run">Running the case</h2>
+<pre><code>source /usr/lib/openfoam/openfoam2512/etc/bashrc   # not needed with an installed celFoam
+cd tutorials/solid/directShear
+./Allrun          # four runs side by side, about 3 minutes
+python3 plot.py   # shear.png
+./Allclean</code></pre>
+
+<h2 id="results">Results</h2>
+<figure>
+<img src="figures/tutorials/solid/directShear/shear.png" alt="tau over sigma against travel, and the tau-sigma line of the three loads">
+<figcaption>Left: \(\tau/\sigma\) against travel for the three loads and the wall shear test; dotted the closed form.
+Right: shear against normal stress at the end of the test, with the fitted line and Mohr-Coulomb.</figcaption>
+</figure>
+<table>
+<thead><tr><th>Quantity</th><th>celFoam</th><th>Theory</th></tr></thead>
+<tbody>
+<tr><td>Shear box, slope of the \(\tau\)-\(\sigma\) line</td><td class="pass">0.513 (+2.6 %)</td><td class="num">\(\sin\varphi = 0.5\)</td></tr>
+<tr><td>Intercept of the line</td><td class="num">0.64 kPa</td><td class="num">0</td></tr>
+<tr><td>Shear box, \(\tau/\sigma\) at 25, 50, 100 kPa</td><td class="num">0.536, 0.528, 0.519</td><td class="num">0.5</td></tr>
+<tr><td>Wall shear, \(\tau/\sigma\)</td><td class="pass">0.270 (+0.8 %)</td><td class="num">\(\tan 15^\circ = 0.268\)</td></tr>
+</tbody>
+</table>
+<p>Run of 2027-01-01 with 2.4.0 and WP SC.21 to SC.24.</p>
+<ul>
+<li>The low load reads 7 % high: an extra 0.6 kPa that does not grow with the load. Its source is not pinned down yet.</li>
+<li>The peak before the end is the frame accelerating the sample; a material with no softening has no real peak.</li>
+</ul>
+
+<h2 id="summary">Summary</h2>
+<p>To make it your own case:</p>
+<ul>
+<li>Put your material in <code>celSetup.yaml</code> and the loads of your lab test in <code>Allrun</code>; compare the
+slope and the intercept with the lab's.</li>
+<li>For a wall, set <code>walls: friction</code> in <code>wallShear.yaml</code>; keep it below the material's own value,
+or the sample shears inside instead.</li>
+<li>Shear at 10 mm/s or slower and keep the material stiff beside the load.</li>
+</ul>
+
+</main>
+</body>
+</html>

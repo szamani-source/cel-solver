@@ -64,6 +64,13 @@ Description
                                               // the body does not rotate
             velocity    (0 0 0);              // optional, initial, m/s
             omega       (0 0 0);              // optional, initial, rad/s
+            force       constant (0 -30 0);   // optional, N, external
+                                              // force (a dead load), any
+                                              // Function1 (decision 0220)
+            guide       (1 0 1);              // optional: these velocity
+                                              // components follow velocity
+                                              // (then a Function1), the
+                                              // others the forces (0220)
         }
 
     Velocities are staggered in time (central difference): a step moves the
@@ -148,6 +155,14 @@ class rigidBody
         //- Inertia about the centre at time zero [kg m^2]; zero: no
         //  rotation
         symmTensor inertia0_;
+
+        //- Free body: velocity components that follow velocity (1) instead
+        //  of the forces (0) (decision 0220: a loading platen moves with the
+        //  shear frame and rides on the sample)
+        vector guide_;
+
+        //- Free body: external force [N] (a dead load, decision 0220)
+        autoPtr<Function1<vector>> force_;
 
         //- Free body: current velocity and angular velocity
         vector v_;
@@ -270,6 +285,9 @@ public:
 
         //- Mass [kg] (free bodies)
         scalar mass() const noexcept { return mass_; }
+
+        //- External force on a free body at time t [N] (decision 0220)
+        vector force(const scalar t) const { return force_->value(t); }
 
         //- Change a free body's velocity by the force F and moment M (about
         //  the current centre) over dt. Does nothing for prescribed bodies.

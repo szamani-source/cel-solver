@@ -45,7 +45,7 @@ const GROUPS = [
   { tab: "thermal", title: "Heat at the patches", sec: "thermal", keys: ["wallHeat", "fixedT", "gasFixedT"] },
   { tab: "thermal", title: "Heat sources", sec: "thermal", keys: ["plasticHeating"] },
   { tab: "walls", title: "Walls", sec: "walls", keys: "*" },
-  { tab: "numerics", title: "Solid: time step and start", sec: "run", keys: ["maxCo", "gravityRamp", "damping", "dampingStart", "secondOrder", "solveMomentum"] },
+  { tab: "numerics", title: "Solid: time step and start", sec: "run", keys: ["maxCo", "gravityRamp", "damping", "dampingStart", "dampingEnd", "secondOrder", "solveMomentum"] },
   { tab: "numerics", title: "Solid: flow rules", sec: "material", keys: ["rules", "shearCap", "normalCap", "spreadLayers", "flowImpedance", "fullBlend", "voidPlasticFlow", "freeSurface"] },
   { tab: "numerics", title: "Solid: face solver and overfill", sec: "material", keys: ["yieldShearJump", "slowFlowJump", "slowFlowMin", "fullBlendVoid", "overfillStress", "looseFall", "wallCornerFaces", "faceStatePosition", "wallLines", "wallPatchExtrapolation", "linearWalls", "stressJumpVelocity", "stressJumpTime", "stressJumpAcross", "stressJumpShare", "stressExchange", "nodalStrain"] },
   { tab: "numerics", title: "Solid: Lagrange step", sec: "material", keys: ["lagrangeScheme", "hourglass", "bulkViscosityLinear", "bulkViscosityQuadratic"] },

@@ -123,6 +123,7 @@ CONTROL = {
         "*": "velocity damping [1/s]; ends by itself when the first outlet opens (0020)",
     },
     "dampingStart": "[s] damping starts here: later when the silo is filled from the top (0108)",
+    "dampingEnd": "[s] damping stops here: a lab test settles under its load, then shears freely (0220)",
     "secondOrder": "no is for tests",
     "solveMomentum": "no holds the velocity fixed, for tests",
 }

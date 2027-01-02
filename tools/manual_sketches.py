@@ -954,6 +954,29 @@ def s_clusterRun():
                   "restart are what it shows.")
 
 
+def s_directShear():
+    W, H, hs = 0.06, 0.02, 0.0105
+    sk = Sketch(-0.006, W + 0.006, 0, 0.03, w=420, h=260)
+    sk.gap["r"] = 64
+    sk.gap["l"] = 64
+    sk.rect(0, 0, W, H, "sk-mat", "mat")
+    sk.wall([(0, hs), (0, 0), (W, 0), (W, hs)], side=-1)
+    sk.rect(-0.004, hs, 0, 0.028, "sk-body", "body")
+    sk.rect(W, hs, W + 0.004, 0.028, "sk-body")
+    sk.rect(0, H, W, 0.028, "sk-body")
+    sk.arrows(0.01, 0.0315, 0.05, 0.0315, 3, 0, -16, "sk-load", "load")
+    sk.arrow(W + 0.005, 0.022, 26, 0, "sk-load")
+    sk.note(W, 0.025, "upper frame and platen\nmove at 10 mm/s", "r")
+    sk.note(0.0, 0.026, "platen: free body,\nnormal stress 25, 50, 100 kPa", "l")
+    sk.note(0.0, 0.004, "lower box fixed,\nsmooth walls", "l")
+    sk.note(W, 0.006, "Mohr-Coulomb\nφ = 30°, ψ = 0, c = 0", "r")
+    sk.dim((0, 0), (W, 0), "60 mm", off=-30)
+    sk.dim((W, 0), (W, H), "20 mm", off=-26)
+    return figure(sk, "Virtual direct shear box",
+                  "Plane strain, 2 mm cells; no gravity. The wall shear test is the same frame "
+                  "on a plate with 15° wall friction.")
+
+
 CASES = {n[2:]: f for n, f in globals().items() if n.startswith("s_")}
 for _m in ("solid", "solidFluid", "solidFluidThermal"):
     CASES["cylindricalSilo-" + _m] = (lambda m: lambda: cyl_silo(m))(_m)

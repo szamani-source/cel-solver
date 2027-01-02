@@ -105,7 +105,7 @@ void Foam::moveBodies(const eulerianSolid& solid, rigidBodies& bodies)
             F[b] = -solid.bodyForce(b);
             M[b] = -solid.bodyMoment(b, body.centre());
         }
-        F[b] += body.mass()*solid.gravityAt(t);
+        F[b] += body.mass()*solid.gravityAt(t) + body.force(t);
         dt[b] = t - body.time();
     }
     bodies.move();

@@ -5560,7 +5560,9 @@ void Foam::eulerianSolid::lagrangeStep(const scalar dt)
     if (solveMomentum_ && !staggered_)
     {
         vectorField& U = U_.primitiveFieldRef();
-        const bool damp = mesh_.time().value() >= dampingStart_ - SMALL;
+        const bool damp =
+            mesh_.time().value() >= dampingStart_ - SMALL
+         && mesh_.time().value() < dampingEnd_ - SMALL;
         forAll(U, celli)
         {
             if (imm && cellOpen_[celli] <= 0)

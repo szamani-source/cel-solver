@@ -224,6 +224,11 @@ class eulerianSolid
         //  through an inlet, then settle under damping
         scalar dampingStart_;
 
+        //- Damping ends at this time [s] (controlDict dampingEnd, default
+        //  never; WP CAL.5a, decision 0220): a virtual lab test settles under
+        //  its load, then shears without damping
+        scalar dampingEnd_;
+
         //- Wall patches: name -> tan(friction angle) (materialProperties walls)
         HashTable<scalar> wallFriction_;
 

@@ -48,6 +48,7 @@ var NAV = [
         ["tut-fallingBlock.html", "fallingBlock"],
         ["tut-deformablePad.html", "deformablePad"],
         ["tut-adhesivePile.html", "adhesivePile"],
+        ["tut-directShear.html", "directShear"],
         ["tut-rigidBodyMotion.html", "rigidBodyMotion"],
         ["tut-cylindricalSilo-solid.html", "cylindricalSilo"]
     ]},

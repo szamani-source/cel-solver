@@ -38,3 +38,6 @@ the experiment table, datasets and reasoning: https://claude.ai/artifact/YRmQub5
   Moya's Table 4 dilatancy angles are not what their Figure 10 curves give (1 to 5 deg against up to 17 deg); fit
   psi to the curves. Moya's box size and filling density are not stated. Couto's wall friction (0.17 to 0.21 at
   filling, 0.19 to 0.28 in discharge) is back-calculated in the silo, not a wall-shear tester value.
+- 2027-01-01: CAL.5a done (decision 0220, PR 129). Templates `shearBox`, `wallShear`, reader `tools/virtual_shear.py`,
+  tutorial `solid/directShear`. Coarse box at 25, 50, 100 kPa: slope 0.513 against sin(phi) 0.5 (+2.6 %), wall shear +0.8 %.
+  Shear at 10 mm/s or slower, E above 500 times the load, load through a free platen. Open: an extra 0.6 kPa at every load.
