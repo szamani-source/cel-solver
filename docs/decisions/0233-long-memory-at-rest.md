@@ -44,6 +44,7 @@ The corner gains too: it stands stiller than with any form before.
 | the same, above the corner (22.4 kPa) | 10 % | +5.3 % | +5.9 % |
 | `test_angled_wedge.sh`, 64 mm above the corner against finite elements | 5 % | -2.9 % | -2.7 % |
 | `test_silo_inlet.sh`, check 4 on 5 mm cells | 1100 Pa | 1152 Pa | 1079 Pa |
+| `test_stl_wall_rest.sh`, stress at the floor beside an STL wall against a mesh wall | 6 % | 3 to 4 % | 1.5 to 2.2 % |
 
 With r = 3 the value below the corner is -4.3 %: part of the settling then counts as rest.
 

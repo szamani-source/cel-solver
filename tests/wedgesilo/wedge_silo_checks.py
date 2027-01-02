@@ -35,7 +35,11 @@ Checks:
    low by construction; with D_h the wedge and the quarter agree within 3 %
    (5 mm cells). The wedge's C in checks 3 and 4 is the mean of six runs that
    differ in the time step (FINE_CO): the flow is chaotic and one run scatters
-   by 2 % (decision 0223).
+   (decision 0223). W on 5 mm cells is the sand that leaves between 98 and 64 %
+   of the mass at opening over the time it takes (FINE_WINDOW): between 90 and
+   70 % the rate dips while the flow channel narrows, in the wedge and in the
+   quarter at a slightly different level, and a rate taken there measures the
+   moment and not the silo (decision 0235; that value is printed).
 5. Sector of the wedge's own cells: a 90 degree sector of the tank in 3D,
    round outlet and wall, six wedges of 15 degrees side by side between two
    symmetry planes, against one such wedge, both with the recommended rules
@@ -73,6 +77,7 @@ HEADROOM = 2
 DELTA_W = 20.0
 T_RAMP, DAMPING, T_OPEN, T_DIS = 0.1, 250.0, 0.3, 3.5
 WINDOW = (0.90, 0.70)
+FINE_WINDOW = (0.98, 0.64)                     # the runs on 5 mm cells (checks 3 and 4)
 THETA = 2.5                                   # wedge half angle [deg]
 K_BEV, D_GRAIN = 1.5, 0.001
 C_BAND = (0.45, 0.75)
@@ -304,6 +309,15 @@ def steady_rate(t, m, m_open):
     return -np.polyfit(t[sel], m[sel], 1)[0], (t[sel][0], t[sel][-1])
 
 
+def mean_rate(t, m, m_open):
+    """Sand that leaves between the two levels of FINE_WINDOW over the time it takes."""
+    a, b = (f * m_open for f in FINE_WINDOW)
+    if m.min() > b:
+        return float("nan"), (float("nan"), float("nan"))
+    ta, tb = np.interp([-a, -b], -m, t)
+    return (a - b) / (tb - ta), (ta, tb)
+
+
 def beverloo_C(W, D):
     return W / (RHO * math.sqrt(G_ACC) * (D - K_BEV * D_GRAIN) ** 2.5)
 
@@ -313,13 +327,13 @@ def beverloo_C_square(W, a):
     return math.pi * W / (4 * RHO * math.sqrt(G_ACC) * (a - K_BEV * D_GRAIN) ** 2.5)
 
 
-def analyse(path, scale):
+def analyse(path, scale, rate=steady_rate):
     h = np.loadtxt(f"{path}/history.dat")
     t, m, out = h[:, T], h[:, MASS] * scale, h[:, OUT] * scale
     i0 = int(np.searchsorted(t, T_OPEN))
     leak = abs(out[:i0]).max()
     cons = np.abs(m + out - (m[0] + out[0])).max() / m[0]
-    W, win = steady_rate(t[i0:] - T_OPEN, m[i0:], m[i0])
+    W, win = rate(t[i0:] - T_OPEN, m[i0:], m[i0])
     return dict(leak=leak, cons=cons, W=W, win=win, m0=m[0], end=m[-1] / m[i0], steps=len(t))
 
 
@@ -339,18 +353,22 @@ def fine_pair(work):
              cs.HEADER.format(cls="dictionary", obj="decomposeParDict")
              + f"numberOfSubdomains {n};\nmethod simple;\ncoeffs {{ n (2 1 {n // 2}); }}\n")
     sec = vc.run(q, n)
-    b = analyse(q, 4.0)
+    b, old = analyse(q, 4.0, mean_rate), analyse(q, 4.0)["W"]
     print(f"Quarter, 5 mm: {sec:.0f} s; W = {b['W']:.4f} kg/s over t {b['win'][0]:.2f} to "
           f"{b['win'][1]:.2f} s; end {b['end']:.3f}; tank plus discharged {b['cons']:.1e}")
     with ThreadPoolExecutor(n) as pool:
         sec = list(pool.map(vc.run, wedges))
-    C = []
+    C, C_old = [], []
     for co, p, t in zip(FINE_CO, wedges, sec):
-        a = analyse(p, 180.0 / THETA)
+        a = analyse(p, 180.0 / THETA, mean_rate)
         C.append(beverloo_C(a["W"], 2 * R_OUT))
+        C_old.append(beverloo_C(analyse(p, 180.0 / THETA)["W"], 2 * R_OUT))
         print(f"Wedge, 5 mm, Courant number {co}: {t:.0f} s; W = {a['W']:.4f} kg/s over t "
               f"{a['win'][0]:.2f} to {a['win'][1]:.2f} s; end {a['end']:.3f}; tank plus "
               f"discharged {a['cons']:.1e}")
+    print(f"Not checked: between {100 * WINDOW[0]:.0f} and {100 * WINDOW[1]:.0f} % of the mass at opening "
+          f"the wedge is {100 * (np.mean(C_old) / beverloo_C_square(old, 2 * Q_OUT) - 1):+.1f} % off the "
+          f"quarter by D_h (decision 0235)")
     return (np.array(C), beverloo_C(b["W"], 2 * (2 * Q_OUT) / math.sqrt(math.pi)),
             beverloo_C_square(b["W"], 2 * Q_OUT))
 

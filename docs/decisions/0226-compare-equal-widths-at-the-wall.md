@@ -32,6 +32,10 @@ All limits are unchanged.
 - The stiff fed silo passes four of its five checks. The fifth, the mass in the tank with a matched feed within 3 % of that at the opening, gives 6 %. The flow
   takes a second to build up (47, 65, 69 and 76 kg/s per metre in its first four quarters), the feed of 81 is there at once: 3.8 % collects in that second, and 2.1 % in
   the two that follow. Neither window changes that. Limit and check stay as they are; the result is an open point.
+  Added with WP SC.25: one run says little here. With the same feed (82 kg/s per metre) and a density changed by one to four millionths, the largest change of the tank was 4.0, 7.2,
+  5.4 and 9.1 % in 2.4.0 and 6.8, 6.9, 3.7 and 6.4 % with decisions 0222 to 0234; the mean outflow was 75.2 and 75.7. The two versions do not differ, both miss the limit. Without a
+  feed the outflow starts at the same rate and rises while the tank empties, from about 80 to 93. So the feed does not slow the outflow: a full tank flows more slowly than a half empty
+  one. The cause is the next package (SC.26).
 
 ## The flat-sided silo and the damping of flowing material (added after WP SC.24)
 
