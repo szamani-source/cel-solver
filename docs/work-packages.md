@@ -450,6 +450,7 @@ against Janssen (Nedderman), Beverloo and other comparisons. Results:
 | SC.27 | The stiff fed silo: with the old rules the outflow rises as a tank empties, and the check fed a full tank with the outflow of a half empty one (decision 0237, chosen by Sia). Split from SC.26, 2027-01-02 | `tests/manual/test_fed_silo_stiff.sh` passes with its limits unchanged, with the rules of the silo cases, and the outflow at 0.5 and 0.3 m of sand differs by at most 10 % |
 | SC.28 | The long checks of `tests/manual` run on the server, all on one state of the code (decision 0238). Added 2027-01-02 | The workflow `long-checks` runs on a pull request and prints the verdict and the time of every check |
 | SC.29 | Tutorial for a large silo, `tutorials/solid/largeSilo`, with the cure for swinging stress explained in its README. Asked for by Sia, 2027-01-02 | `tests/test_solid_tutorials.sh` runs it; its README compares both runs with Walters and Beverloo |
+| SC.30 | Two parallel runs at a time on one workstation keep their speed (decision 0239). Found by running the tutorial of SC.29 as a user does, 2027-01-02 | `tests/test_celsetup_run.sh` checks what `Allrun` tells `mpirun` on a workstation and in a job |
 
 ## Case-setup GUI for version 2 (UI series, decision 0147)
 

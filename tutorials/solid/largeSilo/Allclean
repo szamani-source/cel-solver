@@ -1,0 +1,7 @@
+#!/bin/sh
+# Author: Sia Zamani, first version 2027-01-02, celFoam 2.4.0 of 2026-12-31
+#
+#
+# Removes the two written cases; keeps celSetup.yaml and the pictures that the README shows.
+cd "${0%/*}" || exit
+rm -rf case usual case.yaml usual.yaml

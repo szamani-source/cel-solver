@@ -534,6 +534,30 @@ def s_conicalSilo():
                   "follows the steel wall. Starts full with gravity on.")
 
 
+def s_largeSilo():
+    zt = 3.86
+    H = zt + 8.0
+    sk = Sketch(-2, 2, 0, H, h=380, ml=170, mr=210)
+    sk.gap["r"] = 64
+    sk.poly([(-0.2, 0), (-2, zt), (-2, H), (2, H), (2, zt), (0.2, 0)], "sk-mat", "mat")
+    sk.line([(0, -0.2), (0, H + 0.2)], "sk-axis", "axis")
+    sk.wall([(-2, H), (-2, zt), (-0.2, 0)], side=-1)
+    sk.wall([(0.2, 0), (2, zt), (2, H)], side=-1)
+    sk.line([(-0.2, 0), (0.2, 0)], "sk-shut", "closed")
+    sk.note(1.2, 2.1, "cone 25° to the vertical", "r", dy=14)
+    sk.note(2, zt, "sharp corner", "r")
+    sk.note(2, 9.5, "walls: friction\ncoefficient 0.40", "r")
+    sk.note(0.0, 0.0, "outlet 0.4 m:\nopens at 1.0 s", "l", dy=16)
+    sk.note(0.0, 10.8, "axis: wedge (axisymmetric)", "l")
+    sk.note(-2, 7.0, "dry sand, ρ = 1370 kg/m³\nφ = 36°, ψ = 1°, c = 0\nE = 10 MPa", "l")
+    sk.dim((-2, H), (2, H), "4.0 m", off=10)
+    sk.dim((2, zt), (2, H), "8.0 m", off=-34)
+    sk.gravity(sk.P(2, 0)[0] + 60, sk.mt + 6)
+    return figure(sk, "Large silo on a cone, wedge model",
+                  "Section through the axis; the solver meshes a 1-cell wedge and an STL shell "
+                  "follows the wall. Starts full, and gravity comes on over 0.5 s.")
+
+
 def s_flatBottomedBin():
     sk = Sketch(-0.25, 0.25, 0, 1.05, h=330, ml=160, mr=200)
     sk.gap["r"] = 64

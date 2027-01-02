@@ -22,6 +22,11 @@ the start: the stress of a bed that begins to flow, without its waves. It prints
 the wall just above the corner for both states. `--silo small` is the silo of 0.2 m radius that
 celFoam empties in a minute (tests/alignment/cut_wall_checks.py). Decision 0224 has the results.
 
+`--silo large` is the silo of tutorials/solid/largeSilo with its sand and wall. It writes the stress of
+every row at rest to the file given with `--write`; the tutorial's finite-elements.txt is made by
+
+    python3 tests/validation/silo/rest_fe.py --silo large --columns 16 --steps 16000 --write FILE     12 s
+
 Axisymmetric 4-node elements with one integration point and stiffness hourglass control, small
 strain. The weight is raised slowly and the bed is brought to rest by explicit relaxation (scaled
 masses, local damping). Material as in tutorials/solid/coutoHopper: Drucker-Prager with the
@@ -224,23 +229,46 @@ def above_corner(z, dist, states, h, friction):
     print(f"least ratio of pressure to vertical stress in yielding sand that slides down the wall: {k_cylinder(PHI, friction):.2f}")
 
 
+def profile(z, dist, vol, s, path):
+    """Every row: height, pressure normal to the wall in the element beside it, mean vertical stress."""
+    level, row = np.unique(z.round(6), return_inverse=True)
+    vertical = -np.bincount(row, vol * s[:, 1]) / np.bincount(row, vol) / 1e3
+    order = np.lexsort((dist, row))
+    k = order[np.r_[True, np.diff(row[order]) > 0]]
+    cone = level < Y_CORNER
+    c, t = np.where(cone, math.cos(ANGLE), 1.0), np.where(cone, math.sin(ANGLE), 0.0)
+    normal = -(s[k, 0] * c * c + s[k, 1] * t * t - 2 * s[k, 3] * c * t) / 1e3
+    np.savetxt(path, np.c_[level, normal, vertical], fmt="%8.4f %8.3f %8.3f", header="Silo of tutorials/solid/largeSilo at "
+               "rest, finite elements (tests/validation/silo/rest_fe.py --silo large)\nheight [m], stress normal to the "
+               "wall beside it [kPa], vertical stress, mean of the section [kPa]")
+
+
 def main():
-    global R, R_OUT, H_CYL, Y_CORNER
+    global R, R_OUT, H_CYL, Y_CORNER, ANGLE, RHO, E, PHI
     parser = argparse.ArgumentParser(description="Couto's silo at rest, finite elements")
     parser.add_argument("--columns", type=int, default=50, help="elements across the radius")
     parser.add_argument("--steps", type=int, default=14000, help="relaxation steps per layer")
     parser.add_argument("--layers", type=int, default=1, help="layers the silo is filled in")
     parser.add_argument("--friction", type=float, default=0.2, help="friction of the wall")
     parser.add_argument("--law", choices=LAWS, default="druckerPrager", help="strength of the bed")
-    parser.add_argument("--silo", choices=("couto", "small"), default="couto", help="small: radius 0.2 m, outlet radius 0.08 m")
+    parser.add_argument("--silo", choices=("couto", "small", "large"), default="couto",
+                        help="small: radius 0.2 m, outlet radius 0.08 m; large: tutorials/solid/largeSilo")
+    parser.add_argument("--write", default="finite-elements.txt", help="file for the rows of the large silo")
     parser.add_argument("--emptying", type=float, default=0.0, help="lower the outlet floor by this much after the rest [mm]")
     a = parser.parse_args()
     if a.silo == "small":
         R, R_OUT, H_CYL = 0.2, 0.08, 0.45
         Y_CORNER = (R - R_OUT) / math.tan(ANGLE)
+    if a.silo == "large":
+        R, R_OUT, H_CYL, ANGLE, a.friction = 2.0, 0.2, 8.0, math.radians(25), 0.40
+        RHO, E, PHI = 1370.0, 10e6, math.radians(36)
+        Y_CORNER = (R - R_OUT) / math.tan(ANGLE)
     at_rest = []
     z, dist, vol, s = solve(a.columns, a.steps, a.layers, a.friction, a.law, a.emptying / 1e3, at_rest)
     h = R / a.columns
+    if a.silo == "large":
+        profile(z, dist, vol, s, a.write)
+        return
     if a.emptying:
         above_corner(z, dist, at_rest + [s], h, a.friction)
     if a.emptying or a.silo == "small":

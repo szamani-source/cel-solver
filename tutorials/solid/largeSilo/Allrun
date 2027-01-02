@@ -1,0 +1,43 @@
+#!/bin/sh
+# Author: Sia Zamani, first version 2027-01-02, celFoam 2.4.0 of 2026-12-31
+#
+#
+# largeSilo: a large silo empties, with and without the cure for swinging stress in its hopper
+# celSetup writes two cases from celSetup.yaml: ./case as it stands and ./usual without the two lines
+# of the cure (loosening, slowFlowMin). Both are meshed, filled and checked, then run side by side.
+# Run again to resume after a stop.
+#   ./Allrun            # both runs, 3 s simulated, 2 processors each
+#   ./Allrun 0.002      # a short check: 0.002 s simulated
+#   ./Allrun 3 1        # on one processor each
+# Then: python3 plot.py   (needs numpy and matplotlib)
+cd "${0%/*}" || exit
+tools=../../../tools
+# an installed copy (celfoam tutorials) runs the installed tools
+[ -d "$tools" ] || tools="$CELFOAM_DIR/tools"
+tEnd="${1:-3}"
+nProcs="${2:-2}"
+
+for c in case usual; do
+    [ -d "$c" ] && continue
+    if [ "$c" = usual ]; then
+        sed '/^ *loosening:/d; /^ *slowFlowMin:/d' celSetup.yaml > "$c.yaml"
+    else
+        cp celSetup.yaml "$c.yaml"
+    fi
+    python3 "$tools/celSetup" "$c.yaml" "$c" || exit 1
+    rm -f "$c.yaml"
+    sed -i "s/^\(endTime  *\)[^;]*;/\1$tEnd;/" "$c/system/controlDict"
+    sed -i "s/^NP=.*/NP=$nProcs/" "$c/Allrun"
+    if [ "$nProcs" -gt 1 ]; then
+        sed -i "s/^\(numberOfSubdomains *\)[0-9]*;/\1$nProcs;/; s/\bn\( *\)([0-9 ]*)/n\1(1 $nProcs 1)/" \
+            "$c/system/decomposeParDict"
+    fi
+    python3 "$tools/celCheck" "$c"
+done
+./case/Allrun &
+first=$!
+./usual/Allrun
+rc=$?
+wait $first || rc=1
+tail -n 5 case/log.celFoam
+exit $rc

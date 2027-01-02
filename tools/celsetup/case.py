@@ -593,10 +593,14 @@ mirror() {
 
 # A laptop with 2 cores and 4 threads: Open MPI 4 and 5 count the cores and refuse a third
 # process. Allowed here, as OpenFOAM's own scripts do; not inside a cluster job, where a
-# refusal shows that the job asked for too few tasks.
+# refusal shows that the job asked for too few tasks. Open MPI also ties each process to one core and
+# starts at the first core for every run: two runs at a time share the same cores and are
+# twenty times slower. So the system places the processes here.
 if [ -z "$SLURM_JOB_ID$PBS_JOBID$LSB_JOBID" ]; then
     export OMPI_MCA_rmaps_base_oversubscribe=1
     export PRTE_MCA_rmaps_default_mapping_policy=:oversubscribe
+    export OMPI_MCA_hwloc_base_binding_policy=none
+    export PRTE_MCA_hwloc_default_binding_policy=none
 fi
 
 solve() {

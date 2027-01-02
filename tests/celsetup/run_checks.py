@@ -194,12 +194,13 @@ def main():
           f"2 processors: write {name} cut short on one, set aside on both, run continued to "
           f"{last(c, 'processor0'):.4g} s: {status(c)!r}")
 
-    # 5. what mpirun is told about more processes than cores
+    # 5. what mpirun is told about more processes than cores, and about tying them to cores (decision 0239)
     fake = os.path.join(WORK, "bin")
     os.makedirs(fake, exist_ok=True)
     with open(f"{fake}/mpirun", "w") as f:
         f.write('#!/bin/sh\necho "seen <$OMPI_MCA_rmaps_base_oversubscribe>'
-                '<$PRTE_MCA_rmaps_default_mapping_policy>"\necho End\n')
+                '<$PRTE_MCA_rmaps_default_mapping_policy>'
+                '<$OMPI_MCA_hwloc_base_binding_policy><$PRTE_MCA_hwloc_default_binding_policy>"\necho End\n')
     os.chmod(f"{fake}/mpirun", 0o755)
     seen = []
     for job in ("", "7"):
@@ -208,8 +209,8 @@ def main():
         env.update(PWD=c, SLURM_JOB_ID=job, PATH=f"{fake}:{env['PATH']}")
         subprocess.run(["./Allrun"], cwd=c, env=env, capture_output=True)
         seen.append(re.findall(r"seen (.*)", open(f"{c}/log.celFoam").read())[-1])
-    check(seen == ["<1><:oversubscribe>", "<><>"],
-          f"more processes than cores: allowed on a workstation, not in a job {seen}")
+    check(seen == ["<1><:oversubscribe><none><none>", "<><><><>"],
+          f"more processes than cores, none tied to a core: on a workstation, not in a job {seen}")
 
     # 6. a stop during the preparation; the "End" of an earlier run
     c, dt = make("early")
