@@ -74,10 +74,10 @@ stop on one processor.
 
 | Quantity | celFoam | Compare with |
 | --- | --- | --- |
-| Discharged at 1.0 s | 73.29 kg per metre of depth | 73.42 without a stop on one processor: 0.17 % less |
+| Discharged at 1.0 s | 73.19 kg per metre of depth | 73.24 without a stop on one processor: 0.07 % less |
 | Largest difference on the way | 0.13 kg per metre of 73 |  |
 
-Run of 2026-12-31 with 2.4.0.
+Run of 2027-01-02 with 2.5.0.
 
 - A restart on the same number of processors gives the same digits. On another number the
   sums are rounded in another order, and granular flow makes tiny differences grow: compare
