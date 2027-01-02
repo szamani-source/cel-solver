@@ -5,6 +5,8 @@ changes when case files stop working unchanged.
 
 ## Not released yet
 
+- `test_wedge_silo` compares the round silo with its 3D quarter over most of the emptying, 98 to 64 % full, instead of 90 to 70 % (decision 0235). Same limits; one run
+  scatters less over the longer part. No change of the solver.
 - In axisymmetric cases the vertical stress of the cells on the axis drifted away from the next column during discharge (1.4 times as high
   in `conicalSilo` at 1 s). The term that holds neighbouring columns together left out the first two; now it reaches the axis (decision 0222).
   `celfoam test --all` checks it too (word `axis`).
