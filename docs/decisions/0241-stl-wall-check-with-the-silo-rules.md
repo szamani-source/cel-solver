@@ -31,3 +31,4 @@ The whole check passes, settling included (four runs, 2027-01-02).
 With the old rules the usual wall let out 3.7 % less in 0.1 s. The sand also leaves faster with the complete rules: 13.0 g in 0.1 s at the mesh wall, before 11.6 g.
 
 The wall whose cells are cut in half stays the weakest one, as in 0226. Cells more than half open are the better choice (`tutorials/LESSONS.md`, Walls).
+- The rules apply to this check alone. `hopper_corner_checks.py`, `plane_3d_checks.py` and `hopper_swings.py` import its file and keep the rules they had.

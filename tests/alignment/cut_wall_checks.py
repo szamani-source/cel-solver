@@ -58,8 +58,9 @@ here = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [os.path.join(here, "../hopper"), os.path.join(here, "../void")]
 os.environ["CEL_DP_FIT"] = "plane_strain"
 os.environ["CEL_HOPPER_RULES"] = ("shearCap yes;\nspreadLayers yes;\nnormalCap yes;\n"
-                                  "fullBlend yes;\nfullBlendVoid (0.02 0.2);\n"
-                                  "yieldShearJump no;\nslowFlowJump yes;\n")
+                                  "fullBlend yes;\n")
+# for this check alone (main): other checks import this file and keep the rules above
+SILO_RULES = "fullBlendVoid (0.02 0.2);\nyieldShearJump no;\nslowFlowJump yes;\n"
 os.environ["CEL_R_TRANS"] = "0.002"     # sharp corner (read when buffered_case loads)
 import buffered_case as bc  # noqa: E402
 import void_checks as vc  # noqa: E402
@@ -183,6 +184,7 @@ def history(path):
 
 
 def main():
+    os.environ["CEL_HOPPER_RULES"] += SILO_RULES
     work = sys.argv[1]
     h = float(sys.argv[2]) if len(sys.argv) > 2 else 0.004
     paths = {n: build(work, n, h, off) for n, off in CASES.items()}
