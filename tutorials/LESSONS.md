@@ -547,10 +547,10 @@ the distance from the wall at a few heights.
 7. Wall stress during flow against theory, averaged.
 8. The same on a finer mesh.
 
-**Check that a setting reached the solver** before you judge what it does: its value in the dictionary of the case, and its
-line in the log (`Material gets looser by up to 1 %` for `loosening`). The first runs of `largeSilo` had
-`loosening 0` in the case although the input file said 0.01. They were calmer than the run without the cure, because the second setting
-worked, so nothing looked wrong.
+**Test every setting alone, and check that it reached the solver**: its value in the dictionary of the case, and its line in the log.
+We first calmed the hopper of a large silo with two settings together and explained the effect by the new one. Run alone, the old one
+did all of the work and the new one nothing, and it was taken out again (0236). It came to light because the setup tool had written the
+new one as 0, and the runs were just as calm.
 
 A check without any reference: turn mesh, gravity, walls and bodies by 30 degrees, set `secondOrder no;` and compare.
 Until rounding has grown (a few hundred steps in flowing sand) both runs must agree (`tests/test_turned_mesh.sh`, 0190).
@@ -576,7 +576,7 @@ and the difference. Never loosen a limit so that a check passes.
 | Flow stops though the outlet is open | cohesion or an outlet below the critical width: this can be real | compare with Jenike's width; run with `c 0` |
 | Single cells at 20 m/s or more | partly filled cells | `fullBlend yes` |
 | The outflow of a stiff tank rises as it empties, or a tank fed with its own outflow fills up | elastic damping between flowing cells: the case has no slow-flow options | the whole [set for silos](#flow-rules), above all `slowFlowJump yes` with `fullBlend yes` (0237) |
-| Stress in the hopper of a large silo swings by half its mean and more while it empties | cells with a trace of void carry nothing until the gap closes: the sand falls and hits | `loosening 0.01; slowFlowMin 0.1;` (0236), and compare averages over a second or more |
+| Stress in the hopper of a large silo swings by half its mean and more while it empties | the silo rules leave a hundredth of the normal damping between flowing cells, so pressure waves hardly fade | `slowFlowMin 0.1` (0236), and compare averages over a second or more |
 | Run blows up while settling | tiny cells; an STL that is not closed or overlaps another; wall on a mesh line | `celCheck`, `surfaceCheck`; move the wall by half a cell |
 | Two parallel runs at a time on one computer, each many times slower than alone | Open MPI tied both to the same cores | `export OMPI_MCA_hwloc_base_binding_policy=none` before `mpirun`, not in a cluster job; cases written since 2.5 have it (0239) |
 | Material behind the wall | STL not closed, or it ends inside the mesh; an inlet wider than the silo | `surfaceCheck`; extend the STL past the mesh; end the inlet inside the wall |

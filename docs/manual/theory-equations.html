@@ -198,9 +198,7 @@ new in 2.3.0).</li>
 normal stress, then opens void. Shear goes to the material. The axes of a cell share its one void: with \(\alpha\) the
 fill, \(r_d\) the strain of the cell along axis \(d\) and \(m_d\) that of the material, \(\alpha+\sum_d m_d \le 1+\sum_d r_d\),
 so the material never needs more room than the cell has. Before 2.3.0 each axis closed the whole void, and cells squeezed
-from two sides became too dense without pressure (decision 0187). With <code>loosening</code> \(l\) greater than zero the remap
-counts a cell with \(1-\alpha\le l\) as full as long as its density stays above \((1-l)\,\rho_0\,(1+p/K)\): the material gets a
-little less dense before it separates, and keeps its stress meanwhile (decision 0236).</li>
+from two sides became too dense without pressure (decision 0187).</li>
 <li><strong>No shear across a gap.</strong> While the two sides of a face are apart, or material and a wall, each side
 strains with its own speed along the face, \(\mathbf v_t - \boldsymbol\tau/(\rho c_s)\), as at a free surface (decision
 0187, new in 2.3.0).</li>

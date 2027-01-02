@@ -5,9 +5,10 @@ changes when case files stop working unchanged.
 
 ## Not released yet
 
-- New setting `loosening` (materialProperties, default 0: nothing changes). In the hopper of a large silo the stress swings by half its mean and more while it
-  empties, because a cell with a trace of void carries no stress until the gap has closed. With `loosening 0.01` and `slowFlowMin 0.1` the sand gets up to 1 % less dense before
-  it separates, and the swings fall to about half, with the same outflow (decision 0236, `test_loosening.sh`, long check `tests/manual/test_hopper_swings.sh`).
+- In the hopper of a large silo the stress swings by half its mean and more while it empties: the silo rules leave only a hundredth of the normal damping between flowing cells, and
+  pressure waves hardly fade. `slowFlowMin 0.1` in the case halves the swings with the same outflow. The setting is there since 2.0, its default stays 0.01 (decision 0236, long
+  check `tests/manual/test_hopper_swings.sh`). No change of the solver.
+- The setup tool refuses a fraction where a setting takes whole numbers (`nCorr 2.5`). It used to cut the fraction off without a word.
 - New tutorial `solid/largeSilo`: a silo 4 m wide and 12 m high, with the cells and the start that a large silo needs, run with and without the cure for swinging stress.
 - Two parallel runs at a time on one workstation no longer share the same two cores. Open MPI put both on the first cores, and they went about
   twenty times slower. `Allrun` of the setup tool and of the tutorials lets the system place the processes, except in a cluster job (decision 0239).

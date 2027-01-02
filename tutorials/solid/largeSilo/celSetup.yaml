@@ -41,10 +41,8 @@ material:
   psi: 1.0                # deg, low for a discharge (0109)
   d: 0.001                # m, grain size, for the mu(I) law; not given for that sand, so a usual value
   rules: recommended      # the whole set for silos (decision 0185)
-  # The cure for swinging stress in the hopper of a large silo (decision 0236). Use both lines together.
-  # The sand gets up to 1 % less dense before a gap opens, as dense sand does, so it does not fall and hit
-  loosening: 0.01
-  # at least a tenth of the elastic damping between flowing cells stays (default 0.01)
+  # The cure for swinging stress in the hopper of a large silo (decision 0236): at least a tenth of the elastic
+  # damping between flowing cells stays (default 0.01), so that pressure waves fade
   slowFlowMin: 0.1
 
 run:

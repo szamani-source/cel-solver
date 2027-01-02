@@ -26,7 +26,7 @@ from cell_map import draw_cells  # noqa: E402
 from conical_silo_theory import ConicalSilo  # noqa: E402  (decision 0169)
 
 INK, SURFACE, THEORY = "#1f1f1e", "#fcfcfb", "#2b2b29"
-RUNS = {"usual": ("without the cure", "#eb6834"), "case": ("loosening 0.01, slowFlowMin 0.1", "#2a78d6")}
+RUNS = {"usual": ("without the cure", "#eb6834"), "case": ("slowFlowMin 0.1", "#2a78d6")}
 SLICES = 360 / 5                                # the 5 deg wedge -> the whole silo
 R, R_OUT, BETA, H_CYL, RHO, MU, PHI = 2.0, 0.2, 25.0, 8.0, 1370.0, 0.40, 36.0
 H = (R - R_OUT) / np.tan(np.radians(BETA))      # height of the cone [m]

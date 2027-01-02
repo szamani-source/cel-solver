@@ -2,7 +2,7 @@
 # Author: Sia Zamani, first version 2027-01-02, celFoam 2.4.0 of 2026-12-31
 #
 #
-# WP SC.26: the stress in the hopper of a tall silo swings half as much with `loosening 0.01; slowFlowMin 0.1;`
+# WP SC.26: the stress in the hopper of a tall silo swings half as much with `slowFlowMin 0.1`
 # (decision 0236). Two pairs of runs of a round silo 12 m high on 984 cells. tests/alignment/hopper_swings.py.
 # About 12 minutes on 4 cores.
 set -eu

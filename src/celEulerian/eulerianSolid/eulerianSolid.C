@@ -310,10 +310,6 @@ Foam::eulerianSolid::eulerianSolid(const fvMesh& mesh)
     (
         materialProperties_.getOrDefault<scalar>("slowFlowMin", 0.01)
     ),
-    loosening_
-    (
-        materialProperties_.getOrDefault<scalar>("loosening", 0)
-    ),
     fullBlend_
     (
         materialProperties_.getOrDefault<Switch>("fullBlend", false)
@@ -806,17 +802,6 @@ Foam::eulerianSolid::eulerianSolid(const fvMesh& mesh)
         }
         Info<< "No elastic shear jump beside yielding cells "
             << "(yieldShearJump no, WP F.8j)" << nl;
-    }
-    if (loosening_ != 0)
-    {
-        if (loosening_ < 0 || loosening_ > 0.05)
-        {
-            FatalIOErrorInFunction(materialProperties_)
-                << "loosening must lie between 0 and 0.05, not " << loosening_
-                << exit(FatalIOError);
-        }
-        Info<< "Material gets looser by up to " << 100*loosening_
-            << " % before it separates (loosening, decision 0236)" << nl;
     }
     if (slowFlowJump_)
     {

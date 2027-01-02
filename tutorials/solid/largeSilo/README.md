@@ -1,14 +1,13 @@
 # largeSilo: a large silo that empties with calm stresses
 
 A silo 4 m wide and 12 m high stands on a steep cone and empties through an opening of 0.4 m. In a silo of
-this size the stress in the cone swings several times a second between almost nothing and twice its mean, unless two
-settings calm it. This tutorial runs the silo twice, with them (`case`) and without them (`usual`), and
+this size the stress in the cone swings several times a second between almost nothing and twice its mean, unless one
+setting calms it. This tutorial runs the silo twice, with it (`case`) and without it (`usual`), and
 compares both with theory, and the silo at rest with a finite element model.
 
 ## What this case teaches
 
-- [Why the stress swings in the cone of a large silo](#the-swings-and-the-cure), and the cure: `loosening 0.01`
-  together with `slowFlowMin 0.1`.
+- [Why the stress swings in the cone of a large silo](#the-swings-and-the-cure), and the cure: `slowFlowMin 0.1`.
 - What to change when a silo is some metres wide: cells, wall shell, ramp of gravity, damping.
 - How to read a stress while a silo empties: a mean over a second or more, with its swing, never one moment.
 
@@ -34,7 +33,7 @@ The silo itself is an example, not a built one. What differs from a small silo s
 | Cells | 12 columns; rows of 25 mm at the outlet, 80 mm at the top of the cone, 200 mm in the cylinder | rows of 4, 12 and 25 mm | Cells of one grain are out of reach, so `celCheck` reports FAIL for the outlet and the walls. The flow is then an estimate, see [Expected results](#expected-results) |
 | `gravityRamp` | 0.5 s | 0.1 s | At least 4 H/c, the time of one swing of the whole bed (H height, c wave speed). A shorter ramp hits the bed, and it keeps too much stress. `celCheck` prints the number |
 | `damping` | 25 1/s | 100 1/s | The waves of a tall bed are slower |
-| `loosening`, `slowFlowMin` | 0.01, 0.1 | 0, 0.01 | The cure below |
+| `slowFlowMin` | 0.1 | 0.01 | The cure below |
 
 **Leave the wall shell thin.** `thickness` and `bufferCell` stay as in a small silo. A mesh line runs along the middle of the shell. In a thin shell
 the wall stays beside that line from the outlet to the top. In a shell of 150 mm the wall crosses three columns of the cone at a slant, and
@@ -51,31 +50,24 @@ load of one moment means nothing.
 **It is not noise of the grid.** The whole width of the cone goes up and down together. These are pressure waves that start at
 the outlet and run up through the bed. A finer mesh does not remove them.
 
-**The cause.** Sand that flows towards an outlet is stretched. By default a cell of cohesionless material that is stretched loses its
-stress at once and opens a gap. At any moment one cell in seven of the cone holds such a gap, most of them less than a thousandth of
-the cell. A cell with a gap carries nothing until the gap has closed. So the sand above it falls, closes the gap and
-hits. Each hit sends a wave up, and the wave opens the next gaps. Each hit also loads the sand more than its weight does, so the
-*mean* stress gets too high as well. In a small silo the sand falls a shorter way and weighs less, and the swings are small.
+**The cause.** Between flowing cells the silo rules take away nearly all of the elastic damping (`slowFlowJump`, down to a
+hundredth), because in full it works at the speed of sound and holds slow sand back (decision 0138). A hundredth is too little for
+a large bed: a pressure wave hardly fades on its way up. The waves pull the sand apart here and there. A cell of
+cohesionless material that is stretched loses its stress and opens a gap. At any moment one cell in seven of the cone holds
+such a gap, most of them less than a thousandth of the cell. It carries nothing until the gap has closed. So the sand above it falls and
+hits, and the hit sends the next wave. Each hit also loads the sand more than its weight does, so the *mean* stress gets too high as well.
 
-**The cure.** Two lines in `constant/materialProperties`, or in the `material` block of the setup file:
+**The cure.** One line in `constant/materialProperties`, or in the `material` block of the setup file:
 
 ```
-loosening       0.01;
 slowFlowMin     0.1;
 ```
 
-- `loosening 0.01`: the sand may get up to 1 % less dense before a gap opens. Dense sand does this: it dilates by a
-  percent or two before the grains lose contact. The cell keeps its stress meanwhile, so nothing falls. No mass is lost: a gap of up
-  to 1 % becomes lower density. A larger gap opens as before.
-- `slowFlowMin 0.1`: between flowing cells at least a tenth of the elastic damping stays. The silo rules take nearly all
-  of it away (down to 0.01), because in full it holds the flow back. A tenth is enough to damp the waves that are left.
-
-Use both. In our trials the swings came back after about 0.6 s with `loosening` alone, and `slowFlowMin` alone did not hold
-them down.
+At least a tenth of the elastic damping now stays between flowing cells, ten times as much as by default. The waves fade, and the
+outflow stays the same. More is not better: in another large silo 0.3 calmed the cone little more and took a fifth of the outflow.
 
 **When to use it.** For a silo some metres wide or high, or whenever the stress in a hopper swings so much that means over a second
-differ. A small silo does not need it, and there it changes little: the flow of [conicalSilo](../conicalSilo/README.md) falls by 2 %.
-Both settings are off by default.
+differ. It is not part of `rules: recommended`, so write the line yourself. It works in every version since 2.0.
 
 **What it does not do.** The swings get smaller, they do not vanish. Real silos pulsate too. Compare means over a second or more.
 
@@ -86,7 +78,7 @@ Full account, with what was tried and rejected: decision 0236.
 - Explicit Lagrange step plus remap, `maxCo 0.4`.
 - `rules: recommended`: mu(I) friction with `flowImpedance`, `shearCap`, `normalCap`, `spreadLayers`, `fullBlend`, and the
   slow-flow options `yieldShearJump no`, `slowFlowJump yes`, `fullBlendVoid (0.02 0.2)` (decision 0185).
-- `loosening 0.01` and `slowFlowMin 0.1` in `case` only.
+- `slowFlowMin 0.1` in `case` only.
 - Gravity ramps in over 0.5 s, and the velocity is damped until the outlet opens.
 
 ## How to run

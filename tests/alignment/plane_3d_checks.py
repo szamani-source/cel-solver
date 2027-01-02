@@ -46,7 +46,8 @@ results; it is not a check: the straight part leaves Janssen near the corner
 
 CEL_WALL_RULES (materialProperties lines) is added to every case, for
 studies, e.g. "wallLines no; stressExchange 0; wallPatchExtrapolation no;"
-for the scheme of 2.3.0 on plane and 3D meshes. Cases that ran to the end are read again, not run again;
+for the scheme of 2.3.0 on plane and 3D meshes. The quarter with the wall rules off takes them too: the two
+runs differ by the wall rules alone. Cases that ran to the end are read again, not run again;
 cases cut off resume from their last checkpoint.
 """
 import glob
@@ -369,7 +370,7 @@ def quarter(work, h, nprocs=4):
         if not os.path.isfile(f"{paths[name]}/log.driver"):
             paths[name] = quarter_case(work, name, name.replace("Off", ""), h,
                                        1 if name == "wedge" else nprocs,
-                                       OFF if name == "quarterOff" else None)
+                                       f"{RULES}\n{OFF}".strip() if name == "quarterOff" else None)
     with ThreadPoolExecutor(2) as ex:
         secs = list(ex.map(lambda q: run_or_resume(*q),
                            ((paths["quarter"], nprocs), (paths["wedge"], 1))))

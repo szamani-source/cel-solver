@@ -1,6 +1,6 @@
 # Author: Sia Zamani, first version 2027-01-02, celFoam 2.4.0 of 2026-12-31
 """Swings of the stress in the hopper of a tall silo while it empties, with and
-without `loosening 0.01; slowFlowMin 0.1;` (WP SC.26, decision 0236).
+without `slowFlowMin 0.1` (WP SC.26, decision 0236).
 
 A round silo of radius 2 m and 12 m height on a cone of 25 degrees, outlet
 radius 0.2 m, dry sand (friction 40 degrees, Drucker-Prager, E 10 MPa), coarse
@@ -11,7 +11,7 @@ mean in time. Two runs of each kind that differ in the time step (maxCo 0.4 and
 0.35), because one run scatters.
 
 1. the median swing of the rows of the hopper falls to less than 0.7 of its
-   value without the two entries (0.53 measured);
+   value with the default 0.01 (0.57 measured, two runs of each);
 2. the outflow stays within 5 % (0 % measured).
 
 It prints the mean of the lowest rows beside Walters' theory.
@@ -41,7 +41,7 @@ H0, H1, HU = 0.025, 0.08, 0.20                    # cell heights: outlet, top of
 OPEN, START, END, NC = 1.0, 1.5, 2.2, 8
 SILO = "yieldShearJump no;\nslowFlowJump yes;\nfullBlendVoid (0.02 0.2);\n"
 RUNS = {"usual_0.4": "", "usual_0.35": "",
-        "loose_0.4": "loosening 0.01;\nslowFlowMin 0.1;\n", "loose_0.35": "loosening 0.01;\nslowFlowMin 0.1;\n"}
+        "calm_0.4": "slowFlowMin 0.1;\n", "calm_0.35": "slowFlowMin 0.1;\n"}
 SLICES = math.pi / (math.sin(math.radians(2.5)) * math.cos(math.radians(2.5)))      # wedge of 5 degrees to full circle
 HEIGHTS = (0.5, 1.0, 1.5, 2.0)
 
@@ -113,12 +113,12 @@ def main(work):
         print(f"  {n:<13}" + "".join(f"{v[:, i].mean():9.1f} +-{v[:, i].std():4.1f}" for i in near[n])
               + f"   {100 * s[n]:4.0f} %  {q:6.0f}")
     silo = theory.ConicalSilo(R, ROUT, BETA, HC, RHO, MU, PHI, "dp")
-    mean = {k: np.mean([out[n][2] for n in RUNS if n.startswith(k)]) for k in ("usual", "loose")}
+    mean = {k: np.mean([out[n][2] for n in RUNS if n.startswith(k)]) for k in ("usual", "calm")}
     y, sec, _, _ = silo.stresses(mean["usual"], 0.0)
     print("  Walters      " + "".join(f"{np.interp(z, y, sec) / 1e3:9.1f}       " for z in HEIGHTS)
           + f"          {silo.beverloo():6.0f} (Beverloo, C 0.58)")
-    part = np.mean([s[n] for n in RUNS if n.startswith("loose")]) / np.mean([s[n] for n in RUNS if n.startswith("usual")])
-    dq = mean["loose"] / mean["usual"] - 1
+    part = np.mean([s[n] for n in RUNS if n.startswith("calm")]) / np.mean([s[n] for n in RUNS if n.startswith("usual")])
+    dq = mean["calm"] / mean["usual"] - 1
     ok = [part < 0.7, abs(dq) <= 0.05]
     print(f"{'PASS' if ok[0] else 'FAIL'}  the swing falls to {part:.2f} of its value (limit 0.7)")
     print(f"{'PASS' if ok[1] else 'FAIL'}  the outflow changes by {100 * dq:+.1f} % (limit 5 %)")

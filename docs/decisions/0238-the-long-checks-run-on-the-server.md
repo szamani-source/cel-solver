@@ -18,4 +18,6 @@ A release or a patch needs, on exactly the same solver sources: the suite, `tuto
 
 - Some of these checks measure and have no limit (`discharge_scatter`, `cohesion`, `lift_sensitivity`, `scaling`, `shear_band`): a pass says that the runs ended. Their numbers are read and compared
   with those in their headers.
+- The first round found a fault of a check: with `CEL_WALL_RULES` the quarter with the wall rules off did not get these rules, so the outflow of two sets of flow rules was compared (+34 and +59 %).
+  It takes them now, as its text always said. The runs with the plain rules are the same as before.
 - A check that is known to fail stays red, with its reason in its header. It is not taken off the list.

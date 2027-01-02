@@ -3,8 +3,8 @@
 #
 #
 # largeSilo: a large silo empties, with and without the cure for swinging stress in its hopper
-# celSetup writes two cases from celSetup.yaml: ./case as it stands and ./usual without the two lines
-# of the cure (loosening, slowFlowMin). Both are meshed, filled and checked, then run side by side.
+# celSetup writes two cases from celSetup.yaml: ./case as it stands and ./usual without the line
+# of the cure (slowFlowMin). Both are meshed, filled and checked, then run side by side.
 # Run again to resume after a stop.
 #   ./Allrun            # both runs, 3 s simulated, 2 processors each
 #   ./Allrun 0.002      # a short check: 0.002 s simulated
@@ -20,7 +20,7 @@ nProcs="${2:-2}"
 for c in case usual; do
     [ -d "$c" ] && continue
     if [ "$c" = usual ]; then
-        sed '/^ *loosening:/d; /^ *slowFlowMin:/d' celSetup.yaml > "$c.yaml"
+        sed '/^ *slowFlowMin:/d' celSetup.yaml > "$c.yaml"
     else
         cp celSetup.yaml "$c.yaml"
     fi
